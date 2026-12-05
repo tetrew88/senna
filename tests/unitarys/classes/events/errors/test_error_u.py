@@ -7,7 +7,7 @@ from freezegun import freeze_time
 """core imports"""
 from classes.events.errors.error import *
 
-class Test_error(unittest.TestCase):
+class Test_error_u(unittest.TestCase):
     """
         testing class of the Error
 
