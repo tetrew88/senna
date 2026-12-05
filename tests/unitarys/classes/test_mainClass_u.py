@@ -795,22 +795,62 @@ class Test_mainClass(unittest.TestCase):
 
 
     """update methods"""
+
+    @freeze_time("0001-01-01 01:01:01")
     def test_update(self):
+        newDatetime = datetime(2026, 1, 1, 12, 0, 0)
         updateData = {
             "id": 99,
+            "classId": 20,
+            "classType": "updatedType",
+            "classCode": 0x20,
+            "classLevel": 3,
             "className": "updatedName",
-            "priority": 3
+            "classDescription": "updatedClassDescription",
+            "description": "updatedDescription",
+            "extraData": {"updatedKey": "updatedValue"},
+            "isActive": False,
+            "tags": ["updatedTag1", "updatedTag2"],
+            "sourceName": "updatedSource",
+            "timeToLive": 120,
+            "priority": 3,
+            "unknownKey": "ignoredValue",
+            "instanceVersion": 10,
+            "lastModificationDatetime": newDatetime
         }
+
         assert self.mainClass.update(updateData) == True
         assert self.mainClass.id == 99
+        assert self.mainClass.classId == 20
+        assert self.mainClass.classType == "updatedType"
+        assert self.mainClass.classCode == 0x20
+        assert self.mainClass.classLevel == 3
         assert self.mainClass.className == "updatedName"
+        assert self.mainClass.classDescription == "updatedClassDescription"
+        assert self.mainClass.description == "updatedDescription"
+        assert self.mainClass.extraData == {"updatedKey": "updatedValue"}
+        assert self.mainClass.isActive == False
+        assert self.mainClass.tags == ["updatedTag1", "updatedTag2"]
+        assert self.mainClass.sourceName == "updatedSource"
+        assert self.mainClass.timeToLive == 120
         assert self.mainClass.priority == 3
+        assert self.mainClass.instanceVersion == 10
+        assert self.mainClass.lastModificationDatetime == newDatetime
 
+        # test update avec readOnly + instanceVersion
+        assert self.mainClass.update({"instanceVersion": 15, "readOnly": True}) == True
+        assert self.mainClass.instanceVersion == 15
+        assert self.mainClass.readOnly == True
+
+        # test if detect class was on readOnly
+        assert self.mainClass.update({"id": 100}) == False
+        self.mainClass._readOnly = False
+
+        # test if detect bad parameter
         assert self.mainClass.update(False) == False
 
-        self.mainClass._readOnly = True
-        assert self.mainClass.update(updateData) == False
-        self.mainClass._readOnly = False
+        # test if only unknown keys are passed
+        assert self.mainClass.update({"unknownOnly": 123}) == False
 
     def test_update_lastModificationDatetime(self):
         oldDatetime = self.mainClass.lastModificationDatetime
@@ -903,6 +943,9 @@ class Test_mainClass(unittest.TestCase):
         assert isinstance(bytesData, bytes)
         parsed = json.loads(bytesData.decode(BYTES_ENCODING))
         assert parsed["id"] == 1
+
+        with patch.object(self.mainClass, 'to_json', side_effect=Exception("encode error")):
+            assert self.mainClass.to_bytes() == json.dumps({}).encode(BYTES_ENCODING)
 
         with patch.object(self.mainClass, 'check_conformity', return_value=False):
             assert self.mainClass.to_bytes() == json.dumps({}).encode(BYTES_ENCODING)

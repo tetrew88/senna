@@ -1,0 +1,482 @@
+"""extra import"""
+import json
+import unittest
+from unittest import mock
+from unittest.mock import patch
+
+from freezegun import freeze_time
+
+"""core imports"""
+from classes.events.event import *
+
+class Test_event(unittest.TestCase):
+    """
+        testing class of the Event
+
+            attribute:
+                event: class to test
+
+            test list:
+                class conformity
+                creation
+
+                properties:
+                    eventId
+                    eventType
+                    event
+                    subEvent
+                    eventDatetime
+                    eventCode
+                    eventLevel
+                    processed
+                    strEventDatetime
+                    eventDatetimeIsoFormat
+
+                methods:
+                    static methods:
+                        __init_from_dict__
+                        __init_from_json__
+                        __init_from_bytes__
+
+                    check methods:
+                        check_eventId_conformity
+                        check_eventType_conformity
+                        check_event_conformity
+                        check_subEvent_conformity
+                        check_eventDatetime_conformity
+                        check_eventCode_conformity
+                        check_eventLevel_conformity
+                        check_processed_conformity
+                        check_strEventDatetime_conformity
+                        check_eventDatetimeIsoFormat_conformity
+                        check_attributes_conformity
+
+                    update methods:
+                        update
+
+                    gestion methods:
+                        treat
+                        untreat
+
+                    trans type methods:
+                        to_dict
+                        from_dict
+
+                    base methods:
+                        __str__
+    """
+
+    @freeze_time("0001-01-01 01:01:01")
+    def setUp(self):
+        self.event = Event(
+            id=1,
+            eventId=10,
+            eventType="testEventType",
+            event="test event message",
+            subEvent="testSubEvent",
+            eventDatetime=datetime.now(),
+            eventCode=200,
+            eventLevel=1,
+            processed=False,
+            readOnly=False,
+            classType="Event",
+            description="testDescription",
+            extraData={"key": "value"},
+            classId=5,
+            classLevel=1,
+            classCode=0x10,
+            className="Event",
+            isActive=True,
+            instanceVersion=1,
+            classDescription="testClassDescription",
+            tags=["tag1"],
+            sourceName="testSource",
+            timeToLive=60,
+            priority=2
+        )
+
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test_class_conformity(self):
+        assert isinstance(self.event, Event)
+        assert isinstance(self.event, MainClass)
+        assert isinstance(self.event, Exception)
+
+        assert self.event.id == 1
+        assert self.event.eventId == 10
+        assert self.event.eventType == "testEventType"
+        assert self.event.event == "test event message"
+        assert self.event.subEvent == "testSubEvent"
+        assert self.event.eventCode == 200
+        assert self.event.eventLevel == 1
+        assert self.event.processed == False
+        assert self.event.isConform == True
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test_creation(self):
+        defaultEvent = Event(readOnly=False)
+        assert defaultEvent.id == 0
+        assert defaultEvent.eventId == 0
+        assert defaultEvent.eventType == "event"
+        assert defaultEvent.event == "event"
+        assert defaultEvent.subEvent == ""
+        assert defaultEvent.eventCode == 0
+        assert defaultEvent.eventLevel == 0
+        assert defaultEvent.processed == False
+        assert defaultEvent.isConform == True
+
+        with self.assertRaises(Event):
+            raise defaultEvent
+
+        with self.assertRaises(TypeError):
+            Event(eventId="bad_int")
+        with self.assertRaises(TypeError):
+            Event(eventType=123)
+        with self.assertRaises(TypeError):
+            Event(event=123)
+        with self.assertRaises(TypeError):
+            Event(subEvent=123)
+        with self.assertRaises(TypeError):
+            Event(eventDatetime="bad_datetime")
+        with self.assertRaises(TypeError):
+            Event(eventCode="bad_int")
+        with self.assertRaises(TypeError):
+            Event(eventLevel="bad_int")
+        with self.assertRaises(TypeError):
+            Event(processed="bad_bool")
+
+
+    ###static methods###
+    @freeze_time("0001-01-01 01:01:01")
+    def test__init_from_dict__(self):
+        validDict = self.event.to_dict()
+        createdEvent = Event.__init_from_dict__(validDict)
+
+        assert isinstance(createdEvent, Event)
+        assert createdEvent.id == validDict["id"]
+        assert createdEvent.eventId == validDict["eventId"]
+        assert createdEvent.eventType == validDict["eventType"]
+        assert createdEvent.event == validDict["event"]
+        assert createdEvent.isConform == True
+
+        with self.assertRaises(TypeError):
+            Event.__init_from_dict__(False)
+
+        with self.assertRaises(KeyError):
+            Event.__init_from_dict__({"eventId": 1})
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test__init_from_json__(self):
+        validJson = self.event.to_json()
+        createdEvent = Event.__init_from_json__(validJson)
+
+        assert isinstance(createdEvent, Event)
+        assert createdEvent.id == self.event.id
+        assert createdEvent.eventId == self.event.eventId
+        assert createdEvent.isConform == True
+
+        with self.assertRaises(TypeError):
+            Event.__init_from_json__(False)
+
+        with self.assertRaises(KeyError):
+            Event.__init_from_json__(json.dumps({"eventId": 1}))
+
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test__init_from_bytes__(self):
+        validBytes = self.event.to_bytes()
+        createdEvent = Event.__init_from_bytes__(validBytes)
+
+        assert isinstance(createdEvent, Event)
+        assert createdEvent.id == self.event.id
+        assert createdEvent.eventId == self.event.eventId
+        assert createdEvent.isConform == True
+
+        with self.assertRaises(TypeError):
+            Event.__init_from_bytes__(False)
+
+        with self.assertRaises(KeyError):
+            Event.__init_from_bytes__(json.dumps({"eventId": 1}).encode(BYTES_ENCODING))
+
+
+    ###properties###
+    def test_eventId(self):
+        assert self.event.eventId == 10
+
+    def test_eventId_setter(self):
+        self.event.eventId = 25
+        assert self.event.eventId == 25
+
+        self.event._readOnly = True
+        with self.assertRaises(PermissionError):
+            self.event.eventId = 30
+        self.event._readOnly = False
+
+        with self.assertRaises(TypeError):
+            self.event.eventId = "invalid"
+
+    def test_eventType(self):
+        assert self.event.eventType == "testEventType"
+
+    def test_eventType_setter(self):
+        self.event.eventType = "newEventType"
+        assert self.event.eventType == "newEventType"
+
+        self.event._readOnly = True
+        with self.assertRaises(PermissionError):
+            self.event.eventType = "other"
+        self.event._readOnly = False
+
+        with self.assertRaises(TypeError):
+            self.event.eventType = 123
+
+    def test_event(self):
+        assert self.event.event == "test event message"
+
+    def test_event_setter(self):
+        self.event.event = "updated message"
+        assert self.event.event == "updated message"
+        assert str(Exception.__str__(self.event)) == "updated message"
+
+        self.event._readOnly = True
+        with self.assertRaises(PermissionError):
+            self.event.event = "blocked"
+        self.event._readOnly = False
+
+        with self.assertRaises(TypeError):
+            self.event.event = 123
+
+    def test_subEvent(self):
+        assert self.event.subEvent == "testSubEvent"
+
+    def test_subEvent_setter(self):
+        self.event.subEvent = "newSubEvent"
+        assert self.event.subEvent == "newSubEvent"
+
+        self.event._readOnly = True
+        with self.assertRaises(PermissionError):
+            self.event.subEvent = "blocked"
+        self.event._readOnly = False
+
+        with self.assertRaises(TypeError):
+            self.event.subEvent = 123
+
+    def test_eventDatetime(self):
+        assert isinstance(self.event.eventDatetime, datetime)
+
+    def test_eventDatetime_setter(self):
+        with self.assertRaises(PermissionError):
+            self.event.eventDatetime = datetime.now()
+
+    def test_eventCode(self):
+        assert self.event.eventCode == 200
+
+    def test_eventCode_setter(self):
+        self.event.eventCode = 404
+        assert self.event.eventCode == 404
+
+        self.event._readOnly = True
+        with self.assertRaises(PermissionError):
+            self.event.eventCode = 500
+        self.event._readOnly = False
+
+        with self.assertRaises(TypeError):
+            self.event.eventCode = "invalid"
+
+    def test_eventLevel(self):
+        assert self.event.eventLevel == 1
+
+    def test_eventLevel_setter(self):
+        self.event.eventLevel = 3
+        assert self.event.eventLevel == 3
+
+        self.event._readOnly = True
+        with self.assertRaises(PermissionError):
+            self.event.eventLevel = 0
+        self.event._readOnly = False
+
+        with self.assertRaises(TypeError):
+            self.event.eventLevel = "invalid"
+
+    def test_processed(self):
+        assert self.event.processed == False
+
+    def test_processed_setter(self):
+        self.event.processed = True
+        assert self.event.processed == True
+
+        self.event._readOnly = True
+        with self.assertRaises(PermissionError):
+            self.event.processed = False
+        self.event._readOnly = False
+
+        with self.assertRaises(TypeError):
+            self.event.processed = "invalid"
+
+    def test_strEventDatetime(self):
+        assert isinstance(self.event.strEventDatetime, str)
+
+    def test_strEventDatetime_setter(self):
+        with self.assertRaises(PermissionError):
+            self.event.strEventDatetime = "abc"
+
+    def test_eventDatetimeIsoFormat(self):
+        assert isinstance(self.event.eventDatetimeIsoFormat, str)
+
+    def test_eventDatetimeIsoFormat_setter(self):
+        with self.assertRaises(PermissionError):
+            self.event.eventDatetimeIsoFormat = "abc"
+
+
+    ###methods###
+    """check methods"""
+    def test_check_eventId_conformity(self):
+        assert self.event.check_eventId_conformity() == True
+        with mock.patch.object(self.event, "_eventId", new="bad"):
+            assert self.event.check_eventId_conformity() == False
+
+    def test_check_eventType_conformity(self):
+        assert self.event.check_eventType_conformity() == True
+        with mock.patch.object(self.event, "_eventType", new=123):
+            assert self.event.check_eventType_conformity() == False
+
+    def test_check_event_conformity(self):
+        assert self.event.check_event_conformity() == True
+        with mock.patch.object(self.event, "_event", new=123):
+            assert self.event.check_event_conformity() == False
+
+    def test_check_subEvent_conformity(self):
+        assert self.event.check_subEvent_conformity() == True
+        with mock.patch.object(self.event, "_subEvent", new=123):
+            assert self.event.check_subEvent_conformity() == False
+
+    def test_check_eventDatetime_conformity(self):
+        assert self.event.check_eventDatetime_conformity() == True
+        with mock.patch.object(self.event, "_eventDatetime", new="bad"):
+            assert self.event.check_eventDatetime_conformity() == False
+
+    def test_check_eventCode_conformity(self):
+        assert self.event.check_eventCode_conformity() == True
+        with mock.patch.object(self.event, "_eventCode", new="bad"):
+            assert self.event.check_eventCode_conformity() == False
+
+    def test_check_eventLevel_conformity(self):
+        assert self.event.check_eventLevel_conformity() == True
+        with mock.patch.object(self.event, "_eventLevel", new="bad"):
+            assert self.event.check_eventLevel_conformity() == False
+
+    def test_check_processed_conformity(self):
+        assert self.event.check_processed_conformity() == True
+        with mock.patch.object(self.event, "_processed", new="bad"):
+            assert self.event.check_processed_conformity() == False
+
+    def test_check_strEventDatetime_conformity(self):
+        assert self.event.check_strEventDatetime_conformity() == True
+        with patch.object(Event, 'strEventDatetime', new_callable=mock.PropertyMock, return_value=123):
+            assert self.event.check_strEventDatetime_conformity() == False
+
+    def test_check_eventDatetimeIsoFormat_conformity(self):
+        assert self.event.check_eventDatetimeIsoFormat_conformity() == True
+        with patch.object(Event, 'eventDatetimeIsoFormat', new_callable=mock.PropertyMock, return_value=123):
+            assert self.event.check_eventDatetimeIsoFormat_conformity() == False
+
+    def test_check_attributes_conformity(self):
+        assert self.event.check_attributes_conformity() == True
+
+        with patch.object(MainClass, 'check_attributes_conformity', return_value=False):
+            assert self.event.check_attributes_conformity() == False
+
+        with patch.object(self.event, 'check_eventId_conformity', return_value=False):
+            assert self.event.check_attributes_conformity() == False
+
+
+    """update methods"""
+    def test_update(self):
+        updateData = {
+            "id": 99,
+            "eventId": 50,
+            "eventType": "updatedEventType",
+            "event": "updated event",
+            "subEvent": "updatedSubEvent",
+            "eventCode": 201,
+            "eventLevel": 3,
+            "processed": True,
+            "unknownKey": "ignored"
+        }
+
+        assert self.event.update(updateData) == True
+        assert self.event.id == 99
+        assert self.event.eventId == 50
+        assert self.event.eventType == "updatedEventType"
+        assert self.event.event == "updated event"
+        assert self.event.subEvent == "updatedSubEvent"
+        assert self.event.eventCode == 201
+        assert self.event.eventLevel == 3
+        assert self.event.processed == True
+
+        assert self.event.update(False) == False
+        assert self.event.update({"unknownOnly": 123}) == False
+
+        self.event._readOnly = True
+        assert self.event.update(updateData) == False
+        self.event._readOnly = False
+
+
+    """gestion methods"""
+    def test_treat(self):
+        assert self.event.treat() == True
+        assert self.event.processed == True
+
+        self.event._readOnly = True
+        assert self.event.treat() == False
+        self.event._readOnly = False
+
+    def test_untreat(self):
+        self.event._processed = True
+        assert self.event.untreat() == True
+        assert self.event.processed == False
+
+        self.event._readOnly = True
+        assert self.event.untreat() == False
+        self.event._readOnly = False
+
+
+    """trans type methods"""
+    def test_to_dict(self):
+        data = self.event.to_dict()
+        assert data["id"] == 1
+        assert data["eventId"] == 10
+        assert data["eventType"] == "testEventType"
+        assert "checksum" in data
+
+        dataNoChecksum = self.event.to_dict(excludeChecksum=True)
+        assert "checksum" not in dataNoChecksum
+
+        with patch.object(self.event, 'check_conformity', return_value=False):
+            assert self.event.to_dict() == {}
+
+    def test_from_dict(self):
+        data = self.event.to_dict()
+        data["id"] = 88
+        data["eventId"] = 77
+        assert self.event.from_dict(data) == True
+        assert self.event.id == 88
+        assert self.event.eventId == 77
+
+        assert self.event.from_dict(False) == False
+        assert self.event.from_dict({"bad": "dict"}) == False
+
+        self.event._readOnly = True
+        assert self.event.from_dict(data) == False
+        self.event._readOnly = False
+
+
+    """base methods"""
+    def test___str__(self):
+        strOutput = str(self.event)
+        assert "id: 1" in strOutput
+        assert "eventId: 10" in strOutput
+        assert "eventType: testEventType" in strOutput
+
+        with patch.object(self.event, 'check_conformity', return_value=False):
+            assert str(self.event) == "class not conform"
