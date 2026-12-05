@@ -1,0 +1,983 @@
+"""extra import"""
+import json
+import unittest
+from unittest import mock
+from unittest.mock import patch
+
+from freezegun import freeze_time
+
+"""core imports"""
+from classes.mainClass import *
+
+
+class Test_mainClass(unittest.TestCase):
+    """
+        testing class of the MainClass
+
+            attribute:
+                mainClass: class to test
+
+            test list:
+                class conformity
+                creation
+
+                properties:
+                    id
+                    readOnly
+                    instantiationDatetime
+                    classId
+                    classType
+                    classCode
+                    classLevel
+                    className
+                    classDescription
+                    instanceVersion
+                    lastModificationDatetime
+                    description
+                    extraData
+                    tags
+                    sourceName
+                    timeToLive
+                    priority
+                    checksum
+                    isActive
+                    isConform
+                    isExpired
+                    uuid
+                    strInstantiationDatetime
+                    strLastModificationDatetime
+                    instantiationDatetimeIsoFormat
+                    lastModificationDatetimeIsoFormat
+
+                methods:
+                    static methods:
+                        check_attribute_type_conformity
+                        __init_from_dict__
+                        __init_from_json__
+                        __init_from_bytes__
+
+                    check methods:
+                        check_id_conformity
+                        check_readOnly_conformity
+                        check_instantiationDatetime_conformity
+                        check_classId_conformity
+                        check_classType_conformity
+                        check_classCode_conformity
+                        check_classLevel_conformity
+                        check_className_conformity
+                        check_classDescription_conformity
+                        check_instanceVersion_conformity
+                        check_lastModificationDatetime_conformity
+                        check_description_conformity
+                        check_extraData_conformity
+                        check_tags_conformity
+                        check_sourceName_conformity
+                        check_timeToLive_conformity
+                        check_priority_conformity
+                        check_checksum_conformity
+                        check_isActive_conformity
+                        check_isConform_conformity
+                        check_isExpired_conformity
+                        check_uuid_conformity
+                        check_strInstantiationDatetime_conformity
+                        check_strLastModificationDatetime_conformity
+                        check_instantiationDatetimeIsoFormat_conformity
+                        check_lastModificationDatetimeIsoFormat_conformity
+                        check_attributes_conformity
+                        check_conformity
+
+                    have methods:
+                        have_tag
+
+                    add methods:
+                        add_tag
+
+                    remove methods:
+                        remove_tag
+
+                    reset methods:
+                        reset_timeToLive
+
+                    lock methods:
+                        lock
+                        unlock
+
+                    update methods:
+                        update
+                        update_lastModificationDatetime
+                        update_instanceVersion
+                        update_update_informations
+
+                    gestion methods:
+                        activate
+                        disable
+
+                    trans type methods:
+                        to_dict
+                        from_dict
+                        to_json
+                        from_json
+                        to_bytes
+                        from_bytes
+
+                    base methods:
+                        __str__
+                        __repr__
+                        __eq__
+                        __ne__
+                        diff
+                        clone
+    """
+
+    @freeze_time("0001-01-01 01:01:01")
+    def setUp(self):
+        self.mainClass = MainClass(
+            id=1,
+            readOnly=False,
+            classType="testType",
+            description="testDescription",
+            extraData={"key": "value"},
+            classId=10,
+            classLevel=1,
+            classCode=0x10,
+            className="testName",
+            isActive=True,
+            instanceVersion=1,
+            classDescription="testClassDescription",
+            tags=["tag1"],
+            sourceName="testSource",
+            timeToLive=60,
+            priority=2
+        )
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test_class_conformity(self):
+        assert isinstance(self.mainClass, MainClass)
+        assert self.mainClass.id == 1
+        assert self.mainClass.readOnly == False
+        assert self.mainClass.classType == "testType"
+        assert self.mainClass.description == "testDescription"
+        assert self.mainClass.extraData == {"key": "value"}
+        assert self.mainClass.classId == 10
+        assert self.mainClass.classLevel == 1
+        assert self.mainClass.classCode == 0x10
+        assert self.mainClass.className == "testName"
+        assert self.mainClass.isActive == True
+        assert self.mainClass.instanceVersion == 1
+        assert self.mainClass.classDescription == "testClassDescription"
+        assert self.mainClass.tags == ["tag1"]
+        assert self.mainClass.sourceName == "testSource"
+        assert self.mainClass.timeToLive == 60
+        assert self.mainClass.priority == 2
+        assert self.mainClass.isConform == True
+
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test_creation(self):
+        defaultObj1 = MainClass(readOnly=False)
+        defaultObj2 = MainClass(readOnly=False)
+
+        assert defaultObj1.id == 0
+        assert defaultObj1.tags == []
+        assert defaultObj1.extraData == {}
+        assert defaultObj1.isConform == True
+
+        defaultObj1.add_tag("isolated_tag")
+        defaultObj1.extraData["isolated"] = True
+        assert "isolated_tag" not in defaultObj2.tags
+        assert "isolated" not in defaultObj2.extraData
+
+        with self.assertRaises(TypeError):
+            MainClass(id="bad_id")
+        with self.assertRaises(TypeError):
+            MainClass(readOnly="bad_bool")
+        with self.assertRaises(TypeError):
+            MainClass(classType=123)
+        with self.assertRaises(TypeError):
+            MainClass(description=123)
+        with self.assertRaises(TypeError):
+            MainClass(extraData="bad_dict")
+        with self.assertRaises(TypeError):
+            MainClass(classId="bad_int")
+        with self.assertRaises(TypeError):
+            MainClass(classLevel="bad_int")
+        with self.assertRaises(TypeError):
+            MainClass(classCode="bad_int")
+        with self.assertRaises(TypeError):
+            MainClass(className=123)
+        with self.assertRaises(TypeError):
+            MainClass(isActive="bad_bool")
+        with self.assertRaises(TypeError):
+            MainClass(instanceVersion="bad_int")
+        with self.assertRaises(TypeError):
+            MainClass(classDescription=123)
+        with self.assertRaises(TypeError):
+            MainClass(tags="bad_list")
+        with self.assertRaises(TypeError):
+            MainClass(sourceName=123)
+        with self.assertRaises(TypeError):
+            MainClass(timeToLive="bad_int")
+        with self.assertRaises(TypeError):
+            MainClass(priority="bad_int")
+
+
+    ###static methods###
+    def test_check_attribute_type_conformity(self):
+        assert MainClass.check_attribute_type_conformity(10, int) == True
+        assert MainClass.check_attribute_type_conformity("abc", str) == True
+        assert MainClass.check_attribute_type_conformity(10, str) == False
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test__init_from_dict__(self):
+        validDict = self.mainClass.to_dict()
+        createdObj = MainClass.__init_from_dict__(validDict)
+
+        assert isinstance(createdObj, MainClass)
+        assert createdObj.id == validDict["id"]
+        assert createdObj.className == validDict["className"]
+        assert createdObj.isConform == True
+
+        with self.assertRaises(TypeError):
+            MainClass.__init_from_dict__(False)
+
+        with self.assertRaises(KeyError):
+            MainClass.__init_from_dict__({"id": 1})
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test__init_from_json__(self):
+        validJson = self.mainClass.to_json()
+        createdObj = MainClass.__init_from_json__(validJson)
+
+        assert isinstance(createdObj, MainClass)
+        assert createdObj.id == self.mainClass.id
+        assert createdObj.isConform == True
+
+        with self.assertRaises(TypeError):
+            MainClass.__init_from_json__(False)
+
+        with self.assertRaises(KeyError):
+            MainClass.__init_from_json__(json.dumps({"id": 1}))
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test__init_from_bytes__(self):
+        validBytes = self.mainClass.to_bytes()
+        createdObj = MainClass.__init_from_bytes__(validBytes)
+
+        assert isinstance(createdObj, MainClass)
+        assert createdObj.id == self.mainClass.id
+        assert createdObj.isConform == True
+
+        with self.assertRaises(TypeError):
+            MainClass.__init_from_bytes__(False)
+
+        with self.assertRaises(KeyError):
+            MainClass.__init_from_bytes__(json.dumps({"id": 1}).encode(BYTES_ENCODING))
+
+
+    ###properties###
+    def test_id(self):
+        assert self.mainClass.id == 1
+
+    def test_id_setter(self):
+        self.mainClass.id = 42
+        assert self.mainClass.id == 42
+
+        self.mainClass._readOnly = True
+        with self.assertRaises(PermissionError):
+            self.mainClass.id = 99
+        self.mainClass._readOnly = False
+
+        with self.assertRaises(TypeError):
+            self.mainClass.id = "invalid"
+
+    def test_readOnly(self):
+        assert self.mainClass.readOnly == False
+
+    def test_readOnly_setter(self):
+        self.mainClass.readOnly = True
+        assert self.mainClass.readOnly == True
+
+        with self.assertRaises(PermissionError):
+            self.mainClass.readOnly = False
+        self.mainClass._readOnly = False
+
+        with self.assertRaises(TypeError):
+            self.mainClass.readOnly = "invalid"
+
+    def test_instantiationDatetime(self):
+        assert isinstance(self.mainClass.instantiationDatetime, datetime)
+
+    def test_instantiationDatetime_setter(self):
+        with self.assertRaises(PermissionError):
+            self.mainClass.instantiationDatetime = datetime.now()
+
+    def test_classId(self):
+        assert self.mainClass.classId == 10
+
+    def test_classId_setter(self):
+        self.mainClass.classId = 20
+        assert self.mainClass.classId == 20
+
+        self.mainClass._readOnly = True
+        with self.assertRaises(PermissionError):
+            self.mainClass.classId = 30
+        self.mainClass._readOnly = False
+
+        with self.assertRaises(TypeError):
+            self.mainClass.classId = "invalid"
+
+    def test_classType(self):
+        assert self.mainClass.classType == "testType"
+
+    def test_classType_setter(self):
+        self.mainClass.classType = "newType"
+        assert self.mainClass.classType == "newType"
+
+        self.mainClass._readOnly = True
+        with self.assertRaises(PermissionError):
+            self.mainClass.classType = "otherType"
+        self.mainClass._readOnly = False
+
+        with self.assertRaises(TypeError):
+            self.mainClass.classType = 123
+
+    def test_classCode(self):
+        assert self.mainClass.classCode == 0x10
+
+    def test_classCode_setter(self):
+        self.mainClass.classCode = 0x20
+        assert self.mainClass.classCode == 0x20
+
+        self.mainClass._readOnly = True
+        with self.assertRaises(PermissionError):
+            self.mainClass.classCode = 0x30
+        self.mainClass._readOnly = False
+
+        with self.assertRaises(TypeError):
+            self.mainClass.classCode = "invalid"
+
+    def test_classLevel(self):
+        assert self.mainClass.classLevel == 1
+
+    def test_classLevel_setter(self):
+        self.mainClass.classLevel = 3
+        assert self.mainClass.classLevel == 3
+
+        self.mainClass._readOnly = True
+        with self.assertRaises(PermissionError):
+            self.mainClass.classLevel = 1
+        self.mainClass._readOnly = False
+
+        with self.assertRaises(TypeError):
+            self.mainClass.classLevel = "invalid"
+
+    def test_className(self):
+        assert self.mainClass.className == "testName"
+
+    def test_className_setter(self):
+        self.mainClass.className = "newName"
+        assert self.mainClass.className == "newName"
+
+        self.mainClass._readOnly = True
+        with self.assertRaises(PermissionError):
+            self.mainClass.className = "otherName"
+        self.mainClass._readOnly = False
+
+        with self.assertRaises(TypeError):
+            self.mainClass.className = 123
+
+    def test_classDescription(self):
+        assert self.mainClass.classDescription == "testClassDescription"
+
+    def test_classDescription_setter(self):
+        self.mainClass.classDescription = "newDesc"
+        assert self.mainClass.classDescription == "newDesc"
+
+        self.mainClass._readOnly = True
+        with self.assertRaises(PermissionError):
+            self.mainClass.classDescription = "otherDesc"
+        self.mainClass._readOnly = False
+
+        with self.assertRaises(TypeError):
+            self.mainClass.classDescription = 123
+
+    def test_instanceVersion(self):
+        assert self.mainClass.instanceVersion == 1
+
+    def test_instanceVersion_setter(self):
+        self.mainClass.instanceVersion = 5
+        assert self.mainClass.instanceVersion == 5
+
+        self.mainClass._readOnly = True
+        with self.assertRaises(PermissionError):
+            self.mainClass.instanceVersion = 6
+        self.mainClass._readOnly = False
+
+        with self.assertRaises(TypeError):
+            self.mainClass.instanceVersion = "invalid"
+
+    def test_lastModificationDatetime(self):
+        assert isinstance(self.mainClass.lastModificationDatetime, datetime)
+
+    def test_lastModificationDatetime_setter(self):
+        now = datetime.now()
+        self.mainClass.lastModificationDatetime = now
+        assert self.mainClass.lastModificationDatetime == now
+
+        self.mainClass._readOnly = True
+        with self.assertRaises(PermissionError):
+            self.mainClass.lastModificationDatetime = now
+        self.mainClass._readOnly = False
+
+        with self.assertRaises(TypeError):
+            self.mainClass.lastModificationDatetime = "invalid"
+
+    def test_description(self):
+        assert self.mainClass.description == "testDescription"
+
+    def test_description_setter(self):
+        self.mainClass.description = "updatedDesc"
+        assert self.mainClass.description == "updatedDesc"
+
+        self.mainClass._readOnly = True
+        with self.assertRaises(PermissionError):
+            self.mainClass.description = "other"
+        self.mainClass._readOnly = False
+
+        with self.assertRaises(TypeError):
+            self.mainClass.description = 123
+
+    def test_extraData(self):
+        assert self.mainClass.extraData == {"key": "value"}
+
+    def test_extraData_setter(self):
+        self.mainClass.extraData = {"a": 1}
+        assert self.mainClass.extraData == {"a": 1}
+
+        self.mainClass._readOnly = True
+        with self.assertRaises(PermissionError):
+            self.mainClass.extraData = {}
+        self.mainClass._readOnly = False
+
+        with self.assertRaises(TypeError):
+            self.mainClass.extraData = "invalid"
+
+    def test_tags(self):
+        assert self.mainClass.tags == ["tag1"]
+
+    def test_tags_setter(self):
+        self.mainClass.tags = ["t1", "t2"]
+        assert self.mainClass.tags == ["t1", "t2"]
+
+        self.mainClass._readOnly = True
+        with self.assertRaises(PermissionError):
+            self.mainClass.tags = []
+        self.mainClass._readOnly = False
+
+        with self.assertRaises(TypeError):
+            self.mainClass.tags = "invalid"
+
+    def test_sourceName(self):
+        assert self.mainClass.sourceName == "testSource"
+
+    def test_sourceName_setter(self):
+        self.mainClass.sourceName = "newSource"
+        assert self.mainClass.sourceName == "newSource"
+
+        self.mainClass._readOnly = True
+        with self.assertRaises(PermissionError):
+            self.mainClass.sourceName = "other"
+        self.mainClass._readOnly = False
+
+        with self.assertRaises(TypeError):
+            self.mainClass.sourceName = 123
+
+    def test_timeToLive(self):
+        assert self.mainClass.timeToLive == 60
+
+    def test_timeToLive_setter(self):
+        self.mainClass.timeToLive = 120
+        assert self.mainClass.timeToLive == 120
+
+        self.mainClass._readOnly = True
+        with self.assertRaises(PermissionError):
+            self.mainClass.timeToLive = 10
+        self.mainClass._readOnly = False
+
+        with self.assertRaises(TypeError):
+            self.mainClass.timeToLive = "invalid"
+
+    def test_priority(self):
+        assert self.mainClass.priority == 2
+
+    def test_priority_setter(self):
+        self.mainClass.priority = 3
+        assert self.mainClass.priority == 3
+
+        self.mainClass._readOnly = True
+        with self.assertRaises(PermissionError):
+            self.mainClass.priority = 1
+        self.mainClass._readOnly = False
+
+        with self.assertRaises(TypeError):
+            self.mainClass.priority = "invalid"
+
+    def test_checksum(self):
+        assert isinstance(self.mainClass.checksum, str)
+        assert len(self.mainClass.checksum) == 64
+
+    def test_checksum_setter(self):
+        with self.assertRaises(PermissionError):
+            self.mainClass.checksum = "abc"
+
+    def test_isActive(self):
+        assert self.mainClass.isActive == True
+
+    def test_isActive_setter(self):
+        self.mainClass.isActive = False
+        assert self.mainClass.isActive == False
+
+        self.mainClass._readOnly = True
+        with self.assertRaises(PermissionError):
+            self.mainClass.isActive = True
+        self.mainClass._readOnly = False
+
+        with self.assertRaises(TypeError):
+            self.mainClass.isActive = "invalid"
+
+    def test_isConform(self):
+        assert self.mainClass.isConform == True
+
+    def test_isConform_setter(self):
+        with self.assertRaises(PermissionError):
+            self.mainClass.isConform = False
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test_isExpired(self):
+        assert self.mainClass.isExpired == False
+
+        self.mainClass.lastModificationDatetime = datetime.now() - timedelta(seconds=120)
+        assert self.mainClass.isExpired == True
+
+    def test_isExpired_setter(self):
+        with self.assertRaises(PermissionError):
+            self.mainClass.isExpired = True
+
+    def test_uuid(self):
+        assert isinstance(self.mainClass.uuid, str)
+        assert len(self.mainClass.uuid) > 0
+
+    def test_uuid_setter(self):
+        with self.assertRaises(PermissionError):
+            self.mainClass.uuid = "abc"
+
+    def test_strInstantiationDatetime(self):
+        assert isinstance(self.mainClass.strInstantiationDatetime, str)
+
+    def test_strInstantiationDatetime_setter(self):
+        with self.assertRaises(PermissionError):
+            self.mainClass.strInstantiationDatetime = "abc"
+
+    def test_strLastModificationDatetime(self):
+        assert isinstance(self.mainClass.strLastModificationDatetime, str)
+
+    def test_strLastModificationDatetime_setter(self):
+        with self.assertRaises(PermissionError):
+            self.mainClass.strLastModificationDatetime = "abc"
+
+    def test_instantiationDatetimeIsoFormat(self):
+        assert isinstance(self.mainClass.instantiationDatetimeIsoFormat, str)
+
+    def test_instantiationDatetimeIsoFormat_setter(self):
+        with self.assertRaises(PermissionError):
+            self.mainClass.instantiationDatetimeIsoFormat = "abc"
+
+    def test_lastModificationDatetimeIsoFormat(self):
+        assert isinstance(self.mainClass.lastModificationDatetimeIsoFormat, str)
+
+    def test_lastModificationDatetimeIsoFormat_setter(self):
+        with self.assertRaises(PermissionError):
+            self.mainClass.lastModificationDatetimeIsoFormat = "abc"
+
+    ###methods###
+    """check methods"""
+    def test_check_id_conformity(self):
+        assert self.mainClass.check_id_conformity() == True
+        with mock.patch.object(self.mainClass, "_id", new="bad"):
+            assert self.mainClass.check_id_conformity() == False
+
+    def test_check_readOnly_conformity(self):
+        assert self.mainClass.check_readOnly_conformity() == True
+        with mock.patch.object(self.mainClass, "_readOnly", new="bad"):
+            assert self.mainClass.check_readOnly_conformity() == False
+
+    def test_check_instantiationDatetime_conformity(self):
+        assert self.mainClass.check_instantiationDatetime_conformity() == True
+        with mock.patch.object(self.mainClass, "_instantiationDatetime", new="bad"):
+            assert self.mainClass.check_instantiationDatetime_conformity() == False
+
+    def test_check_classId_conformity(self):
+        assert self.mainClass.check_classId_conformity() == True
+        with mock.patch.object(self.mainClass, "_classId", new="bad"):
+            assert self.mainClass.check_classId_conformity() == False
+
+    def test_check_classType_conformity(self):
+        assert self.mainClass.check_classType_conformity() == True
+        with mock.patch.object(self.mainClass, "_classType", new=123):
+            assert self.mainClass.check_classType_conformity() == False
+
+    def test_check_classCode_conformity(self):
+        assert self.mainClass.check_classCode_conformity() == True
+        with mock.patch.object(self.mainClass, "_classCode", new="bad"):
+            assert self.mainClass.check_classCode_conformity() == False
+
+    def test_check_classLevel_conformity(self):
+        assert self.mainClass.check_classLevel_conformity() == True
+        with mock.patch.object(self.mainClass, "_classLevel", new="bad"):
+            assert self.mainClass.check_classLevel_conformity() == False
+
+    def test_check_className_conformity(self):
+        assert self.mainClass.check_className_conformity() == True
+        with mock.patch.object(self.mainClass, "_className", new=123):
+            assert self.mainClass.check_className_conformity() == False
+
+    def test_check_classDescription_conformity(self):
+        assert self.mainClass.check_classDescription_conformity() == True
+        with mock.patch.object(self.mainClass, "_classDescription", new=123):
+            assert self.mainClass.check_classDescription_conformity() == False
+
+    def test_check_instanceVersion_conformity(self):
+        assert self.mainClass.check_instanceVersion_conformity() == True
+        with mock.patch.object(self.mainClass, "_instanceVersion", new="bad"):
+            assert self.mainClass.check_instanceVersion_conformity() == False
+
+    def test_check_lastModificationDatetime_conformity(self):
+        assert self.mainClass.check_lastModificationDatetime_conformity() == True
+        with mock.patch.object(self.mainClass, "_lastModificationDatetime", new="bad"):
+            assert self.mainClass.check_lastModificationDatetime_conformity() == False
+
+    def test_check_description_conformity(self):
+        assert self.mainClass.check_description_conformity() == True
+        with mock.patch.object(self.mainClass, "_description", new=123):
+            assert self.mainClass.check_description_conformity() == False
+
+    def test_check_extraData_conformity(self):
+        assert self.mainClass.check_extraData_conformity() == True
+        with mock.patch.object(self.mainClass, "_extraData", new="bad"):
+            assert self.mainClass.check_extraData_conformity() == False
+
+    def test_check_tags_conformity(self):
+        assert self.mainClass.check_tags_conformity() == True
+        with mock.patch.object(self.mainClass, "_tags", new="bad"):
+            assert self.mainClass.check_tags_conformity() == False
+
+    def test_check_sourceName_conformity(self):
+        assert self.mainClass.check_sourceName_conformity() == True
+        with mock.patch.object(self.mainClass, "_sourceName", new=123):
+            assert self.mainClass.check_sourceName_conformity() == False
+
+    def test_check_timeToLive_conformity(self):
+        assert self.mainClass.check_timeToLive_conformity() == True
+        with mock.patch.object(self.mainClass, "_timeToLive", new="bad"):
+            assert self.mainClass.check_timeToLive_conformity() == False
+
+    def test_check_priority_conformity(self):
+        assert self.mainClass.check_priority_conformity() == True
+        with mock.patch.object(self.mainClass, "_priority", new="bad"):
+            assert self.mainClass.check_priority_conformity() == False
+
+    def test_check_checksum_conformity(self):
+        assert self.mainClass.check_checksum_conformity() == True
+        with patch.object(MainClass, 'checksum', new_callable=mock.PropertyMock, return_value=123):
+            assert self.mainClass.check_checksum_conformity() == False
+
+    def test_check_isActive_conformity(self):
+        assert self.mainClass.check_isActive_conformity() == True
+        with mock.patch.object(self.mainClass, "_isActive", new="bad"):
+            assert self.mainClass.check_isActive_conformity() == False
+
+    def test_check_isConform_conformity(self):
+        assert self.mainClass.check_isConform_conformity() == True
+        with patch.object(self.mainClass, 'check_conformity', return_value="bad"):
+            assert self.mainClass.check_isConform_conformity() == False
+
+    def test_check_isExpired_conformity(self):
+        assert self.mainClass.check_isExpired_conformity() == True
+        with patch.object(MainClass, 'isExpired', new_callable=mock.PropertyMock, return_value="bad"):
+            assert self.mainClass.check_isExpired_conformity() == False
+
+    def test_check_uuid_conformity(self):
+        assert self.mainClass.check_uuid_conformity() == True
+        with mock.patch.object(self.mainClass, "_uuid", new=123):
+            assert self.mainClass.check_uuid_conformity() == False
+
+    def test_check_strInstantiationDatetime_conformity(self):
+        assert self.mainClass.check_strInstantiationDatetime_conformity() == True
+        with patch.object(MainClass, 'strInstantiationDatetime', new_callable=mock.PropertyMock, return_value=123):
+            assert self.mainClass.check_strInstantiationDatetime_conformity() == False
+
+    def test_check_strLastModificationDatetime_conformity(self):
+        assert self.mainClass.check_strLastModificationDatetime_conformity() == True
+        with patch.object(MainClass, 'strLastModificationDatetime', new_callable=mock.PropertyMock, return_value=123):
+            assert self.mainClass.check_strLastModificationDatetime_conformity() == False
+
+    def test_check_instantiationDatetimeIsoFormat_conformity(self):
+        assert self.mainClass.check_instantiationDatetimeIsoFormat_conformity() == True
+        with patch.object(MainClass, 'instantiationDatetimeIsoFormat', new_callable=mock.PropertyMock, return_value=123):
+            assert self.mainClass.check_instantiationDatetimeIsoFormat_conformity() == False
+
+    def test_check_lastModificationDatetimeIsoFormat_conformity(self):
+        assert self.mainClass.check_lastModificationDatetimeIsoFormat_conformity() == True
+        with patch.object(MainClass, 'lastModificationDatetimeIsoFormat', new_callable=mock.PropertyMock, return_value=123):
+            assert self.mainClass.check_lastModificationDatetimeIsoFormat_conformity() == False
+
+    def test_check_attributes_conformity(self):
+        assert self.mainClass.check_attributes_conformity() == True
+        with patch.object(self.mainClass, 'check_id_conformity', return_value=False):
+            assert self.mainClass.check_attributes_conformity() == False
+
+    def test_check_conformity(self):
+        assert self.mainClass.check_conformity() == True
+        with patch.object(self.mainClass, 'check_attributes_conformity', return_value=False):
+            assert self.mainClass.check_conformity() == False
+
+
+    """have methods"""
+    def test_have_tag(self):
+        assert self.mainClass.have_tag("tag1") == True
+        assert self.mainClass.have_tag("tag2") == False
+        assert self.mainClass.have_tag(123) == False
+
+    """add methods"""
+    def test_add_tag(self):
+        assert self.mainClass.add_tag("tag2") == True
+        assert self.mainClass.have_tag("tag2") == True
+        assert self.mainClass.add_tag("tag2") == False
+        assert self.mainClass.add_tag(123) == False
+
+        self.mainClass._readOnly = True
+        assert self.mainClass.add_tag("tag3") == False
+        self.mainClass._readOnly = False
+
+    """remove methods"""
+    def test_remove_tag(self):
+        assert self.mainClass.remove_tag("tag1") == True
+        assert self.mainClass.have_tag("tag1") == False
+        assert self.mainClass.remove_tag("tag1") == False
+        assert self.mainClass.remove_tag(123) == False
+
+        self.mainClass._readOnly = True
+        assert self.mainClass.remove_tag("tag1") == False
+        self.mainClass._readOnly = False
+
+
+    """reset methods"""
+    def test_reset_timeToLive(self):
+        assert self.mainClass.reset_timeToLive() == True
+
+        self.mainClass._readOnly = True
+        assert self.mainClass.reset_timeToLive() == False
+        self.mainClass._readOnly = False
+
+
+    """lock methods"""
+    def test_lock(self):
+        assert self.mainClass.lock() == True
+        assert self.mainClass.readOnly == True
+        assert self.mainClass.lock() == False
+        self.mainClass._readOnly = False
+
+    def test_unlock(self):
+        assert self.mainClass.unlock() == False
+        self.mainClass._readOnly = True
+        assert self.mainClass.unlock() == True
+        assert self.mainClass.readOnly == False
+
+
+    """update methods"""
+    def test_update(self):
+        updateData = {
+            "id": 99,
+            "className": "updatedName",
+            "priority": 3
+        }
+        assert self.mainClass.update(updateData) == True
+        assert self.mainClass.id == 99
+        assert self.mainClass.className == "updatedName"
+        assert self.mainClass.priority == 3
+
+        assert self.mainClass.update(False) == False
+
+        self.mainClass._readOnly = True
+        assert self.mainClass.update(updateData) == False
+        self.mainClass._readOnly = False
+
+    def test_update_lastModificationDatetime(self):
+        oldDatetime = self.mainClass.lastModificationDatetime
+        with freeze_time("0002-01-01 01:01:01"):
+            self.mainClass.update_lastModificationDatetime()
+            assert self.mainClass.lastModificationDatetime > oldDatetime
+
+    def test_update_instanceVersion(self):
+        oldVersion = self.mainClass.instanceVersion
+        self.mainClass.update_instanceVersion()
+        assert self.mainClass.instanceVersion == oldVersion + 1
+
+    def test_update_update_informations(self):
+        oldVersion = self.mainClass.instanceVersion
+        oldDatetime = self.mainClass.lastModificationDatetime
+        with freeze_time("0002-01-01 01:01:01"):
+            self.mainClass.update_update_informations()
+            assert self.mainClass.instanceVersion == oldVersion + 1
+            assert self.mainClass.lastModificationDatetime > oldDatetime
+
+
+    """gestion methods"""
+    def test_activate(self):
+        self.mainClass._isActive = False
+        assert self.mainClass.activate() == True
+        assert self.mainClass.isActive == True
+
+        self.mainClass._readOnly = True
+        assert self.mainClass.activate() == False
+        self.mainClass._readOnly = False
+
+    def test_disable(self):
+        assert self.mainClass.disable() == True
+        assert self.mainClass.isActive == False
+
+        self.mainClass._readOnly = True
+        assert self.mainClass.disable() == False
+        self.mainClass._readOnly = False
+
+
+    """trans type methods"""
+    def test_to_dict(self):
+        data = self.mainClass.to_dict()
+        assert data["id"] == 1
+        assert data["className"] == "testName"
+        assert "checksum" in data
+
+        dataNoChecksum = self.mainClass.to_dict(excludeChecksum=True)
+        assert "checksum" not in dataNoChecksum
+
+        with patch.object(self.mainClass, 'check_conformity', return_value=False):
+            assert self.mainClass.to_dict() == {}
+
+    def test_from_dict(self):
+        data = self.mainClass.to_dict()
+        data["id"] = 77
+        assert self.mainClass.from_dict(data) == True
+        assert self.mainClass.id == 77
+
+        assert self.mainClass.from_dict(False) == False
+        assert self.mainClass.from_dict({"bad": "dict"}) == False
+
+        self.mainClass._readOnly = True
+        assert self.mainClass.from_dict(data) == False
+        self.mainClass._readOnly = False
+
+    def test_to_json(self):
+        jsonData = self.mainClass.to_json()
+        parsed = json.loads(jsonData)
+        assert parsed["id"] == 1
+        assert parsed["className"] == "testName"
+
+        with patch.object(self.mainClass, 'check_conformity', return_value=False):
+            assert self.mainClass.to_json() == json.dumps({})
+
+    def test_from_json(self):
+        jsonData = self.mainClass.to_json()
+        newObj = MainClass(readOnly=False)
+        assert newObj.from_json(jsonData) == True
+        assert newObj.id == self.mainClass.id
+
+        assert newObj.from_json("invalid_json") == False
+
+        newObj._readOnly = True
+        assert newObj.from_json(jsonData) == False
+        newObj._readOnly = False
+
+    def test_to_bytes(self):
+        bytesData = self.mainClass.to_bytes()
+        assert isinstance(bytesData, bytes)
+        parsed = json.loads(bytesData.decode(BYTES_ENCODING))
+        assert parsed["id"] == 1
+
+        with patch.object(self.mainClass, 'check_conformity', return_value=False):
+            assert self.mainClass.to_bytes() == json.dumps({}).encode(BYTES_ENCODING)
+
+    def test_from_bytes(self):
+        bytesData = self.mainClass.to_bytes()
+        newObj = MainClass(readOnly=False)
+        assert newObj.from_bytes(bytesData) == True
+        assert newObj.id == self.mainClass.id
+
+        assert newObj.from_bytes("not_bytes") == False
+        assert newObj.from_bytes(b"invalid_json") == False
+
+        newObj._readOnly = True
+        assert newObj.from_bytes(bytesData) == False
+        newObj._readOnly = False
+
+
+    """base methods"""
+    def test___str__(self):
+        strOutput = str(self.mainClass)
+        assert "id: 1" in strOutput
+        assert "className: testName" in strOutput
+
+        with patch.object(self.mainClass, 'check_conformity', return_value=False):
+            assert str(self.mainClass) == "class not conform"
+
+    def test___repr__(self):
+        reprOutput = repr(self.mainClass)
+        assert "testName debug" in reprOutput
+        assert "id: 1" in reprOutput
+
+    def test___eq__(self):
+        clonedObj = self.mainClass.clone()
+        assert (self.mainClass == clonedObj) == False
+
+        clonedObj._uuid = self.mainClass.uuid
+        clonedObj._instantiationDatetime = self.mainClass.instantiationDatetime
+        clonedObj._lastModificationDatetime = self.mainClass.lastModificationDatetime
+        assert (self.mainClass == clonedObj) == True
+        assert (self.mainClass == "not_a_mainclass") == False
+
+    def test___ne__(self):
+        clonedObj = self.mainClass.clone()
+        assert (self.mainClass != clonedObj) == True
+
+        clonedObj._uuid = self.mainClass.uuid
+        clonedObj._instantiationDatetime = self.mainClass.instantiationDatetime
+        clonedObj._lastModificationDatetime = self.mainClass.lastModificationDatetime
+        assert (self.mainClass != clonedObj) == False
+
+    def test_diff(self):
+        clonedObj = self.mainClass.clone()
+        clonedObj._uuid = self.mainClass.uuid
+        clonedObj._instantiationDatetime = self.mainClass.instantiationDatetime
+        clonedObj._lastModificationDatetime = self.mainClass.lastModificationDatetime
+        assert self.mainClass.diff(clonedObj) == {}
+
+        clonedObj.id = 555
+        differences = self.mainClass.diff(clonedObj)
+        assert "id" in differences
+        assert differences["id"] == {"old": 1, "new": 555}
+        assert self.mainClass.diff("not_a_mainclass") == {}
+
+    def test_clone(self):
+        clonedObj = self.mainClass.clone()
+        assert isinstance(clonedObj, MainClass)
+        assert clonedObj.id == self.mainClass.id
+        assert clonedObj.uuid != self.mainClass.uuid
+
+        lockedClone = self.mainClass.clone(readOnly=True)
+        assert lockedClone.readOnly == True
+
+        with self.assertRaises(TypeError):
+            self.mainClass.clone(readOnly="bad_bool")
+
+        with patch.object(self.mainClass, 'check_conformity', return_value=False):
+            assert self.mainClass.clone() == False

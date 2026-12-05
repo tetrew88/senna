@@ -1,0 +1,2 @@
+LANGUAGE = "fr"
+BYTES_ENCODING = "utf-8"

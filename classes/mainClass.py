@@ -1,0 +1,1667 @@
+"""extra import"""
+import hashlib
+import uuid
+import json
+import copy
+
+from datetime import datetime, timedelta
+from babel.dates import format_datetime
+
+"""core imports"""
+from globalValues import LANGUAGE
+from globalValues import BYTES_ENCODING
+
+"""basic values"""
+BASIC_DESCRIPTION = "instance of main class"
+BASIC_CLASS_DESCRIPTION = "class contained all basic information/functinality of all class of the core"
+
+BASIC_TAGS = []#!list of str!
+BASIC_EXTRA_DATA = {}#!dict!
+
+
+class MainClass:
+    """
+        class contained all basic information/functinality of all class of the core:
+            heritage:
+                -
+
+            parameters:
+                id: int
+                readOnly: bool
+                isActive: bool
+                instanceVersion: int
+                classId: int
+                classCode: int
+                classLevel:int
+                className: str
+                classDescription: str
+                classType: str
+                description: str
+                extraData: dict
+                tags: list
+                sourceName: str
+                timeToLive: str
+                priority: int
+
+            properties:
+                readOnly: allow to know is the class was lock (bool)
+
+                identifications informations:
+                    id: id of the element (int)
+                    uuid: uuid of the element (str) (readonly)
+                    sourceName: identification of the source of the class (str)
+
+                life cycle of the class:
+                    timeToLive: time validity of the element (int(0: immortal))
+                    instantiationDatetime: datetime creation of the class (datetime) (readonly)
+                    strInstantiationDatetime (str) (readonly)
+                    instantiationDatetimeIsoFormat (str) (readonly)
+
+                    update informations:
+                        instanceVersion: instanceVersion of the class (int)
+                        lastModificationDatetime: datetime of the last modification of the class (datetime)
+                        strLastModificationDatetime (str) (readonly)
+                        lastModificationDatetimeIsoFormat (str) (readonly)
+
+                main class informations:
+                    classType: type of class (str)
+                    classId: id of the class (int)
+                    classCode: code of the class (int(hexa))
+                    classLevel: level of the class (int (0: default 1: low, 2: medium, 3: high))
+                    className: name of the class (str)
+                    classDescription: description of the class (str)
+
+                extra:
+                    description: description element (str)
+                    extraData: used for stock extra data of the element(dict)
+                    tags: list of tag (list(str))
+                    checksum: checksum of the class (str)
+                    priority: priority of the element (int (0: default 1: low, 2: medium, 3: high))
+
+                status informations:
+                    isActive: allow to know if the element is active (bool)
+                    isConform: allow to know if the class is conform (bool) (readOnly)
+                    isExpired: allow to know if the class is expired (bool) (readOnly)
+
+            methods:
+                __init__: init of the class
+
+                static methods:
+                    check_attribute_conformity: method used for check the conformity of an attribute (return: bool)
+                    __init_from_dict__: method used for initialize the class form an dict (dict)
+                    __init_from_json__: method used for initialize the class from json value(dict)
+                    __init_from_bytes__: method used for initialize the class from an byte value (dict)
+
+                check methods:
+                    check_id_conformity: method used for check the id attribute conformity (return: bool)
+                    check_readOnly_conformity: method used for check the readOnly attribute conformity (return: bool)
+                    check_instantiationDatetime_conformity: method used for check the instantiationDatetime attribute conformity (return: bool)
+                    check_classId_conformity: method used for check the classId attribute conformity (return: bool)
+                    check_classType_conformity: method used for check the classType attribute conformity (return: bool)
+                    check_classCode_conformity: method used for check the class code attribute conformity (return: bool)
+                    check_classLevel_conformity: method used for check the classLevel attribute conformity (return: bool)
+                    check_className_conformity: method used for check the className attribute conformity (return: bool)
+                    check_classDescription_conformity: method used for check the description attribute conformity (return: bool)
+                    check_instanceVersion_conformity: method used for check the instanceVersion attribute conformity (return: bool)
+                    check_lastModificationDatetime_conformity: method used for check the lastModificationDatetime attribute conformity (return: bool)
+                    check_description_conformity: method used for check the description attribute conformity (return: bool)
+                    check_extraData_conformity: method used for check the conformity of the extraData attribute (return: bool)
+                    check_tags_conformity: method used for check the conformity of the tags attribute (return: bool)
+                    check_sourceName_conformity: method used for check the conformity of the sourceName attribute (return: bool)
+                    check_timeToLive_conformity: method used for check the conformity of the timeToLive attribute (return: bool)
+                    check_checksum_conformity: method used for check the conformity of the checksum conformity (return: bool)
+                    check_priority_conformity: method used for check the conformity of the priority attribute (return: bool)
+                    check_isActive_conformity: method used for check the isActive attribute conformity (return: bool)
+                    check_isConform_conformity: method used for check the isConform attribute conformity (return bool)
+                    check_isExpired_conformity: method used for check the isExpired attribute conformity (return: bool)
+                    check_uuid_conformity: method used for check the uuid attribute conformity (return: bool)
+                    check_strInstantiationDatetime_conformity: method used for check the strInstantiationDatetime attribute conformity (return: bool)
+                    check_strLastModificationDatetime_conformity: method used for check the strLastModificationDatetime attribute conformity (return: bool)
+                    check_instantiationDatetimeIsoFormat_conformity: method used for check the instantiationDatetimeIsoFormat attribute conformity (return: bool)
+                    check_lastModificationDatetimeIsoFormat_conformity: method used for check the lastModificationDatetimeIsoFormat attribute conformity (return: bool)
+                    check_attributes_conformity: method used for check the conformity of all attributes of the class (return: bool)
+                    check_conformity: used for check the conformity of the class (return: bool)
+
+                have methods:
+                    have_tag: method used for check if the class have un specific tag (return: bool)
+
+                add methods:
+                    add_tag: method used for add an tag in tags (return: bool)
+
+                remove methods:
+                    remove_tag: method used for remove an tag in tags (return: bool)
+
+                reset methods:
+                    reset_timeToLive: method used for the timeToLive (return: bool)
+
+                lock methods:
+                    unlock: method used for unlock the class (return: bool)
+                    lock: method used for lock the class (return: bool)
+
+                update methods:
+                    update: used for update the class (return: bool)
+                    update_lastModificationDatetime: used for update the lastModificationDatetime of the class
+                    update_instanceVersion: used for update the instanceVersion of the class
+                    update_update_informations: used for update all the update informations
+
+                gestion methods:
+                    activate: method used for active the class (return: bool)
+                    disable: method used for diable the class (return: bool)
+
+                trans type methods:
+                    to_dict: used for trans type the class in dict (return: dict)
+                    from_dict: used for set the class from dict (return: bool)
+                    to_json: method used for trans type class in json data (return: json data)
+                    from_json: method used for set the class from json data (return: bool)
+                    to_bytes: method used for trans type class in bytes (return: bytes data)
+                    from_bytes: method used for set the class from bytes data (return: bool)
+
+                base methods:
+                    __str__
+                    __repr__
+                    diff
+                    __eq__
+                    __ne__
+                    clone: method used for clone the class (return: class instance)
+    """
+
+    def __init__(self, id: int = 0, readOnly: bool = True, classType: str = "mainClass", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "mainClass", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
+        try:
+            if self.check_attribute_type_conformity(id, int):
+                if self.check_attribute_type_conformity(readOnly, bool):
+                    if self.check_attribute_type_conformity(classType, str):
+                        if self.check_attribute_type_conformity(description, str):
+                            if extraData is None or self.check_attribute_type_conformity(extraData, dict):
+                                if self.check_attribute_type_conformity(classId, int):
+                                    if self.check_attribute_type_conformity(classLevel, int):
+                                        if self.check_attribute_type_conformity(classCode, int):
+                                            if self.check_attribute_type_conformity(className, str):
+                                                if self.check_attribute_type_conformity(isActive, bool):
+                                                    if self.check_attribute_type_conformity(instanceVersion, int):
+                                                        if self.check_attribute_type_conformity(classDescription, str):
+                                                            if tags is None or self.check_attribute_type_conformity(tags,list):
+                                                                if self.check_attribute_type_conformity(sourceName,str):
+                                                                    if self.check_attribute_type_conformity(timeToLive,int):
+                                                                        if self.check_attribute_type_conformity(priority,int):
+                                                                            self._id = id
+                                                                            self._readOnly = readOnly
+                                                                            self._classType = classType
+                                                                            self._description = description
+
+                                                                            if extraData == None:
+                                                                                self._extraData = BASIC_EXTRA_DATA.copy()
+                                                                            else:
+                                                                                self._extraData = BASIC_EXTRA_DATA | extraData
+
+                                                                            self._classId = classId
+                                                                            self._classCode = classCode
+                                                                            self._classLevel = classLevel
+                                                                            self._className = className
+                                                                            self._isActive = isActive
+                                                                            self._instanceVersion = instanceVersion
+                                                                            self._classDescription = classDescription
+
+                                                                            if tags == None:
+                                                                                self._tags = BASIC_TAGS.copy()
+                                                                            else:
+                                                                                self._tags = BASIC_TAGS.copy() + tags
+
+                                                                            self._sourceName = sourceName
+                                                                            self._timeToLive = timeToLive
+                                                                            self._priority = priority
+
+                                                                            self._uuid = str(uuid.uuid4())
+                                                                            self._instantiationDatetime = datetime.now()
+                                                                            self._lastModificationDatetime = datetime.now()
+                                                                        else:
+                                                                            raise TypeError("priority must be int")
+                                                                    else:
+                                                                        raise TypeError("timeToLive must be int")
+                                                                else:
+                                                                    raise TypeError("sourceName must be str")
+                                                            else:
+                                                                raise TypeError("tags must be list")
+                                                        else:
+                                                            raise TypeError("classDescription must be str")
+                                                    else:
+                                                        raise TypeError("instanceVersion must be int")
+                                                else:
+                                                    raise TypeError("isActive must be bool")
+                                            else:
+                                                raise TypeError("className must be str")
+                                        else:
+                                            raise TypeError("classCode must be int")
+                                    else:
+                                        raise TypeError("classLevel must be int")
+                                else:
+                                    raise TypeError("class id must be int")
+                            else:
+                                raise TypeError("extraData must be dict")
+                        else:
+                            raise TypeError("description must be str")
+                    else:
+                        raise TypeError("classType must be str")
+                else:
+                    raise TypeError("readOnly must be bool")
+            else:
+                raise TypeError("id must be int")
+
+        except Exception as error:
+            raise error
+
+
+    ###static methods###
+    @staticmethod
+    def check_attribute_type_conformity(attribute, awaitedAttributeType):
+        """
+            method used for check the conformity of an attribute
+
+                return:
+                    bool
+        """
+        attributeTypeIsConform = False
+
+        if isinstance(attribute, awaitedAttributeType):
+            attributeTypeIsConform = True
+
+        return attributeTypeIsConform
+
+
+    @staticmethod
+    def __init_from_dict__(data: dict):
+        """
+            method used for init the class from an dict
+
+                return:
+                    MainClass
+        """
+        self = False
+
+        try:
+            if MainClass.check_attribute_type_conformity(data, dict):
+                try:
+                    self = MainClass(
+                        id=data["id"],
+                        readOnly=data["readOnly"],
+                        classType=data["classType"],
+                        classId=data["classId"],
+                        classCode=data["classCode"],
+                        classLevel=data["classLevel"],
+                        className=data["className"],
+                        classDescription=data["classDescription"],
+                        description=data["description"],
+                        extraData=data["extraData"],
+                        isActive=data["isActive"],
+                        instanceVersion=data["instanceVersion"],
+                        tags=data["tags"],
+                        sourceName=data["sourceName"],
+                        timeToLive=data["timeToLive"],
+                        priority=data["priority"]
+                    )
+                except Exception as error:
+                    raise error
+            else:
+                raise TypeError("data must be dict")
+
+        except Exception as error:
+            raise error
+
+        return self
+
+
+    @staticmethod
+    def __init_from_json__(data):
+        """
+            method used for init the class from an json value
+
+                return:
+                    MainClass
+        """
+        self = dictData = False
+
+        try:
+            dictData = json.loads(data)
+
+            self = MainClass.__init_from_dict__(dictData)
+
+        except Exception as error:
+            raise error
+
+        return self
+
+
+    @staticmethod
+    def __init_from_bytes__(data):
+        """
+            method used for init the class from an bytes value
+
+                return:
+                    MainClass
+        """
+        self = dictData = False
+
+        try:
+            if MainClass.check_attribute_type_conformity(data, bytes):
+                self = MainClass.__init_from_json__(data.decode(BYTES_ENCODING))
+            else:
+                raise TypeError("data must be bytes")
+
+        except Exception as error:
+            raise error
+
+        return self
+
+
+    ###Properties###
+    @property
+    def id(self):
+        return self._id
+
+    @id.setter
+    def id(self, value):
+        if self.readOnly == False:
+            if self.check_attribute_type_conformity(value, int):
+                self._id = value
+                self.update_update_informations()
+            else:
+                raise TypeError("id must be int")
+        else:
+            raise PermissionError("readOnly class")
+
+
+    @property
+    def readOnly(self):
+        return self._readOnly
+
+    @readOnly.setter
+    def readOnly(self, value):
+        if self.readOnly == False:
+            if self.check_attribute_type_conformity(value, bool):
+                self._readOnly = value
+                self.update_update_informations()
+            else:
+                raise TypeError("readOnly must be bool")
+        else:
+            raise PermissionError("readOnly class")
+
+
+    @property
+    def instantiationDatetime(self):
+        return self._instantiationDatetime
+
+    @instantiationDatetime.setter
+    def instantiationDatetime(self, value):
+        raise PermissionError('readOnly attribute')
+
+
+    @property
+    def classId(self):
+        return self._classId
+
+    @classId.setter
+    def classId(self, value):
+        if self.readOnly == False:
+            if self.check_attribute_type_conformity(value, int):
+                self._classId = value
+                self.update_update_informations()
+            else:
+                raise TypeError("classId must be int")
+        else:
+            raise PermissionError("readOnly class")
+
+
+    @property
+    def classType(self):
+        return self._classType
+
+    @classType.setter
+    def classType(self, value):
+        if self.readOnly == False:
+            if self.check_attribute_type_conformity(value, str):
+                self._classType = value
+                self.update_update_informations()
+            else:
+                raise TypeError("classType must be str")
+        else:
+            raise PermissionError("readOnly class")
+
+
+    @property
+    def classCode(self):
+        return self._classCode
+
+    @classCode.setter
+    def classCode(self, value):
+        if self.readOnly == False:
+            if self.check_attribute_type_conformity(value, int):
+                self._classCode = value
+                self.update_update_informations()
+            else:
+                raise TypeError("classCode must be int")
+        else:
+            raise PermissionError("readOnly class")
+
+
+    @property
+    def classLevel(self):
+        return self._classLevel
+
+    @classLevel.setter
+    def classLevel(self, value):
+        if self.readOnly == False:
+            if self.check_attribute_type_conformity(value, int):
+                self._classLevel = value
+                self.update_update_informations()
+            else:
+                raise TypeError("classLevel must be int")
+        else:
+            raise PermissionError("readOnly class")
+
+
+    @property
+    def className(self):
+        return self._className
+
+    @className.setter
+    def className(self, value):
+        if self.readOnly == False:
+            if self.check_attribute_type_conformity(value, str):
+                self._className = value
+                self.update_update_informations()
+            else:
+                raise TypeError("className must be str")
+        else:
+            raise PermissionError("readOnly class")
+
+
+    @property
+    def classDescription(self):
+        return self._classDescription
+
+    @classDescription.setter
+    def classDescription(self, value):
+        if self.readOnly == False:
+            if self.check_attribute_type_conformity(value, str):
+                self._classDescription = value
+                self.update_update_informations()
+            else:
+                raise TypeError("classDescription must be str")
+        else:
+            raise PermissionError("readOnly class")
+
+
+    @property
+    def instanceVersion(self):
+        return self._instanceVersion
+
+    @instanceVersion.setter
+    def instanceVersion(self, value):
+        if self.readOnly == False:
+            if self.check_attribute_type_conformity(value, int):
+                self._instanceVersion = value
+            else:
+                raise TypeError("instanceVersion must be int")
+        else:
+            raise PermissionError("readOnly class")
+
+
+    @property
+    def lastModificationDatetime(self):
+        return self._lastModificationDatetime
+
+    @lastModificationDatetime.setter
+    def lastModificationDatetime(self, value):
+        if self.readOnly == False:
+            if self.check_attribute_type_conformity(value, datetime):
+                self._lastModificationDatetime = value
+            else:
+                raise TypeError("lastModificationDatetime must be datetime")
+        else:
+            raise PermissionError("readOnly class")
+
+
+    @property
+    def description(self):
+        return self._description
+
+    @description.setter
+    def description(self, value):
+        if self.readOnly == False:
+            if self.check_attribute_type_conformity(value, str):
+                self._description = value
+                self.update_update_informations()
+            else:
+                raise TypeError("description must be str")
+        else:
+            raise PermissionError("readOnly class")
+
+
+    @property
+    def extraData(self):
+        return self._extraData
+
+    @extraData.setter
+    def extraData(self, value):
+        if self.readOnly == False:
+            if self.check_attribute_type_conformity(value, dict):
+                self._extraData = value
+                self.update_update_informations()
+            else:
+                raise TypeError("extraData must be dict")
+        else:
+            raise PermissionError("readOnly class")
+
+
+    @property
+    def tags(self):
+        return self._tags
+
+    @tags.setter
+    def tags(self, value):
+        if self.readOnly == False:
+            if self.check_attribute_type_conformity(value, list):
+                self._tags = value
+                self.update_update_informations()
+            else:
+                raise TypeError("tags must be list of str")
+        else:
+            raise PermissionError("readOnly class")
+
+
+    @property
+    def sourceName(self):
+        return self._sourceName
+
+    @sourceName.setter
+    def sourceName(self, value):
+        if self.readOnly == False:
+            if self.check_attribute_type_conformity(value, str):
+                self._sourceName = value
+                self.update_update_informations()
+            else:
+                raise TypeError("sourceName must be str")
+        else:
+            raise PermissionError("readOnly class")
+
+
+    @property
+    def timeToLive(self):
+        return self._timeToLive
+
+    @timeToLive.setter
+    def timeToLive(self, value):
+        if self.readOnly == False:
+            if self.check_attribute_type_conformity(value, int):
+                self._timeToLive = value
+                self.update_update_informations()
+            else:
+                raise TypeError("timeToLive must be int")
+        else:
+            raise PermissionError("readOnly class")
+
+
+    @property
+    def priority(self):
+        return self._priority
+
+    @priority.setter
+    def priority(self, value):
+        if self.readOnly == False:
+            if self.check_attribute_type_conformity(value, int):
+                self._priority = value
+                self.update_update_informations()
+            else:
+                raise TypeError("priority must be int")
+        else:
+            raise PermissionError("readOnly class")
+
+
+    @property
+    def checksum(self):
+        data = json.dumps(self.to_dict(excludeChecksum=True), sort_keys=True).encode(BYTES_ENCODING)
+
+        return hashlib.sha256(data).hexdigest()
+
+    @checksum.setter
+    def checksum(self, value):
+        raise PermissionError("readOnly attribute")
+
+
+    @property
+    def isActive(self):
+        return self._isActive
+
+    @isActive.setter
+    def isActive(self, value):
+        if self.readOnly == False:
+            if self.check_attribute_type_conformity(value, bool):
+                self._isActive = value
+                self.update_update_informations()
+            else:
+                raise TypeError("isActive must be bool")
+        else:
+            raise PermissionError("readOnly class")
+
+
+    @property
+    def isConform(self):
+        return self.check_conformity()
+
+    @isConform.setter
+    def isConform(self, value):
+        raise PermissionError("readOnly attribute")
+
+
+    @property
+    def isExpired(self):
+        expired = False
+
+        if self.timeToLive > 0:
+            if datetime.now() > (self.lastModificationDatetime + timedelta(seconds=self.timeToLive)):
+                expired = True
+
+        return expired
+
+    @isExpired.setter
+    def isExpired(self, value):
+        raise PermissionError("readOnly attribute")
+
+
+    @property
+    def uuid(self):
+        return self._uuid
+
+    @uuid.setter
+    def uuid(self, value):
+        raise PermissionError("readOnly attribute")
+
+
+    @property
+    def strInstantiationDatetime(self):
+        return format_datetime(self.instantiationDatetime, format='long', locale=LANGUAGE)
+
+    @strInstantiationDatetime.setter
+    def strInstantiationDatetime(self, value):
+        raise PermissionError("readOnly attribute")
+
+
+    @property
+    def strLastModificationDatetime(self):
+        return format_datetime(self.lastModificationDatetime, format='long', locale=LANGUAGE)
+
+    @strLastModificationDatetime.setter
+    def strLastModificationDatetime(self, value):
+        raise PermissionError("readOnly attribute")
+
+
+    @property
+    def instantiationDatetimeIsoFormat(self):
+        return self.instantiationDatetime.isoformat()
+
+    @instantiationDatetimeIsoFormat.setter
+    def instantiationDatetimeIsoFormat(self, value):
+        raise PermissionError("readOnly attribute")
+
+
+    @property
+    def lastModificationDatetimeIsoFormat(self):
+        return self.lastModificationDatetime.isoformat()
+
+    @lastModificationDatetimeIsoFormat.setter
+    def lastModificationDatetimeIsoFormat(self, value):
+        raise PermissionError("readOnly attribute")
+
+
+    ###methods###
+    """check methods"""
+    def check_id_conformity(self):
+        """
+            method used for check the conformity of the id attribute
+
+                return:
+                    bool
+        """
+        idIsConform = False
+
+        if self.check_attribute_type_conformity(self.id, int):
+            idIsConform = True
+
+        return idIsConform
+
+
+    def check_readOnly_conformity(self):
+        """
+            method used for check the conformity of the readOnly attribute
+
+                return:
+                    bool
+        """
+        readOnlyIsConform = False
+
+        if self.check_attribute_type_conformity(self.readOnly, bool):
+            readOnlyIsConform = True
+
+        return readOnlyIsConform
+
+
+    def check_instantiationDatetime_conformity(self):
+        """
+            method used for check the conformity of the instantiationDatetime attribute
+
+                return:
+                    bool
+        """
+        instantiationDatetimeIsConform = False
+
+        if self.check_attribute_type_conformity(self.instantiationDatetime, datetime):
+            instantiationDatetimeIsConform = True
+
+        return instantiationDatetimeIsConform
+
+
+    def check_classId_conformity(self):
+        """
+            method used for check the conformity of the classId attribute
+
+                return:
+                    bool
+        """
+        classIdIsConform = False
+
+        if self.check_attribute_type_conformity(self.classId, int):
+            classIdIsConform = True
+
+        return classIdIsConform
+
+
+    def check_classType_conformity(self):
+        """
+            method used for check the conformity of the classType attribute
+
+                return:
+                    bool
+        """
+        classTypeIsConform = False
+
+        if self.check_attribute_type_conformity(self.classType, str):
+            classTypeIsConform = True
+
+        return classTypeIsConform
+
+
+    def check_classCode_conformity(self):
+        """
+            method used for check the conformity of the classCode attribute
+
+                return:
+                    bool
+        """
+        classCodeIsConform = False
+
+        if self.check_attribute_type_conformity(self.classCode, int):
+            classCodeIsConform = True
+
+        return classCodeIsConform
+
+
+    def check_classLevel_conformity(self):
+        """
+            method used for check the conformity of the classLevel attribute
+
+                return:
+                    bool
+        """
+        classLevelIsConform = False
+
+        if self.check_attribute_type_conformity(self.classLevel, int):
+            classLevelIsConform = True
+
+        return classLevelIsConform
+
+
+    def check_className_conformity(self):
+        """
+            method used for check the conformity of the className attribute
+
+                return:
+                    bool
+        """
+        classNameIsConform = False
+
+        if self.check_attribute_type_conformity(self.className, str):
+            classNameIsConform = True
+
+        return classNameIsConform
+
+
+    def check_classDescription_conformity(self):
+        """
+            method used for check the conformity of the classDescription attribute
+
+                return:
+                    bool
+        """
+        classDescriptionIsConform = False
+
+        if self.check_attribute_type_conformity(self.classDescription, str):
+            classDescriptionIsConform = True
+
+        return classDescriptionIsConform
+
+
+    def check_instanceVersion_conformity(self):
+        """
+            method used for check the conformity of the instanceVersion attribute
+
+                return:
+                    bool
+        """
+        instanceVersionIsConform = False
+
+        if self.check_attribute_type_conformity(self.instanceVersion, int):
+            instanceVersionIsConform = True
+
+        return instanceVersionIsConform
+
+
+    def check_lastModificationDatetime_conformity(self):
+        """
+            method used for check the conformity of the lastModificationDatetime attribute
+
+                return:
+                    bool
+        """
+        lastModificationDatetimeIsConform = False
+
+        if self.check_attribute_type_conformity(self.lastModificationDatetime, datetime):
+            lastModificationDatetimeIsConform = True
+
+        return lastModificationDatetimeIsConform
+
+
+    def check_description_conformity(self):
+        """
+            method used for check the conformity of the description attribute
+
+                return:
+                    bool
+        """
+        descriptionIsConform = False
+
+        if self.check_attribute_type_conformity(self.description, str):
+            descriptionIsConform = True
+
+        return descriptionIsConform
+
+
+    def check_extraData_conformity(self):
+        """
+            method used for check the conformity of the extraData attribute
+
+                return:
+                    bool
+        """
+        extraDataIsConform = False
+
+        if self.check_attribute_type_conformity(self.extraData, dict):
+            extraDataIsConform = True
+
+        return extraDataIsConform
+
+
+    def check_tags_conformity(self):
+        """
+            method used for check the conformity of the tags attribute
+
+                return:
+                    bool
+        """
+        tagsIsConform = False
+
+        if self.check_attribute_type_conformity(self.tags, list):
+            tagsIsConform = True
+
+        return tagsIsConform
+
+
+    def check_sourceName_conformity(self):
+        """
+            method used for check the conformity of the sourceName attribute
+
+                return:
+                    bool
+        """
+        sourceNameIsConform = False
+
+        if self.check_attribute_type_conformity(self.sourceName, str):
+            sourceNameIsConform = True
+
+        return sourceNameIsConform
+
+
+    def check_timeToLive_conformity(self):
+        """
+            method used for check the conformity of the timeToLive attribute
+
+                return:
+                    bool
+        """
+        timeToLiveIsConform = False
+
+        if self.check_attribute_type_conformity(self.timeToLive, int):
+            timeToLiveIsConform = True
+
+        return timeToLiveIsConform
+
+
+    def check_priority_conformity(self):
+        """
+            method used for check the conformity of the priority attribute
+
+                return:
+                    bool
+        """
+        priorityIsConform = False
+
+        if self.check_attribute_type_conformity(self.priority, int):
+            priorityIsConform = True
+
+        return priorityIsConform
+
+
+    def check_checksum_conformity(self):
+        """
+            method used for check the conformity of the checksum attribute
+
+                return:
+                    bool
+        """
+        checksumIsConform = False
+
+        if self.check_attribute_type_conformity(self.checksum, str):
+            checksumIsConform = True
+
+        return checksumIsConform
+
+
+    def check_isActive_conformity(self):
+        """
+            method used for check the conformity of the isActive attribute
+
+                return:
+                    bool
+        """
+        isActiveIsConform = False
+
+        if self.check_attribute_type_conformity(self.isActive, bool):
+            isActiveIsConform = True
+
+        return isActiveIsConform
+
+
+    def check_isConform_conformity(self):
+        """
+            method used for check the conformity of the isConform attribute
+
+                return:
+                    bool
+        """
+        isConformIsConform = False
+
+        if self.check_attribute_type_conformity(self.isConform, bool):
+            isConformIsConform = True
+
+        return isConformIsConform
+
+
+    def check_isExpired_conformity(self):
+        """
+            method used for check the conformity of the isExpired attribute
+
+                return:
+                    bool
+        """
+        isExpiredIsConform = False
+
+        if self.check_attribute_type_conformity(self.isExpired, bool):
+            isExpiredIsConform = True
+
+        return isExpiredIsConform
+
+
+    def check_uuid_conformity(self):
+        """
+            method used for check the conformity of the uuid attribute
+
+                return:
+                    bool
+        """
+        uuidIsConform = False
+
+        if self.check_attribute_type_conformity(self.uuid, str):
+            uuidIsConform = True
+
+        return uuidIsConform
+
+
+    def check_strInstantiationDatetime_conformity(self):
+        """
+            method used for check the conformity of the strInstantiationDatetime attribute
+
+                return:
+                    bool
+        """
+        strInstantiationDatetimeIsConform = False
+
+        if self.check_attribute_type_conformity(self.strInstantiationDatetime, str):
+            strInstantiationDatetimeIsConform = True
+
+        return strInstantiationDatetimeIsConform
+
+
+    def check_strLastModificationDatetime_conformity(self):
+        """
+            method used for check the conformity of the strLastModificationDatetime attribute
+
+                return:
+                    bool
+        """
+        strLastModificationDatetimeIsConform = False
+
+        if self.check_attribute_type_conformity(self.strLastModificationDatetime, str):
+            strLastModificationDatetimeIsConform = True
+
+        return strLastModificationDatetimeIsConform
+
+
+    def check_instantiationDatetimeIsoFormat_conformity(self):
+        """
+            method used for check the conformity of the instantiationDatetimeIsoFormat attribute
+
+                return:
+                    bool
+        """
+        instantiationDatetimeIsoFormatIsConform = False
+
+        if self.check_attribute_type_conformity(self.instantiationDatetimeIsoFormat, str):
+            instantiationDatetimeIsoFormatIsConform = True
+
+        return instantiationDatetimeIsoFormatIsConform
+
+
+    def check_lastModificationDatetimeIsoFormat_conformity(self):
+        """
+            method used for check the conformity of the lastModificationDatetimeIsoFormat attribute
+
+                return:
+                    bool
+        """
+        lastModificationDatetimeIsoFormatIsConform = False
+
+        if self.check_attribute_type_conformity(self.lastModificationDatetimeIsoFormat, str):
+            lastModificationDatetimeIsoFormatIsConform = True
+
+        return lastModificationDatetimeIsoFormatIsConform
+
+
+    def check_attributes_conformity(self):
+        """
+            method used for check the conformity of all attributes of the class
+
+                return:
+                    bool
+        """
+        attributesAreConform = False
+
+        if (
+                self.check_id_conformity() and self.check_readOnly_conformity() and self.check_instantiationDatetime_conformity()
+                and self.check_classId_conformity() and self.check_classType_conformity() and self.check_classCode_conformity()
+                and self.check_classLevel_conformity() and self.check_className_conformity() and self.check_classDescription_conformity()
+                and self.check_instanceVersion_conformity() and self.check_lastModificationDatetime_conformity()
+                and self.check_description_conformity() and self.check_extraData_conformity()
+                and self.check_isActive_conformity() and self.check_uuid_conformity()
+                and self.check_strInstantiationDatetime_conformity() and self.check_instantiationDatetimeIsoFormat_conformity()
+                and self.check_strLastModificationDatetime_conformity()
+                and self.check_lastModificationDatetimeIsoFormat_conformity()
+                and self.check_tags_conformity() and self.check_sourceName_conformity()
+                and self.check_timeToLive_conformity() and self.check_priority_conformity()):
+            attributesAreConform = True
+
+        return attributesAreConform
+
+
+    def check_conformity(self):
+        """
+            method used for check the conformity of the class
+
+                return:
+                    bool
+        """
+        classIsConform = False
+
+        if self.check_attributes_conformity():
+            classIsConform = True
+
+        return classIsConform
+
+
+    """have methods"""
+    def have_tag(self, tag: str):
+        """
+            method used for check if the class have an specific tag
+
+                return:
+                    bool
+        """
+        haveTag = False
+
+        if self.check_attribute_type_conformity(tag, str) and self.check_tags_conformity():
+            if tag in self.tags:
+                haveTag = True
+
+        return haveTag
+
+
+    """add methods"""
+    def add_tag(self, tag: str):
+        """
+            method used for an tag to the class tags
+
+                return:
+                    bool
+        """
+        tagAdded = False
+
+        if self.readOnly == False:
+            if self.check_attribute_type_conformity(tag, str) and self.check_tags_conformity():
+                if self.have_tag(tag) == False:
+                    self.tags.append(tag)
+                    self.update_update_informations()
+                    tagAdded = True
+
+        return tagAdded
+
+
+    """remove methods"""
+    def remove_tag(self, tag: str):
+        """
+            method used for remove an tag from the class tags
+
+                return:
+                    bool
+        """
+        tagRemoved = False
+
+        if self.readOnly == False:
+            if self.check_attribute_type_conformity(tag, str) and self.check_tags_conformity():
+                if self.have_tag(tag) == True:
+                    self.tags.remove(tag)
+                    self.update_update_informations()
+                    tagRemoved = True
+
+        return tagRemoved
+
+
+    """reset methods"""
+    def reset_timeToLive(self):
+        """
+            method used for reset the time to live of the class
+
+                return:
+                    bool
+        """
+        success = False
+
+        if self.readOnly == False:
+            self.update_lastModificationDatetime()
+            success = True
+
+        return success
+
+
+    """lock methods"""
+    def lock(self):
+        """
+            method used for lock the class
+
+                return:
+                    bool
+        """
+        success = False
+
+        if self.readOnly == False:
+            self.readOnly = True
+            success = True
+
+        return success
+
+
+    def unlock(self):
+        """
+            method used for unlock the class
+
+                return:
+                    bool
+        """
+        success = False
+
+        if self.readOnly:
+            self._readOnly = False
+            success = True
+
+        self.update_update_informations()
+
+        return success
+
+
+    """update methods"""
+    def update(self, updateData: dict):
+        """
+            method used for update the class
+
+                return:
+                    bool
+        """
+        success = False
+
+        if self.readOnly == False:
+            if self.check_attribute_type_conformity(updateData, dict):
+                for key in updateData.keys():
+                    if key == "id":
+                        self.id = updateData[key]
+                        success = True
+
+                    elif key == "classId":
+                        self.classId = updateData[key]
+                        success = True
+
+                    elif key == "classType":
+                        self.classType = updateData[key]
+                        success = True
+
+                    elif key == "classCode":
+                        self.classCode = updateData[key]
+                        success = True
+
+                    elif key == "classLevel":
+                        self.classLevel = updateData[key]
+                        success = True
+
+                    elif key == "className":
+                        self.className = updateData[key]
+                        success = True
+
+                    elif key == "classDescription":
+                        self.classDescription = updateData[key]
+                        success = True
+
+                    elif key == "description":
+                        self.description = updateData[key]
+                        success = True
+
+                    elif key == "extraData":
+                        self.extraData = updateData[key]
+                        success = True
+
+                    elif key == "isActive":
+                        self.isActive = updateData[key]
+                        success = True
+
+                    elif key == "tags":
+                        self.tags = updateData[key]
+                        success = True
+
+                    elif key == "sourceName":
+                        self.sourceName = updateData[key]
+                        success = True
+
+                    elif key == "timeToLive":
+                        self.timeToLive = updateData[key]
+                        success = True
+
+                    elif key == "priority":
+                        self.priority = updateData[key]
+                        success = True
+
+                    else:
+                        pass
+
+                if "instanceVersion" in updateData.keys():
+                    self.instanceVersion = updateData["instanceVersion"]
+                    success = True
+
+                if "lastModificationDatetime" in updateData.keys():
+                    self.lastModificationDatetime = updateData["lastModificationDatetime"]
+                    success = True
+
+                if "readOnly" in updateData.keys():
+                    self.readOnly = updateData["readOnly"]
+
+                    if "instanceVersion" in updateData.keys():
+                        self._instanceVersion = self.instanceVersion - 1
+
+                    success = True
+
+        return success
+
+
+    def update_lastModificationDatetime(self):
+        """
+            method used for update the lastModificationDatetime of the class
+        """
+        self._lastModificationDatetime = datetime.now()
+
+
+    def update_instanceVersion(self):
+        """
+            method used for update the instanceVersion of the class
+        """
+        self._instanceVersion = self._instanceVersion + 1
+
+
+    def update_update_informations(self):
+        """
+            method used for update all update informations
+        """
+        self.update_lastModificationDatetime()
+        self.update_instanceVersion()
+
+
+    """gestion methods"""
+    def activate(self):
+        """
+            method used for active the class
+
+                return:
+                    bool
+        """
+        success = False
+
+        if self.readOnly == False:
+            self.isActive = True
+            success = True
+
+        return success
+
+
+    def disable(self):
+        """
+            method used for disable the class
+
+                return:
+                    bool
+        """
+        success = False
+
+        if self.readOnly == False:
+            self.isActive = False
+            success = True
+
+        return success
+
+
+    """trans type methods"""
+    def to_dict(self, excludeChecksum: bool = False):
+        """
+            method used for trans type class to dict
+
+                return:
+                    dict
+        """
+        data = {}
+
+        if self.check_conformity():
+            data = {
+                'id': self.id,
+                'readOnly': self.readOnly,
+                'classId': self.classId,
+                'classType': self.classType,
+                'classCode': self.classCode,
+                'classLevel': self.classLevel,
+                'className': self.className,
+                'classDescription': self.classDescription,
+                'description': self.description,
+                'extraData': self.extraData,
+                'tags': self.tags,
+                'sourceName': self.sourceName,
+                'timeToLive': self.timeToLive,
+                'priority': self.priority,
+                'isActive': self.isActive,
+                'isConform': self.isConform,
+                'uuid': self.uuid,
+                'strInstantiationDatetime': self.strInstantiationDatetime,
+                'strLastModificationDatetime': self.strLastModificationDatetime,
+                'instantiationDatetimeIsoFormat': self.instantiationDatetimeIsoFormat,
+                'lastModificationDatetimeIsoFormat': self.lastModificationDatetimeIsoFormat,
+                'instanceVersion': self.instanceVersion
+            }
+
+            if excludeChecksum == False:
+                data["checksum"] = self.checksum
+
+        return data
+
+
+    def from_dict(self, data: dict):
+        """
+            method used for set the class from dict
+
+                return:
+                    bool
+        """
+        success = False
+
+        if self.check_attribute_type_conformity(data, dict):
+            if self.readOnly == False:
+                try:
+                    self.id = data['id']
+                    self.classId = data['classId']
+                    self.classType = data['classType']
+                    self.classCode = data['classCode']
+                    self.classLevel = data['classLevel']
+                    self.className = data['className']
+                    self.classDescription = data['classDescription']
+                    self.description = data['description']
+                    self.extraData = data['extraData']
+                    self.isActive = data['isActive']
+                    self.tags = data['tags']
+                    self.sourceName = data['sourceName']
+                    self.timeToLive = data['timeToLive']
+                    self.priority = data['priority']
+
+                    self.readOnly = data["readOnly"]
+
+                    self._uuid = data['uuid']
+                    self._instantiationDatetime = datetime.fromisoformat(data['instantiationDatetimeIsoFormat'])
+                    self._instanceVersion = data['instanceVersion']
+                    self._lastModificationDatetime = datetime.fromisoformat(data['lastModificationDatetimeIsoFormat'])
+
+                    success = True
+
+                except Exception as error:
+                    success = False
+
+        return success
+
+
+    def to_json(self):
+        """
+            method used for trans type class in json data
+
+                return:
+                    json data
+        """
+        classData = jsonData = False
+
+        jsonData = json.dumps({})
+
+        if self.check_conformity():
+            classData = self.to_dict()
+
+            if self.check_attribute_type_conformity(classData, dict):
+                jsonData = json.dumps(classData)
+
+        return jsonData
+
+
+    def from_json(self, jsonData):
+        """
+            method used for set the class from json data
+
+                return:
+                    bool
+        """
+        success = data = False
+
+        if self.readOnly == False:
+            try:
+                data = json.loads(jsonData)
+
+                if self.check_attribute_type_conformity(data, dict):
+                    if self.from_dict(data):
+                        success = True
+
+            except Exception as error:
+                success = False
+
+        return success
+
+
+    def to_bytes(self):
+        """
+            method used for trans type class in bytes
+
+                return:
+                    bytes data
+        """
+        bytesData = jsonData = False
+
+        bytesData = json.dumps({}).encode(BYTES_ENCODING)
+
+        if self.check_conformity():
+            try:
+                jsonData = self.to_json()
+
+                bytesData = jsonData.encode(BYTES_ENCODING)
+
+            except Exception as error:
+                bytesData = json.dumps({}).encode(BYTES_ENCODING)
+
+        return bytesData
+
+
+    def from_bytes(self, bytesData: bytes):
+        """
+            method used for set the class from bytes data (return: bool)
+
+                return:
+                    bool
+        """
+        success = False
+
+        if self.readOnly == False:
+            if self.check_attribute_type_conformity(bytesData, bytes):
+                try:
+                    if self.from_json(bytesData.decode(BYTES_ENCODING)):
+                        success = True
+                except Exception as error:
+                    success = False
+
+        return success
+
+    """base methods"""
+    def __str__(self):
+        if self.check_conformity():
+            return (f"\n\
+                id: {self.id}\n\
+                readOnly: {self.readOnly}\n\
+                classCode: {self.classCode}\n\
+                classLevel: {self.classLevel}\n\
+                className: {self.className}\n\
+                classId: {self.classId}\n\
+                classType: {self.classType}\n\
+                classDescription: {self.classDescription}\n\
+                instanceVersion: {self.instanceVersion}\n\
+                description: {self.description}\n\
+                extraData: {self.extraData}\n\
+                tags: {self.tags}\n\
+                sourceName: {self.sourceName}\n\
+                timeToLive: {self.timeToLive}\n\
+                priority: {self.priority}\n\
+                checksum: {self.checksum}\n\
+                isActive: {self.isActive}\n\
+                isConform: {self.isConform}\n\
+                isExpired: {self.isExpired}\n\
+                strInstantiationDatetime: {self.strInstantiationDatetime}\n\
+                strLastModificationDatetime: {self.strLastModificationDatetime}\n\
+                instantiationDatetimeIsoFormat: {self.instantiationDatetimeIsoFormat}\n\
+                lastModificationDatetimeIsoFormat: {self.lastModificationDatetimeIsoFormat}\n")
+        else:
+            return "class not conform"
+
+
+    def __repr__(self):
+        return f"\n######{self.className} debug######{self.__str__()}###########################\n"
+
+
+    def __eq__(self, other):
+        isEqual = False
+
+        if isinstance(other, self.__class__):
+            if self.check_conformity() and other.check_conformity():
+                if self.to_dict(excludeChecksum=True) == other.to_dict(excludeChecksum=True):
+                    isEqual = True
+
+        return isEqual
+
+
+    def __ne__(self, other):
+        return not self.__eq__(other)
+
+
+    def diff(self, other):
+        """
+            Method used to compare two instances of the same class and return the differences.
+
+                return:
+                    dict
+        """
+        differences = {}
+
+        if isinstance(other, self.__class__):
+            if self.check_conformity() and other.check_conformity():
+                selfDict = self.to_dict()
+                otherDict = other.to_dict()
+
+                for key in selfDict.keys():
+                    if key in otherDict.keys():
+                        if selfDict[key] != otherDict[key]:
+                            differences[key] = {
+                                "old": selfDict[key],
+                                "new": otherDict[key]
+                            }
+
+        return differences
+
+
+    def clone(self, readOnly: bool = None):
+        """
+            method used clone the class
+
+                return:
+                    class instance
+        """
+        clone = False
+
+        if self.check_conformity():
+            data = copy.deepcopy(self.to_dict(excludeChecksum=True))
+
+            if readOnly is not None:
+                if self.check_attribute_type_conformity(readOnly, bool):
+                    data["readOnly"] = readOnly
+                else:
+                    raise TypeError("readOnly must be bool")
+
+            clone = self.__init_from_dict__(data)
+
+        return clone
