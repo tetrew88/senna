@@ -9,7 +9,7 @@ from freezegun import freeze_time
 """core imports"""
 from classes.events.event import *
 
-class Test_event(unittest.TestCase):
+class Test_event_u(unittest.TestCase):
     """
         testing class of the Event
 
