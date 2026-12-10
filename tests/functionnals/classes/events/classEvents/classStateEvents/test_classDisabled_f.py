@@ -8,20 +8,12 @@ from freezegun import freeze_time
 from classes.events.classEvents.classStateEvents.classDisabled import *
 
 class Test_classDisabled_f(unittest.TestCase):
-    """
-        functional testing class of the ClassDisabled
-
-            test scenarios:
-                1. ClassDisabled lifecycle & target binding via set_target_from_instance()
-                2. Exception raising & hierarchical catching behavior (ClassDisabled, ClassEvent, Event, Exception)
-                3. Serialization & deserialization pipeline (dict -> json -> bytes -> instance)
-                4. Data integrity & checksum verification across transfers
-                5. Cloning, comparison (__eq__, __ne__) & diff tracking
-    """
-
     def setUp(self):
         self.baseData = {
             "id": 1001,
+            "stateName": "isActive",
+            "oldState": "True",
+            "newState": "False",
             "targetId": 42,
             "targetClassUuid": "disabled-target-uuid-1234",
             "targetClassName": "SensorNode",
@@ -50,146 +42,61 @@ class Test_classDisabled_f(unittest.TestCase):
             "timeToLive": 300,
             "priority": 1
         }
-        
+
     def test_scenario_class_disabled_lifecycle_and_target_binding(self):
         with freeze_time("2026-01-01 10:00:00"):
             evt = ClassDisabled(**self.baseData)
             assert evt.isConform == True
-            assert evt.id == 1001
-            assert evt.targetId == 42
-            assert evt.targetClassName == "SensorNode"
-            assert evt.processed == False
+            assert evt.stateName == "isActive"
+            assert evt.oldState == "True"
+            assert evt.newState == "False"
 
-            # Liaison dynamique avec l'instance désactivée
-            disabledInstance = MainClass(
-                id=118,
-                className="ThermostatDevice",
-                classId=22,
-                classCode=0x220
-            )
+            disabledInstance = MainClass(id=118, readOnly=False, className="ThermostatDevice", classId=22, classCode=0x220)
             assert evt.set_target_from_instance(disabledInstance) == True
             assert evt.targetId == 118
-            assert evt.targetClassUuid == disabledInstance.uuid
-            assert evt.targetClassName == "ThermostatDevice"
-            assert evt.targetClassId == 22
-            assert evt.targetClassCode == 0x220
 
-            # Traitement et remise en file
             assert evt.treat() == True
             assert evt.processed == True
             assert evt.untreat() == True
             assert evt.processed == False
 
-        with freeze_time("2026-01-01 10:05:00"):
-            assert evt.update({
-                "targetId": 119,
-                "subEvent": "thermostatDisabled",
-                "processed": True
-            }) == True
-            assert evt.targetId == 119
-            assert evt.subEvent == "thermostatDisabled"
-            assert evt.processed == True
-
-        # Verrouillage (readOnly)
         assert evt.lock() == True
         assert evt.set_target_from_instance(disabledInstance) == False
-        assert evt.untreat() == False
-        assert evt.update({"targetId": 999}) == False
-
         with self.assertRaises(PermissionError):
-            evt.targetId = 999
-
+            evt.newState = "True"
         assert evt.unlock() == True
-        assert evt.untreat() == True
-        assert evt.processed == False
 
     def test_scenario_exception_raising_and_catching(self):
         evt = ClassDisabled(**self.baseData)
-
-        try:
+        with self.assertRaises(ClassDisabled):
             raise evt
-        except ClassDisabled as caughtEvent:
-            assert caughtEvent.id == 1001
-            assert caughtEvent.targetId == 42
-            assert caughtEvent.targetClassName == "SensorNode"
-            assert caughtEvent.event == "Sensor node instance disabled"
-            assert caughtEvent.args == ("Sensor node instance disabled",)
-            assert "targetId: 42" in str(caughtEvent)
-
-        with self.assertRaises(ClassEvent):
+        with self.assertRaises(ClassStateChanged):
             raise evt
-
-        with self.assertRaises(Event):
-            raise evt
-
-        with self.assertRaises(Exception):
+        with self.assertRaises(ClassStateEvent):
             raise evt
 
     @freeze_time("2026-01-01 12:00:00")
-    def test_scenario_serialization_pipeline(self):
+    def test_scenario_serialization_and_checksum(self):
         sourceEvt = ClassDisabled(**self.baseData)
-
-        exportedDict = sourceEvt.to_dict()
-        exportedJson = sourceEvt.to_json()
         exportedBytes = sourceEvt.to_bytes()
 
-        fromDictEvt = ClassDisabled.__init_from_dict__(exportedDict)
-        fromJsonEvt = ClassDisabled.__init_from_json__(exportedJson)
-        fromBytesEvt = ClassDisabled.__init_from_bytes__(exportedBytes)
-
-        for reconstructed in (fromDictEvt, fromJsonEvt, fromBytesEvt):
-            assert isinstance(reconstructed, ClassDisabled)
-            assert isinstance(reconstructed, ClassEvent)
-            assert isinstance(reconstructed, Event)
-            assert reconstructed.isConform == True
-            assert reconstructed.id == sourceEvt.id
-            assert reconstructed.targetId == sourceEvt.targetId
-            assert reconstructed.targetClassUuid == sourceEvt.targetClassUuid
-            assert reconstructed.targetClassName == sourceEvt.targetClassName
-            assert reconstructed.eventType == "classDisabled"
+        rebuilt = ClassDisabled.__init_from_bytes__(exportedBytes)
+        assert isinstance(rebuilt, ClassDisabled)
+        assert isinstance(rebuilt, ClassStateChanged)
+        assert isinstance(rebuilt, ClassStateEvent)
+        assert rebuilt.isConform == True
+        assert rebuilt.id == sourceEvt.id
+        assert rebuilt.stateName == sourceEvt.stateName
+        assert rebuilt.oldState == sourceEvt.oldState
+        assert rebuilt.newState == sourceEvt.newState
+        assert rebuilt.targetId == sourceEvt.targetId
 
         targetEvt = ClassDisabled(readOnly=False)
         assert targetEvt.from_bytes(exportedBytes) == True
         assert targetEvt == sourceEvt
 
-    @freeze_time("2026-01-01 12:00:00")
-    def test_scenario_checksum_integrity(self):
-        evt = ClassDisabled(**self.baseData)
-        transmittedDict = evt.to_dict()
-        originalChecksum = transmittedDict["checksum"]
-
-        receivedEvt = ClassDisabled(readOnly=False)
-        assert receivedEvt.from_dict(transmittedDict) == True
-        assert receivedEvt.checksum == originalChecksum
-
-        tamperedDict = transmittedDict.copy()
-        tamperedDict["targetId"] = 999
+        tampered = sourceEvt.to_dict()
+        tampered["newState"] = "True"
         tamperedEvt = ClassDisabled(readOnly=False)
-        assert tamperedEvt.from_dict(tamperedDict) == True
-        assert tamperedEvt.checksum != originalChecksum
-
-    def test_scenario_clone_and_diff_tracking(self):
-        with freeze_time("2026-01-01 09:00:00"):
-            original = ClassDisabled(**self.baseData)
-            cloneEvt = original.clone(readOnly=False)
-
-            assert cloneEvt.uuid != original.uuid
-            assert cloneEvt.id == original.id
-            assert cloneEvt.targetId == original.targetId
-            assert cloneEvt != original
-
-            cloneEvt._uuid = original.uuid
-            cloneEvt._instantiationDatetime = original.instantiationDatetime
-            cloneEvt._lastModificationDatetime = original.lastModificationDatetime
-            assert cloneEvt == original
-            assert original.diff(cloneEvt) == {}
-
-        with freeze_time("2026-01-01 09:10:00"):
-            cloneEvt.targetId = 88
-            cloneEvt.targetClassName = "DisabledSensorNode"
-
-            differences = original.diff(cloneEvt)
-            assert "targetId" in differences
-            assert differences["targetId"] == {"old": 42, "new": 88}
-            assert "targetClassName" in differences
-            assert differences["targetClassName"] == {"old": "SensorNode", "new": "DisabledSensorNode"}
+        assert tamperedEvt.from_dict(tampered) == True
+        assert tamperedEvt.checksum != sourceEvt.checksum

@@ -3,13 +3,13 @@ import json
 from datetime import datetime
 
 """core imports"""
-from classes.events.classEvents.classEvent import *
+from classes.events.classEvents.classStateEvents.classStateChanged import *
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of class unlocked event"
 BASIC_CLASS_DESCRIPTION = "class contained all basic information/functinality of a class unlocked event"
 
-class ClassUnlocked(ClassEvent):
+class ClassUnlocked(ClassStateChanged):
     """
         class contained all basic information/functinality of a class unlocked event:
             heritage:
@@ -17,6 +17,8 @@ class ClassUnlocked(ClassEvent):
                 Exception
                 Event
                 ClassEvent
+                ClassStateEvent
+                ClassStateChanged
 
             parameters:
                 id: int
@@ -51,64 +53,9 @@ class ClassUnlocked(ClassEvent):
                 targetClassId: int
                 targetClassCode: int
 
-            properties:
-                readOnly: allow to know is the class was lock (bool)
-
-                identifications informations:
-                    id: id of the element (int)
-                    uuid: uuid of the element (str) (readonly)
-                    sourceName: identification of the source of the class (str)
-
-                life cycle of the class:
-                    timeToLive: time validity of the element (int(0: immortal))
-                    instantiationDatetime: datetime creation of the class (datetime) (readonly)
-                    strInstantiationDatetime (str) (readonly)
-                    instantiationDatetimeIsoFormat (str) (readonly)
-
-                    update informations:
-                        instanceVersion: instanceVersion of the class (int)
-                        lastModificationDatetime: datetime of the last modification of the class (datetime)
-                        strLastModificationDatetime (str) (readonly)
-                        lastModificationDatetimeIsoFormat (str) (readonly)
-
-                main class informations:
-                    classType: type of class (str)
-                    classId: id of the class (int)
-                    classCode: code of the class (int(hexa))
-                    classLevel: level of the class (int (0: default 1: low, 2: medium, 3: high))
-                    className: name of the class (str)
-                    classDescription: description of the class (str)
-
-                event informations:
-                    eventId: id of the event (int)
-                    eventType: type of the event (str)
-                    event: event (str)
-                    subEvent: sub event (str)
-                    eventDatetime: datetime of the event (datetime) (readonly)
-                    strEventDatetime (str) (readonly)
-                    eventDatetimeIsoFormat (str) (readonly)
-                    eventCode: code of the event (int)
-                    eventLevel: level of the event (int (0: default: 1: low, 2: medium, 3: high))
-                    processed: allow to know if the event was processed (bool)
-
-                target information:
-                    targetId: id of the target element who raised the event (int)
-                    targetClassUuid: uuid of the element who raise the event (str)
-                    targetClassName: name of the class who raised the event (str)
-                    targetClassId: id of the class who raised the event (int)
-                    targetClassCode: code of the class who raised the event (int)
-
-                extra:
-                    description: description element (str)
-                    extraData: used for stock extra data of the element(dict)
-                    tags: list of tag (list(str))
-                    checksum: checksum of the class (str)
-                    priority: priority of the element (int (0: default 1: low, 2: medium, 3: high))
-
-                status informations:
-                    isActive: allow to know if the element is active (bool)
-                    isConform: allow to know if the class is conform (bool) (readOnly)
-                    isExpired: allow to know if the class is expired (bool) (readOnly)
+                stateName: str
+                oldState: str
+                newState: str
 
             methods:
                 __init__: init of the class
@@ -119,53 +66,50 @@ class ClassUnlocked(ClassEvent):
                     __init_from_json__: method used for initialize the class from json value (return: ClassUnlocked)
                     __init_from_bytes__: method used for initialize the class from bytes value (return: ClassUnlocked)
     """
-    
-    def __init__(self, targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "classUnlocked", event: str = "class unlocked", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 0, eventLevel: int = 0, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "ClassUnlocked", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "ClassUnlocked", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
+
+    def __init__(self, stateName: str = "readOnly", oldState: str = "True", newState: str = "False", targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "classUnlocked", event: str = "class unlocked", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 0, eventLevel: int = 0, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "ClassUnlocked", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "ClassUnlocked", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
         try:
-            ClassEvent.__init__(self,
-                                targetId=targetId,
-                                targetClassUuid=targetClassUuid,
-                                targetClassName=targetClassName,
-                                targetClassId=targetClassId,
-                                targetClassCode=targetClassCode,
-                                eventId=eventId,
-                                eventType=eventType,
-                                event=event,
-                                subEvent=subEvent,
-                                eventDatetime=eventDatetime,
-                                eventCode=eventCode,
-                                eventLevel=eventLevel,
-                                processed=processed,
-                                id=id,
-                                readOnly=readOnly,
-                                classType=classType,
-                                description=description,
-                                extraData=extraData,
-                                classId=classId,
-                                classLevel=classLevel,
-                                classCode=classCode,
-                                className=className,
-                                isActive=isActive,
-                                instanceVersion=instanceVersion,
-                                classDescription=classDescription,
-                                tags=tags,
-                                sourceName=sourceName,
-                                timeToLive=timeToLive,
-                                priority=priority
-                                )
+            ClassStateChanged.__init__(self,
+                                       stateName=stateName,
+                                       oldState=oldState,
+                                       newState=newState,
+                                       targetId=targetId,
+                                       targetClassUuid=targetClassUuid,
+                                       targetClassName=targetClassName,
+                                       targetClassId=targetClassId,
+                                       targetClassCode=targetClassCode,
+                                       eventId=eventId,
+                                       eventType=eventType,
+                                       event=event,
+                                       subEvent=subEvent,
+                                       eventDatetime=eventDatetime,
+                                       eventCode=eventCode,
+                                       eventLevel=eventLevel,
+                                       processed=processed,
+                                       id=id,
+                                       readOnly=readOnly,
+                                       classType=classType,
+                                       description=description,
+                                       extraData=extraData,
+                                       classId=classId,
+                                       classLevel=classLevel,
+                                       classCode=classCode,
+                                       className=className,
+                                       isActive=isActive,
+                                       instanceVersion=instanceVersion,
+                                       classDescription=classDescription,
+                                       tags=tags,
+                                       sourceName=sourceName,
+                                       timeToLive=timeToLive,
+                                       priority=priority
+                                       )
         except Exception as error:
             raise error
-            
-            
+
+
     ###static methods###
     @staticmethod
     def __init_from_dict__(data: dict):
-        """
-            method used for init the class from a dict
-
-                return:
-                    ClassUnlocked
-        """
         self = False
 
         try:
@@ -173,6 +117,9 @@ class ClassUnlocked(ClassEvent):
                 try:
                     self = ClassUnlocked(
                         id=data["id"],
+                        stateName=data["stateName"],
+                        oldState=data["oldState"],
+                        newState=data["newState"],
                         targetId=data["targetId"],
                         targetClassUuid=data["targetClassUuid"],
                         targetClassName=data["targetClassName"],
@@ -214,19 +161,11 @@ class ClassUnlocked(ClassEvent):
 
     @staticmethod
     def __init_from_json__(data):
-        """
-            method used for init the class from a json value
-
-                return:
-                    ClassUnlocked
-        """
         self = dictData = False
 
         try:
             dictData = json.loads(data)
-
             self = ClassUnlocked.__init_from_dict__(dictData)
-
         except Exception as error:
             raise error
 
@@ -234,12 +173,6 @@ class ClassUnlocked(ClassEvent):
 
     @staticmethod
     def __init_from_bytes__(data):
-        """
-            method used for init the class from a bytes value
-
-                return:
-                    ClassUnlocked
-        """
         self = dictData = False
 
         try:
@@ -247,7 +180,6 @@ class ClassUnlocked(ClassEvent):
                 self = ClassUnlocked.__init_from_json__(data.decode(BYTES_ENCODING))
             else:
                 raise TypeError("data must be bytes")
-
         except Exception as error:
             raise error
 
