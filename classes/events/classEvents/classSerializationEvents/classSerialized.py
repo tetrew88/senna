@@ -3,13 +3,13 @@ import json
 from datetime import datetime
 
 """core imports"""
-from classes.events.classEvents.classEvent import *
+from classes.events.classEvents.classSerializationEvents.classSerializationEvent import *
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of class serialized event"
 BASIC_CLASS_DESCRIPTION = "class contained all basic information/functinality of a class serialized event"
 
-class ClassSerialized(ClassEvent):
+class ClassSerialized(ClassSerializationEvent):
     """
         class contained all basic information/functinality of a class serialized event:
             heritage:
@@ -17,6 +17,7 @@ class ClassSerialized(ClassEvent):
                 Exception
                 Event
                 ClassEvent
+                ClassSerializationEvent
 
             parameters:
                 id: int
@@ -52,7 +53,7 @@ class ClassSerialized(ClassEvent):
                 targetClassCode: int
 
                 serializationFormat: str
-                
+
             properties:
                 readOnly: allow to know is the class was lock (bool)
 
@@ -123,61 +124,42 @@ class ClassSerialized(ClassEvent):
                     __init_from_dict__: method used for initialize the class from a dict (return: ClassSerialized)
                     __init_from_json__: method used for initialize the class from json value (return: ClassSerialized)
                     __init_from_bytes__: method used for initialize the class from bytes value (return: ClassSerialized)
-
-                check methods:
-                    check_serializationFormat_conformity: method used for check the conformity of the serializationFormat attribute (return: bool)
-                    check_attributes_conformity: method used for check the conformity of all attributes of the class (return: bool)
-
-                update methods:
-                    update: used for update the class (return: bool)
-
-                trans type methods:
-                    to_dict: used for trans type the class in dict (return: dict)
-                    from_dict: used for set the class from dict (return: bool)
-
-                base methods:
-                    __str__
     """
 
     def __init__(self, serializationFormat: str = "json", targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "classSerialized", event: str = "class serialized", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 0, eventLevel: int = 0, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "ClassSerialized", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "ClassSerialized", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
         try:
-            ClassEvent.__init__(self,
-                                targetId=targetId,
-                                targetClassUuid=targetClassUuid,
-                                targetClassName=targetClassName,
-                                targetClassId=targetClassId,
-                                targetClassCode=targetClassCode,
-                                eventId=eventId,
-                                eventType=eventType,
-                                event=event,
-                                subEvent=subEvent,
-                                eventDatetime=eventDatetime,
-                                eventCode=eventCode,
-                                eventLevel=eventLevel,
-                                processed=processed,
-                                id=id,
-                                readOnly=readOnly,
-                                classType=classType,
-                                description=description,
-                                extraData=extraData,
-                                classId=classId,
-                                classLevel=classLevel,
-                                classCode=classCode,
-                                className=className,
-                                isActive=isActive,
-                                instanceVersion=instanceVersion,
-                                classDescription=classDescription,
-                                tags=tags,
-                                sourceName=sourceName,
-                                timeToLive=timeToLive,
-                                priority=priority
-                                )
-
-            if self.check_attribute_type_conformity(serializationFormat, str):
-                self._serializationFormat = serializationFormat
-            else:
-                raise TypeError("serializationFormat must be str")
-
+            ClassSerializationEvent.__init__(self,
+                                             serializationFormat=serializationFormat,
+                                             targetId=targetId,
+                                             targetClassUuid=targetClassUuid,
+                                             targetClassName=targetClassName,
+                                             targetClassId=targetClassId,
+                                             targetClassCode=targetClassCode,
+                                             eventId=eventId,
+                                             eventType=eventType,
+                                             event=event,
+                                             subEvent=subEvent,
+                                             eventDatetime=eventDatetime,
+                                             eventCode=eventCode,
+                                             eventLevel=eventLevel,
+                                             processed=processed,
+                                             id=id,
+                                             readOnly=readOnly,
+                                             classType=classType,
+                                             description=description,
+                                             extraData=extraData,
+                                             classId=classId,
+                                             classLevel=classLevel,
+                                             classCode=classCode,
+                                             className=className,
+                                             isActive=isActive,
+                                             instanceVersion=instanceVersion,
+                                             classDescription=classDescription,
+                                             tags=tags,
+                                             sourceName=sourceName,
+                                             timeToLive=timeToLive,
+                                             priority=priority
+                                             )
         except Exception as error:
             raise error
 
@@ -258,6 +240,7 @@ class ClassSerialized(ClassEvent):
 
         return self
 
+
     @staticmethod
     def __init_from_bytes__(data):
         """
@@ -278,99 +261,3 @@ class ClassSerialized(ClassEvent):
             raise error
 
         return self
-
-
-    ###Properties###
-    @property
-    def serializationFormat(self):
-        return self._serializationFormat
-
-    @serializationFormat.setter
-    def serializationFormat(self, value):
-        if self.readOnly == False:
-            if self.check_attribute_type_conformity(value, str):
-                self._serializationFormat = value
-                self.update_update_informations()
-            else:
-                raise TypeError("serializationFormat must be str")
-        else:
-            raise PermissionError("readOnly class")
-
-    ###methods###
-    """check methods"""
-    def check_serializationFormat_conformity(self):
-        serializationFormatIsConform = False
-
-        if self.check_attribute_type_conformity(self.serializationFormat, str):
-            serializationFormatIsConform = True
-
-        return serializationFormatIsConform
-
-    def check_attributes_conformity(self):
-        attributesAreConform = False
-
-        if ClassEvent.check_attributes_conformity(self):
-            if self.check_serializationFormat_conformity():
-                attributesAreConform = True
-
-        return attributesAreConform
-
-    """update methods"""
-    def update(self, updateData: dict):
-        success = False
-
-        if self.readOnly == False:
-            if self.check_attribute_type_conformity(updateData, dict):
-                for key in updateData.keys():
-                    if key == "serializationFormat":
-                        self.serializationFormat = updateData[key]
-                        success = True
-
-                    else:
-                        pass
-
-                if ClassEvent.update(self, updateData):
-                    success = True
-
-        return success
-
-    """trans type methods"""
-    def to_dict(self, excludeChecksum: bool = False):
-        superData = False
-        data = {}
-
-        if self.check_conformity():
-            superData = ClassEvent.to_dict(self, excludeChecksum)
-
-            if self.check_attribute_type_conformity(superData, dict):
-                data = {
-                    'serializationFormat': self.serializationFormat
-                }
-
-                data.update(superData)
-
-        return data
-
-    def from_dict(self, data: dict):
-        success = False
-
-        if self.check_attribute_type_conformity(data, dict):
-            if self.readOnly == False:
-                try:
-                    self.serializationFormat = data['serializationFormat']
-
-                    if ClassEvent.from_dict(self, data):
-                        success = True
-
-                except Exception as error:
-                    success = False
-
-        return success
-
-    """base methods"""
-    def __str__(self):
-        if self.check_conformity():
-            return (f"{ClassEvent.__str__(self)}\
-                serializationFormat: {self.serializationFormat}\n")
-        else:
-            return "class not conform"
