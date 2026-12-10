@@ -1,15 +1,16 @@
 """extra import"""
+"""extra import"""
 import json
 from datetime import datetime
 
 """core imports"""
-from classes.events.classEvents.classEvent import *
+from classes.events.classEvents.classSerializationEvents.classSerializationEvent import *
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of class deserialized event"
 BASIC_CLASS_DESCRIPTION = "class contained all basic information/functinality of a class deserialized event"
 
-class ClassDeserialized(ClassEvent):
+class ClassDeserialized(ClassSerializationEvent):
     """
         class contained all basic information/functinality of a class deserialized event:
             heritage:
@@ -17,6 +18,7 @@ class ClassDeserialized(ClassEvent):
                 Exception
                 Event
                 ClassEvent
+                ClassSerializationEvent
 
             parameters:
                 id: int
@@ -51,7 +53,7 @@ class ClassDeserialized(ClassEvent):
                 targetClassId: int
                 targetClassCode: int
 
-                deserializationFormat: str
+                serializationFormat: str
                 
             properties:
                 readOnly: allow to know is the class was lock (bool)
@@ -100,8 +102,8 @@ class ClassDeserialized(ClassEvent):
                     targetClassId: id of the class who was deserialized (int)
                     targetClassCode: code of the class who was deserialized (int)
 
-                deserialization information:
-                    deserializationFormat: format used to deserialize the class (str: dict, json, bytes)
+                serialization information:
+                    serializationFormat: format used to deserialize the class (str: dict, json, bytes)
 
                 extra:
                     description: description element (str)
@@ -123,61 +125,42 @@ class ClassDeserialized(ClassEvent):
                     __init_from_dict__: method used for initialize the class from a dict (return: ClassDeserialized)
                     __init_from_json__: method used for initialize the class from json value (return: ClassDeserialized)
                     __init_from_bytes__: method used for initialize the class from bytes value (return: ClassDeserialized)
-
-                check methods:
-                    check_deserializationFormat_conformity: method used for check the conformity of the deserializationFormat attribute (return: bool)
-                    check_attributes_conformity: method used for check the conformity of all attributes of the class (return: bool)
-
-                update methods:
-                    update: used for update the class (return: bool)
-
-                trans type methods:
-                    to_dict: used for trans type the class in dict (return: dict)
-                    from_dict: used for set the class from dict (return: bool)
-
-                base methods:
-                    __str__
     """
 
-    def __init__(self, deserializationFormat: str = "json", targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "classDeserialized", event: str = "class deserialized", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 0, eventLevel: int = 0, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "ClassDeserialized", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "ClassDeserialized", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
+    def __init__(self, serializationFormat: str = "json", targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "classDeserialized", event: str = "class deserialized", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 0, eventLevel: int = 0, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "ClassDeserialized", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "ClassDeserialized", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
         try:
-            ClassEvent.__init__(self,
-                                targetId=targetId,
-                                targetClassUuid=targetClassUuid,
-                                targetClassName=targetClassName,
-                                targetClassId=targetClassId,
-                                targetClassCode=targetClassCode,
-                                eventId=eventId,
-                                eventType=eventType,
-                                event=event,
-                                subEvent=subEvent,
-                                eventDatetime=eventDatetime,
-                                eventCode=eventCode,
-                                eventLevel=eventLevel,
-                                processed=processed,
-                                id=id,
-                                readOnly=readOnly,
-                                classType=classType,
-                                description=description,
-                                extraData=extraData,
-                                classId=classId,
-                                classLevel=classLevel,
-                                classCode=classCode,
-                                className=className,
-                                isActive=isActive,
-                                instanceVersion=instanceVersion,
-                                classDescription=classDescription,
-                                tags=tags,
-                                sourceName=sourceName,
-                                timeToLive=timeToLive,
-                                priority=priority
-                                )
-
-            if self.check_attribute_type_conformity(deserializationFormat, str):
-                self._deserializationFormat = deserializationFormat
-            else:
-                raise TypeError("deserializationFormat must be str")
-
+            ClassSerializationEvent.__init__(self,
+                                             serializationFormat=serializationFormat,
+                                             targetId=targetId,
+                                             targetClassUuid=targetClassUuid,
+                                             targetClassName=targetClassName,
+                                             targetClassId=targetClassId,
+                                             targetClassCode=targetClassCode,
+                                             eventId=eventId,
+                                             eventType=eventType,
+                                             event=event,
+                                             subEvent=subEvent,
+                                             eventDatetime=eventDatetime,
+                                             eventCode=eventCode,
+                                             eventLevel=eventLevel,
+                                             processed=processed,
+                                             id=id,
+                                             readOnly=readOnly,
+                                             classType=classType,
+                                             description=description,
+                                             extraData=extraData,
+                                             classId=classId,
+                                             classLevel=classLevel,
+                                             classCode=classCode,
+                                             className=className,
+                                             isActive=isActive,
+                                             instanceVersion=instanceVersion,
+                                             classDescription=classDescription,
+                                             tags=tags,
+                                             sourceName=sourceName,
+                                             timeToLive=timeToLive,
+                                             priority=priority
+                                             )
         except Exception as error:
             raise error
 
@@ -198,7 +181,7 @@ class ClassDeserialized(ClassEvent):
                 try:
                     self = ClassDeserialized(
                         id=data["id"],
-                        deserializationFormat=data["deserializationFormat"],
+                        serializationFormat=data["serializationFormat"],
                         targetId=data["targetId"],
                         targetClassUuid=data["targetClassUuid"],
                         targetClassName=data["targetClassName"],
@@ -278,102 +261,3 @@ class ClassDeserialized(ClassEvent):
             raise error
 
         return self
-
-
-    ###Properties###
-    @property
-    def deserializationFormat(self):
-        return self._deserializationFormat
-
-    @deserializationFormat.setter
-    def deserializationFormat(self, value):
-        if self.readOnly == False:
-            if self.check_attribute_type_conformity(value, str):
-                self._deserializationFormat = value
-                self.update_update_informations()
-            else:
-                raise TypeError("deserializationFormat must be str")
-        else:
-            raise PermissionError("readOnly class")
-
-
-    ###methods###
-    """check methods"""
-    def check_deserializationFormat_conformity(self):
-        deserializationFormatIsConform = False
-
-        if self.check_attribute_type_conformity(self.deserializationFormat, str):
-            deserializationFormatIsConform = True
-
-        return deserializationFormatIsConform
-
-    def check_attributes_conformity(self):
-        attributesAreConform = False
-
-        if ClassEvent.check_attributes_conformity(self):
-            if self.check_deserializationFormat_conformity():
-                attributesAreConform = True
-
-        return attributesAreConform
-
-
-    """update methods"""
-    def update(self, updateData: dict):
-        success = False
-
-        if self.readOnly == False:
-            if self.check_attribute_type_conformity(updateData, dict):
-                for key in updateData.keys():
-                    if key == "deserializationFormat":
-                        self.deserializationFormat = updateData[key]
-                        success = True
-
-                    else:
-                        pass
-
-                if ClassEvent.update(self, updateData):
-                    success = True
-
-        return success
-
-    """trans type methods"""
-    def to_dict(self, excludeChecksum: bool = False):
-        superData = False
-        data = {}
-
-        if self.check_conformity():
-            superData = ClassEvent.to_dict(self, excludeChecksum)
-
-            if self.check_attribute_type_conformity(superData, dict):
-                data = {
-                    'deserializationFormat': self.deserializationFormat
-                }
-
-                data.update(superData)
-
-        return data
-
-    def from_dict(self, data: dict):
-        success = False
-
-        if self.check_attribute_type_conformity(data, dict):
-            if self.readOnly == False:
-                try:
-                    self.deserializationFormat = data['deserializationFormat']
-
-                    if ClassEvent.from_dict(self, data):
-                        success = True
-
-                except Exception as error:
-                    success = False
-
-        return success
-
-
-    """base methods"""
-    def __str__(self):
-        if self.check_conformity():
-            return (f"{ClassEvent.__str__(self)}\
-                deserializationFormat: {self.deserializationFormat}\n")
-        else:
-            return "class not conform"
