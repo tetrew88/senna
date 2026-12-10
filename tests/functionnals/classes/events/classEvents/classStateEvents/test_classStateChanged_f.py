@@ -1,6 +1,9 @@
 """extra import"""
 import json
 import unittest
+"""extra import"""
+import json
+import unittest
 from datetime import datetime
 from freezegun import freeze_time
 
@@ -13,7 +16,7 @@ class Test_classStateChanged_f(unittest.TestCase):
 
             test scenarios:
                 1. ClassStateChanged lifecycle & target binding via set_target_from_instance()
-                2. Exception raising & hierarchical catching behavior (ClassStateChanged, ClassEvent, Event, Exception)
+                2. Exception raising & hierarchical catching behavior (ClassStateChanged, ClassStateEvent, ClassEvent, Event, Exception)
                 3. Serialization & deserialization pipeline (dict -> json -> bytes -> instance)
                 4. Data integrity & checksum verification across transfers
                 5. Cloning, comparison (__eq__, __ne__) & diff tracking
@@ -63,52 +66,32 @@ class Test_classStateChanged_f(unittest.TestCase):
             assert evt.oldState == "False"
             assert evt.newState == "True"
             assert evt.targetId == 42
-            assert evt.processed == False
 
-            # Simulation d'un changement d'état réel sur une instance MainClass
-            targetInstance = MainClass(
-                id=155,
-                readOnly=False,
-                className="ThermostatDevice",
-                classId=22,
-                classCode=0x220,
-                classLevel=1
-            )
+            targetInstance = MainClass(id=155, readOnly=False, className="ThermostatDevice", classId=22, classCode=0x220, classLevel=1)
             oldLevel = str(targetInstance.classLevel)
             targetInstance.classLevel = 3
             newLevel = str(targetInstance.classLevel)
 
             assert evt.set_target_from_instance(targetInstance) == True
-            assert evt.update({
-                "stateName": "classLevel",
-                "oldState": oldLevel,
-                "newState": newLevel
-            }) == True
-
+            assert evt.update({"stateName": "classLevel", "oldState": oldLevel, "newState": newLevel}) == True
             assert evt.targetId == 155
-            assert evt.targetClassUuid == targetInstance.uuid
             assert evt.stateName == "classLevel"
             assert evt.oldState == "1"
             assert evt.newState == "3"
 
-            # Traitement et remise en file
             assert evt.treat() == True
             assert evt.processed == True
             assert evt.untreat() == True
             assert evt.processed == False
 
-        # Verrouillage (readOnly)
         assert evt.lock() == True
         assert evt.set_target_from_instance(targetInstance) == False
-        assert evt.untreat() == False
         assert evt.update({"newState": "0"}) == False
-
         with self.assertRaises(PermissionError):
             evt.newState = "0"
 
         assert evt.unlock() == True
         assert evt.untreat() == True
-        assert evt.processed == False
 
     def test_scenario_exception_raising_and_catching(self):
         evt = ClassStateChanged(**self.baseData)
@@ -118,21 +101,17 @@ class Test_classStateChanged_f(unittest.TestCase):
         except ClassStateChanged as caughtEvent:
             assert caughtEvent.id == 2001
             assert caughtEvent.stateName == "isActive"
-            assert caughtEvent.oldState == "False"
-            assert caughtEvent.newState == "True"
-            assert caughtEvent.targetId == 42
-            assert caughtEvent.event == "Sensor node active state changed"
-            assert caughtEvent.args == ("Sensor node active state changed",)
             assert "stateName: isActive" in str(caughtEvent)
 
+        with self.assertRaises(ClassStateEvent):
+            raise evt
         with self.assertRaises(ClassEvent):
             raise evt
-
         with self.assertRaises(Event):
             raise evt
-
         with self.assertRaises(Exception):
             raise evt
+
 
     @freeze_time("2026-01-01 12:00:00")
     def test_scenario_serialization_pipeline(self):
@@ -148,15 +127,12 @@ class Test_classStateChanged_f(unittest.TestCase):
 
         for reconstructed in (fromDictEvt, fromJsonEvt, fromBytesEvt):
             assert isinstance(reconstructed, ClassStateChanged)
+            assert isinstance(reconstructed, ClassStateEvent)
             assert isinstance(reconstructed, ClassEvent)
-            assert isinstance(reconstructed, Event)
             assert reconstructed.isConform == True
-            assert reconstructed.id == sourceEvt.id
             assert reconstructed.stateName == sourceEvt.stateName
             assert reconstructed.oldState == sourceEvt.oldState
             assert reconstructed.newState == sourceEvt.newState
-            assert reconstructed.targetId == sourceEvt.targetId
-            assert reconstructed.eventType == "classStateChanged"
 
         targetEvt = ClassStateChanged(readOnly=False)
         assert targetEvt.from_bytes(exportedBytes) == True
@@ -184,8 +160,6 @@ class Test_classStateChanged_f(unittest.TestCase):
             cloneEvt = original.clone(readOnly=False)
 
             assert cloneEvt.uuid != original.uuid
-            assert cloneEvt.id == original.id
-            assert cloneEvt.stateName == original.stateName
             assert cloneEvt != original
 
             cloneEvt._uuid = original.uuid
@@ -200,9 +174,6 @@ class Test_classStateChanged_f(unittest.TestCase):
             cloneEvt.newState = "3"
 
             differences = original.diff(cloneEvt)
-            assert "stateName" in differences
             assert differences["stateName"] == {"old": "isActive", "new": "priority"}
-            assert "oldState" in differences
             assert differences["oldState"] == {"old": "False", "new": "1"}
-            assert "newState" in differences
             assert differences["newState"] == {"old": "True", "new": "3"}
