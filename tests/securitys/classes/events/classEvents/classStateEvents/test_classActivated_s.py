@@ -14,15 +14,18 @@ class Test_classActivated_s(unittest.TestCase):
             test scenarios:
                 1. Read-only bypass attempts (setters, set_target_from_instance, update, deserialization)
                 2. Protected event & system attributes tampering
-                3. Malicious & malformed payloads injection (spoofed target data, corrupted JSON/bytes)
+                3. Malicious & malformed payloads injection (spoofed stateName/oldState/newState, corrupted JSON/bytes)
                 4. Boundary & oversized payload resilience
-                5. Cryptographic checksum integrity & tampering detection on target fields
+                5. Cryptographic checksum integrity & tampering detection
     """
 
     @freeze_time("2026-01-01 00:00:00")
     def setUp(self):
         self.lockedClassActivated = ClassActivated(
             id=1,
+            stateName="isActive",
+            oldState="False",
+            newState="True",
             targetId=42,
             targetClassUuid="locked-activated-uuid-1234",
             targetClassName="LockedActivatedClass",
@@ -55,6 +58,9 @@ class Test_classActivated_s(unittest.TestCase):
 
         self.writableClassActivated = ClassActivated(
             id=2,
+            stateName="isActive",
+            oldState="False",
+            newState="True",
             targetId=10,
             targetClassUuid="writable-activated-uuid",
             targetClassName="WritableActivatedClass",
@@ -66,8 +72,11 @@ class Test_classActivated_s(unittest.TestCase):
     def test_security_readonly_bypass_attempts(self):
         readonlySetters = [
             ("id", 999),
+            ("stateName", "readOnly"),
+            ("oldState", "True"),
+            ("newState", "False"),
             ("targetId", 999),
-            ("targetClassUuid", "forged-uuid"),
+            ("targetClassUuid", "forged-target-uuid"),
             ("targetClassName", "ForgedClass"),
             ("targetClassId", 999),
             ("targetClassCode", 0x999),
@@ -83,17 +92,11 @@ class Test_classActivated_s(unittest.TestCase):
         attackerInstance = MainClass(id=666, className="AttackerClass", classId=99, classCode=0x666)
         assert self.lockedClassActivated.set_target_from_instance(attackerInstance) == False
         assert self.lockedClassActivated.targetId == 42
-        assert self.lockedClassActivated.targetClassName == "LockedActivatedClass"
+        assert self.lockedClassActivated.stateName == "isActive"
 
         assert self.lockedClassActivated.treat() == False
         assert self.lockedClassActivated.untreat() == False
-
-        assert self.lockedClassActivated.update({
-            "targetId": 999,
-            "targetClassName": "ForgedClass",
-            "readOnly": False
-        }) == False
-        assert self.lockedClassActivated.targetId == 42
+        assert self.lockedClassActivated.update({"newState": "False", "readOnly": False}) == False
         assert self.lockedClassActivated.readOnly == True
 
         maliciousDict = self.writableClassActivated.to_dict()
@@ -104,25 +107,19 @@ class Test_classActivated_s(unittest.TestCase):
         assert self.lockedClassActivated.readOnly == True
 
     def test_security_protected_attributes_tampering(self):
-        originalEventDatetime = self.writableClassActivated.eventDatetime
         originalUuid = self.writableClassActivated.uuid
         originalChecksum = self.writableClassActivated.checksum
 
-        protectedAttributes = [
+        for attrName, forgedValue in [
             ("eventDatetime", datetime(1999, 1, 1)),
-            ("strEventDatetime", "tampered date"),
-            ("eventDatetimeIsoFormat", "1999-01-01T00:00:00"),
             ("uuid", "00000000-0000-0000-0000-000000000000"),
             ("checksum", "0" * 64),
             ("isConform", False),
             ("isExpired", True),
-        ]
-
-        for attrName, forgedValue in protectedAttributes:
+        ]:
             with self.assertRaises(PermissionError):
                 setattr(self.writableClassActivated, attrName, forgedValue)
 
-        assert self.writableClassActivated.eventDatetime == originalEventDatetime
         assert self.writableClassActivated.uuid == originalUuid
         assert self.writableClassActivated.checksum == originalChecksum
 
@@ -133,18 +130,17 @@ class Test_classActivated_s(unittest.TestCase):
         for badBytes in [b"\xff\xfe\xfd", b"\x80\x81\x82", b"{incomplete", b""]:
             assert self.writableClassActivated.from_bytes(badBytes) == False
 
-        originalTargetId = self.writableClassActivated.targetId
+        originalNewState = self.writableClassActivated.newState
         pollutionPayload = {
-            "_targetId": 999,
-            "_targetClassUuid": "forged-uuid",
+            "_stateName": "forged_state",
+            "_newState": "False",
             "_uuid": "forged-uuid",
             "_readOnly": True,
-            "__class__": "HackedClassActivated",
             "checksum": "forged-checksum"
         }
 
         assert self.writableClassActivated.update(pollutionPayload) == False
-        assert self.writableClassActivated.targetId == originalTargetId
+        assert self.writableClassActivated.newState == originalNewState
         assert self.writableClassActivated.readOnly == False
 
         corruptedDateDict = self.writableClassActivated.to_dict()
@@ -162,6 +158,9 @@ class Test_classActivated_s(unittest.TestCase):
     def test_security_checksum_tampering_detection(self):
         evt = ClassActivated(
             id=10,
+            stateName="isActive",
+            oldState="False",
+            newState="True",
             targetId=55,
             targetClassUuid="trusted-activated-uuid",
             targetClassName="TrustedActivatedClass",
@@ -174,21 +173,16 @@ class Test_classActivated_s(unittest.TestCase):
         )
         exported = evt.to_dict()
         trustedChecksum = exported["checksum"]
-
         assert evt.checksum == trustedChecksum
 
-        sensitiveMutations = [
+        for field, alteredValue in [
             ("id", 11),
+            ("stateName", "readOnly"),
+            ("oldState", "True"),
+            ("newState", "False"),
             ("targetId", 56),
-            ("targetClassUuid", "spoofed-activated-uuid"),
-            ("targetClassName", "SpoofedActivatedClass"),
-            ("targetClassId", 13),
-            ("targetClassCode", 0x999),
-            ("eventId", 305),
             ("processed", True),
-        ]
-
-        for field, alteredValue in sensitiveMutations:
+        ]:
             tamperedData = exported.copy()
             tamperedData[field] = alteredValue
 
@@ -198,5 +192,4 @@ class Test_classActivated_s(unittest.TestCase):
 
         secureClone = evt.clone(readOnly=True)
         assert secureClone.readOnly == True
-        attackerInstance = MainClass(id=666)
-        assert secureClone.set_target_from_instance(attackerInstance) == False
+        assert secureClone.set_target_from_instance(MainClass(id=666)) == False

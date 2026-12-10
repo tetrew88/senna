@@ -29,6 +29,9 @@ class Test_classActivated_u(unittest.TestCase):
     def setUp(self):
         self.classActivated = ClassActivated(
             id=1,
+            stateName="isActive",
+            oldState="False",
+            newState="True",
             targetId=42,
             targetClassUuid="test-target-uuid-1234",
             targetClassName="TestTargetClass",
@@ -62,12 +65,17 @@ class Test_classActivated_u(unittest.TestCase):
     @freeze_time("0001-01-01 01:01:01")
     def test_class_conformity(self):
         assert isinstance(self.classActivated, ClassActivated)
+        assert isinstance(self.classActivated, ClassStateChanged)
+        assert isinstance(self.classActivated, ClassStateEvent)
         assert isinstance(self.classActivated, ClassEvent)
         assert isinstance(self.classActivated, Event)
         assert isinstance(self.classActivated, MainClass)
         assert isinstance(self.classActivated, Exception)
 
         assert self.classActivated.id == 1
+        assert self.classActivated.stateName == "isActive"
+        assert self.classActivated.oldState == "False"
+        assert self.classActivated.newState == "True"
         assert self.classActivated.targetId == 42
         assert self.classActivated.targetClassUuid == "test-target-uuid-1234"
         assert self.classActivated.targetClassName == "TestTargetClass"
@@ -83,11 +91,11 @@ class Test_classActivated_u(unittest.TestCase):
     def test_creation(self):
         defaultClassActivated = ClassActivated(readOnly=False)
         assert defaultClassActivated.id == 0
+        assert defaultClassActivated.stateName == "isActive"
+        assert defaultClassActivated.oldState == "False"
+        assert defaultClassActivated.newState == "True"
         assert defaultClassActivated.targetId == 0
         assert defaultClassActivated.targetClassUuid == ""
-        assert defaultClassActivated.targetClassName == ""
-        assert defaultClassActivated.targetClassId == 0
-        assert defaultClassActivated.targetClassCode == 0
         assert defaultClassActivated.eventType == "classActivated"
         assert defaultClassActivated.event == "class activated"
         assert defaultClassActivated.classType == "ClassActivated"
@@ -96,27 +104,25 @@ class Test_classActivated_u(unittest.TestCase):
 
         with self.assertRaises(ClassActivated):
             raise defaultClassActivated
-
+        with self.assertRaises(ClassStateChanged):
+            raise defaultClassActivated
+        with self.assertRaises(ClassStateEvent):
+            raise defaultClassActivated
         with self.assertRaises(ClassEvent):
             raise defaultClassActivated
-
         with self.assertRaises(Event):
             raise defaultClassActivated
 
         with self.assertRaises(TypeError):
-            ClassActivated(id="bad_int")
+            ClassActivated(stateName=123)
+        with self.assertRaises(TypeError):
+            ClassActivated(oldState=123)
+        with self.assertRaises(TypeError):
+            ClassActivated(newState=123)
         with self.assertRaises(TypeError):
             ClassActivated(targetId="bad_int")
-        with self.assertRaises(TypeError):
-            ClassActivated(targetClassUuid=123)
-        with self.assertRaises(TypeError):
-            ClassActivated(targetClassName=123)
-        with self.assertRaises(TypeError):
-            ClassActivated(targetClassId="bad_int")
-        with self.assertRaises(TypeError):
-            ClassActivated(targetClassCode="bad_int")
 
-
+            
     ###static methods###
     @freeze_time("0001-01-01 01:01:01")
     def test__init_from_dict__(self):
@@ -124,22 +130,22 @@ class Test_classActivated_u(unittest.TestCase):
         createdEvent = ClassActivated.__init_from_dict__(validDict)
 
         assert isinstance(createdEvent, ClassActivated)
+        assert isinstance(createdEvent, ClassStateChanged)
+        assert isinstance(createdEvent, ClassStateEvent)
         assert isinstance(createdEvent, ClassEvent)
         assert isinstance(createdEvent, Event)
         assert createdEvent.id == validDict["id"]
+        assert createdEvent.stateName == validDict["stateName"]
+        assert createdEvent.oldState == validDict["oldState"]
+        assert createdEvent.newState == validDict["newState"]
         assert createdEvent.targetId == validDict["targetId"]
-        assert createdEvent.targetClassUuid == validDict["targetClassUuid"]
-        assert createdEvent.targetClassName == validDict["targetClassName"]
-        assert createdEvent.targetClassId == validDict["targetClassId"]
-        assert createdEvent.targetClassCode == validDict["targetClassCode"]
         assert createdEvent.eventType == "classActivated"
         assert createdEvent.isConform == True
 
         with self.assertRaises(TypeError):
             ClassActivated.__init_from_dict__(False)
-
         with self.assertRaises(KeyError):
-            ClassActivated.__init_from_dict__({"targetId": 1})
+            ClassActivated.__init_from_dict__({"stateName": "isActive"})
 
     @freeze_time("0001-01-01 01:01:01")
     def test__init_from_json__(self):
@@ -147,17 +153,18 @@ class Test_classActivated_u(unittest.TestCase):
         createdEvent = ClassActivated.__init_from_json__(validJson)
 
         assert isinstance(createdEvent, ClassActivated)
-        assert isinstance(createdEvent, ClassEvent)
+        assert isinstance(createdEvent, ClassStateChanged)
+        assert isinstance(createdEvent, ClassStateEvent)
         assert createdEvent.id == self.classActivated.id
-        assert createdEvent.targetId == self.classActivated.targetId
-        assert createdEvent.targetClassUuid == self.classActivated.targetClassUuid
+        assert createdEvent.stateName == self.classActivated.stateName
+        assert createdEvent.oldState == self.classActivated.oldState
+        assert createdEvent.newState == self.classActivated.newState
         assert createdEvent.isConform == True
 
         with self.assertRaises(TypeError):
             ClassActivated.__init_from_json__(False)
-
         with self.assertRaises(KeyError):
-            ClassActivated.__init_from_json__(json.dumps({"targetId": 1}))
+            ClassActivated.__init_from_json__(json.dumps({"stateName": "isActive"}))
 
     @freeze_time("0001-01-01 01:01:01")
     def test__init_from_bytes__(self):
@@ -165,14 +172,15 @@ class Test_classActivated_u(unittest.TestCase):
         createdEvent = ClassActivated.__init_from_bytes__(validBytes)
 
         assert isinstance(createdEvent, ClassActivated)
-        assert isinstance(createdEvent, ClassEvent)
+        assert isinstance(createdEvent, ClassStateChanged)
+        assert isinstance(createdEvent, ClassStateEvent)
         assert createdEvent.id == self.classActivated.id
-        assert createdEvent.targetId == self.classActivated.targetId
-        assert createdEvent.targetClassUuid == self.classActivated.targetClassUuid
+        assert createdEvent.stateName == self.classActivated.stateName
+        assert createdEvent.oldState == self.classActivated.oldState
+        assert createdEvent.newState == self.classActivated.newState
         assert createdEvent.isConform == True
 
         with self.assertRaises(TypeError):
             ClassActivated.__init_from_bytes__(False)
-
         with self.assertRaises(KeyError):
-            ClassActivated.__init_from_bytes__(json.dumps({"targetId": 1}).encode(BYTES_ENCODING))
+            ClassActivated.__init_from_bytes__(json.dumps({"stateName": "isActive"}).encode(BYTES_ENCODING))

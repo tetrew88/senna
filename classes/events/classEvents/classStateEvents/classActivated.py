@@ -3,13 +3,13 @@ import json
 from datetime import datetime
 
 """core imports"""
-from classes.events.classEvents.classEvent import *
+from classes.events.classEvents.classStateEvents.classStateChanged import *
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of class activated event"
 BASIC_CLASS_DESCRIPTION = "class contained all basic information/functinality of a class activated event"
 
-class ClassActivated(ClassEvent):
+class ClassActivated(ClassStateChanged):
     """
         class contained all basic information/functinality of a class activated event:
             heritage:
@@ -17,6 +17,8 @@ class ClassActivated(ClassEvent):
                 Exception
                 Event
                 ClassEvent
+                ClassStateEvent
+                ClassStateChanged
 
             parameters:
                 id: int
@@ -50,6 +52,10 @@ class ClassActivated(ClassEvent):
                 targetClassName: str
                 targetClassId: int
                 targetClassCode: int
+
+                stateName: str
+                oldState: str
+                newState: str
                 
             properties:
                 readOnly: allow to know is the class was lock (bool)
@@ -92,11 +98,16 @@ class ClassActivated(ClassEvent):
                     processed: allow to know if the event was processed (bool)
 
                 target information:
-                    targetId: id of the target element who raised the event (int)
-                    targetClassUuid: uuid of the element who raise the event (str)
-                    targetClassName: name of the class who raised the event (str)
-                    targetClassId: id of the class who raised the event (int)
-                    targetClassCode: code of the class who raised the event (int)
+                    targetId: id of the target element who was activated (int)
+                    targetClassUuid: uuid of the element who was activated (str)
+                    targetClassName: name of the class who was activated (str)
+                    targetClassId: id of the class who was activated (int)
+                    targetClassCode: code of the class who was activated (int)
+
+                state transition information:
+                    stateName: name of the state that changed (str: isActive)
+                    oldState: previous state value (str: False)
+                    newState: new state value (str: True)
 
                 extra:
                     description: description element (str)
@@ -120,39 +131,42 @@ class ClassActivated(ClassEvent):
                     __init_from_bytes__: method used for initialize the class from bytes value (return: ClassActivated)
     """
 
-    def __init__(self, targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "classActivated", event: str = "class activated", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 0, eventLevel: int = 0, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "ClassActivated", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "ClassActivated", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
+    def __init__(self, stateName: str = "isActive", oldState: str = "False", newState: str = "True", targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "classActivated", event: str = "class activated", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 0, eventLevel: int = 0, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "ClassActivated", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "ClassActivated", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
         try:
-            ClassEvent.__init__(self,
-                                targetId=targetId,
-                                targetClassUuid=targetClassUuid,
-                                targetClassName=targetClassName,
-                                targetClassId=targetClassId,
-                                targetClassCode=targetClassCode,
-                                eventId=eventId,
-                                eventType=eventType,
-                                event=event,
-                                subEvent=subEvent,
-                                eventDatetime=eventDatetime,
-                                eventCode=eventCode,
-                                eventLevel=eventLevel,
-                                processed=processed,
-                                id=id,
-                                readOnly=readOnly,
-                                classType=classType,
-                                description=description,
-                                extraData=extraData,
-                                classId=classId,
-                                classLevel=classLevel,
-                                classCode=classCode,
-                                className=className,
-                                isActive=isActive,
-                                instanceVersion=instanceVersion,
-                                classDescription=classDescription,
-                                tags=tags,
-                                sourceName=sourceName,
-                                timeToLive=timeToLive,
-                                priority=priority
-                                )
+            ClassStateChanged.__init__(self,
+                                       stateName=stateName,
+                                       oldState=oldState,
+                                       newState=newState,
+                                       targetId=targetId,
+                                       targetClassUuid=targetClassUuid,
+                                       targetClassName=targetClassName,
+                                       targetClassId=targetClassId,
+                                       targetClassCode=targetClassCode,
+                                       eventId=eventId,
+                                       eventType=eventType,
+                                       event=event,
+                                       subEvent=subEvent,
+                                       eventDatetime=eventDatetime,
+                                       eventCode=eventCode,
+                                       eventLevel=eventLevel,
+                                       processed=processed,
+                                       id=id,
+                                       readOnly=readOnly,
+                                       classType=classType,
+                                       description=description,
+                                       extraData=extraData,
+                                       classId=classId,
+                                       classLevel=classLevel,
+                                       classCode=classCode,
+                                       className=className,
+                                       isActive=isActive,
+                                       instanceVersion=instanceVersion,
+                                       classDescription=classDescription,
+                                       tags=tags,
+                                       sourceName=sourceName,
+                                       timeToLive=timeToLive,
+                                       priority=priority
+                                       )
         except Exception as error:
             raise error
 
@@ -173,6 +187,9 @@ class ClassActivated(ClassEvent):
                 try:
                     self = ClassActivated(
                         id=data["id"],
+                        stateName=data["stateName"],
+                        oldState=data["oldState"],
+                        newState=data["newState"],
                         targetId=data["targetId"],
                         targetClassUuid=data["targetClassUuid"],
                         targetClassName=data["targetClassName"],
