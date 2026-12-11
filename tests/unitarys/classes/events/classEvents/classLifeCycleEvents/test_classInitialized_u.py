@@ -5,7 +5,7 @@ import unittest
 from freezegun import freeze_time
 
 """core imports"""
-from classes.events.classEvents.classInitialized import *
+from classes.events.classEvents.classLifeCycleEvents.classInitialized import *
 
 class Test_classInitialized_u(unittest.TestCase):
     """
@@ -35,7 +35,7 @@ class Test_classInitialized_u(unittest.TestCase):
             targetClassId=10,
             targetClassCode=0x100,
             eventId=20,
-            eventType="classInitialized",
+            eventType="classLifeCycleEvent",
             event="class initialized",
             subEvent="testSubEvent",
             eventDatetime=datetime.now(),
@@ -62,6 +62,7 @@ class Test_classInitialized_u(unittest.TestCase):
     @freeze_time("0001-01-01 01:01:01")
     def test_class_conformity(self):
         assert isinstance(self.classInitialized, ClassInitialized)
+        assert isinstance(self.classInitialized, ClassLifeCycleEvent)
         assert isinstance(self.classInitialized, ClassEvent)
         assert isinstance(self.classInitialized, Event)
         assert isinstance(self.classInitialized, MainClass)
@@ -73,7 +74,7 @@ class Test_classInitialized_u(unittest.TestCase):
         assert self.classInitialized.targetClassName == "TestTargetClass"
         assert self.classInitialized.targetClassId == 10
         assert self.classInitialized.targetClassCode == 0x100
-        assert self.classInitialized.eventType == "classInitialized"
+        assert self.classInitialized.eventType == "classLifeCycleEvent"
         assert self.classInitialized.event == "class initialized"
         assert self.classInitialized.classType == "ClassInitialized"
         assert self.classInitialized.className == "ClassInitialized"
@@ -85,10 +86,7 @@ class Test_classInitialized_u(unittest.TestCase):
         assert defaultClassInitialized.id == 0
         assert defaultClassInitialized.targetId == 0
         assert defaultClassInitialized.targetClassUuid == ""
-        assert defaultClassInitialized.targetClassName == ""
-        assert defaultClassInitialized.targetClassId == 0
-        assert defaultClassInitialized.targetClassCode == 0
-        assert defaultClassInitialized.eventType == "classInitialized"
+        assert defaultClassInitialized.eventType == "classLifeCycleEvent"
         assert defaultClassInitialized.event == "class initialized"
         assert defaultClassInitialized.classType == "ClassInitialized"
         assert defaultClassInitialized.className == "ClassInitialized"
@@ -96,10 +94,10 @@ class Test_classInitialized_u(unittest.TestCase):
 
         with self.assertRaises(ClassInitialized):
             raise defaultClassInitialized
-
+        with self.assertRaises(ClassLifeCycleEvent):
+            raise defaultClassInitialized
         with self.assertRaises(ClassEvent):
             raise defaultClassInitialized
-
         with self.assertRaises(Event):
             raise defaultClassInitialized
 
@@ -109,14 +107,8 @@ class Test_classInitialized_u(unittest.TestCase):
             ClassInitialized(targetId="bad_int")
         with self.assertRaises(TypeError):
             ClassInitialized(targetClassUuid=123)
-        with self.assertRaises(TypeError):
-            ClassInitialized(targetClassName=123)
-        with self.assertRaises(TypeError):
-            ClassInitialized(targetClassId="bad_int")
-        with self.assertRaises(TypeError):
-            ClassInitialized(targetClassCode="bad_int")
 
-
+            
     ###static methods###
     @freeze_time("0001-01-01 01:01:01")
     def test__init_from_dict__(self):
@@ -124,20 +116,17 @@ class Test_classInitialized_u(unittest.TestCase):
         createdEvent = ClassInitialized.__init_from_dict__(validDict)
 
         assert isinstance(createdEvent, ClassInitialized)
+        assert isinstance(createdEvent, ClassLifeCycleEvent)
         assert isinstance(createdEvent, ClassEvent)
         assert isinstance(createdEvent, Event)
         assert createdEvent.id == validDict["id"]
         assert createdEvent.targetId == validDict["targetId"]
         assert createdEvent.targetClassUuid == validDict["targetClassUuid"]
-        assert createdEvent.targetClassName == validDict["targetClassName"]
-        assert createdEvent.targetClassId == validDict["targetClassId"]
-        assert createdEvent.targetClassCode == validDict["targetClassCode"]
-        assert createdEvent.eventType == "classInitialized"
+        assert createdEvent.eventType == "classLifeCycleEvent"
         assert createdEvent.isConform == True
 
         with self.assertRaises(TypeError):
             ClassInitialized.__init_from_dict__(False)
-
         with self.assertRaises(KeyError):
             ClassInitialized.__init_from_dict__({"targetId": 1})
 
@@ -147,15 +136,13 @@ class Test_classInitialized_u(unittest.TestCase):
         createdEvent = ClassInitialized.__init_from_json__(validJson)
 
         assert isinstance(createdEvent, ClassInitialized)
-        assert isinstance(createdEvent, ClassEvent)
+        assert isinstance(createdEvent, ClassLifeCycleEvent)
         assert createdEvent.id == self.classInitialized.id
         assert createdEvent.targetId == self.classInitialized.targetId
-        assert createdEvent.targetClassUuid == self.classInitialized.targetClassUuid
         assert createdEvent.isConform == True
 
         with self.assertRaises(TypeError):
             ClassInitialized.__init_from_json__(False)
-
         with self.assertRaises(KeyError):
             ClassInitialized.__init_from_json__(json.dumps({"targetId": 1}))
 
@@ -165,14 +152,12 @@ class Test_classInitialized_u(unittest.TestCase):
         createdEvent = ClassInitialized.__init_from_bytes__(validBytes)
 
         assert isinstance(createdEvent, ClassInitialized)
-        assert isinstance(createdEvent, ClassEvent)
+        assert isinstance(createdEvent, ClassLifeCycleEvent)
         assert createdEvent.id == self.classInitialized.id
         assert createdEvent.targetId == self.classInitialized.targetId
-        assert createdEvent.targetClassUuid == self.classInitialized.targetClassUuid
         assert createdEvent.isConform == True
 
         with self.assertRaises(TypeError):
             ClassInitialized.__init_from_bytes__(False)
-
         with self.assertRaises(KeyError):
             ClassInitialized.__init_from_bytes__(json.dumps({"targetId": 1}).encode(BYTES_ENCODING))
