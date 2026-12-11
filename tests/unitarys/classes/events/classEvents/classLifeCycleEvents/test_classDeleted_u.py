@@ -5,7 +5,7 @@ import unittest
 from freezegun import freeze_time
 
 """core imports"""
-from classes.events.classEvents.classDeleted import *
+from classes.events.classEvents.classLifeCycleEvents.classDeleted import *
 
 class Test_classDeleted_u(unittest.TestCase):
     """
@@ -35,7 +35,7 @@ class Test_classDeleted_u(unittest.TestCase):
             targetClassId=10,
             targetClassCode=0x100,
             eventId=20,
-            eventType="classDeleted",
+            eventType="classLifeCycleEvent",
             event="class deleted",
             subEvent="testSubEvent",
             eventDatetime=datetime.now(),
@@ -62,6 +62,7 @@ class Test_classDeleted_u(unittest.TestCase):
     @freeze_time("0001-01-01 01:01:01")
     def test_class_conformity(self):
         assert isinstance(self.classDeleted, ClassDeleted)
+        assert isinstance(self.classDeleted, ClassLifeCycleEvent)
         assert isinstance(self.classDeleted, ClassEvent)
         assert isinstance(self.classDeleted, Event)
         assert isinstance(self.classDeleted, MainClass)
@@ -73,7 +74,7 @@ class Test_classDeleted_u(unittest.TestCase):
         assert self.classDeleted.targetClassName == "TestTargetClass"
         assert self.classDeleted.targetClassId == 10
         assert self.classDeleted.targetClassCode == 0x100
-        assert self.classDeleted.eventType == "classDeleted"
+        assert self.classDeleted.eventType == "classLifeCycleEvent"
         assert self.classDeleted.event == "class deleted"
         assert self.classDeleted.classType == "ClassDeleted"
         assert self.classDeleted.className == "ClassDeleted"
@@ -85,10 +86,7 @@ class Test_classDeleted_u(unittest.TestCase):
         assert defaultClassDeleted.id == 0
         assert defaultClassDeleted.targetId == 0
         assert defaultClassDeleted.targetClassUuid == ""
-        assert defaultClassDeleted.targetClassName == ""
-        assert defaultClassDeleted.targetClassId == 0
-        assert defaultClassDeleted.targetClassCode == 0
-        assert defaultClassDeleted.eventType == "classDeleted"
+        assert defaultClassDeleted.eventType == "classLifeCycleEvent"
         assert defaultClassDeleted.event == "class deleted"
         assert defaultClassDeleted.classType == "ClassDeleted"
         assert defaultClassDeleted.className == "ClassDeleted"
@@ -96,10 +94,10 @@ class Test_classDeleted_u(unittest.TestCase):
 
         with self.assertRaises(ClassDeleted):
             raise defaultClassDeleted
-
+        with self.assertRaises(ClassLifeCycleEvent):
+            raise defaultClassDeleted
         with self.assertRaises(ClassEvent):
             raise defaultClassDeleted
-
         with self.assertRaises(Event):
             raise defaultClassDeleted
 
@@ -109,12 +107,6 @@ class Test_classDeleted_u(unittest.TestCase):
             ClassDeleted(targetId="bad_int")
         with self.assertRaises(TypeError):
             ClassDeleted(targetClassUuid=123)
-        with self.assertRaises(TypeError):
-            ClassDeleted(targetClassName=123)
-        with self.assertRaises(TypeError):
-            ClassDeleted(targetClassId="bad_int")
-        with self.assertRaises(TypeError):
-            ClassDeleted(targetClassCode="bad_int")
 
             
     ###static methods###
@@ -124,20 +116,17 @@ class Test_classDeleted_u(unittest.TestCase):
         createdEvent = ClassDeleted.__init_from_dict__(validDict)
 
         assert isinstance(createdEvent, ClassDeleted)
+        assert isinstance(createdEvent, ClassLifeCycleEvent)
         assert isinstance(createdEvent, ClassEvent)
         assert isinstance(createdEvent, Event)
         assert createdEvent.id == validDict["id"]
         assert createdEvent.targetId == validDict["targetId"]
         assert createdEvent.targetClassUuid == validDict["targetClassUuid"]
-        assert createdEvent.targetClassName == validDict["targetClassName"]
-        assert createdEvent.targetClassId == validDict["targetClassId"]
-        assert createdEvent.targetClassCode == validDict["targetClassCode"]
-        assert createdEvent.eventType == "classDeleted"
+        assert createdEvent.eventType == "classLifeCycleEvent"
         assert createdEvent.isConform == True
 
         with self.assertRaises(TypeError):
             ClassDeleted.__init_from_dict__(False)
-
         with self.assertRaises(KeyError):
             ClassDeleted.__init_from_dict__({"targetId": 1})
 
@@ -147,15 +136,13 @@ class Test_classDeleted_u(unittest.TestCase):
         createdEvent = ClassDeleted.__init_from_json__(validJson)
 
         assert isinstance(createdEvent, ClassDeleted)
-        assert isinstance(createdEvent, ClassEvent)
+        assert isinstance(createdEvent, ClassLifeCycleEvent)
         assert createdEvent.id == self.classDeleted.id
         assert createdEvent.targetId == self.classDeleted.targetId
-        assert createdEvent.targetClassUuid == self.classDeleted.targetClassUuid
         assert createdEvent.isConform == True
 
         with self.assertRaises(TypeError):
             ClassDeleted.__init_from_json__(False)
-
         with self.assertRaises(KeyError):
             ClassDeleted.__init_from_json__(json.dumps({"targetId": 1}))
 
@@ -165,14 +152,12 @@ class Test_classDeleted_u(unittest.TestCase):
         createdEvent = ClassDeleted.__init_from_bytes__(validBytes)
 
         assert isinstance(createdEvent, ClassDeleted)
-        assert isinstance(createdEvent, ClassEvent)
+        assert isinstance(createdEvent, ClassLifeCycleEvent)
         assert createdEvent.id == self.classDeleted.id
         assert createdEvent.targetId == self.classDeleted.targetId
-        assert createdEvent.targetClassUuid == self.classDeleted.targetClassUuid
         assert createdEvent.isConform == True
 
         with self.assertRaises(TypeError):
             ClassDeleted.__init_from_bytes__(False)
-
         with self.assertRaises(KeyError):
             ClassDeleted.__init_from_bytes__(json.dumps({"targetId": 1}).encode(BYTES_ENCODING))

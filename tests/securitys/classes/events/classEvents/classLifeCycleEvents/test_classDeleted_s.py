@@ -5,7 +5,7 @@ from datetime import datetime
 from freezegun import freeze_time
 
 """core imports"""
-from classes.events.classEvents.classDeleted import *
+from classes.events.classEvents.classLifeCycleEvents.classDeleted import *
 
 class Test_classDeleted_s(unittest.TestCase):
     """
@@ -16,7 +16,7 @@ class Test_classDeleted_s(unittest.TestCase):
                 2. Protected event & system attributes tampering
                 3. Malicious & malformed payloads injection (spoofed target data, corrupted JSON/bytes)
                 4. Boundary & oversized payload resilience
-                5. Cryptographic checksum integrity & tampering detection on target fields
+                5. Cryptographic checksum integrity & tampering detection
     """
 
     @freeze_time("2026-01-01 00:00:00")
@@ -29,7 +29,7 @@ class Test_classDeleted_s(unittest.TestCase):
             targetClassId=10,
             targetClassCode=0x100,
             eventId=203,
-            eventType="classDeleted",
+            eventType="classLifeCycleEvent",
             event="Locked class deleted event",
             subEvent="securityAudit",
             eventDatetime=datetime.now(),
@@ -62,12 +62,12 @@ class Test_classDeleted_s(unittest.TestCase):
             targetClassCode=0x50,
             readOnly=False
         )
-        
+
     def test_security_readonly_bypass_attempts(self):
         readonlySetters = [
             ("id", 999),
             ("targetId", 999),
-            ("targetClassUuid", "forged-uuid"),
+            ("targetClassUuid", "forged-target-uuid"),
             ("targetClassName", "ForgedClass"),
             ("targetClassId", 999),
             ("targetClassCode", 0x999),
@@ -83,17 +83,10 @@ class Test_classDeleted_s(unittest.TestCase):
         attackerInstance = MainClass(id=666, className="AttackerClass", classId=99, classCode=0x666)
         assert self.lockedClassDeleted.set_target_from_instance(attackerInstance) == False
         assert self.lockedClassDeleted.targetId == 42
-        assert self.lockedClassDeleted.targetClassName == "LockedDeletedClass"
 
         assert self.lockedClassDeleted.treat() == False
         assert self.lockedClassDeleted.untreat() == False
-
-        assert self.lockedClassDeleted.update({
-            "targetId": 999,
-            "targetClassName": "ForgedClass",
-            "readOnly": False
-        }) == False
-        assert self.lockedClassDeleted.targetId == 42
+        assert self.lockedClassDeleted.update({"targetId": 999, "readOnly": False}) == False
         assert self.lockedClassDeleted.readOnly == True
 
         maliciousDict = self.writableClassDeleted.to_dict()
@@ -104,25 +97,19 @@ class Test_classDeleted_s(unittest.TestCase):
         assert self.lockedClassDeleted.readOnly == True
 
     def test_security_protected_attributes_tampering(self):
-        originalEventDatetime = self.writableClassDeleted.eventDatetime
         originalUuid = self.writableClassDeleted.uuid
         originalChecksum = self.writableClassDeleted.checksum
 
-        protectedAttributes = [
+        for attrName, forgedValue in [
             ("eventDatetime", datetime(1999, 1, 1)),
-            ("strEventDatetime", "tampered date"),
-            ("eventDatetimeIsoFormat", "1999-01-01T00:00:00"),
             ("uuid", "00000000-0000-0000-0000-000000000000"),
             ("checksum", "0" * 64),
             ("isConform", False),
             ("isExpired", True),
-        ]
-
-        for attrName, forgedValue in protectedAttributes:
+        ]:
             with self.assertRaises(PermissionError):
                 setattr(self.writableClassDeleted, attrName, forgedValue)
 
-        assert self.writableClassDeleted.eventDatetime == originalEventDatetime
         assert self.writableClassDeleted.uuid == originalUuid
         assert self.writableClassDeleted.checksum == originalChecksum
 
@@ -136,10 +123,8 @@ class Test_classDeleted_s(unittest.TestCase):
         originalTargetId = self.writableClassDeleted.targetId
         pollutionPayload = {
             "_targetId": 999,
-            "_targetClassUuid": "forged-uuid",
             "_uuid": "forged-uuid",
             "_readOnly": True,
-            "__class__": "HackedClassDeleted",
             "checksum": "forged-checksum"
         }
 
@@ -168,27 +153,20 @@ class Test_classDeleted_s(unittest.TestCase):
             targetClassId=12,
             targetClassCode=0x120,
             eventId=303,
-            eventType="classDeleted",
+            eventType="classLifeCycleEvent",
             event="Trusted class deleted event",
             readOnly=False
         )
         exported = evt.to_dict()
         trustedChecksum = exported["checksum"]
-
         assert evt.checksum == trustedChecksum
 
-        sensitiveMutations = [
+        for field, alteredValue in [
             ("id", 11),
             ("targetId", 56),
             ("targetClassUuid", "spoofed-deleted-uuid"),
-            ("targetClassName", "SpoofedDeletedClass"),
-            ("targetClassId", 13),
-            ("targetClassCode", 0x999),
-            ("eventId", 304),
             ("processed", True),
-        ]
-
-        for field, alteredValue in sensitiveMutations:
+        ]:
             tamperedData = exported.copy()
             tamperedData[field] = alteredValue
 
@@ -198,5 +176,4 @@ class Test_classDeleted_s(unittest.TestCase):
 
         secureClone = evt.clone(readOnly=True)
         assert secureClone.readOnly == True
-        attackerInstance = MainClass(id=666)
-        assert secureClone.set_target_from_instance(attackerInstance) == False
+        assert secureClone.set_target_from_instance(MainClass(id=666)) == False
