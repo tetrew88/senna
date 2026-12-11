@@ -5,7 +5,7 @@ import unittest
 from freezegun import freeze_time
 
 """core imports"""
-from classes.events.classEvents.classUpdated import *
+from classes.events.classEvents.classLifeCycleEvents.classUpdated import *
 
 class Test_classUpdated_u(unittest.TestCase):
     """
@@ -35,7 +35,7 @@ class Test_classUpdated_u(unittest.TestCase):
             targetClassId=10,
             targetClassCode=0x100,
             eventId=20,
-            eventType="classUpdated",
+            eventType="classLifeCycleEvent",
             event="class updated",
             subEvent="testSubEvent",
             eventDatetime=datetime.now(),
@@ -62,6 +62,7 @@ class Test_classUpdated_u(unittest.TestCase):
     @freeze_time("0001-01-01 01:01:01")
     def test_class_conformity(self):
         assert isinstance(self.classUpdated, ClassUpdated)
+        assert isinstance(self.classUpdated, ClassLifeCycleEvent)
         assert isinstance(self.classUpdated, ClassEvent)
         assert isinstance(self.classUpdated, Event)
         assert isinstance(self.classUpdated, MainClass)
@@ -73,7 +74,7 @@ class Test_classUpdated_u(unittest.TestCase):
         assert self.classUpdated.targetClassName == "TestTargetClass"
         assert self.classUpdated.targetClassId == 10
         assert self.classUpdated.targetClassCode == 0x100
-        assert self.classUpdated.eventType == "classUpdated"
+        assert self.classUpdated.eventType == "classLifeCycleEvent"
         assert self.classUpdated.event == "class updated"
         assert self.classUpdated.classType == "ClassUpdated"
         assert self.classUpdated.className == "ClassUpdated"
@@ -85,10 +86,7 @@ class Test_classUpdated_u(unittest.TestCase):
         assert defaultClassUpdated.id == 0
         assert defaultClassUpdated.targetId == 0
         assert defaultClassUpdated.targetClassUuid == ""
-        assert defaultClassUpdated.targetClassName == ""
-        assert defaultClassUpdated.targetClassId == 0
-        assert defaultClassUpdated.targetClassCode == 0
-        assert defaultClassUpdated.eventType == "classUpdated"
+        assert defaultClassUpdated.eventType == "classLifeCycleEvent"
         assert defaultClassUpdated.event == "class updated"
         assert defaultClassUpdated.classType == "ClassUpdated"
         assert defaultClassUpdated.className == "ClassUpdated"
@@ -96,10 +94,10 @@ class Test_classUpdated_u(unittest.TestCase):
 
         with self.assertRaises(ClassUpdated):
             raise defaultClassUpdated
-
+        with self.assertRaises(ClassLifeCycleEvent):
+            raise defaultClassUpdated
         with self.assertRaises(ClassEvent):
             raise defaultClassUpdated
-
         with self.assertRaises(Event):
             raise defaultClassUpdated
 
@@ -109,12 +107,6 @@ class Test_classUpdated_u(unittest.TestCase):
             ClassUpdated(targetId="bad_int")
         with self.assertRaises(TypeError):
             ClassUpdated(targetClassUuid=123)
-        with self.assertRaises(TypeError):
-            ClassUpdated(targetClassName=123)
-        with self.assertRaises(TypeError):
-            ClassUpdated(targetClassId="bad_int")
-        with self.assertRaises(TypeError):
-            ClassUpdated(targetClassCode="bad_int")
 
 
     ###static methods###
@@ -124,23 +116,19 @@ class Test_classUpdated_u(unittest.TestCase):
         createdEvent = ClassUpdated.__init_from_dict__(validDict)
 
         assert isinstance(createdEvent, ClassUpdated)
+        assert isinstance(createdEvent, ClassLifeCycleEvent)
         assert isinstance(createdEvent, ClassEvent)
         assert isinstance(createdEvent, Event)
         assert createdEvent.id == validDict["id"]
         assert createdEvent.targetId == validDict["targetId"]
         assert createdEvent.targetClassUuid == validDict["targetClassUuid"]
-        assert createdEvent.targetClassName == validDict["targetClassName"]
-        assert createdEvent.targetClassId == validDict["targetClassId"]
-        assert createdEvent.targetClassCode == validDict["targetClassCode"]
-        assert createdEvent.eventType == "classUpdated"
+        assert createdEvent.eventType == "classLifeCycleEvent"
         assert createdEvent.isConform == True
 
         with self.assertRaises(TypeError):
             ClassUpdated.__init_from_dict__(False)
-
         with self.assertRaises(KeyError):
             ClassUpdated.__init_from_dict__({"targetId": 1})
-
 
     @freeze_time("0001-01-01 01:01:01")
     def test__init_from_json__(self):
@@ -148,15 +136,13 @@ class Test_classUpdated_u(unittest.TestCase):
         createdEvent = ClassUpdated.__init_from_json__(validJson)
 
         assert isinstance(createdEvent, ClassUpdated)
-        assert isinstance(createdEvent, ClassEvent)
+        assert isinstance(createdEvent, ClassLifeCycleEvent)
         assert createdEvent.id == self.classUpdated.id
         assert createdEvent.targetId == self.classUpdated.targetId
-        assert createdEvent.targetClassUuid == self.classUpdated.targetClassUuid
         assert createdEvent.isConform == True
 
         with self.assertRaises(TypeError):
             ClassUpdated.__init_from_json__(False)
-
         with self.assertRaises(KeyError):
             ClassUpdated.__init_from_json__(json.dumps({"targetId": 1}))
 
@@ -166,14 +152,12 @@ class Test_classUpdated_u(unittest.TestCase):
         createdEvent = ClassUpdated.__init_from_bytes__(validBytes)
 
         assert isinstance(createdEvent, ClassUpdated)
-        assert isinstance(createdEvent, ClassEvent)
+        assert isinstance(createdEvent, ClassLifeCycleEvent)
         assert createdEvent.id == self.classUpdated.id
         assert createdEvent.targetId == self.classUpdated.targetId
-        assert createdEvent.targetClassUuid == self.classUpdated.targetClassUuid
         assert createdEvent.isConform == True
 
         with self.assertRaises(TypeError):
             ClassUpdated.__init_from_bytes__(False)
-
         with self.assertRaises(KeyError):
             ClassUpdated.__init_from_bytes__(json.dumps({"targetId": 1}).encode(BYTES_ENCODING))

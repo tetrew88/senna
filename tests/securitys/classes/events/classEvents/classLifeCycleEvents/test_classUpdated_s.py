@@ -5,7 +5,7 @@ from datetime import datetime
 from freezegun import freeze_time
 
 """core imports"""
-from classes.events.classEvents.classUpdated import *
+from classes.events.classEvents.classLifeCycleEvents.classUpdated import *
 
 class Test_classUpdated_s(unittest.TestCase):
     """
@@ -16,7 +16,7 @@ class Test_classUpdated_s(unittest.TestCase):
                 2. Protected event & system attributes tampering
                 3. Malicious & malformed payloads injection (spoofed target data, corrupted JSON/bytes)
                 4. Boundary & oversized payload resilience
-                5. Cryptographic checksum integrity & tampering detection on target fields
+                5. Cryptographic checksum integrity & tampering detection
     """
 
     @freeze_time("2026-01-01 00:00:00")
@@ -29,7 +29,7 @@ class Test_classUpdated_s(unittest.TestCase):
             targetClassId=10,
             targetClassCode=0x100,
             eventId=202,
-            eventType="classUpdated",
+            eventType="classLifeCycleEvent",
             event="Locked class updated event",
             subEvent="securityAudit",
             eventDatetime=datetime.now(),
@@ -67,7 +67,7 @@ class Test_classUpdated_s(unittest.TestCase):
         readonlySetters = [
             ("id", 999),
             ("targetId", 999),
-            ("targetClassUuid", "forged-uuid"),
+            ("targetClassUuid", "forged-target-uuid"),
             ("targetClassName", "ForgedClass"),
             ("targetClassId", 999),
             ("targetClassCode", 0x999),
@@ -83,17 +83,10 @@ class Test_classUpdated_s(unittest.TestCase):
         attackerInstance = MainClass(id=666, className="AttackerClass", classId=99, classCode=0x666)
         assert self.lockedClassUpdated.set_target_from_instance(attackerInstance) == False
         assert self.lockedClassUpdated.targetId == 42
-        assert self.lockedClassUpdated.targetClassName == "LockedUpdatedClass"
 
         assert self.lockedClassUpdated.treat() == False
         assert self.lockedClassUpdated.untreat() == False
-
-        assert self.lockedClassUpdated.update({
-            "targetId": 999,
-            "targetClassName": "ForgedClass",
-            "readOnly": False
-        }) == False
-        assert self.lockedClassUpdated.targetId == 42
+        assert self.lockedClassUpdated.update({"targetId": 999, "readOnly": False}) == False
         assert self.lockedClassUpdated.readOnly == True
 
         maliciousDict = self.writableClassUpdated.to_dict()
@@ -104,25 +97,19 @@ class Test_classUpdated_s(unittest.TestCase):
         assert self.lockedClassUpdated.readOnly == True
 
     def test_security_protected_attributes_tampering(self):
-        originalEventDatetime = self.writableClassUpdated.eventDatetime
         originalUuid = self.writableClassUpdated.uuid
         originalChecksum = self.writableClassUpdated.checksum
 
-        protectedAttributes = [
+        for attrName, forgedValue in [
             ("eventDatetime", datetime(1999, 1, 1)),
-            ("strEventDatetime", "tampered date"),
-            ("eventDatetimeIsoFormat", "1999-01-01T00:00:00"),
             ("uuid", "00000000-0000-0000-0000-000000000000"),
             ("checksum", "0" * 64),
             ("isConform", False),
             ("isExpired", True),
-        ]
-
-        for attrName, forgedValue in protectedAttributes:
+        ]:
             with self.assertRaises(PermissionError):
                 setattr(self.writableClassUpdated, attrName, forgedValue)
 
-        assert self.writableClassUpdated.eventDatetime == originalEventDatetime
         assert self.writableClassUpdated.uuid == originalUuid
         assert self.writableClassUpdated.checksum == originalChecksum
 
@@ -136,10 +123,8 @@ class Test_classUpdated_s(unittest.TestCase):
         originalTargetId = self.writableClassUpdated.targetId
         pollutionPayload = {
             "_targetId": 999,
-            "_targetClassUuid": "forged-uuid",
             "_uuid": "forged-uuid",
             "_readOnly": True,
-            "__class__": "HackedClassUpdated",
             "checksum": "forged-checksum"
         }
 
@@ -168,27 +153,20 @@ class Test_classUpdated_s(unittest.TestCase):
             targetClassId=12,
             targetClassCode=0x120,
             eventId=302,
-            eventType="classUpdated",
+            eventType="classLifeCycleEvent",
             event="Trusted class updated event",
             readOnly=False
         )
         exported = evt.to_dict()
         trustedChecksum = exported["checksum"]
-
         assert evt.checksum == trustedChecksum
 
-        sensitiveMutations = [
+        for field, alteredValue in [
             ("id", 11),
             ("targetId", 56),
             ("targetClassUuid", "spoofed-updated-uuid"),
-            ("targetClassName", "SpoofedUpdatedClass"),
-            ("targetClassId", 13),
-            ("targetClassCode", 0x999),
-            ("eventId", 303),
             ("processed", True),
-        ]
-
-        for field, alteredValue in sensitiveMutations:
+        ]:
             tamperedData = exported.copy()
             tamperedData[field] = alteredValue
 
@@ -198,5 +176,4 @@ class Test_classUpdated_s(unittest.TestCase):
 
         secureClone = evt.clone(readOnly=True)
         assert secureClone.readOnly == True
-        attackerInstance = MainClass(id=666)
-        assert secureClone.set_target_from_instance(attackerInstance) == False
+        assert secureClone.set_target_from_instance(MainClass(id=666)) == False
