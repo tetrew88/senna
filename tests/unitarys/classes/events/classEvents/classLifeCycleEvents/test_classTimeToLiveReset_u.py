@@ -108,7 +108,7 @@ class Test_classTimeToLiveReset_u(unittest.TestCase):
         assert defaultEvt.targetTimeToLive == 0
         assert defaultEvt.targetId == 0
         assert defaultEvt.targetClassUuid == ""
-        assert defaultEvt.eventType == "classTimeToLiveReset"
+        assert defaultEvt.eventType == "classLifeCycleEvent"
         assert defaultEvt.event == "class time to live reset"
         assert defaultEvt.classType == "ClassTimeToLiveReset"
         assert defaultEvt.isConform == True
@@ -127,7 +127,7 @@ class Test_classTimeToLiveReset_u(unittest.TestCase):
         with self.assertRaises(TypeError):
             ClassTimeToLiveReset(targetId="bad_int")
 
-            
+
     ###static methods###
     @freeze_time("0001-01-01 01:01:01")
     def test__init_from_dict__(self):

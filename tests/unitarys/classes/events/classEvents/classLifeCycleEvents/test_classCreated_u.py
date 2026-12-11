@@ -86,7 +86,7 @@ class Test_classCreated_u(unittest.TestCase):
         assert defaultClassCreated.id == 0
         assert defaultClassCreated.targetId == 0
         assert defaultClassCreated.targetClassUuid == ""
-        assert defaultClassCreated.eventType == "classCreated"
+        assert defaultClassCreated.eventType == "classLifeCycleEvent"
         assert defaultClassCreated.event == "class created"
         assert defaultClassCreated.classType == "ClassCreated"
         assert defaultClassCreated.className == "ClassCreated"

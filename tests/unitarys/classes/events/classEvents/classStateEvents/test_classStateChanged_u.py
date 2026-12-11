@@ -95,7 +95,7 @@ class Test_classStateChanged_u(unittest.TestCase):
         assert defaultClassStateChanged.newState == ""
         assert defaultClassStateChanged.targetId == 0
         assert defaultClassStateChanged.targetClassUuid == ""
-        assert defaultClassStateChanged.eventType == "classStateChanged"
+        assert defaultClassStateChanged.eventType == "classStateEvent"
         assert defaultClassStateChanged.event == "class state changed"
         assert defaultClassStateChanged.classType == "ClassStateChanged"
         assert defaultClassStateChanged.className == "ClassStateChanged"

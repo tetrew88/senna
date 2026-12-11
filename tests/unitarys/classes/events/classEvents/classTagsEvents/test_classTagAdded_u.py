@@ -92,7 +92,7 @@ class Test_classTagAdded_u(unittest.TestCase):
         assert defaultClassTagAdded.tagAction == "added"
         assert defaultClassTagAdded.targetId == 0
         assert defaultClassTagAdded.targetClassUuid == ""
-        assert defaultClassTagAdded.eventType == "classTagAdded"
+        assert defaultClassTagAdded.eventType == "classTagsEvent"
         assert defaultClassTagAdded.event == "class tag added"
         assert defaultClassTagAdded.classType == "ClassTagAdded"
         assert defaultClassTagAdded.className == "ClassTagAdded"

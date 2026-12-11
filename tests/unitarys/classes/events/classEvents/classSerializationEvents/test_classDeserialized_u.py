@@ -89,7 +89,7 @@ class Test_classDeserialized_u(unittest.TestCase):
         assert defaultClassDeserialized.serializationFormat == "json"
         assert defaultClassDeserialized.targetId == 0
         assert defaultClassDeserialized.targetClassUuid == ""
-        assert defaultClassDeserialized.eventType == "classDeserialized"
+        assert defaultClassDeserialized.eventType == "classSerializationEvent"
         assert defaultClassDeserialized.event == "class deserialized"
         assert defaultClassDeserialized.classType == "ClassDeserialized"
         assert defaultClassDeserialized.className == "ClassDeserialized"

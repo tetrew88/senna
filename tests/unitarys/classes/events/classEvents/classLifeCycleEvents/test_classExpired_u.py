@@ -86,7 +86,7 @@ class Test_classExpired_u(unittest.TestCase):
         assert defaultClassExpired.id == 0
         assert defaultClassExpired.targetId == 0
         assert defaultClassExpired.targetClassUuid == ""
-        assert defaultClassExpired.eventType == "classExpired"
+        assert defaultClassExpired.eventType == "classLifeCycleEvent"
         assert defaultClassExpired.event == "class expired"
         assert defaultClassExpired.classType == "ClassExpired"
         assert defaultClassExpired.className == "ClassExpired"
@@ -108,7 +108,7 @@ class Test_classExpired_u(unittest.TestCase):
         with self.assertRaises(TypeError):
             ClassExpired(targetClassUuid=123)
 
-            
+
     ###static methods###
     @freeze_time("0001-01-01 01:01:01")
     def test__init_from_dict__(self):

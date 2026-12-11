@@ -96,7 +96,7 @@ class Test_classActivated_u(unittest.TestCase):
         assert defaultClassActivated.newState == "True"
         assert defaultClassActivated.targetId == 0
         assert defaultClassActivated.targetClassUuid == ""
-        assert defaultClassActivated.eventType == "classActivated"
+        assert defaultClassActivated.eventType == "classStateEvent"
         assert defaultClassActivated.event == "class activated"
         assert defaultClassActivated.classType == "ClassActivated"
         assert defaultClassActivated.className == "ClassActivated"

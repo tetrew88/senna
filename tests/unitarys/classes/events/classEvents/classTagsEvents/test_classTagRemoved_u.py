@@ -92,7 +92,7 @@ class Test_classTagRemoved_u(unittest.TestCase):
         assert defaultClassTagRemoved.tagAction == "removed"
         assert defaultClassTagRemoved.targetId == 0
         assert defaultClassTagRemoved.targetClassUuid == ""
-        assert defaultClassTagRemoved.eventType == "classTagRemoved"
+        assert defaultClassTagRemoved.eventType == "classTagsEvent"
         assert defaultClassTagRemoved.event == "class tag removed"
         assert defaultClassTagRemoved.classType == "ClassTagRemoved"
         assert defaultClassTagRemoved.className == "ClassTagRemoved"

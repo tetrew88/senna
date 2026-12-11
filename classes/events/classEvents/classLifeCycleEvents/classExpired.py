@@ -51,7 +51,7 @@ class ClassExpired(ClassLifeCycleEvent):
                 targetClassName: str
                 targetClassId: int
                 targetClassCode: int
-                
+
             properties:
                 readOnly: allow to know is the class was lock (bool)
 
@@ -121,7 +121,7 @@ class ClassExpired(ClassLifeCycleEvent):
                     __init_from_bytes__: method used for initialize the class from bytes value (return: ClassExpired)
     """
 
-    def __init__(self, targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "classExpired", event: str = "class expired", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 0, eventLevel: int = 0, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "ClassExpired", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "ClassExpired", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
+    def __init__(self, targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "classLifeCycleEvent", event: str = "class expired", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 0, eventLevel: int = 0, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "ClassExpired", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "ClassExpired", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
         try:
             ClassLifeCycleEvent.__init__(self,
                                          targetId=targetId,
