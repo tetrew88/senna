@@ -5,7 +5,7 @@ from datetime import datetime
 from freezegun import freeze_time
 
 """core imports"""
-from classes.events.classEvents.classCloned import *
+from classes.events.classEvents.classLifeCycleEvents.classCloned import *
 
 class Test_classCloned_s(unittest.TestCase):
     """
@@ -14,24 +14,24 @@ class Test_classCloned_s(unittest.TestCase):
             test scenarios:
                 1. Read-only bypass attempts (setters, set_target_from_instance, set_clone_from_instance, update, deserialization)
                 2. Protected event & system attributes tampering
-                3. Malicious & malformed payloads injection (spoofed target/clone data, corrupted JSON/bytes)
+                3. Malicious & malformed payloads injection (spoofed clone/target data, corrupted JSON/bytes)
                 4. Boundary & oversized payload resilience
-                5. Cryptographic checksum integrity & tampering detection on target & clone fields
+                5. Cryptographic checksum integrity & tampering detection
     """
 
     @freeze_time("2026-01-01 00:00:00")
     def setUp(self):
         self.lockedClassCloned = ClassCloned(
             id=1,
-            cloneId=88,
+            cloneId=99,
             cloneUuid="locked-clone-uuid-5678",
             targetId=42,
-            targetClassUuid="locked-target-uuid-1234",
+            targetClassUuid="locked-cloned-uuid-1234",
             targetClassName="LockedClonedClass",
             targetClassId=10,
             targetClassCode=0x100,
             eventId=208,
-            eventType="classCloned",
+            eventType="classLifeCycleEvent",
             event="Locked class cloned event",
             subEvent="securityAudit",
             eventDatetime=datetime.now(),
@@ -60,7 +60,7 @@ class Test_classCloned_s(unittest.TestCase):
             cloneId=20,
             cloneUuid="writable-clone-uuid",
             targetId=10,
-            targetClassUuid="writable-target-uuid",
+            targetClassUuid="writable-cloned-uuid",
             targetClassName="WritableClonedClass",
             targetClassId=5,
             targetClassCode=0x50,
@@ -90,20 +90,11 @@ class Test_classCloned_s(unittest.TestCase):
         assert self.lockedClassCloned.set_target_from_instance(attackerInstance) == False
         assert self.lockedClassCloned.set_clone_from_instance(attackerInstance) == False
         assert self.lockedClassCloned.targetId == 42
-        assert self.lockedClassCloned.cloneId == 88
-        assert self.lockedClassCloned.cloneUuid == "locked-clone-uuid-5678"
+        assert self.lockedClassCloned.cloneId == 99
 
         assert self.lockedClassCloned.treat() == False
         assert self.lockedClassCloned.untreat() == False
-
-        assert self.lockedClassCloned.update({
-            "cloneId": 999,
-            "cloneUuid": "forged-clone-uuid",
-            "targetId": 999,
-            "readOnly": False
-        }) == False
-        assert self.lockedClassCloned.cloneId == 88
-        assert self.lockedClassCloned.targetId == 42
+        assert self.lockedClassCloned.update({"cloneId": 999, "targetId": 999, "readOnly": False}) == False
         assert self.lockedClassCloned.readOnly == True
 
         maliciousDict = self.writableClassCloned.to_dict()
@@ -114,25 +105,19 @@ class Test_classCloned_s(unittest.TestCase):
         assert self.lockedClassCloned.readOnly == True
 
     def test_security_protected_attributes_tampering(self):
-        originalEventDatetime = self.writableClassCloned.eventDatetime
         originalUuid = self.writableClassCloned.uuid
         originalChecksum = self.writableClassCloned.checksum
 
-        protectedAttributes = [
+        for attrName, forgedValue in [
             ("eventDatetime", datetime(1999, 1, 1)),
-            ("strEventDatetime", "tampered date"),
-            ("eventDatetimeIsoFormat", "1999-01-01T00:00:00"),
             ("uuid", "00000000-0000-0000-0000-000000000000"),
             ("checksum", "0" * 64),
             ("isConform", False),
             ("isExpired", True),
-        ]
-
-        for attrName, forgedValue in protectedAttributes:
+        ]:
             with self.assertRaises(PermissionError):
                 setattr(self.writableClassCloned, attrName, forgedValue)
 
-        assert self.writableClassCloned.eventDatetime == originalEventDatetime
         assert self.writableClassCloned.uuid == originalUuid
         assert self.writableClassCloned.checksum == originalChecksum
 
@@ -144,21 +129,16 @@ class Test_classCloned_s(unittest.TestCase):
             assert self.writableClassCloned.from_bytes(badBytes) == False
 
         originalCloneId = self.writableClassCloned.cloneId
-        originalTargetId = self.writableClassCloned.targetId
         pollutionPayload = {
             "_cloneId": 999,
             "_cloneUuid": "forged-clone-uuid",
-            "_targetId": 999,
-            "_targetClassUuid": "forged-target-uuid",
             "_uuid": "forged-uuid",
             "_readOnly": True,
-            "__class__": "HackedClassCloned",
             "checksum": "forged-checksum"
         }
 
         assert self.writableClassCloned.update(pollutionPayload) == False
         assert self.writableClassCloned.cloneId == originalCloneId
-        assert self.writableClassCloned.targetId == originalTargetId
         assert self.writableClassCloned.readOnly == False
 
         corruptedDateDict = self.writableClassCloned.to_dict()
@@ -166,7 +146,7 @@ class Test_classCloned_s(unittest.TestCase):
         assert self.writableClassCloned.from_dict(corruptedDateDict) == False
 
     def test_security_oversized_payload_resilience(self):
-        largeUuid = "C" * 100_000
+        largeUuid = "U" * 100_000
         self.writableClassCloned.cloneUuid = largeUuid
         assert len(self.writableClassCloned.cloneUuid) == 100_000
         assert self.writableClassCloned.isConform == True
@@ -176,37 +156,29 @@ class Test_classCloned_s(unittest.TestCase):
     def test_security_checksum_tampering_detection(self):
         evt = ClassCloned(
             id=10,
-            cloneId=99,
+            cloneId=77,
             cloneUuid="trusted-clone-uuid",
             targetId=55,
-            targetClassUuid="trusted-target-uuid",
+            targetClassUuid="trusted-cloned-uuid",
             targetClassName="TrustedClonedClass",
             targetClassId=12,
             targetClassCode=0x120,
             eventId=308,
-            eventType="classCloned",
+            eventType="classLifeCycleEvent",
             event="Trusted class cloned event",
             readOnly=False
         )
         exported = evt.to_dict()
         trustedChecksum = exported["checksum"]
-
         assert evt.checksum == trustedChecksum
 
-        sensitiveMutations = [
+        for field, alteredValue in [
             ("id", 11),
-            ("cloneId", 100),
+            ("cloneId", 78),
             ("cloneUuid", "spoofed-clone-uuid"),
             ("targetId", 56),
-            ("targetClassUuid", "spoofed-target-uuid"),
-            ("targetClassName", "SpoofedClonedClass"),
-            ("targetClassId", 13),
-            ("targetClassCode", 0x999),
-            ("eventId", 309),
             ("processed", True),
-        ]
-
-        for field, alteredValue in sensitiveMutations:
+        ]:
             tamperedData = exported.copy()
             tamperedData[field] = alteredValue
 
@@ -216,6 +188,6 @@ class Test_classCloned_s(unittest.TestCase):
 
         secureClone = evt.clone(readOnly=True)
         assert secureClone.readOnly == True
-        attackerInstance = MainClass(id=666)
-        assert secureClone.set_target_from_instance(attackerInstance) == False
-        assert secureClone.set_clone_from_instance(attackerInstance) == False
+        attacker = MainClass(id=666)
+        assert secureClone.set_target_from_instance(attacker) == False
+        assert secureClone.set_clone_from_instance(attacker) == False

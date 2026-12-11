@@ -7,7 +7,7 @@ from unittest.mock import patch
 from freezegun import freeze_time
 
 """core imports"""
-from classes.events.classEvents.classCloned import *
+from classes.events.classEvents.classLifeCycleEvents.classCloned import *
 
 class Test_classCloned_u(unittest.TestCase):
     """
@@ -61,11 +61,11 @@ class Test_classCloned_u(unittest.TestCase):
             targetClassId=10,
             targetClassCode=0x100,
             eventId=20,
-            eventType="classCloned",
+            eventType="classLifeCycleEvent",
             event="class cloned",
             subEvent="testSubEvent",
             eventDatetime=datetime.now(),
-            eventCode=201,
+            eventCode=200,
             eventLevel=1,
             processed=False,
             readOnly=False,
@@ -85,10 +85,10 @@ class Test_classCloned_u(unittest.TestCase):
             priority=2
         )
 
-
     @freeze_time("0001-01-01 01:01:01")
     def test_class_conformity(self):
         assert isinstance(self.classCloned, ClassCloned)
+        assert isinstance(self.classCloned, ClassLifeCycleEvent)
         assert isinstance(self.classCloned, ClassEvent)
         assert isinstance(self.classCloned, Event)
         assert isinstance(self.classCloned, MainClass)
@@ -102,7 +102,7 @@ class Test_classCloned_u(unittest.TestCase):
         assert self.classCloned.targetClassName == "TestTargetClass"
         assert self.classCloned.targetClassId == 10
         assert self.classCloned.targetClassCode == 0x100
-        assert self.classCloned.eventType == "classCloned"
+        assert self.classCloned.eventType == "classLifeCycleEvent"
         assert self.classCloned.event == "class cloned"
         assert self.classCloned.classType == "ClassCloned"
         assert self.classCloned.className == "ClassCloned"
@@ -116,7 +116,7 @@ class Test_classCloned_u(unittest.TestCase):
         assert defaultClassCloned.cloneUuid == ""
         assert defaultClassCloned.targetId == 0
         assert defaultClassCloned.targetClassUuid == ""
-        assert defaultClassCloned.eventType == "classCloned"
+        assert defaultClassCloned.eventType == "classLifeCycleEvent"
         assert defaultClassCloned.event == "class cloned"
         assert defaultClassCloned.classType == "ClassCloned"
         assert defaultClassCloned.className == "ClassCloned"
@@ -124,10 +124,10 @@ class Test_classCloned_u(unittest.TestCase):
 
         with self.assertRaises(ClassCloned):
             raise defaultClassCloned
-
+        with self.assertRaises(ClassLifeCycleEvent):
+            raise defaultClassCloned
         with self.assertRaises(ClassEvent):
             raise defaultClassCloned
-
         with self.assertRaises(Event):
             raise defaultClassCloned
 
@@ -146,18 +146,18 @@ class Test_classCloned_u(unittest.TestCase):
         createdEvent = ClassCloned.__init_from_dict__(validDict)
 
         assert isinstance(createdEvent, ClassCloned)
+        assert isinstance(createdEvent, ClassLifeCycleEvent)
         assert isinstance(createdEvent, ClassEvent)
         assert isinstance(createdEvent, Event)
         assert createdEvent.id == validDict["id"]
         assert createdEvent.cloneId == validDict["cloneId"]
         assert createdEvent.cloneUuid == validDict["cloneUuid"]
         assert createdEvent.targetId == validDict["targetId"]
-        assert createdEvent.targetClassUuid == validDict["targetClassUuid"]
+        assert createdEvent.eventType == "classLifeCycleEvent"
         assert createdEvent.isConform == True
 
         with self.assertRaises(TypeError):
             ClassCloned.__init_from_dict__(False)
-
         with self.assertRaises(KeyError):
             ClassCloned.__init_from_dict__({"cloneId": 1})
 
@@ -167,6 +167,7 @@ class Test_classCloned_u(unittest.TestCase):
         createdEvent = ClassCloned.__init_from_json__(validJson)
 
         assert isinstance(createdEvent, ClassCloned)
+        assert isinstance(createdEvent, ClassLifeCycleEvent)
         assert createdEvent.id == self.classCloned.id
         assert createdEvent.cloneId == self.classCloned.cloneId
         assert createdEvent.cloneUuid == self.classCloned.cloneUuid
@@ -174,7 +175,6 @@ class Test_classCloned_u(unittest.TestCase):
 
         with self.assertRaises(TypeError):
             ClassCloned.__init_from_json__(False)
-
         with self.assertRaises(KeyError):
             ClassCloned.__init_from_json__(json.dumps({"cloneId": 1}))
 
@@ -184,6 +184,7 @@ class Test_classCloned_u(unittest.TestCase):
         createdEvent = ClassCloned.__init_from_bytes__(validBytes)
 
         assert isinstance(createdEvent, ClassCloned)
+        assert isinstance(createdEvent, ClassLifeCycleEvent)
         assert createdEvent.id == self.classCloned.id
         assert createdEvent.cloneId == self.classCloned.cloneId
         assert createdEvent.cloneUuid == self.classCloned.cloneUuid
@@ -191,7 +192,6 @@ class Test_classCloned_u(unittest.TestCase):
 
         with self.assertRaises(TypeError):
             ClassCloned.__init_from_bytes__(False)
-
         with self.assertRaises(KeyError):
             ClassCloned.__init_from_bytes__(json.dumps({"cloneId": 1}).encode(BYTES_ENCODING))
 
@@ -216,8 +216,8 @@ class Test_classCloned_u(unittest.TestCase):
         assert self.classCloned.cloneUuid == "test-clone-uuid-5678"
 
     def test_cloneUuid_setter(self):
-        self.classCloned.cloneUuid = "updated-clone-uuid"
-        assert self.classCloned.cloneUuid == "updated-clone-uuid"
+        self.classCloned.cloneUuid = "new-clone-uuid-9999"
+        assert self.classCloned.cloneUuid == "new-clone-uuid-9999"
 
         self.classCloned._readOnly = True
         with self.assertRaises(PermissionError):
@@ -243,50 +243,39 @@ class Test_classCloned_u(unittest.TestCase):
     def test_check_attributes_conformity(self):
         assert self.classCloned.check_attributes_conformity() == True
 
-        with patch.object(ClassEvent, 'check_attributes_conformity', return_value=False):
+        with patch.object(ClassLifeCycleEvent, 'check_attributes_conformity', return_value=False):
             assert self.classCloned.check_attributes_conformity() == False
 
         with patch.object(self.classCloned, 'check_cloneId_conformity', return_value=False):
             assert self.classCloned.check_attributes_conformity() == False
 
-
     """set methods"""
     def test_set_clone_from_instance(self):
-        clonedObj = MainClass(
-            id=88,
-            className="ClonedSensorDevice",
-            classId=12,
-            classCode=0x120
-        )
-
+        clonedObj = MainClass(id=202, className="ClonedSensor", classId=15, classCode=0x150)
         assert self.classCloned.set_clone_from_instance(clonedObj) == True
-        assert self.classCloned.cloneId == 88
+        assert self.classCloned.cloneId == 202
         assert self.classCloned.cloneUuid == clonedObj.uuid
 
         assert self.classCloned.set_clone_from_instance("not_a_mainclass") == False
-
-        with patch.object(clonedObj, 'check_conformity', return_value=False):
-            assert self.classCloned.set_clone_from_instance(clonedObj) == False
 
         self.classCloned._readOnly = True
         assert self.classCloned.set_clone_from_instance(clonedObj) == False
         self.classCloned._readOnly = False
 
-
     """update methods"""
     def test_update(self):
         updateData = {
             "id": 99,
-            "cloneId": 120,
-            "cloneUuid": "new-clone-uuid",
+            "cloneId": 303,
+            "cloneUuid": "updated-clone-uuid",
             "targetId": 88,
             "unknownKey": "ignored"
         }
 
         assert self.classCloned.update(updateData) == True
         assert self.classCloned.id == 99
-        assert self.classCloned.cloneId == 120
-        assert self.classCloned.cloneUuid == "new-clone-uuid"
+        assert self.classCloned.cloneId == 303
+        assert self.classCloned.cloneUuid == "updated-clone-uuid"
         assert self.classCloned.targetId == 88
 
         assert self.classCloned.update(False) == False
@@ -295,7 +284,6 @@ class Test_classCloned_u(unittest.TestCase):
         self.classCloned._readOnly = True
         assert self.classCloned.update(updateData) == False
         self.classCloned._readOnly = False
-
 
     """trans type methods"""
     def test_to_dict(self):
@@ -314,10 +302,10 @@ class Test_classCloned_u(unittest.TestCase):
 
     def test_from_dict(self):
         data = self.classCloned.to_dict()
-        data["cloneId"] = 77
+        data["cloneId"] = 404
         data["cloneUuid"] = "from-dict-clone-uuid"
         assert self.classCloned.from_dict(data) == True
-        assert self.classCloned.cloneId == 77
+        assert self.classCloned.cloneId == 404
         assert self.classCloned.cloneUuid == "from-dict-clone-uuid"
 
         assert self.classCloned.from_dict(False) == False

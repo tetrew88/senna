@@ -3,13 +3,13 @@ import json
 from datetime import datetime
 
 """core imports"""
-from classes.events.classEvents.classEvent import *
+from classes.events.classEvents.classLifeCycleEvents.classLifeCycleEvent import *
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of class cloned event"
 BASIC_CLASS_DESCRIPTION = "class contained all basic information/functinality of a class cloned event"
 
-class ClassCloned(ClassEvent):
+class ClassCloned(ClassLifeCycleEvent):
     """
         class contained all basic information/functinality of a class cloned event:
             heritage:
@@ -17,6 +17,7 @@ class ClassCloned(ClassEvent):
                 Exception
                 Event
                 ClassEvent
+                ClassLifeCycleEvent
 
             parameters:
                 id: int
@@ -145,39 +146,39 @@ class ClassCloned(ClassEvent):
                     __str__
     """
 
-    def __init__(self, cloneId: int = 0, cloneUuid: str = "", targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "classCloned", event: str = "class cloned", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 0, eventLevel: int = 0, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "ClassCloned", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "ClassCloned", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
+    def __init__(self, cloneId: int = 0, cloneUuid: str = "", targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "classLifeCycleEvent", event: str = "class cloned", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 0, eventLevel: int = 0, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "ClassCloned", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "ClassCloned", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
         try:
-            ClassEvent.__init__(self,
-                                targetId=targetId,
-                                targetClassUuid=targetClassUuid,
-                                targetClassName=targetClassName,
-                                targetClassId=targetClassId,
-                                targetClassCode=targetClassCode,
-                                eventId=eventId,
-                                eventType=eventType,
-                                event=event,
-                                subEvent=subEvent,
-                                eventDatetime=eventDatetime,
-                                eventCode=eventCode,
-                                eventLevel=eventLevel,
-                                processed=processed,
-                                id=id,
-                                readOnly=readOnly,
-                                classType=classType,
-                                description=description,
-                                extraData=extraData,
-                                classId=classId,
-                                classLevel=classLevel,
-                                classCode=classCode,
-                                className=className,
-                                isActive=isActive,
-                                instanceVersion=instanceVersion,
-                                classDescription=classDescription,
-                                tags=tags,
-                                sourceName=sourceName,
-                                timeToLive=timeToLive,
-                                priority=priority
-                                )
+            ClassLifeCycleEvent.__init__(self,
+                                         targetId=targetId,
+                                         targetClassUuid=targetClassUuid,
+                                         targetClassName=targetClassName,
+                                         targetClassId=targetClassId,
+                                         targetClassCode=targetClassCode,
+                                         eventId=eventId,
+                                         eventType=eventType,
+                                         event=event,
+                                         subEvent=subEvent,
+                                         eventDatetime=eventDatetime,
+                                         eventCode=eventCode,
+                                         eventLevel=eventLevel,
+                                         processed=processed,
+                                         id=id,
+                                         readOnly=readOnly,
+                                         classType=classType,
+                                         description=description,
+                                         extraData=extraData,
+                                         classId=classId,
+                                         classLevel=classLevel,
+                                         classCode=classCode,
+                                         className=className,
+                                         isActive=isActive,
+                                         instanceVersion=instanceVersion,
+                                         classDescription=classDescription,
+                                         tags=tags,
+                                         sourceName=sourceName,
+                                         timeToLive=timeToLive,
+                                         priority=priority
+                                         )
 
             if self.check_attribute_type_conformity(cloneId, int):
                 if self.check_attribute_type_conformity(cloneUuid, str):
@@ -344,7 +345,7 @@ class ClassCloned(ClassEvent):
     def check_attributes_conformity(self):
         attributesAreConform = False
 
-        if ClassEvent.check_attributes_conformity(self):
+        if ClassLifeCycleEvent.check_attributes_conformity(self):
             if self.check_cloneId_conformity() and self.check_cloneUuid_conformity():
                 attributesAreConform = True
 
@@ -388,10 +389,11 @@ class ClassCloned(ClassEvent):
                     else:
                         pass
 
-                if ClassEvent.update(self, updateData):
+                if ClassLifeCycleEvent.update(self, updateData):
                     success = True
 
         return success
+
 
     """trans type methods"""
     def to_dict(self, excludeChecksum: bool = False):
@@ -399,7 +401,7 @@ class ClassCloned(ClassEvent):
         data = {}
 
         if self.check_conformity():
-            superData = ClassEvent.to_dict(self, excludeChecksum)
+            superData = ClassLifeCycleEvent.to_dict(self, excludeChecksum)
 
             if self.check_attribute_type_conformity(superData, dict):
                 data = {
@@ -420,7 +422,7 @@ class ClassCloned(ClassEvent):
                     self.cloneId = data['cloneId']
                     self.cloneUuid = data['cloneUuid']
 
-                    if ClassEvent.from_dict(self, data):
+                    if ClassLifeCycleEvent.from_dict(self, data):
                         success = True
 
                 except Exception as error:
@@ -431,7 +433,7 @@ class ClassCloned(ClassEvent):
     """base methods"""
     def __str__(self):
         if self.check_conformity():
-            return (f"{ClassEvent.__str__(self)}\
+            return (f"{ClassLifeCycleEvent.__str__(self)}\
                 cloneId: {self.cloneId}\n\
                 cloneUuid: {self.cloneUuid}\n")
         else:

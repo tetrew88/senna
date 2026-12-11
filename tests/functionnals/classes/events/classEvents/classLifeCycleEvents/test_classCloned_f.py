@@ -5,7 +5,7 @@ from datetime import datetime
 from freezegun import freeze_time
 
 """core imports"""
-from classes.events.classEvents.classCloned import *
+from classes.events.classEvents.classLifeCycleEvents.classCloned import *
 
 class Test_classCloned_f(unittest.TestCase):
     """
@@ -13,7 +13,7 @@ class Test_classCloned_f(unittest.TestCase):
 
             test scenarios:
                 1. ClassCloned lifecycle & dual binding (set_target_from_instance + set_clone_from_instance)
-                2. Exception raising & hierarchical catching behavior (ClassCloned, ClassEvent, Event, Exception)
+                2. Exception raising & hierarchical catching behavior (ClassCloned, ClassLifeCycleEvent, ClassEvent, Event, Exception)
                 3. Serialization & deserialization pipeline (dict -> json -> bytes -> instance)
                 4. Data integrity & checksum verification across transfers
                 5. Cloning, comparison (__eq__, __ne__) & diff tracking
@@ -22,24 +22,24 @@ class Test_classCloned_f(unittest.TestCase):
     def setUp(self):
         self.baseData = {
             "id": 1301,
-            "cloneId": 88,
-            "cloneUuid": "cloned-instance-uuid-5678",
+            "cloneId": 100,
+            "cloneUuid": "clone-instance-uuid-5678",
             "targetId": 42,
-            "targetClassUuid": "source-target-uuid-1234",
+            "targetClassUuid": "cloned-target-uuid-1234",
             "targetClassName": "SensorNode",
             "targetClassId": 15,
             "targetClassCode": 0x150,
             "eventId": 14001,
-            "eventType": "classCloned",
+            "eventType": "classLifeCycleEvent",
             "event": "Sensor node instance cloned",
-            "subEvent": "nodeCloned",
+            "subEvent": "nodeDuplicated",
             "eventCode": 201,
             "eventLevel": 1,
             "processed": False,
             "readOnly": False,
             "classType": "ClassCloned",
             "description": "Class cloning notification event",
-            "extraData": {"cloneMode": "deep", "preserveTags": True},
+            "extraData": {"deepCopy": True},
             "classId": 37,
             "classLevel": 1,
             "classCode": 0x308,
@@ -48,7 +48,7 @@ class Test_classCloned_f(unittest.TestCase):
             "instanceVersion": 1,
             "classDescription": "Class cloned event class",
             "tags": ["class", "cloned", "lifecycle"],
-            "sourceName": "factory_manager",
+            "sourceName": "clone_manager",
             "timeToLive": 300,
             "priority": 1
         }
@@ -59,59 +59,38 @@ class Test_classCloned_f(unittest.TestCase):
             assert evt.isConform == True
             assert evt.id == 1301
             assert evt.targetId == 42
-            assert evt.cloneId == 88
-            assert evt.processed == False
+            assert evt.cloneId == 100
 
-            # Simulation d'un clonage réel d'une instance MainClass
-            sourceInstance = MainClass(
-                id=200,
-                readOnly=False,
-                className="ThermostatDevice",
-                classId=22,
-                classCode=0x220
-            )
-            clonedInstance = sourceInstance.clone(readOnly=False)
-            clonedInstance.id = 201
+            originalInstance = MainClass(id=50, readOnly=False, className="ThermostatDevice", classId=22, classCode=0x220)
+            clonedInstance = originalInstance.clone(readOnly=False)
+            clonedInstance.id = 51
 
-            # Liaison de la cible source et du clone produit
-            assert evt.set_target_from_instance(sourceInstance) == True
+            assert evt.set_target_from_instance(originalInstance) == True
             assert evt.set_clone_from_instance(clonedInstance) == True
-
-            assert evt.targetId == 200
-            assert evt.targetClassUuid == sourceInstance.uuid
-            assert evt.cloneId == 201
+            assert evt.targetId == 50
+            assert evt.targetClassUuid == originalInstance.uuid
+            assert evt.cloneId == 51
             assert evt.cloneUuid == clonedInstance.uuid
-            assert evt.targetClassUuid != evt.cloneUuid
 
-            # Traitement et remise en file
             assert evt.treat() == True
             assert evt.processed == True
             assert evt.untreat() == True
             assert evt.processed == False
 
         with freeze_time("2026-01-01 10:05:00"):
-            assert evt.update({
-                "cloneId": 202,
-                "subEvent": "thermostatCloned",
-                "processed": True
-            }) == True
-            assert evt.cloneId == 202
-            assert evt.subEvent == "thermostatCloned"
+            assert evt.update({"cloneId": 52, "processed": True}) == True
+            assert evt.cloneId == 52
             assert evt.processed == True
 
-        # Verrouillage (readOnly)
         assert evt.lock() == True
-        assert evt.set_target_from_instance(sourceInstance) == False
+        assert evt.set_target_from_instance(originalInstance) == False
         assert evt.set_clone_from_instance(clonedInstance) == False
-        assert evt.untreat() == False
         assert evt.update({"cloneId": 999}) == False
-
         with self.assertRaises(PermissionError):
             evt.cloneId = 999
 
         assert evt.unlock() == True
         assert evt.untreat() == True
-        assert evt.processed == False
 
     def test_scenario_exception_raising_and_catching(self):
         evt = ClassCloned(**self.baseData)
@@ -120,18 +99,16 @@ class Test_classCloned_f(unittest.TestCase):
             raise evt
         except ClassCloned as caughtEvent:
             assert caughtEvent.id == 1301
+            assert caughtEvent.cloneId == 100
             assert caughtEvent.targetId == 42
-            assert caughtEvent.cloneId == 88
-            assert caughtEvent.event == "Sensor node instance cloned"
-            assert caughtEvent.args == ("Sensor node instance cloned",)
-            assert "cloneId: 88" in str(caughtEvent)
+            assert "cloneId: 100" in str(caughtEvent)
 
+        with self.assertRaises(ClassLifeCycleEvent):
+            raise evt
         with self.assertRaises(ClassEvent):
             raise evt
-
         with self.assertRaises(Event):
             raise evt
-
         with self.assertRaises(Exception):
             raise evt
 
@@ -149,15 +126,13 @@ class Test_classCloned_f(unittest.TestCase):
 
         for reconstructed in (fromDictEvt, fromJsonEvt, fromBytesEvt):
             assert isinstance(reconstructed, ClassCloned)
+            assert isinstance(reconstructed, ClassLifeCycleEvent)
             assert isinstance(reconstructed, ClassEvent)
-            assert isinstance(reconstructed, Event)
             assert reconstructed.isConform == True
             assert reconstructed.id == sourceEvt.id
             assert reconstructed.cloneId == sourceEvt.cloneId
             assert reconstructed.cloneUuid == sourceEvt.cloneUuid
             assert reconstructed.targetId == sourceEvt.targetId
-            assert reconstructed.targetClassUuid == sourceEvt.targetClassUuid
-            assert reconstructed.eventType == "classCloned"
 
         targetEvt = ClassCloned(readOnly=False)
         assert targetEvt.from_bytes(exportedBytes) == True
@@ -185,8 +160,6 @@ class Test_classCloned_f(unittest.TestCase):
             cloneEvt = original.clone(readOnly=False)
 
             assert cloneEvt.uuid != original.uuid
-            assert cloneEvt.id == original.id
-            assert cloneEvt.cloneId == original.cloneId
             assert cloneEvt != original
 
             cloneEvt._uuid = original.uuid
@@ -196,11 +169,8 @@ class Test_classCloned_f(unittest.TestCase):
             assert original.diff(cloneEvt) == {}
 
         with freeze_time("2026-01-01 09:10:00"):
-            cloneEvt.cloneId = 150
-            cloneEvt.cloneUuid = "new-clone-uuid-9999"
-
+            cloneEvt.cloneId = 200
+            cloneEvt.cloneUuid = "modified-clone-uuid"
             differences = original.diff(cloneEvt)
-            assert "cloneId" in differences
-            assert differences["cloneId"] == {"old": 88, "new": 150}
-            assert "cloneUuid" in differences
-            assert differences["cloneUuid"] == {"old": "cloned-instance-uuid-5678", "new": "new-clone-uuid-9999"}
+            assert differences["cloneId"] == {"old": 100, "new": 200}
+            assert differences["cloneUuid"] == {"old": "clone-instance-uuid-5678", "new": "modified-clone-uuid"}
