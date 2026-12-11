@@ -3,13 +3,13 @@ import json
 from datetime import datetime
 
 """core imports"""
-from classes.events.classEvents.classEvent import *
+from classes.events.classEvents.classLifeCycleEvents.classLifeCycleEvent import *
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of class created event"
 BASIC_CLASS_DESCRIPTION = "class contained all basic information/functinality of a class created event"
 
-class ClassCreated(ClassEvent):
+class ClassCreated(ClassLifeCycleEvent):
     """
         class contained all basic information/functinality of a class created event:
             heritage:
@@ -17,6 +17,7 @@ class ClassCreated(ClassEvent):
                 Exception
                 Event
                 ClassEvent
+                ClassLifeCycleEvent
 
             parameters:
                 id: int
@@ -51,7 +52,6 @@ class ClassCreated(ClassEvent):
                 targetClassId: int
                 targetClassCode: int
 
-                
             properties:
                 readOnly: allow to know is the class was lock (bool)
 
@@ -121,40 +121,39 @@ class ClassCreated(ClassEvent):
                     __init_from_bytes__: method used for initialize the class from bytes value (return: ClassCreated)
     """
 
-
     def __init__(self, targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "classCreated", event: str = "class created", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 0, eventLevel: int = 0, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "ClassCreated", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "ClassCreated", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
         try:
-            ClassEvent.__init__(self,
-                                targetId=targetId,
-                                targetClassUuid=targetClassUuid,
-                                targetClassName=targetClassName,
-                                targetClassId=targetClassId,
-                                targetClassCode=targetClassCode,
-                                eventId=eventId,
-                                eventType=eventType,
-                                event=event,
-                                subEvent=subEvent,
-                                eventDatetime=eventDatetime,
-                                eventCode=eventCode,
-                                eventLevel=eventLevel,
-                                processed=processed,
-                                id=id,
-                                readOnly=readOnly,
-                                classType=classType,
-                                description=description,
-                                extraData=extraData,
-                                classId=classId,
-                                classLevel=classLevel,
-                                classCode=classCode,
-                                className=className,
-                                isActive=isActive,
-                                instanceVersion=instanceVersion,
-                                classDescription=classDescription,
-                                tags=tags,
-                                sourceName=sourceName,
-                                timeToLive=timeToLive,
-                                priority=priority
-                                )
+            ClassLifeCycleEvent.__init__(self,
+                                         targetId=targetId,
+                                         targetClassUuid=targetClassUuid,
+                                         targetClassName=targetClassName,
+                                         targetClassId=targetClassId,
+                                         targetClassCode=targetClassCode,
+                                         eventId=eventId,
+                                         eventType=eventType,
+                                         event=event,
+                                         subEvent=subEvent,
+                                         eventDatetime=eventDatetime,
+                                         eventCode=eventCode,
+                                         eventLevel=eventLevel,
+                                         processed=processed,
+                                         id=id,
+                                         readOnly=readOnly,
+                                         classType=classType,
+                                         description=description,
+                                         extraData=extraData,
+                                         classId=classId,
+                                         classLevel=classLevel,
+                                         classCode=classCode,
+                                         className=className,
+                                         isActive=isActive,
+                                         instanceVersion=instanceVersion,
+                                         classDescription=classDescription,
+                                         tags=tags,
+                                         sourceName=sourceName,
+                                         timeToLive=timeToLive,
+                                         priority=priority
+                                         )
         except Exception as error:
             raise error
 

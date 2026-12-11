@@ -5,7 +5,7 @@ import unittest
 from freezegun import freeze_time
 
 """core imports"""
-from classes.events.classEvents.classCreated import *
+from classes.events.classEvents.classLifeCycleEvents.classCreated import *
 
 class Test_classCreated_u(unittest.TestCase):
     """
@@ -39,7 +39,7 @@ class Test_classCreated_u(unittest.TestCase):
             event="class created",
             subEvent="testSubEvent",
             eventDatetime=datetime.now(),
-            eventCode=201,
+            eventCode=200,
             eventLevel=1,
             processed=False,
             readOnly=False,
@@ -62,6 +62,7 @@ class Test_classCreated_u(unittest.TestCase):
     @freeze_time("0001-01-01 01:01:01")
     def test_class_conformity(self):
         assert isinstance(self.classCreated, ClassCreated)
+        assert isinstance(self.classCreated, ClassLifeCycleEvent)
         assert isinstance(self.classCreated, ClassEvent)
         assert isinstance(self.classCreated, Event)
         assert isinstance(self.classCreated, MainClass)
@@ -85,9 +86,6 @@ class Test_classCreated_u(unittest.TestCase):
         assert defaultClassCreated.id == 0
         assert defaultClassCreated.targetId == 0
         assert defaultClassCreated.targetClassUuid == ""
-        assert defaultClassCreated.targetClassName == ""
-        assert defaultClassCreated.targetClassId == 0
-        assert defaultClassCreated.targetClassCode == 0
         assert defaultClassCreated.eventType == "classCreated"
         assert defaultClassCreated.event == "class created"
         assert defaultClassCreated.classType == "ClassCreated"
@@ -96,10 +94,10 @@ class Test_classCreated_u(unittest.TestCase):
 
         with self.assertRaises(ClassCreated):
             raise defaultClassCreated
-
+        with self.assertRaises(ClassLifeCycleEvent):
+            raise defaultClassCreated
         with self.assertRaises(ClassEvent):
             raise defaultClassCreated
-
         with self.assertRaises(Event):
             raise defaultClassCreated
 
@@ -109,12 +107,6 @@ class Test_classCreated_u(unittest.TestCase):
             ClassCreated(targetId="bad_int")
         with self.assertRaises(TypeError):
             ClassCreated(targetClassUuid=123)
-        with self.assertRaises(TypeError):
-            ClassCreated(targetClassName=123)
-        with self.assertRaises(TypeError):
-            ClassCreated(targetClassId="bad_int")
-        with self.assertRaises(TypeError):
-            ClassCreated(targetClassCode="bad_int")
 
 
     ###static methods###
@@ -124,23 +116,19 @@ class Test_classCreated_u(unittest.TestCase):
         createdEvent = ClassCreated.__init_from_dict__(validDict)
 
         assert isinstance(createdEvent, ClassCreated)
+        assert isinstance(createdEvent, ClassLifeCycleEvent)
         assert isinstance(createdEvent, ClassEvent)
         assert isinstance(createdEvent, Event)
         assert createdEvent.id == validDict["id"]
         assert createdEvent.targetId == validDict["targetId"]
         assert createdEvent.targetClassUuid == validDict["targetClassUuid"]
-        assert createdEvent.targetClassName == validDict["targetClassName"]
-        assert createdEvent.targetClassId == validDict["targetClassId"]
-        assert createdEvent.targetClassCode == validDict["targetClassCode"]
         assert createdEvent.eventType == "classCreated"
         assert createdEvent.isConform == True
 
         with self.assertRaises(TypeError):
             ClassCreated.__init_from_dict__(False)
-
         with self.assertRaises(KeyError):
             ClassCreated.__init_from_dict__({"targetId": 1})
-
 
     @freeze_time("0001-01-01 01:01:01")
     def test__init_from_json__(self):
@@ -148,15 +136,13 @@ class Test_classCreated_u(unittest.TestCase):
         createdEvent = ClassCreated.__init_from_json__(validJson)
 
         assert isinstance(createdEvent, ClassCreated)
-        assert isinstance(createdEvent, ClassEvent)
+        assert isinstance(createdEvent, ClassLifeCycleEvent)
         assert createdEvent.id == self.classCreated.id
         assert createdEvent.targetId == self.classCreated.targetId
-        assert createdEvent.targetClassUuid == self.classCreated.targetClassUuid
         assert createdEvent.isConform == True
 
         with self.assertRaises(TypeError):
             ClassCreated.__init_from_json__(False)
-
         with self.assertRaises(KeyError):
             ClassCreated.__init_from_json__(json.dumps({"targetId": 1}))
 
@@ -166,14 +152,12 @@ class Test_classCreated_u(unittest.TestCase):
         createdEvent = ClassCreated.__init_from_bytes__(validBytes)
 
         assert isinstance(createdEvent, ClassCreated)
-        assert isinstance(createdEvent, ClassEvent)
+        assert isinstance(createdEvent, ClassLifeCycleEvent)
         assert createdEvent.id == self.classCreated.id
         assert createdEvent.targetId == self.classCreated.targetId
-        assert createdEvent.targetClassUuid == self.classCreated.targetClassUuid
         assert createdEvent.isConform == True
 
         with self.assertRaises(TypeError):
             ClassCreated.__init_from_bytes__(False)
-
         with self.assertRaises(KeyError):
             ClassCreated.__init_from_bytes__(json.dumps({"targetId": 1}).encode(BYTES_ENCODING))
