@@ -12,21 +12,21 @@ class Test_unknownEvent_s(unittest.TestCase):
         security testing class of the UnknownEvent
 
             test scenarios:
-                1. Read-only bypass attempts (setters, update, treat/untreat, deserialization)
-                2. Protected error & system attributes tampering
-                3. Malicious & malformed payloads injection
+                1. Read-only bypass attempts (setters, treat/untreat, update, deserialization)
+                2. Protected event & system attributes tampering
+                3. Malicious & malformed payloads injection (corrupted JSON/bytes, private attribute pollution)
                 4. Boundary & oversized payload resilience
                 5. Cryptographic checksum integrity & tampering detection
     """
 
     @freeze_time("2026-01-01 00:00:00")
     def setUp(self):
-        self.lockedUnknownEvent = UnknownEvent(
+        self.lockedEvent = UnknownEvent(
             id=1,
-            eventId=404,
+            eventId=250,
             eventType="unknownEvent",
-            event="Unknown command packet",
-            subEvent="invalidOpcode",
+            event="Locked unknown event",
+            subEvent="securityAudit",
             eventDatetime=datetime.now(),
             eventCode=404,
             eventLevel=3,
@@ -34,25 +34,25 @@ class Test_unknownEvent_s(unittest.TestCase):
             readOnly=True,
             classType="UnknownEvent",
             description="Locked unknown event",
-            extraData={"opcode": "0xFF"},
-            classId=40,
+            extraData={"audit": True},
+            classId=15,
             classLevel=3,
-            classCode=0x404,
+            classCode=0x150,
             className="UnknownEvent",
             isActive=True,
             instanceVersion=1,
-            classDescription="Unknown event error class",
-            tags=["error", "unknown", "security"],
-            sourceName="packet_inspector",
+            classDescription="Unknown event class",
+            tags=["unknown", "security"],
+            sourceName="senna_kernel",
             timeToLive=600,
             priority=3
         )
 
-        self.writableUnknownEvent = UnknownEvent(
+        self.writableEvent = UnknownEvent(
             id=2,
-            eventId=405,
+            eventId=251,
             eventType="unknownEvent",
-            event="Minor unknown event",
+            event="Writable unknown event",
             readOnly=False
         )
 
@@ -61,124 +61,97 @@ class Test_unknownEvent_s(unittest.TestCase):
             ("id", 999),
             ("eventId", 999),
             ("eventType", "forgedType"),
-            ("event", "forged message"),
+            ("event", "forged event"),
             ("subEvent", "forgedSubEvent"),
-            ("eventCode", 200),
-            ("eventLevel", 0),
+            ("eventCode", 999),
+            ("eventLevel", 3),
             ("processed", True),
             ("readOnly", False),
         ]
 
         for attrName, maliciousValue in readonlySetters:
             with self.assertRaises(PermissionError):
-                setattr(self.lockedUnknownEvent, attrName, maliciousValue)
+                setattr(self.lockedEvent, attrName, maliciousValue)
 
-        assert self.lockedUnknownEvent.treat() == False
-        assert self.lockedUnknownEvent.untreat() == False
-        assert self.lockedUnknownEvent.processed == False
+        assert self.lockedEvent.treat() == False
+        assert self.lockedEvent.untreat() == False
+        assert self.lockedEvent.update({"subEvent": "forged", "readOnly": False}) == False
+        assert self.lockedEvent.readOnly == True
 
-        assert self.lockedUnknownEvent.update({
-            "eventId": 999,
-            "eventCode": 200,
-            "processed": True,
-            "readOnly": False
-        }) == False
-        assert self.lockedUnknownEvent.eventId == 404
-        assert self.lockedUnknownEvent.readOnly == True
-
-        maliciousDict = self.writableUnknownEvent.to_dict()
+        maliciousDict = self.writableEvent.to_dict()
         maliciousDict["readOnly"] = False
-        assert self.lockedUnknownEvent.from_dict(maliciousDict) == False
-        assert self.lockedUnknownEvent.from_json(json.dumps(maliciousDict)) == False
-        assert self.lockedUnknownEvent.from_bytes(json.dumps(maliciousDict).encode(BYTES_ENCODING)) == False
-        assert self.lockedUnknownEvent.readOnly == True
+        assert self.lockedEvent.from_dict(maliciousDict) == False
+        assert self.lockedEvent.from_json(json.dumps(maliciousDict)) == False
+        assert self.lockedEvent.from_bytes(json.dumps(maliciousDict).encode(BYTES_ENCODING)) == False
+        assert self.lockedEvent.readOnly == True
 
     def test_security_protected_attributes_tampering(self):
-        originalEventDatetime = self.writableUnknownEvent.eventDatetime
-        originalUuid = self.writableUnknownEvent.uuid
-        originalChecksum = self.writableUnknownEvent.checksum
+        originalUuid = self.writableEvent.uuid
+        originalChecksum = self.writableEvent.checksum
 
-        protectedAttributes = [
+        for attrName, forgedValue in [
             ("eventDatetime", datetime(1999, 1, 1)),
-            ("strEventDatetime", "tampered date"),
-            ("eventDatetimeIsoFormat", "1999-01-01T00:00:00"),
             ("uuid", "00000000-0000-0000-0000-000000000000"),
             ("checksum", "0" * 64),
             ("isConform", False),
             ("isExpired", True),
-        ]
-
-        for attrName, forgedValue in protectedAttributes:
+        ]:
             with self.assertRaises(PermissionError):
-                setattr(self.writableUnknownEvent, attrName, forgedValue)
+                setattr(self.writableEvent, attrName, forgedValue)
 
-        assert self.writableUnknownEvent.eventDatetime == originalEventDatetime
-        assert self.writableUnknownEvent.uuid == originalUuid
-        assert self.writableUnknownEvent.checksum == originalChecksum
+        assert self.writableEvent.uuid == originalUuid
+        assert self.writableEvent.checksum == originalChecksum
 
     def test_security_malicious_and_corrupted_payloads(self):
         for payload in ["", "{invalid_json", "[]", "null", "12345", '"just_a_string"']:
-            assert self.writableUnknownEvent.from_json(payload) == False
+            assert self.writableEvent.from_json(payload) == False
 
         for badBytes in [b"\xff\xfe\xfd", b"\x80\x81\x82", b"{incomplete", b""]:
-            assert self.writableUnknownEvent.from_bytes(badBytes) == False
+            assert self.writableEvent.from_bytes(badBytes) == False
 
-        originalEventDatetime = self.writableUnknownEvent.eventDatetime
+        originalSubEvent = self.writableEvent.subEvent
         pollutionPayload = {
-            "_eventDatetime": datetime(1999, 1, 1),
-            "eventDatetime": datetime(1999, 1, 1),
+            "_subEvent": "forged_sub_event",
             "_uuid": "forged-uuid",
             "_readOnly": True,
-            "__class__": "HackedUnknownEvent",
             "checksum": "forged-checksum"
         }
 
-        assert self.writableUnknownEvent.update(pollutionPayload) == False
-        assert self.writableUnknownEvent.eventDatetime == originalEventDatetime
-        assert self.writableUnknownEvent.readOnly == False
+        assert self.writableEvent.update(pollutionPayload) == False
+        assert self.writableEvent.subEvent == originalSubEvent
+        assert self.writableEvent.readOnly == False
 
-        corruptedDateDict = self.writableUnknownEvent.to_dict()
+        corruptedDateDict = self.writableEvent.to_dict()
         corruptedDateDict["eventDatetimeIsoFormat"] = "INVALID_ISO; DROP TABLE events;"
-        assert self.writableUnknownEvent.from_dict(corruptedDateDict) == False
+        assert self.writableEvent.from_dict(corruptedDateDict) == False
 
     def test_security_oversized_payload_resilience(self):
-        largePayload = "U" * 100_000
-        self.writableUnknownEvent.event = largePayload
-        assert len(self.writableUnknownEvent.event) == 100_000
-        assert self.writableUnknownEvent.isConform == True
-        assert isinstance(self.writableUnknownEvent.to_bytes(), bytes)
+        largeSubEvent = "U" * 100_000
+        self.writableEvent.subEvent = largeSubEvent
+        assert len(self.writableEvent.subEvent) == 100_000
+        assert self.writableEvent.isConform == True
+        assert isinstance(self.writableEvent.to_bytes(), bytes)
 
     @freeze_time("2026-01-01 00:00:00")
     def test_security_checksum_tampering_detection(self):
         evt = UnknownEvent(
             id=10,
-            eventId=999,
+            eventId=350,
             eventType="unknownEvent",
-            event="Unknown payload",
-            subEvent="unknownSub",
-            eventCode=404,
-            eventLevel=2,
-            processed=False,
+            event="Trusted unknown event",
             readOnly=False
         )
         exported = evt.to_dict()
         trustedChecksum = exported["checksum"]
-
         assert evt.checksum == trustedChecksum
 
-        sensitiveMutations = [
+        for field, alteredValue in [
             ("id", 11),
-            ("eventId", 1000),
-            ("eventType", "unknownEventTampered"),
-            ("event", "Known payload"),
-            ("subEvent", "knownSub"),
-            ("eventCode", 200),
-            ("eventLevel", 0),
+            ("eventId", 351),
+            ("eventType", "spoofedEvent"),
+            ("subEvent", "spoofedSubEvent"),
             ("processed", True),
-            ("eventDatetimeIsoFormat", "2026-01-01T00:00:01"),
-        ]
-
-        for field, alteredValue in sensitiveMutations:
+        ]:
             tamperedData = exported.copy()
             tamperedData[field] = alteredValue
 

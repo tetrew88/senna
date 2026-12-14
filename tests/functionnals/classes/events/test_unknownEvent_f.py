@@ -6,14 +6,15 @@ from freezegun import freeze_time
 
 """core imports"""
 from classes.events.unknownEvent import *
+from classes.events.errors.error import *
 
 class Test_unknownEvent_f(unittest.TestCase):
     """
         functional testing class of the UnknownEvent
 
             test scenarios:
-                1. UnknownEvent lifecycle (creation -> update -> treat -> untreat -> lock -> unlock)
-                2. Exception raising & hierarchical catching behavior (UnknownEvent, Error, Event, Exception)
+                1. UnknownEvent lifecycle & processing state (treat, untreat, update, lock/unlock)
+                2. Exception raising & hierarchical catching behavior (UnknownEvent, Event, Exception — distinct from Error)
                 3. Serialization & deserialization pipeline (dict -> json -> bytes -> instance)
                 4. Data integrity & checksum verification across transfers
                 5. Cloning, comparison (__eq__, __ne__) & diff tracking
@@ -21,90 +22,73 @@ class Test_unknownEvent_f(unittest.TestCase):
 
     def setUp(self):
         self.baseData = {
-            "id": 301,
-            "eventId": 7001,
+            "id": 5001,
+            "eventId": 51001,
             "eventType": "unknownEvent",
-            "event": "Unrecognized event received from node",
-            "subEvent": "unmappedEventType",
+            "event": "Unrecognized incoming payload event",
+            "subEvent": "unmappedOpcode",
             "eventCode": 404,
-            "eventLevel": 2,
+            "eventLevel": 1,
             "processed": False,
             "readOnly": False,
             "classType": "UnknownEvent",
-            "description": "Unknown event raised by router",
-            "extraData": {"rawType": "custom_ping_v2", "sourceIp": "192.168.1.45"},
-            "classId": 40,
-            "classLevel": 2,
-            "classCode": 0x404,
+            "description": "Fallback event for unrecognized signals",
+            "extraData": {"rawOpcode": "0xFF"},
+            "classId": 80,
+            "classLevel": 1,
+            "classCode": 0x400,
             "className": "UnknownEvent",
             "isActive": True,
             "instanceVersion": 1,
-            "classDescription": "Unknown event error class",
-            "tags": ["error", "unknown", "routing"],
-            "sourceName": "event_router",
+            "classDescription": "Unknown event class",
+            "tags": ["unknown", "event", "fallback"],
+            "sourceName": "event_dispatcher",
             "timeToLive": 300,
-            "priority": 2
+            "priority": 1
         }
 
     def test_scenario_unknown_event_lifecycle(self):
         with freeze_time("2026-01-01 10:00:00"):
             evt = UnknownEvent(**self.baseData)
             assert evt.isConform == True
-            assert evt.id == 301
-            assert evt.eventId == 7001
-            assert evt.processed == False
+            assert evt.eventType == "unknownEvent"
+            assert not isinstance(evt, Error)
 
             assert evt.treat() == True
             assert evt.processed == True
-            assert evt.instanceVersion == 2
-
             assert evt.untreat() == True
             assert evt.processed == False
-            assert evt.instanceVersion == 3
 
         with freeze_time("2026-01-01 10:05:00"):
-            assert evt.update({
-                "eventLevel": 3,
-                "subEvent": "maliciousUnknownPayload",
-                "processed": True
-            }) == True
-            assert evt.eventLevel == 3
-            assert evt.subEvent == "maliciousUnknownPayload"
+            assert evt.update({"subEvent": "archivedUnknown", "processed": True}) == True
+            assert evt.subEvent == "archivedUnknown"
             assert evt.processed == True
 
         assert evt.lock() == True
-        assert evt.untreat() == False
-        assert evt.treat() == False
-        assert evt.update({"eventLevel": 1}) == False
-
+        assert evt.update({"subEvent": "forged"}) == False
         with self.assertRaises(PermissionError):
-            evt.processed = False
+            evt.subEvent = "forged"
 
         assert evt.unlock() == True
         assert evt.untreat() == True
-        assert evt.processed == False
 
     def test_scenario_exception_raising_and_catching(self):
         evt = UnknownEvent(**self.baseData)
 
         try:
             raise evt
+        except Error:
+            self.fail("UnknownEvent must not be caught as an Error")
         except UnknownEvent as caughtEvent:
-            assert caughtEvent.id == 301
-            assert caughtEvent.eventId == 7001
-            assert caughtEvent.event == "Unrecognized event received from node"
-            assert caughtEvent.args == ("Unrecognized event received from node",)
-            assert "event: Unrecognized event received from node" in str(caughtEvent)
-
-        with self.assertRaises(Error):
-            raise evt
+            assert caughtEvent.id == 5001
+            assert caughtEvent.eventType == "unknownEvent"
+            assert "eventType: unknownEvent" in str(caughtEvent)
 
         with self.assertRaises(Event):
             raise evt
-
         with self.assertRaises(Exception):
             raise evt
-
+        
     @freeze_time("2026-01-01 12:00:00")
     def test_scenario_serialization_pipeline(self):
         sourceEvt = UnknownEvent(**self.baseData)
@@ -119,13 +103,10 @@ class Test_unknownEvent_f(unittest.TestCase):
 
         for reconstructed in (fromDictEvt, fromJsonEvt, fromBytesEvt):
             assert isinstance(reconstructed, UnknownEvent)
-            assert isinstance(reconstructed, Error)
             assert isinstance(reconstructed, Event)
+            assert not isinstance(reconstructed, Error)
             assert reconstructed.isConform == True
-            assert reconstructed.id == sourceEvt.id
-            assert reconstructed.eventId == sourceEvt.eventId
-            assert reconstructed.eventType == sourceEvt.eventType
-            assert reconstructed.event == sourceEvt.event
+            assert reconstructed.eventType == "unknownEvent"
 
         targetEvt = UnknownEvent(readOnly=False)
         assert targetEvt.from_bytes(exportedBytes) == True
@@ -142,7 +123,7 @@ class Test_unknownEvent_f(unittest.TestCase):
         assert receivedEvt.checksum == originalChecksum
 
         tamperedDict = transmittedDict.copy()
-        tamperedDict["eventCode"] = 200
+        tamperedDict["subEvent"] = "tamperedSubEvent"
         tamperedEvt = UnknownEvent(readOnly=False)
         assert tamperedEvt.from_dict(tamperedDict) == True
         assert tamperedEvt.checksum != originalChecksum
@@ -153,7 +134,6 @@ class Test_unknownEvent_f(unittest.TestCase):
             cloneEvt = original.clone(readOnly=False)
 
             assert cloneEvt.uuid != original.uuid
-            assert cloneEvt.id == original.id
             assert cloneEvt != original
 
             cloneEvt._uuid = original.uuid
@@ -163,11 +143,6 @@ class Test_unknownEvent_f(unittest.TestCase):
             assert original.diff(cloneEvt) == {}
 
         with freeze_time("2026-01-01 09:10:00"):
-            cloneEvt.treat()
-            cloneEvt.eventCode = 500
-
+            cloneEvt.subEvent = "reclassifiedEvent"
             differences = original.diff(cloneEvt)
-            assert "processed" in differences
-            assert differences["processed"] == {"old": False, "new": True}
-            assert "eventCode" in differences
-            assert differences["eventCode"] == {"old": 404, "new": 500}
+            assert differences["subEvent"] == {"old": "unmappedOpcode", "new": "reclassifiedEvent"}

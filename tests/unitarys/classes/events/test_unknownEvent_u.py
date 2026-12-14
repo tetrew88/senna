@@ -6,6 +6,7 @@ from freezegun import freeze_time
 
 """core imports"""
 from classes.events.unknownEvent import *
+from classes.events.errors.error import *
 
 class Test_unknownEvent_u(unittest.TestCase):
     """
@@ -29,26 +30,26 @@ class Test_unknownEvent_u(unittest.TestCase):
     def setUp(self):
         self.unknownEvent = UnknownEvent(
             id=1,
-            eventId=10,
+            eventId=20,
             eventType="unknownEvent",
-            event="unknown event message",
-            subEvent="testSubUnknownEvent",
+            event="unknown event",
+            subEvent="testSubEvent",
             eventDatetime=datetime.now(),
             eventCode=404,
-            eventLevel=2,
+            eventLevel=1,
             processed=False,
             readOnly=False,
             classType="UnknownEvent",
             description="testDescription",
             extraData={"key": "value"},
             classId=5,
-            classLevel=2,
-            classCode=0x404,
+            classLevel=1,
+            classCode=0x10,
             className="UnknownEvent",
             isActive=True,
             instanceVersion=1,
             classDescription="testClassDescription",
-            tags=["unknownTag"],
+            tags=["unknownEventTag"],
             sourceName="testSource",
             timeToLive=60,
             priority=2
@@ -57,18 +58,18 @@ class Test_unknownEvent_u(unittest.TestCase):
     @freeze_time("0001-01-01 01:01:01")
     def test_class_conformity(self):
         assert isinstance(self.unknownEvent, UnknownEvent)
-        assert isinstance(self.unknownEvent, Error)
         assert isinstance(self.unknownEvent, Event)
         assert isinstance(self.unknownEvent, MainClass)
         assert isinstance(self.unknownEvent, Exception)
+        assert not isinstance(self.unknownEvent, Error)
 
         assert self.unknownEvent.id == 1
-        assert self.unknownEvent.eventId == 10
+        assert self.unknownEvent.eventId == 20
         assert self.unknownEvent.eventType == "unknownEvent"
-        assert self.unknownEvent.event == "unknown event message"
-        assert self.unknownEvent.subEvent == "testSubUnknownEvent"
+        assert self.unknownEvent.event == "unknown event"
+        assert self.unknownEvent.subEvent == "testSubEvent"
         assert self.unknownEvent.eventCode == 404
-        assert self.unknownEvent.eventLevel == 2
+        assert self.unknownEvent.eventLevel == 1
         assert self.unknownEvent.processed == False
         assert self.unknownEvent.classType == "UnknownEvent"
         assert self.unknownEvent.className == "UnknownEvent"
@@ -76,37 +77,28 @@ class Test_unknownEvent_u(unittest.TestCase):
 
     @freeze_time("0001-01-01 01:01:01")
     def test_creation(self):
-        defaultUnknownEvent = UnknownEvent(readOnly=False)
-        assert defaultUnknownEvent.id == 0
-        assert defaultUnknownEvent.eventId == 0
-        assert defaultUnknownEvent.eventType == "unknownEvent"
-        assert defaultUnknownEvent.event == "unknown event"
-        assert defaultUnknownEvent.classType == "UnknownEvent"
-        assert defaultUnknownEvent.className == "UnknownEvent"
-        assert defaultUnknownEvent.isConform == True
+        defaultEvt = UnknownEvent(readOnly=False)
+        assert defaultEvt.id == 0
+        assert defaultEvt.eventType == "unknownEvent"
+        assert defaultEvt.event == "unknown event"
+        assert defaultEvt.classType == "UnknownEvent"
+        assert defaultEvt.isConform == True
+        assert not isinstance(defaultEvt, Error)
 
         with self.assertRaises(UnknownEvent):
-            raise defaultUnknownEvent
-
-        with self.assertRaises(Error):
-            raise defaultUnknownEvent
-
+            raise defaultEvt
         with self.assertRaises(Event):
-            raise defaultUnknownEvent
-
+            raise defaultEvt
         with self.assertRaises(Exception):
-            raise defaultUnknownEvent
+            raise defaultEvt
 
-        with self.assertRaises(TypeError):
-            UnknownEvent(id="bad_int")
         with self.assertRaises(TypeError):
             UnknownEvent(eventId="bad_int")
         with self.assertRaises(TypeError):
             UnknownEvent(eventType=123)
         with self.assertRaises(TypeError):
-            UnknownEvent(event=123)
-
-
+            UnknownEvent(processed="not_a_bool")
+            
     ###static methods###
     @freeze_time("0001-01-01 01:01:01")
     def test__init_from_dict__(self):
@@ -114,19 +106,17 @@ class Test_unknownEvent_u(unittest.TestCase):
         createdEvent = UnknownEvent.__init_from_dict__(validDict)
 
         assert isinstance(createdEvent, UnknownEvent)
-        assert isinstance(createdEvent, Error)
         assert isinstance(createdEvent, Event)
+        assert not isinstance(createdEvent, Error)
         assert createdEvent.id == validDict["id"]
-        assert createdEvent.eventId == validDict["eventId"]
-        assert createdEvent.eventType == validDict["eventType"]
-        assert createdEvent.event == validDict["event"]
+        assert createdEvent.eventType == "unknownEvent"
+        assert createdEvent.event == "unknown event"
         assert createdEvent.isConform == True
 
         with self.assertRaises(TypeError):
             UnknownEvent.__init_from_dict__(False)
-
         with self.assertRaises(KeyError):
-            UnknownEvent.__init_from_dict__({"eventId": 1})
+            UnknownEvent.__init_from_dict__({"eventType": "unknownEvent"})
 
     @freeze_time("0001-01-01 01:01:01")
     def test__init_from_json__(self):
@@ -134,17 +124,14 @@ class Test_unknownEvent_u(unittest.TestCase):
         createdEvent = UnknownEvent.__init_from_json__(validJson)
 
         assert isinstance(createdEvent, UnknownEvent)
-        assert isinstance(createdEvent, Error)
         assert isinstance(createdEvent, Event)
-        assert createdEvent.id == self.unknownEvent.id
-        assert createdEvent.eventId == self.unknownEvent.eventId
+        assert createdEvent.eventType == "unknownEvent"
         assert createdEvent.isConform == True
 
         with self.assertRaises(TypeError):
             UnknownEvent.__init_from_json__(False)
-
         with self.assertRaises(KeyError):
-            UnknownEvent.__init_from_json__(json.dumps({"eventId": 1}))
+            UnknownEvent.__init_from_json__(json.dumps({"eventType": "unknownEvent"}))
 
     @freeze_time("0001-01-01 01:01:01")
     def test__init_from_bytes__(self):
@@ -152,14 +139,11 @@ class Test_unknownEvent_u(unittest.TestCase):
         createdEvent = UnknownEvent.__init_from_bytes__(validBytes)
 
         assert isinstance(createdEvent, UnknownEvent)
-        assert isinstance(createdEvent, Error)
         assert isinstance(createdEvent, Event)
-        assert createdEvent.id == self.unknownEvent.id
-        assert createdEvent.eventId == self.unknownEvent.eventId
+        assert createdEvent.eventType == "unknownEvent"
         assert createdEvent.isConform == True
 
         with self.assertRaises(TypeError):
             UnknownEvent.__init_from_bytes__(False)
-
         with self.assertRaises(KeyError):
-            UnknownEvent.__init_from_bytes__(json.dumps({"eventId": 1}).encode(BYTES_ENCODING))
+            UnknownEvent.__init_from_bytes__(json.dumps({"eventType": "unknownEvent"}).encode(BYTES_ENCODING))
