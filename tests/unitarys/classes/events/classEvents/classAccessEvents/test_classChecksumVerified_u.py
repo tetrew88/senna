@@ -1,0 +1,292 @@
+"""extra import"""
+import json
+import unittest
+from unittest import mock
+from unittest.mock import patch
+
+from freezegun import freeze_time
+
+"""core imports"""
+from classes.events.classEvents.classAccessEvents.classChecksumVerified import *
+
+class Test_classChecksumVerified_u(unittest.TestCase):
+    """
+        testing class of the ClassChecksumVerified
+
+            attribute:
+                classChecksumVerified: class to test
+
+            test list:
+                class conformity
+                creation
+
+                properties:
+                    isValid
+
+                methods:
+                    static methods:
+                        __init_from_dict__
+                        __init_from_json__
+                        __init_from_bytes__
+
+                    check methods:
+                        check_isValid_conformity
+                        check_attributes_conformity
+
+                    verify methods:
+                        verify_instance_checksum
+
+                    update methods:
+                        update
+
+                    trans type methods:
+                        to_dict
+                        from_dict
+
+                    base methods:
+                        __str__
+    """
+
+    @freeze_time("0001-01-01 01:01:01")
+    def setUp(self):
+        self.classChecksumVerified = ClassChecksumVerified(
+            id=1,
+            isValid=False,
+            accessorName="integrity_checker",
+            accessType="verify",
+            targetId=42,
+            targetClassUuid="test-target-uuid-1234",
+            targetClassName="TestTargetClass",
+            targetClassId=10,
+            targetClassCode=0x100,
+            eventId=20,
+            eventType="classAccessEvent",
+            event="class checksum verified",
+            subEvent="testSubEvent",
+            eventDatetime=datetime.now(),
+            eventCode=200,
+            eventLevel=1,
+            processed=False,
+            readOnly=False,
+            classType="ClassChecksumVerified",
+            description="testDescription",
+            extraData={"key": "value"},
+            classId=5,
+            classLevel=1,
+            classCode=0x10,
+            className="ClassChecksumVerified",
+            isActive=True,
+            instanceVersion=1,
+            classDescription="testClassDescription",
+            tags=["classChecksumVerifiedTag"],
+            sourceName="testSource",
+            timeToLive=60,
+            priority=2
+        )
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test_class_conformity(self):
+        assert isinstance(self.classChecksumVerified, ClassChecksumVerified)
+        assert isinstance(self.classChecksumVerified, ClassAccessEvent)
+        assert isinstance(self.classChecksumVerified, ClassEvent)
+        assert isinstance(self.classChecksumVerified, Event)
+        assert isinstance(self.classChecksumVerified, MainClass)
+        assert isinstance(self.classChecksumVerified, Exception)
+
+        assert self.classChecksumVerified.id == 1
+        assert self.classChecksumVerified.isValid == False
+        assert self.classChecksumVerified.accessorName == "integrity_checker"
+        assert self.classChecksumVerified.accessType == "verify"
+        assert self.classChecksumVerified.targetId == 42
+        assert self.classChecksumVerified.eventType == "classAccessEvent"
+        assert self.classChecksumVerified.classType == "ClassChecksumVerified"
+        assert self.classChecksumVerified.className == "ClassChecksumVerified"
+        assert self.classChecksumVerified.isConform == True
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test_creation(self):
+        defaultEvt = ClassChecksumVerified(readOnly=False)
+        assert defaultEvt.id == 0
+        assert defaultEvt.isValid == True
+        assert defaultEvt.accessorName == ""
+        assert defaultEvt.accessType == "verify"
+        assert defaultEvt.targetId == 0
+        assert defaultEvt.eventType == "classAccessEvent"
+        assert defaultEvt.event == "class checksum verified"
+        assert defaultEvt.classType == "ClassChecksumVerified"
+        assert defaultEvt.isConform == True
+
+        with self.assertRaises(ClassChecksumVerified):
+            raise defaultEvt
+        with self.assertRaises(ClassAccessEvent):
+            raise defaultEvt
+        with self.assertRaises(ClassEvent):
+            raise defaultEvt
+        with self.assertRaises(Event):
+            raise defaultEvt
+
+        with self.assertRaises(TypeError):
+            ClassChecksumVerified(isValid="not_a_bool")
+        with self.assertRaises(TypeError):
+            ClassChecksumVerified(accessorName=123)
+        with self.assertRaises(TypeError):
+            ClassChecksumVerified(targetId="bad_int")
+            
+    ###static methods###
+    @freeze_time("0001-01-01 01:01:01")
+    def test__init_from_dict__(self):
+        validDict = self.classChecksumVerified.to_dict()
+        createdEvent = ClassChecksumVerified.__init_from_dict__(validDict)
+
+        assert isinstance(createdEvent, ClassChecksumVerified)
+        assert isinstance(createdEvent, ClassAccessEvent)
+        assert isinstance(createdEvent, ClassEvent)
+        assert createdEvent.id == validDict["id"]
+        assert createdEvent.isValid == validDict["isValid"]
+        assert createdEvent.accessorName == "integrity_checker"
+        assert createdEvent.accessType == "verify"
+        assert createdEvent.isConform == True
+
+        with self.assertRaises(TypeError):
+            ClassChecksumVerified.__init_from_dict__(False)
+        with self.assertRaises(KeyError):
+            ClassChecksumVerified.__init_from_dict__({"isValid": True})
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test__init_from_json__(self):
+        validJson = self.classChecksumVerified.to_json()
+        createdEvent = ClassChecksumVerified.__init_from_json__(validJson)
+
+        assert isinstance(createdEvent, ClassChecksumVerified)
+        assert createdEvent.isValid == self.classChecksumVerified.isValid
+        assert createdEvent.accessorName == self.classChecksumVerified.accessorName
+        assert createdEvent.isConform == True
+
+        with self.assertRaises(TypeError):
+            ClassChecksumVerified.__init_from_json__(False)
+        with self.assertRaises(KeyError):
+            ClassChecksumVerified.__init_from_json__(json.dumps({"isValid": True}))
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test__init_from_bytes__(self):
+        validBytes = self.classChecksumVerified.to_bytes()
+        createdEvent = ClassChecksumVerified.__init_from_bytes__(validBytes)
+
+        assert isinstance(createdEvent, ClassChecksumVerified)
+        assert createdEvent.isValid == self.classChecksumVerified.isValid
+        assert createdEvent.accessorName == self.classChecksumVerified.accessorName
+        assert createdEvent.isConform == True
+
+        with self.assertRaises(TypeError):
+            ClassChecksumVerified.__init_from_bytes__(False)
+        with self.assertRaises(KeyError):
+            ClassChecksumVerified.__init_from_bytes__(json.dumps({"isValid": True}).encode(BYTES_ENCODING))
+
+    ###properties###
+    def test_isValid(self):
+        assert self.classChecksumVerified.isValid == False
+
+    def test_isValid_setter(self):
+        self.classChecksumVerified.isValid = True
+        assert self.classChecksumVerified.isValid == True
+
+        self.classChecksumVerified._readOnly = True
+        with self.assertRaises(PermissionError):
+            self.classChecksumVerified.isValid = False
+        self.classChecksumVerified._readOnly = False
+
+        with self.assertRaises(TypeError):
+            self.classChecksumVerified.isValid = "invalid"
+
+    ###methods###
+    """check methods"""
+    def test_check_isValid_conformity(self):
+        assert self.classChecksumVerified.check_isValid_conformity() == True
+        with mock.patch.object(self.classChecksumVerified, "_isValid", new="bad"):
+            assert self.classChecksumVerified.check_isValid_conformity() == False
+
+    def test_check_attributes_conformity(self):
+        assert self.classChecksumVerified.check_attributes_conformity() == True
+
+        with patch.object(ClassAccessEvent, 'check_attributes_conformity', return_value=False):
+            assert self.classChecksumVerified.check_attributes_conformity() == False
+
+        with patch.object(self.classChecksumVerified, 'check_isValid_conformity', return_value=False):
+            assert self.classChecksumVerified.check_attributes_conformity() == False
+
+    """verify methods"""
+    def test_verify_instance_checksum(self):
+        targetObj = MainClass(id=202, readOnly=False, className="VerifiedSensor", classId=15, classCode=0x150)
+        validChecksum = targetObj.checksum
+
+        assert self.classChecksumVerified.verify_instance_checksum(targetObj, validChecksum) == True
+        assert self.classChecksumVerified.targetId == 202
+        assert self.classChecksumVerified.isValid == True
+
+        assert self.classChecksumVerified.verify_instance_checksum(targetObj, "0" * 64) == True
+        assert self.classChecksumVerified.isValid == False
+
+        assert self.classChecksumVerified.verify_instance_checksum("not_a_mainclass", validChecksum) == False
+        assert self.classChecksumVerified.verify_instance_checksum(targetObj, 123) == False
+
+        self.classChecksumVerified._readOnly = True
+        assert self.classChecksumVerified.verify_instance_checksum(targetObj, validChecksum) == False
+        self.classChecksumVerified._readOnly = False
+
+    """update methods"""
+    def test_update(self):
+        updateData = {
+            "id": 99,
+            "isValid": True,
+            "accessorName": "security_guard",
+            "unknownKey": "ignored"
+        }
+
+        assert self.classChecksumVerified.update(updateData) == True
+        assert self.classChecksumVerified.id == 99
+        assert self.classChecksumVerified.isValid == True
+        assert self.classChecksumVerified.accessorName == "security_guard"
+
+        assert self.classChecksumVerified.update(False) == False
+        assert self.classChecksumVerified.update({"unknownOnly": 123}) == False
+
+        self.classChecksumVerified._readOnly = True
+        assert self.classChecksumVerified.update(updateData) == False
+        self.classChecksumVerified._readOnly = False
+
+    """trans type methods"""
+    def test_to_dict(self):
+        data = self.classChecksumVerified.to_dict()
+        assert data["id"] == 1
+        assert data["isValid"] == False
+        assert data["accessorName"] == "integrity_checker"
+        assert "checksum" in data
+
+        dataNoChecksum = self.classChecksumVerified.to_dict(excludeChecksum=True)
+        assert "checksum" not in dataNoChecksum
+
+        with patch.object(self.classChecksumVerified, 'check_conformity', return_value=False):
+            assert self.classChecksumVerified.to_dict() == {}
+
+    def test_from_dict(self):
+        data = self.classChecksumVerified.to_dict()
+        data["isValid"] = True
+        assert self.classChecksumVerified.from_dict(data) == True
+        assert self.classChecksumVerified.isValid == True
+
+        assert self.classChecksumVerified.from_dict(False) == False
+        assert self.classChecksumVerified.from_dict({"bad": "dict"}) == False
+
+        self.classChecksumVerified._readOnly = True
+        assert self.classChecksumVerified.from_dict(data) == False
+        self.classChecksumVerified._readOnly = False
+
+    """base methods"""
+    def test___str__(self):
+        strOutput = str(self.classChecksumVerified)
+        assert "id: 1" in strOutput
+        assert "isValid: False" in strOutput
+        assert "accessorName: integrity_checker" in strOutput
+
+        with patch.object(self.classChecksumVerified, 'check_conformity', return_value=False):
+            assert str(self.classChecksumVerified) == "class not conform"
