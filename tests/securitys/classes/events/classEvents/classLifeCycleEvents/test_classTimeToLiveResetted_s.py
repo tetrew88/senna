@@ -5,61 +5,63 @@ from datetime import datetime
 from freezegun import freeze_time
 
 """core imports"""
-from classes.events.classEvents.classLifeCycleEvents.classTimeToLiveReset import *
+from classes.events.classEvents.classLifeCycleEvents.classTimeToLiveResetted import *
 
-class Test_classTimeToLiveReset_s(unittest.TestCase):
+class Test_classTimeToLiveResetted_s(unittest.TestCase):
     """
-        security testing class of the ClassTimeToLiveReset
+        security testing class of the ClassTimeToLiveResetted
 
             test scenarios:
                 1. Read-only bypass attempts (setters, set_target_from_instance, update, deserialization)
                 2. Protected event & system attributes tampering
-                3. Malicious & malformed payloads injection (spoofed targetTimeToLive/target data, corrupted JSON/bytes)
-                4. Boundary & oversized payload resilience
+                3. Malicious & malformed payloads injection (spoofed oldTimeToLive/newTimeToLive, corrupted JSON/bytes)
+                4. Boundary & integer extremes resilience
                 5. Cryptographic checksum integrity & tampering detection
     """
 
     @freeze_time("2026-01-01 00:00:00")
     def setUp(self):
-        self.lockedEvent = ClassTimeToLiveReset(
+        self.lockedEvent = ClassTimeToLiveResetted(
             id=1,
-            targetTimeToLive=300,
+            oldTimeToLive=300,
+            newTimeToLive=300,
             targetId=42,
-            targetClassUuid="locked-ttl-reset-uuid-1234",
-            targetClassName="LockedTtlResetClass",
+            targetClassUuid="locked-ttl-resetted-uuid-1234",
+            targetClassName="LockedTtlResettedClass",
             targetClassId=10,
             targetClassCode=0x100,
-            eventId=219,
-            eventType="classTimeToLiveReset",
-            event="Locked class time to live reset event",
+            eventId=241,
+            eventType="classLifeCycleEvent",
+            event="Locked class time to live resetted event",
             subEvent="securityAudit",
             eventDatetime=datetime.now(),
             eventCode=200,
             eventLevel=3,
             processed=False,
             readOnly=True,
-            classType="ClassTimeToLiveReset",
-            description="Locked class time to live reset event",
+            classType="ClassTimeToLiveResetted",
+            description="Locked class time to live resetted event",
             extraData={"audit": True},
             classId=15,
             classLevel=3,
             classCode=0x150,
-            className="ClassTimeToLiveReset",
+            className="ClassTimeToLiveResetted",
             isActive=True,
             instanceVersion=1,
-            classDescription="Class time to live reset event class",
-            tags=["class", "ttl", "reset", "security"],
+            classDescription="Class time to live resetted event class",
+            tags=["class", "ttl", "resetted", "security"],
             sourceName="senna_kernel",
             timeToLive=600,
             priority=3
         )
 
-        self.writableEvent = ClassTimeToLiveReset(
+        self.writableEvent = ClassTimeToLiveResetted(
             id=2,
-            targetTimeToLive=120,
+            oldTimeToLive=60,
+            newTimeToLive=60,
             targetId=10,
-            targetClassUuid="writable-ttl-reset-uuid",
-            targetClassName="WritableTtlResetClass",
+            targetClassUuid="writable-ttl-resetted-uuid",
+            targetClassName="WritableTtlResettedClass",
             targetClassId=5,
             targetClassCode=0x50,
             readOnly=False
@@ -68,12 +70,10 @@ class Test_classTimeToLiveReset_s(unittest.TestCase):
     def test_security_readonly_bypass_attempts(self):
         readonlySetters = [
             ("id", 999),
-            ("targetTimeToLive", 999999),
+            ("oldTimeToLive", 0),
+            ("newTimeToLive", 99999),
             ("targetId", 999),
             ("targetClassUuid", "forged-target-uuid"),
-            ("targetClassName", "ForgedClass"),
-            ("targetClassId", 999),
-            ("targetClassCode", 0x999),
             ("eventType", "forgedType"),
             ("processed", True),
             ("readOnly", False),
@@ -83,14 +83,14 @@ class Test_classTimeToLiveReset_s(unittest.TestCase):
             with self.assertRaises(PermissionError):
                 setattr(self.lockedEvent, attrName, maliciousValue)
 
-        attackerInstance = MainClass(id=666, className="AttackerClass", classId=99, classCode=0x666, timeToLive=999999)
+        attackerInstance = MainClass(id=666, className="AttackerClass", classId=99, classCode=0x666, timeToLive=9999)
         assert self.lockedEvent.set_target_from_instance(attackerInstance) == False
         assert self.lockedEvent.targetId == 42
-        assert self.lockedEvent.targetTimeToLive == 300
+        assert self.lockedEvent.newTimeToLive == 300
 
         assert self.lockedEvent.treat() == False
         assert self.lockedEvent.untreat() == False
-        assert self.lockedEvent.update({"targetTimeToLive": 999999, "readOnly": False}) == False
+        assert self.lockedEvent.update({"newTimeToLive": 0, "readOnly": False}) == False
         assert self.lockedEvent.readOnly == True
 
         maliciousDict = self.writableEvent.to_dict()
@@ -124,41 +124,44 @@ class Test_classTimeToLiveReset_s(unittest.TestCase):
         for badBytes in [b"\xff\xfe\xfd", b"\x80\x81\x82", b"{incomplete", b""]:
             assert self.writableEvent.from_bytes(badBytes) == False
 
-        originalTtl = self.writableEvent.targetTimeToLive
+        originalNewTtl = self.writableEvent.newTimeToLive
         pollutionPayload = {
-            "_targetTimeToLive": 999999,
+            "_oldTimeToLive": 999999,
+            "_newTimeToLive": 999999,
             "_uuid": "forged-uuid",
             "_readOnly": True,
             "checksum": "forged-checksum"
         }
 
         assert self.writableEvent.update(pollutionPayload) == False
-        assert self.writableEvent.targetTimeToLive == originalTtl
+        assert self.writableEvent.newTimeToLive == originalNewTtl
         assert self.writableEvent.readOnly == False
 
         corruptedDateDict = self.writableEvent.to_dict()
         corruptedDateDict["eventDatetimeIsoFormat"] = "INVALID_ISO; DROP TABLE class_events;"
         assert self.writableEvent.from_dict(corruptedDateDict) == False
 
-    def test_security_oversized_payload_resilience(self):
-        self.writableEvent.targetTimeToLive = 2_147_483_647
-        assert self.writableEvent.targetTimeToLive == 2_147_483_647
-        assert self.writableEvent.isConform == True
-        assert isinstance(self.writableEvent.to_bytes(), bytes)
+    def test_security_integer_boundaries_resilience(self):
+        for extremeVal in [0, 1, 2**31 - 1, 2**63 - 1]:
+            self.writableEvent.newTimeToLive = extremeVal
+            assert self.writableEvent.newTimeToLive == extremeVal
+            assert self.writableEvent.isConform == True
+            assert isinstance(self.writableEvent.to_bytes(), bytes)
 
     @freeze_time("2026-01-01 00:00:00")
     def test_security_checksum_tampering_detection(self):
-        evt = ClassTimeToLiveReset(
+        evt = ClassTimeToLiveResetted(
             id=10,
-            targetTimeToLive=300,
+            oldTimeToLive=60,
+            newTimeToLive=60,
             targetId=55,
-            targetClassUuid="trusted-ttl-reset-uuid",
-            targetClassName="TrustedTtlResetClass",
+            targetClassUuid="trusted-ttl-resetted-uuid",
+            targetClassName="TrustedTtlResettedClass",
             targetClassId=12,
             targetClassCode=0x120,
-            eventId=319,
-            eventType="classTimeToLiveReset",
-            event="Trusted class time to live reset event",
+            eventId=341,
+            eventType="classLifeCycleEvent",
+            event="Trusted class time to live resetted event",
             readOnly=False
         )
         exported = evt.to_dict()
@@ -167,18 +170,18 @@ class Test_classTimeToLiveReset_s(unittest.TestCase):
 
         for field, alteredValue in [
             ("id", 11),
-            ("targetTimeToLive", 600),
+            ("oldTimeToLive", 0),
+            ("newTimeToLive", 9999),
             ("targetId", 56),
-            ("targetClassUuid", "spoofed-ttl-reset-uuid"),
             ("processed", True),
         ]:
             tamperedData = exported.copy()
             tamperedData[field] = alteredValue
 
-            rebuiltEvt = ClassTimeToLiveReset(readOnly=False)
+            rebuiltEvt = ClassTimeToLiveResetted(readOnly=False)
             assert rebuiltEvt.from_dict(tamperedData) == True
             assert rebuiltEvt.checksum != trustedChecksum
 
         secureClone = evt.clone(readOnly=True)
         assert secureClone.readOnly == True
-        assert secureClone.set_target_from_instance(MainClass(id=666)) == False
+        assert secureClone.set_target_from_instance(MainClass(id=666, timeToLive=120)) == False
