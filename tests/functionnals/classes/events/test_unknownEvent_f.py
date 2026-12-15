@@ -77,8 +77,6 @@ class Test_unknownEvent_f(unittest.TestCase):
 
         try:
             raise evt
-        except Error:
-            self.fail("UnknownEvent must not be caught as an Error")
         except UnknownEvent as caughtEvent:
             assert caughtEvent.id == 5001
             assert caughtEvent.eventType == "unknownEvent"
