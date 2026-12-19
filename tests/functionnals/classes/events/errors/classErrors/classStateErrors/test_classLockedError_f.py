@@ -1,0 +1,173 @@
+"""extra import"""
+import json
+import unittest
+from datetime import datetime
+from freezegun import freeze_time
+
+"""core imports"""
+from classes.events.errors.classErrors.classStateErrors.classLockedError import *
+
+class Test_classLockedError_f(unittest.TestCase):
+    """
+        functional testing class of the ClassLockedError
+
+            test scenarios:
+                1. ClassLockedError lifecycle & target binding via set_target_from_instance()
+                2. Exception raising & multiple inheritance catching behavior (ClassLockedError, ClassStateError, ClassStateEvent, ClassError, ClassEvent, Error, Event, Exception)
+                3. Serialization & deserialization pipeline (dict -> json -> bytes -> instance)
+                4. Data integrity & checksum verification across transfers
+                5. Cloning, comparison (__eq__, __ne__) & diff tracking
+    """
+
+    def setUp(self):
+        self.baseData = {
+            "id": 7201,
+            "stateName": "readOnly",
+            "oldState": "True",
+            "newState": "False",
+            "targetId": 42,
+            "targetClassUuid": "locked-error-target-uuid-1234",
+            "targetClassName": "SensorNode",
+            "targetClassId": 15,
+            "targetClassCode": 0x150,
+            "eventId": 73001,
+            "eventType": "classStateError",
+            "event": "Operation rejected on locked SensorNode",
+            "subEvent": "lockedResourceBlocked",
+            "eventCode": 423,
+            "eventLevel": 2,
+            "processed": False,
+            "readOnly": False,
+            "classType": "ClassLockedError",
+            "description": "Class locked error notification",
+            "extraData": {"operation": "update"},
+            "classId": 102,
+            "classLevel": 2,
+            "classCode": 0x512,
+            "className": "ClassLockedError",
+            "isActive": True,
+            "instanceVersion": 1,
+            "classDescription": "Class locked error class",
+            "tags": ["class", "locked", "error"],
+            "sourceName": "security_guard",
+            "timeToLive": 300,
+            "priority": 2
+        }
+
+    def test_scenario_class_locked_error_lifecycle_and_target_binding(self):
+        with freeze_time("2026-01-01 10:00:00"):
+            err = ClassLockedError(**self.baseData)
+            assert err.isConform == True
+            assert err.eventType == "classStateError"
+            assert err.stateName == "readOnly"
+            assert err.oldState == "True"
+            assert err.newState == "False"
+
+            targetInstance = MainClass(id=530, readOnly=True, className="ThermostatDevice", classId=22, classCode=0x220)
+            assert err.set_target_from_instance(targetInstance) == True
+            assert err.targetId == 530
+            assert err.targetClassUuid == targetInstance.uuid
+
+            assert err.treat() == True
+            assert err.processed == True
+            assert err.untreat() == True
+            assert err.processed == False
+
+        with freeze_time("2026-01-01 10:05:00"):
+            assert err.update({"subEvent": "auditEscalated", "processed": True}) == True
+            assert err.subEvent == "auditEscalated"
+            assert err.processed == True
+
+        assert err.lock() == True
+        assert err.set_target_from_instance(targetInstance) == False
+        assert err.update({"subEvent": "forged"}) == False
+        with self.assertRaises(PermissionError):
+            err.subEvent = "forged"
+
+        assert err.unlock() == True
+        assert err.untreat() == True
+
+    def test_scenario_exception_raising_and_multiple_inheritance_catching(self):
+        err = ClassLockedError(**self.baseData)
+
+        try:
+            raise err
+        except ClassLockedError as caughtError:
+            assert caughtError.id == 7201
+            assert caughtError.stateName == "readOnly"
+            assert "stateName: readOnly" in str(caughtError)
+
+        with self.assertRaises(ClassStateError):
+            raise err
+        with self.assertRaises(ClassStateEvent):
+            raise err
+        with self.assertRaises(ClassError):
+            raise err
+        with self.assertRaises(ClassEvent):
+            raise err
+        with self.assertRaises(Error):
+            raise err
+        with self.assertRaises(Event):
+            raise err
+        with self.assertRaises(Exception):
+            raise err
+        
+    @freeze_time("2026-01-01 12:00:00")
+    def test_scenario_serialization_pipeline(self):
+        sourceErr = ClassLockedError(**self.baseData)
+
+        exportedDict = sourceErr.to_dict()
+        exportedJson = sourceErr.to_json()
+        exportedBytes = sourceErr.to_bytes()
+
+        fromDictErr = ClassLockedError.__init_from_dict__(exportedDict)
+        fromJsonErr = ClassLockedError.__init_from_json__(exportedJson)
+        fromBytesErr = ClassLockedError.__init_from_bytes__(exportedBytes)
+
+        for reconstructed in (fromDictErr, fromJsonErr, fromBytesErr):
+            assert isinstance(reconstructed, ClassLockedError)
+            assert isinstance(reconstructed, ClassStateError)
+            assert isinstance(reconstructed, ClassError)
+            assert isinstance(reconstructed, Error)
+            assert reconstructed.isConform == True
+            assert reconstructed.stateName == "readOnly"
+            assert reconstructed.eventType == "classStateError"
+
+        targetErr = ClassLockedError(readOnly=False)
+        assert targetErr.from_bytes(exportedBytes) == True
+        assert targetErr == sourceErr
+
+    @freeze_time("2026-01-01 12:00:00")
+    def test_scenario_checksum_integrity(self):
+        err = ClassLockedError(**self.baseData)
+        transmittedDict = err.to_dict()
+        originalChecksum = transmittedDict["checksum"]
+
+        receivedErr = ClassLockedError(readOnly=False)
+        assert receivedErr.from_dict(transmittedDict) == True
+        assert receivedErr.checksum == originalChecksum
+
+        tamperedDict = transmittedDict.copy()
+        tamperedDict["newState"] = "True"
+        tamperedErr = ClassLockedError(readOnly=False)
+        assert tamperedErr.from_dict(tamperedDict) == True
+        assert tamperedErr.checksum != originalChecksum
+
+    def test_scenario_clone_and_diff_tracking(self):
+        with freeze_time("2026-01-01 09:00:00"):
+            original = ClassLockedError(**self.baseData)
+            cloneErr = original.clone(readOnly=False)
+
+            assert cloneErr.uuid != original.uuid
+            assert cloneErr != original
+
+            cloneErr._uuid = original.uuid
+            cloneErr._instantiationDatetime = original.instantiationDatetime
+            cloneErr._lastModificationDatetime = original.lastModificationDatetime
+            assert cloneErr == original
+            assert original.diff(cloneErr) == {}
+
+        with freeze_time("2026-01-01 09:10:00"):
+            cloneErr.subEvent = "resolvedLock"
+            differences = original.diff(cloneErr)
+            assert differences["subEvent"] == {"old": "lockedResourceBlocked", "new": "resolvedLock"}
