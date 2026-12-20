@@ -57,11 +57,6 @@ class ClassLockedError(ClassStateError):
                 oldState: str
                 newState: str
 
-Utilisez le code avec précaution.
-
-Bloc 2 / 4 : Deuxième partie de la docstring (properties et methods)
-
-python
             properties:
                 readOnly: allow to know is the class was lock (bool)
 
