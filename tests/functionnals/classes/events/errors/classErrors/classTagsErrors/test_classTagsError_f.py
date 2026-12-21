@@ -1,0 +1,170 @@
+"""extra import"""
+import json
+import unittest
+from datetime import datetime
+from freezegun import freeze_time
+
+"""core imports"""
+from classes.events.errors.classErrors.classTagsErrors.classTagsError import *
+
+class Test_classTagsError_f(unittest.TestCase):
+    """
+        functional testing class of the ClassTagsError
+
+            test scenarios:
+                1. ClassTagsError lifecycle & target binding via set_target_from_instance()
+                2. Exception raising & multiple inheritance catching behavior (ClassTagsError, ClassTagsEvent, ClassError, ClassEvent, Error, Event, Exception)
+                3. Serialization & deserialization pipeline (dict -> json -> bytes -> instance)
+                4. Data integrity & checksum verification across transfers
+                5. Cloning, comparison (__eq__, __ne__) & diff tracking
+    """
+
+    def setUp(self):
+        self.baseData = {
+            "id": 10801,
+            "tagAction": "add",
+            "targetTag": "production",
+            "targetId": 42,
+            "targetClassUuid": "tags-error-target-uuid-1234",
+            "targetClassName": "SensorNode",
+            "targetClassId": 15,
+            "targetClassCode": 0x150,
+            "eventId": 109001,
+            "eventType": "classTagsError",
+            "event": "Tag operation failed on SensorNode",
+            "subEvent": "tagOperationRejected",
+            "eventCode": 500,
+            "eventLevel": 2,
+            "processed": False,
+            "readOnly": False,
+            "classType": "ClassTagsError",
+            "description": "Class tags error notification",
+            "extraData": {"reason": "readOnly_locked"},
+            "classId": 138,
+            "classLevel": 2,
+            "classCode": 0x548,
+            "className": "ClassTagsError",
+            "isActive": True,
+            "instanceVersion": 1,
+            "classDescription": "Class tags error class",
+            "tags": ["class", "tags", "error"],
+            "sourceName": "tag_engine",
+            "timeToLive": 300,
+            "priority": 2
+        }
+
+    def test_scenario_class_tags_error_lifecycle_and_target_binding(self):
+        with freeze_time("2026-01-01 10:00:00"):
+            err = ClassTagsError(**self.baseData)
+            assert err.isConform == True
+            assert err.eventType == "classTagsError"
+            assert err.tagAction == "add"
+            assert err.targetTag == "production"
+
+            targetInstance = MainClass(id=890, readOnly=False, className="ThermostatDevice", classId=22, classCode=0x220)
+            assert err.set_target_from_instance(targetInstance) == True
+            assert err.targetId == 890
+            assert err.targetClassUuid == targetInstance.uuid
+
+            assert err.treat() == True
+            assert err.processed == True
+            assert err.untreat() == True
+            assert err.processed == False
+
+        with freeze_time("2026-01-01 10:05:00"):
+            assert err.update({"tagAction": "remove", "targetTag": "deprecated", "processed": True}) == True
+            assert err.tagAction == "remove"
+            assert err.targetTag == "deprecated"
+            assert err.processed == True
+
+        assert err.lock() == True
+        assert err.set_target_from_instance(targetInstance) == False
+        assert err.update({"targetTag": "forged"}) == False
+        with self.assertRaises(PermissionError):
+            err.targetTag = "forged"
+
+        assert err.unlock() == True
+        assert err.untreat() == True
+
+    def test_scenario_exception_raising_and_multiple_inheritance_catching(self):
+        err = ClassTagsError(**self.baseData)
+
+        try:
+            raise err
+        except ClassTagsError as caughtError:
+            assert caughtError.id == 10801
+            assert caughtError.targetTag == "production"
+            assert "targetTag: production" in str(caughtError)
+
+        with self.assertRaises(ClassTagsEvent):
+            raise err
+        with self.assertRaises(ClassError):
+            raise err
+        with self.assertRaises(ClassEvent):
+            raise err
+        with self.assertRaises(Error):
+            raise err
+        with self.assertRaises(Event):
+            raise err
+        with self.assertRaises(Exception):
+            raise err
+        
+    @freeze_time("2026-01-01 12:00:00")
+    def test_scenario_serialization_pipeline(self):
+        sourceErr = ClassTagsError(**self.baseData)
+
+        exportedDict = sourceErr.to_dict()
+        exportedJson = sourceErr.to_json()
+        exportedBytes = sourceErr.to_bytes()
+
+        fromDictErr = ClassTagsError.__init_from_dict__(exportedDict)
+        fromJsonErr = ClassTagsError.__init_from_json__(exportedJson)
+        fromBytesErr = ClassTagsError.__init_from_bytes__(exportedBytes)
+
+        for reconstructed in (fromDictErr, fromJsonErr, fromBytesErr):
+            assert isinstance(reconstructed, ClassTagsError)
+            assert isinstance(reconstructed, ClassTagsEvent)
+            assert isinstance(reconstructed, ClassError)
+            assert isinstance(reconstructed, Error)
+            assert reconstructed.isConform == True
+            assert reconstructed.targetTag == "production"
+            assert reconstructed.eventType == "classTagsError"
+
+        targetErr = ClassTagsError(readOnly=False)
+        assert targetErr.from_bytes(exportedBytes) == True
+        assert targetErr == sourceErr
+
+    @freeze_time("2026-01-01 12:00:00")
+    def test_scenario_checksum_integrity(self):
+        err = ClassTagsError(**self.baseData)
+        transmittedDict = err.to_dict()
+        originalChecksum = transmittedDict["checksum"]
+
+        receivedErr = ClassTagsError(readOnly=False)
+        assert receivedErr.from_dict(transmittedDict) == True
+        assert receivedErr.checksum == originalChecksum
+
+        tamperedDict = transmittedDict.copy()
+        tamperedDict["targetTag"] = "forged_tag"
+        tamperedErr = ClassTagsError(readOnly=False)
+        assert tamperedErr.from_dict(tamperedDict) == True
+        assert tamperedErr.checksum != originalChecksum
+
+    def test_scenario_clone_and_diff_tracking(self):
+        with freeze_time("2026-01-01 09:00:00"):
+            original = ClassTagsError(**self.baseData)
+            cloneErr = original.clone(readOnly=False)
+
+            assert cloneErr.uuid != original.uuid
+            assert cloneErr != original
+
+            cloneErr._uuid = original.uuid
+            cloneErr._instantiationDatetime = original.instantiationDatetime
+            cloneErr._lastModificationDatetime = original.lastModificationDatetime
+            assert cloneErr == original
+            assert original.diff(cloneErr) == {}
+
+        with freeze_time("2026-01-01 09:10:00"):
+            cloneErr.targetTag = "archived"
+            differences = original.diff(cloneErr)
+            assert differences["targetTag"] == {"old": "production", "new": "archived"}
