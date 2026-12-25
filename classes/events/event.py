@@ -219,7 +219,7 @@ class Event(MainClass, Exception):
                         if self.check_attribute_type_conformity(subEvent, str):
                             if eventDatetime is None or self.check_attribute_type_conformity(eventDatetime, datetime):
                                 if self.check_attribute_type_conformity(eventCode, int):
-                                    if self.check_attribute_type_conformity(eventLevel, int):
+                                    if self.check_attribute_type_conformity(eventLevel, int) and 0 <= eventLevel <= 3:
                                         if self.check_attribute_type_conformity(processed, bool):
                                             self._eventId = eventId
                                             self._eventType = eventType
@@ -239,7 +239,7 @@ class Event(MainClass, Exception):
                                         else:
                                             raise TypeError("processed must be bool")
                                     else:
-                                        raise TypeError("eventLevel must be int")
+                                        raise TypeError("eventLevel must be int between 0 and 3")
                                 else:
                                     raise TypeError("eventCode must be int")
                             else:
@@ -441,11 +441,11 @@ class Event(MainClass, Exception):
     @eventLevel.setter
     def eventLevel(self, value):
         if self.readOnly == False:
-            if self.check_attribute_type_conformity(value, int):
+            if self.check_attribute_type_conformity(value, int) and 0 <= value <= 3:
                 self._eventLevel = value
                 self.update_update_informations()
             else:
-                raise TypeError("eventLevel must be int")
+                raise TypeError("eventLevel must be int between 0 and 3")
         else:
             raise PermissionError("readOnly class")
 
@@ -535,7 +535,8 @@ class Event(MainClass, Exception):
         eventLevelIsConform = False
 
         if self.check_attribute_type_conformity(self.eventLevel, int):
-            eventLevelIsConform = True
+            if 0 <= self.eventLevel <= 3:
+                eventLevelIsConform = True
 
         return eventLevelIsConform
 
