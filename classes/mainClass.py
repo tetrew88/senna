@@ -171,18 +171,19 @@ class MainClass:
                 if self.check_attribute_type_conformity(readOnly, bool):
                     if self.check_attribute_type_conformity(classType, str):
                         if self.check_attribute_type_conformity(description, str):
-                            if extraData is None or self.check_attribute_type_conformity(extraData, dict):
+                            if extraData is None or (self.check_attribute_type_conformity(extraData, dict) and all(
+                                    self.check_attribute_type_conformity(k, str) for k in extraData.keys())):
                                 if self.check_attribute_type_conformity(classId, int):
-                                    if self.check_attribute_type_conformity(classLevel, int):
+                                    if self.check_attribute_type_conformity(classLevel, int) and 0 <= classLevel <= 3:
                                         if self.check_attribute_type_conformity(classCode, int):
                                             if self.check_attribute_type_conformity(className, str):
                                                 if self.check_attribute_type_conformity(isActive, bool):
                                                     if self.check_attribute_type_conformity(instanceVersion, int):
                                                         if self.check_attribute_type_conformity(classDescription, str):
-                                                            if tags is None or self.check_attribute_type_conformity(tags,list):
-                                                                if self.check_attribute_type_conformity(sourceName,str):
-                                                                    if self.check_attribute_type_conformity(timeToLive,int):
-                                                                        if self.check_attribute_type_conformity(priority,int):
+                                                            if tags is None or (self.check_attribute_type_conformity(tags, list) and all(self.check_attribute_type_conformity(tag, str) for tag in tags)):
+                                                                if self.check_attribute_type_conformity(sourceName, str):
+                                                                    if self.check_attribute_type_conformity(timeToLive, int):
+                                                                        if self.check_attribute_type_conformity(priority, int) and 0 <= priority <= 3:
                                                                             self._id = id
                                                                             self._readOnly = readOnly
                                                                             self._classType = classType
@@ -214,13 +215,14 @@ class MainClass:
                                                                             self._instantiationDatetime = datetime.now()
                                                                             self._lastModificationDatetime = datetime.now()
                                                                         else:
-                                                                            raise TypeError("priority must be int")
+                                                                            raise TypeError(
+                                                                                "priority must be int between 0 and 3")
                                                                     else:
                                                                         raise TypeError("timeToLive must be int")
                                                                 else:
                                                                     raise TypeError("sourceName must be str")
                                                             else:
-                                                                raise TypeError("tags must be list")
+                                                                raise TypeError("tags must be list of str")
                                                         else:
                                                             raise TypeError("classDescription must be str")
                                                     else:
@@ -232,11 +234,11 @@ class MainClass:
                                         else:
                                             raise TypeError("classCode must be int")
                                     else:
-                                        raise TypeError("classLevel must be int")
+                                        raise TypeError("classLevel must be int between 0 and 3")
                                 else:
                                     raise TypeError("class id must be int")
                             else:
-                                raise TypeError("extraData must be dict")
+                                raise TypeError("extraData must be dict with str keys")
                         else:
                             raise TypeError("description must be str")
                     else:
@@ -449,11 +451,11 @@ class MainClass:
     @classLevel.setter
     def classLevel(self, value):
         if self.readOnly == False:
-            if self.check_attribute_type_conformity(value, int):
+            if self.check_attribute_type_conformity(value, int) and 0 <= value <= 3:
                 self._classLevel = value
                 self.update_update_informations()
             else:
-                raise TypeError("classLevel must be int")
+                raise TypeError("classLevel must be int between 0 and 3")
         else:
             raise PermissionError("readOnly class")
 
@@ -543,11 +545,12 @@ class MainClass:
     @extraData.setter
     def extraData(self, value):
         if self.readOnly == False:
-            if self.check_attribute_type_conformity(value, dict):
+            if self.check_attribute_type_conformity(value, dict) and all(
+                    self.check_attribute_type_conformity(k, str) for k in value.keys()):
                 self._extraData = value
                 self.update_update_informations()
             else:
-                raise TypeError("extraData must be dict")
+                raise TypeError("extraData must be dict with str keys")
         else:
             raise PermissionError("readOnly class")
 
@@ -559,7 +562,8 @@ class MainClass:
     @tags.setter
     def tags(self, value):
         if self.readOnly == False:
-            if self.check_attribute_type_conformity(value, list):
+            if self.check_attribute_type_conformity(value, list) and all(
+                    self.check_attribute_type_conformity(tag, str) for tag in value):
                 self._tags = value
                 self.update_update_informations()
             else:
@@ -607,11 +611,11 @@ class MainClass:
     @priority.setter
     def priority(self, value):
         if self.readOnly == False:
-            if self.check_attribute_type_conformity(value, int):
+            if self.check_attribute_type_conformity(value, int) and 0 <= value <= 3:
                 self._priority = value
                 self.update_update_informations()
             else:
-                raise TypeError("priority must be int")
+                raise TypeError("priority must be int between 0 and 3")
         else:
             raise PermissionError("readOnly class")
 
@@ -814,7 +818,8 @@ class MainClass:
         classLevelIsConform = False
 
         if self.check_attribute_type_conformity(self.classLevel, int):
-            classLevelIsConform = True
+            if 0 <= self.classLevel <= 3:
+                classLevelIsConform = True
 
         return classLevelIsConform
 
@@ -904,7 +909,8 @@ class MainClass:
         extraDataIsConform = False
 
         if self.check_attribute_type_conformity(self.extraData, dict):
-            extraDataIsConform = True
+            if all(self.check_attribute_type_conformity(key, str) for key in self.extraData.keys()):
+                extraDataIsConform = True
 
         return extraDataIsConform
 
@@ -919,7 +925,8 @@ class MainClass:
         tagsIsConform = False
 
         if self.check_attribute_type_conformity(self.tags, list):
-            tagsIsConform = True
+            if all(self.check_attribute_type_conformity(tag, str) for tag in self.tags):
+                tagsIsConform = True
 
         return tagsIsConform
 
@@ -964,7 +971,8 @@ class MainClass:
         priorityIsConform = False
 
         if self.check_attribute_type_conformity(self.priority, int):
-            priorityIsConform = True
+            if 0 <= self.priority <= 3:
+                priorityIsConform = True
 
         return priorityIsConform
 
