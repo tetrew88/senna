@@ -1,0 +1,645 @@
+"""extra import"""
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+from unittest.mock import patch
+
+from freezegun import freeze_time
+
+"""core imports"""
+from classes.events.fileEvents.logFileEvents.logFileOperationEvents.logFileOperationEvent import *
+
+class Test_logFileOperationEvent_u(unittest.TestCase):
+    """
+        testing class of the LogFileOperationEvent
+
+            attribute:
+                logFileOperationEvent: class to test
+
+            test list:
+                class conformity
+                creation
+
+                properties:
+                    targetFilePath
+                    fileAction
+
+                methods:
+                    static methods:
+                        __init_from_dict__
+                        __init_from_json__
+                        __init_from_bytes__
+
+                    check methods:
+                        check_targetFilePath_conformity
+                        check_fileAction_conformity
+                        check_attributes_conformity
+
+                    update methods:
+                        update
+
+                    trans type methods:
+                        to_dict
+                        from_dict
+
+                    base methods:
+                        __str__
+
+                target file:
+                    set_target_from_file
+                    transfer (to_dict -> from_dict)
+                    update
+    """
+
+    @freeze_time("0001-01-01 01:01:01")
+    def setUp(self):
+        self.logFileOperationEvent = LogFileOperationEvent(
+            id=1,
+            targetLogIsValid=True,
+            targetLogEntryCount=3,
+            targetLogDamagedLineCount=1,
+            targetFilePath="data/report.log",
+            fileAction="read",
+            targetFileSize=100,
+            targetFileName="report.log",
+            targetFileChecksum="845e91831319e89c4d656bdb80c278ac09a7230d61e5dfd2e1b1fbb436ac8917",
+            targetId=42,
+            targetClassUuid="test-target-uuid-1234",
+            targetClassName="TestTargetFile",
+            targetClassId=10,
+            targetClassCode=0x100,
+            eventId=20,
+            eventType="logFileOperationEvent",
+            event="log file operation event",
+            subEvent="testSubEvent",
+            eventDatetime=datetime.now(),
+            eventCode=200,
+            eventLevel=1,
+            processed=False,
+            readOnly=False,
+            classType="LogFileOperationEvent",
+            description="testDescription",
+            extraData={"key": "value"},
+            classId=5,
+            classLevel=1,
+            classCode=0x10,
+            className="LogFileOperationEvent",
+            isActive=True,
+            instanceVersion=1,
+            classDescription="testClassDescription",
+            tags=["fileOperationEventTag"],
+            sourceName="testSource",
+            timeToLive=60,
+            priority=2
+        )
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test_class_conformity(self):
+        assert isinstance(self.logFileOperationEvent, LogFileOperationEvent)
+        assert isinstance(self.logFileOperationEvent, LogFileEvent)
+        assert isinstance(self.logFileOperationEvent, ClassEvent)
+        assert isinstance(self.logFileOperationEvent, Event)
+        assert isinstance(self.logFileOperationEvent, MainClass)
+        assert isinstance(self.logFileOperationEvent, Exception)
+
+        assert self.logFileOperationEvent.id == 1
+        assert self.logFileOperationEvent.targetFilePath == "data/report.log"
+        assert self.logFileOperationEvent.fileAction == "read"
+        assert self.logFileOperationEvent.targetFileSize == 100
+        assert self.logFileOperationEvent.targetFileName == "report.log"
+        assert self.logFileOperationEvent.targetFileChecksum == "845e91831319e89c4d656bdb80c278ac09a7230d61e5dfd2e1b1fbb436ac8917"
+        assert self.logFileOperationEvent.targetId == 42
+        assert self.logFileOperationEvent.targetClassUuid == "test-target-uuid-1234"
+        assert self.logFileOperationEvent.eventType == "logFileOperationEvent"
+        assert self.logFileOperationEvent.event == "log file operation event"
+        assert self.logFileOperationEvent.classType == "LogFileOperationEvent"
+        assert self.logFileOperationEvent.className == "LogFileOperationEvent"
+        assert self.logFileOperationEvent.isConform == True
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test_creation(self):
+        defaultEvt = LogFileOperationEvent(readOnly=False)
+        assert defaultEvt.id == 0
+        assert defaultEvt.targetFilePath == ""
+        assert defaultEvt.fileAction == ""
+        assert defaultEvt.targetId == 0
+        assert defaultEvt.eventType == "logFileOperationEvent"
+        assert defaultEvt.event == "log file operation event"
+        assert defaultEvt.classType == "LogFileOperationEvent"
+        assert defaultEvt.isConform == True
+
+        with self.assertRaises(LogFileOperationEvent):
+            raise defaultEvt
+        with self.assertRaises(LogFileEvent):
+            raise defaultEvt
+        with self.assertRaises(ClassEvent):
+            raise defaultEvt
+        with self.assertRaises(Event):
+            raise defaultEvt
+
+        with self.assertRaises(TypeError):
+            LogFileOperationEvent(targetFilePath=123)
+        with self.assertRaises(TypeError):
+            LogFileOperationEvent(fileAction=123)
+        with self.assertRaises(TypeError):
+            LogFileOperationEvent(targetId="bad_int")
+            
+    ###static methods###
+    @freeze_time("0001-01-01 01:01:01")
+    def test__init_from_dict__(self):
+        validDict = self.logFileOperationEvent.to_dict()
+        createdEvent = LogFileOperationEvent.__init_from_dict__(validDict)
+
+        assert isinstance(createdEvent, LogFileOperationEvent)
+        assert isinstance(createdEvent, LogFileEvent)
+        assert isinstance(createdEvent, ClassEvent)
+        assert isinstance(createdEvent, Event)
+        assert createdEvent.id == validDict["id"]
+        assert createdEvent.targetFilePath == "data/report.log"
+        assert createdEvent.fileAction == "read"
+        assert createdEvent.targetId == validDict["targetId"]
+        assert createdEvent.isConform == True
+
+        with self.assertRaises(TypeError):
+            LogFileOperationEvent.__init_from_dict__(False)
+        with self.assertRaises(KeyError):
+            LogFileOperationEvent.__init_from_dict__({"targetFilePath": "data/report.log"})
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test__init_from_json__(self):
+        validJson = self.logFileOperationEvent.to_json()
+        createdEvent = LogFileOperationEvent.__init_from_json__(validJson)
+
+        assert isinstance(createdEvent, LogFileOperationEvent)
+        assert isinstance(createdEvent, LogFileEvent)
+        assert isinstance(createdEvent, ClassEvent)
+        assert isinstance(createdEvent, Event)
+        assert createdEvent.targetFilePath == "data/report.log"
+        assert createdEvent.fileAction == "read"
+        assert createdEvent.isConform == True
+
+        with self.assertRaises(TypeError):
+            LogFileOperationEvent.__init_from_json__(False)
+        with self.assertRaises(KeyError):
+            LogFileOperationEvent.__init_from_json__(json.dumps({"targetFilePath": "data/report.log"}))
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test__init_from_bytes__(self):
+        validBytes = self.logFileOperationEvent.to_bytes()
+        createdEvent = LogFileOperationEvent.__init_from_bytes__(validBytes)
+
+        assert isinstance(createdEvent, LogFileOperationEvent)
+        assert isinstance(createdEvent, LogFileEvent)
+        assert isinstance(createdEvent, ClassEvent)
+        assert isinstance(createdEvent, Event)
+        assert createdEvent.targetFilePath == "data/report.log"
+        assert createdEvent.fileAction == "read"
+        assert createdEvent.isConform == True
+
+        with self.assertRaises(TypeError):
+            LogFileOperationEvent.__init_from_bytes__(False)
+        with self.assertRaises(KeyError):
+            LogFileOperationEvent.__init_from_bytes__(json.dumps({"targetFilePath": "data/report.log"}).encode(BYTES_ENCODING))
+
+
+    ###properties###
+    def test_targetFilePath(self):
+        assert self.logFileOperationEvent.targetFilePath == "data/report.log"
+
+    def test_targetFilePath_setter(self):
+        self.logFileOperationEvent.targetFilePath = "updated"
+        assert self.logFileOperationEvent.targetFilePath == "updated"
+
+        self.logFileOperationEvent._readOnly = True
+        with self.assertRaises(PermissionError):
+            self.logFileOperationEvent.targetFilePath = "blocked"
+        self.logFileOperationEvent._readOnly = False
+
+        with self.assertRaises(TypeError):
+            self.logFileOperationEvent.targetFilePath = 123
+
+    def test_fileAction(self):
+        assert self.logFileOperationEvent.fileAction == "read"
+
+    def test_fileAction_setter(self):
+        self.logFileOperationEvent.fileAction = "updated"
+        assert self.logFileOperationEvent.fileAction == "updated"
+
+        self.logFileOperationEvent._readOnly = True
+        with self.assertRaises(PermissionError):
+            self.logFileOperationEvent.fileAction = "blocked"
+        self.logFileOperationEvent._readOnly = False
+
+        with self.assertRaises(TypeError):
+            self.logFileOperationEvent.fileAction = 123
+
+    ###methods###
+    """check methods"""
+    def test_check_targetFilePath_conformity(self):
+        assert self.logFileOperationEvent.check_targetFilePath_conformity() == True
+        with mock.patch.object(self.logFileOperationEvent, "_targetFilePath", new=123):
+            assert self.logFileOperationEvent.check_targetFilePath_conformity() == False
+            assert self.logFileOperationEvent.check_attributes_conformity() == False
+            assert self.logFileOperationEvent.to_dict() == {}
+            assert str(self.logFileOperationEvent) == "class not conform"
+
+    def test_check_fileAction_conformity(self):
+        assert self.logFileOperationEvent.check_fileAction_conformity() == True
+        with mock.patch.object(self.logFileOperationEvent, "_fileAction", new=123):
+            assert self.logFileOperationEvent.check_fileAction_conformity() == False
+            assert self.logFileOperationEvent.check_attributes_conformity() == False
+            assert self.logFileOperationEvent.to_dict() == {}
+            assert str(self.logFileOperationEvent) == "class not conform"
+
+    def test_check_attributes_conformity(self):
+        assert self.logFileOperationEvent.check_attributes_conformity() == True
+
+        with patch.object(FileEvent, 'check_attributes_conformity', return_value=False):
+            assert self.logFileOperationEvent.check_attributes_conformity() == False
+
+    """update methods"""
+    def test_update(self):
+        updateData = {
+            "id": 99,
+            "targetLogIsValid": True,
+            "targetLogEntryCount": 3,
+            "targetLogDamagedLineCount": 1,
+            "targetFilePath": "updated_path",
+            "fileAction": "updated_fileAction",
+            "targetId": 88,
+            "unknownKey": "ignored"
+        }
+
+        assert self.logFileOperationEvent.update(updateData) == True
+        assert self.logFileOperationEvent.id == 99
+        assert self.logFileOperationEvent.targetFilePath == "updated_path"
+        assert self.logFileOperationEvent.fileAction == "updated_fileAction"
+        assert self.logFileOperationEvent.targetId == 88
+
+        assert self.logFileOperationEvent.update(False) == False
+        assert self.logFileOperationEvent.update({"unknownOnly": 123}) == False
+
+        self.logFileOperationEvent._readOnly = True
+        assert self.logFileOperationEvent.update(updateData) == False
+        self.logFileOperationEvent._readOnly = False
+
+    """trans type methods"""
+    def test_to_dict(self):
+        data = self.logFileOperationEvent.to_dict()
+        assert data["targetFilePath"] == "data/report.log"
+        assert data["fileAction"] == "read"
+        assert "checksum" in data
+        assert "checksum" not in self.logFileOperationEvent.to_dict(excludeChecksum=True)
+
+    def test_from_dict(self):
+        data = self.logFileOperationEvent.to_dict()
+        data["targetFilePath"] = "loaded_path"
+        data["fileAction"] = "loaded_fileAction"
+        assert self.logFileOperationEvent.from_dict(data) == True
+        assert self.logFileOperationEvent.targetFilePath == "loaded_path"
+        assert self.logFileOperationEvent.fileAction == "loaded_fileAction"
+
+        assert self.logFileOperationEvent.from_dict(False) == False
+        assert self.logFileOperationEvent.from_dict({"bad": "dict"}) == False
+
+        self.logFileOperationEvent._readOnly = True
+        assert self.logFileOperationEvent.from_dict(data) == False
+        self.logFileOperationEvent._readOnly = False
+
+    """base methods"""
+    def test___str__(self):
+        strOutput = str(self.logFileOperationEvent)
+        assert "id: 1" in strOutput
+        assert "targetFilePath: data/report.log" in strOutput
+        assert "fileAction: read" in strOutput
+
+
+    """target file tests"""
+    def test_set_target_from_file(self):
+        sourceFile = LogFile(
+            id=55,
+            className="CustomFile",
+            classId=12,
+            classCode=0x120,
+            filePath=__file__
+        )
+        assert sourceFile.fileExists == True
+
+        for setTarget in (self.logFileOperationEvent.set_target_from_file, self.logFileOperationEvent.set_target_from_instance):
+            self.logFileOperationEvent.update({"targetId": 0, "targetClassUuid": "", "targetFileSize": 0, "targetFileName": ""})
+
+            assert setTarget(sourceFile) == True
+            assert self.logFileOperationEvent.targetId == 55
+            assert self.logFileOperationEvent.targetClassUuid == sourceFile.uuid
+            assert self.logFileOperationEvent.targetClassName == "CustomFile"
+            assert self.logFileOperationEvent.targetClassId == 12
+            assert self.logFileOperationEvent.targetClassCode == 0x120
+            assert self.logFileOperationEvent.targetFileSize == sourceFile.fileSize
+            assert self.logFileOperationEvent.targetFilePath == sourceFile.filePath
+            assert self.logFileOperationEvent.targetFileName == sourceFile.fileName
+            assert self.logFileOperationEvent.targetFileChecksum == sourceFile.fileChecksum
+
+            assert setTarget(MainClass(id=9)) == False
+            assert setTarget(FileTool(id=9)) == False
+            assert setTarget("not_a_file") == False
+
+        self.logFileOperationEvent.lock()
+        assert self.logFileOperationEvent.set_target_from_file(sourceFile) == False
+        assert self.logFileOperationEvent.set_target_from_instance(sourceFile) == False
+
+
+    def test_target_file_transfer(self):
+        data = self.logFileOperationEvent.to_dict()
+        assert data["targetFileSize"] == 100
+        assert data["targetFilePath"] == "data/report.log"
+        assert data["targetFileName"] == "report.log"
+        assert data["targetFileChecksum"] == "845e91831319e89c4d656bdb80c278ac09a7230d61e5dfd2e1b1fbb436ac8917"
+
+        data["readOnly"] = True
+        rebuilt = LogFileOperationEvent(readOnly=False)
+        assert rebuilt.from_dict(data) == True
+        assert rebuilt.readOnly == True
+        assert rebuilt.targetFileSize == 100
+        assert rebuilt.targetFilePath == "data/report.log"
+        assert rebuilt.targetFileName == "report.log"
+        assert rebuilt.targetFileChecksum == "845e91831319e89c4d656bdb80c278ac09a7230d61e5dfd2e1b1fbb436ac8917"
+        assert rebuilt.to_dict(excludeChecksum=True) == {key: value for key, value in data.items() if key != "checksum"}
+
+
+    def test_target_file_update(self):
+        assert self.logFileOperationEvent.update({
+            "targetFileSize": 88,
+            "targetLogIsValid": True,
+            "targetLogEntryCount": 3,
+            "targetLogDamagedLineCount": 1,
+            "targetFilePath": "data/updated.log",
+            "targetFileName": "updated.log",
+            "targetFileChecksum": "27eb5e51506c911f6fc4bb345c0d9db6f60415fceab7c18e1e9b862637415777",
+            "targetId": 43,
+            "readOnly": True
+        }) == True
+        assert self.logFileOperationEvent.targetFileSize == 88
+        assert self.logFileOperationEvent.targetFilePath == "data/updated.log"
+        assert self.logFileOperationEvent.targetFileName == "updated.log"
+        assert self.logFileOperationEvent.targetFileChecksum == "27eb5e51506c911f6fc4bb345c0d9db6f60415fceab7c18e1e9b862637415777"
+        assert self.logFileOperationEvent.targetId == 43
+        assert self.logFileOperationEvent.readOnly == True
+
+
+    """identity & readOnly tests"""
+    def build_identity_instance(self, readOnly: bool = False):
+        return LogFileOperationEvent(
+            targetLogIsValid=True,
+            targetLogEntryCount=1,
+            targetLogDamagedLineCount=1,
+            targetFilePath="_identity",
+            fileAction="_identity",
+            targetFileSize=1,
+            targetFileName="_identity",
+            targetFileChecksum="_identity",
+            targetId=1,
+            targetClassUuid="_identity",
+            targetClassName="_identity",
+            targetClassId=1,
+            targetClassCode=1,
+            eventId=1,
+            eventType="fileOperationEvent_identity",
+            event="log file operation event_identity",
+            subEvent="_identity",
+            eventDatetime=datetime(2025, 6, 15, 8, 30),
+            eventCode=1,
+            eventLevel=1,
+            processed=True,
+            id=1,
+            classType="FileOperationEvent_identity",
+            description="instance of log file operation event_identity",
+            extraData={'audit': {'history': [1, 2]}},
+            classId=1,
+            classLevel=1,
+            classCode=1,
+            className="FileOperationEvent_identity",
+            isActive=False,
+            instanceVersion=2,
+            classDescription="class contained all basic information/functinality of a log file operation event_identity",
+            tags=['identity', 'nested'],
+            sourceName="senna core_identity",
+            timeToLive=1,
+            priority=1,
+            readOnly=readOnly
+        )
+
+
+    def test_restore_identity_all_values(self):
+        instance = self.build_identity_instance()
+        data = {
+            "uuid": "restored-uuid",
+            "instantiationDatetimeIsoFormat": "2020-01-02T03:04:05",
+            "lastModificationDatetimeIsoFormat": "2021-02-03T04:05:06"
+        }
+
+        assert instance.restore_identity(data) == True
+        assert instance.uuid == "restored-uuid"
+        assert instance.instantiationDatetimeIsoFormat == "2020-01-02T03:04:05"
+        assert instance.lastModificationDatetimeIsoFormat == "2021-02-03T04:05:06"
+
+
+    def test_restore_identity_empty_dict(self):
+        instance = self.build_identity_instance()
+        checksum = instance.checksum
+
+        assert instance.restore_identity({}) == False
+        assert instance.checksum == checksum
+
+
+    def test_restore_identity_invalid_values(self):
+        instance = self.build_identity_instance()
+
+        with self.assertRaises(TypeError):
+            instance.restore_identity({"uuid": 42})
+
+        with self.assertRaises(ValueError):
+            instance.restore_identity({"instantiationDatetimeIsoFormat": "not a date"})
+
+
+    def test_init_from_dict_json_bytes_keep_identity(self):
+        with freeze_time("2026-01-01 10:00:00"):
+            instance = self.build_identity_instance()
+
+        with freeze_time("2026-02-02 12:00:00"):
+            rebuiltInstances = [
+                LogFileOperationEvent.__init_from_dict__(instance.to_dict()),
+                LogFileOperationEvent.__init_from_json__(instance.to_json()),
+                LogFileOperationEvent.__init_from_bytes__(instance.to_bytes())
+            ]
+
+        for rebuilt in rebuiltInstances:
+            assert rebuilt.uuid == instance.uuid
+            assert rebuilt.instantiationDatetime == instance.instantiationDatetime
+            assert rebuilt.lastModificationDatetime == instance.lastModificationDatetime
+            assert rebuilt.checksum == instance.checksum
+            assert rebuilt == instance
+
+
+    def test_clone_new_identity_same_content(self):
+        with freeze_time("2026-01-01 10:00:00"):
+            instance = self.build_identity_instance()
+            checksum = instance.checksum
+
+        with freeze_time("2026-02-02 12:00:00"):
+            clone = instance.clone()
+
+            assert clone.uuid != instance.uuid
+            assert clone.instantiationDatetime == datetime.now()
+            assert clone.lastModificationDatetime == datetime.now()
+
+        assert instance.checksum == checksum
+        original = instance.to_dict(excludeChecksum=True)
+        copied = clone.to_dict(excludeChecksum=True)
+
+        for key in original:
+            if key != "uuid" and not key.startswith(("instantiation", "lastModification", "strInstantiation", "strLastModification")):
+                assert copied[key] == original[key], key
+
+
+    def test_unlock_updates_version_only_when_locked(self):
+        instance = self.build_identity_instance(readOnly=True)
+        version = instance.instanceVersion
+
+        assert instance.unlock() == True
+        assert instance.instanceVersion == version + 1
+        assert instance.unlock() == False
+        assert instance.instanceVersion == version + 1
+
+
+    def test_containers_are_same_object_when_writable(self):
+        instance = self.build_identity_instance()
+
+        assert instance.extraData is instance.extraData
+        assert instance.tags is instance.tags
+
+
+    """target log tests"""
+    def test_file_heritage(self):
+        assert isinstance(self.logFileOperationEvent, FileEvent)
+        assert isinstance(self.logFileOperationEvent, FileOperationEvent)
+        assert isinstance(self.logFileOperationEvent, LogFileEvent)
+
+
+    def test_set_target_from_log_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            filePath = str(Path(directory) / "sample.log")
+            assert LogFileTool.append_log_entry(filePath, "start", level="INFO") == True
+            assert LogFileTool.append_log_entry(filePath, "failure", level="ERROR") == True
+            sourceFile = LogFile(filePath=filePath)
+            assert FileTool.append_file(filePath, "damaged line\n") == True
+            damagedFile = LogFile(filePath=filePath)
+            basicFile = File(filePath=filePath)
+
+        for setTarget in (self.logFileOperationEvent.set_target_from_file, self.logFileOperationEvent.set_target_from_instance):
+            self.logFileOperationEvent.update({"targetLogIsValid": False, "targetLogEntryCount": -1, "targetLogDamagedLineCount": -1})
+
+            assert setTarget(sourceFile) == True
+            assert self.logFileOperationEvent.targetClassUuid == sourceFile.uuid
+            assert self.logFileOperationEvent.targetFilePath == sourceFile.filePath
+            assert self.logFileOperationEvent.targetLogIsValid == True
+            assert self.logFileOperationEvent.targetLogEntryCount == 2
+            assert self.logFileOperationEvent.targetLogDamagedLineCount == 0
+
+            assert setTarget(damagedFile) == True
+            assert self.logFileOperationEvent.targetLogIsValid == False
+            assert self.logFileOperationEvent.targetLogEntryCount == 2
+            assert self.logFileOperationEvent.targetLogDamagedLineCount == 1
+
+            checksum = self.logFileOperationEvent.checksum
+            assert setTarget(basicFile) == False
+            assert self.logFileOperationEvent.checksum == checksum
+
+
+    def test_target_log_creation(self):
+        defaultInstance = LogFileOperationEvent()
+        assert defaultInstance.targetLogIsValid == False
+        assert defaultInstance.targetLogEntryCount == -1
+        assert defaultInstance.targetLogDamagedLineCount == -1
+
+        with self.assertRaises(TypeError):
+            LogFileOperationEvent(targetLogIsValid="bad_bool")
+        with self.assertRaises(TypeError):
+            LogFileOperationEvent(targetLogEntryCount="bad_int")
+        with self.assertRaises(TypeError):
+            LogFileOperationEvent(targetLogDamagedLineCount="bad_int")
+
+
+    def test_target_log_properties(self):
+        for attrName, newValue, badValue in [
+            ("targetLogIsValid", False, "bad_bool"),
+            ("targetLogEntryCount", 5, "bad_int"),
+            ("targetLogDamagedLineCount", 4, "bad_int"),
+        ]:
+            setattr(self.logFileOperationEvent, attrName, newValue)
+            assert getattr(self.logFileOperationEvent, attrName) == newValue
+
+            with self.assertRaises(TypeError):
+                setattr(self.logFileOperationEvent, attrName, badValue)
+
+            assert getattr(self.logFileOperationEvent, attrName) == newValue
+
+
+    def test_target_log_conformity(self):
+        for attrName, badValue in [
+            ("targetLogIsValid", "bad_bool"),
+            ("targetLogEntryCount", "bad_int"),
+            ("targetLogDamagedLineCount", "bad_int"),
+        ]:
+            goodValue = getattr(self.logFileOperationEvent, attrName)
+            assert getattr(self.logFileOperationEvent, f"check_{attrName}_conformity")() == True
+
+            setattr(self.logFileOperationEvent, f"_{attrName}", badValue)
+            assert getattr(self.logFileOperationEvent, f"check_{attrName}_conformity")() == False
+            assert self.logFileOperationEvent.check_attributes_conformity() == False
+            assert self.logFileOperationEvent.to_dict() == {}
+            assert str(self.logFileOperationEvent) == "class not conform"
+
+            setattr(self.logFileOperationEvent, f"_{attrName}", goodValue)
+            assert self.logFileOperationEvent.check_attributes_conformity() == True
+
+
+    def test_target_log_transfer_and_update(self):
+        assert self.logFileOperationEvent.update({"targetLogIsValid": True, "targetLogEntryCount": 3, "targetLogDamagedLineCount": 1}) == True
+
+        data = self.logFileOperationEvent.to_dict()
+        assert data["targetLogIsValid"] == True
+        assert data["targetLogEntryCount"] == 3
+        assert data["targetLogDamagedLineCount"] == 1
+
+        rebuilt = LogFileOperationEvent(readOnly=False)
+        assert rebuilt.from_dict(data) == True
+        assert rebuilt == self.logFileOperationEvent
+        assert rebuilt.targetLogEntryCount == 3
+
+        assert "targetLogIsValid: True" in str(rebuilt)
+        assert "targetLogEntryCount: 3" in str(rebuilt)
+        assert "targetLogDamagedLineCount: 1" in str(rebuilt)
+
+
+    def test_target_log_refusals(self):
+        data = self.logFileOperationEvent.to_dict()
+        checksum = self.logFileOperationEvent.checksum
+
+        assert self.logFileOperationEvent.update("not_a_dict") == False
+        assert self.logFileOperationEvent.update({"unknownKey": 1}) == False
+        assert self.logFileOperationEvent.from_dict("not_a_dict") == False
+        assert self.logFileOperationEvent.from_dict({"targetLogIsValid": False}) == False
+        assert self.logFileOperationEvent.checksum == checksum
+
+        with mock.patch.object(FileOperationEvent, "to_dict", return_value=False):
+            assert self.logFileOperationEvent.to_dict() == {}
+        with mock.patch.object(FileOperationEvent, "from_dict", return_value=False):
+            assert self.logFileOperationEvent.from_dict(data) == False
+        with mock.patch.object(FileOperationEvent, "check_attributes_conformity", return_value=False):
+            assert self.logFileOperationEvent.check_attributes_conformity() == False
+
+        self.logFileOperationEvent.lock()
+        assert self.logFileOperationEvent.update({"targetLogIsValid": False}) == False
+        assert self.logFileOperationEvent.from_dict(data) == False
