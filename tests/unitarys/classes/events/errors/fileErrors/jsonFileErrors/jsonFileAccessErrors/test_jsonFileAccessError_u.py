@@ -1,0 +1,586 @@
+"""extra import"""
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+from unittest.mock import patch
+
+from freezegun import freeze_time
+
+"""core imports"""
+from classes.events.errors.fileErrors.jsonFileErrors.jsonFileAccessErrors.jsonFileAccessError import *
+
+class Test_jsonFileAccessError_u(unittest.TestCase):
+    """
+        testing class of the JsonFileAccessError
+
+            attribute:
+                jsonFileAccessError: class to test
+
+            test list:
+                class conformity
+                creation
+
+                methods:
+                    static methods:
+                        __init_from_dict__
+                        __init_from_json__
+                        __init_from_bytes__
+
+                target file:
+                    set_target_from_file
+                    transfer (to_dict -> from_dict)
+                    update
+                    creation
+                    conformity
+                    __str__
+                    refusals
+    """
+
+    @freeze_time("0001-01-01 01:01:01")
+    def setUp(self):
+        self.jsonFileAccessError = JsonFileAccessError(
+            id=1,
+            accessorName="testAccessor",
+            accessType="inspect",
+            targetJsonIsValid=True,
+            targetJsonRootType="object",
+            targetJsonLength=2,
+            targetFilePath="data/report.json",
+            targetFileName="report.json",
+            targetFileSize=100,
+            targetFileChecksum="845e91831319e89c4d656bdb80c278ac09a7230d61e5dfd2e1b1fbb436ac8917",
+            targetId=42,
+            targetClassUuid="test-target-uuid-1234",
+            targetClassName="TestTargetFile",
+            targetClassId=10,
+            targetClassCode=0x100,
+            eventId=20,
+            eventType="jsonFileAccessError",
+            event="json file access error",
+            subEvent="testSubEvent",
+            eventDatetime=datetime.now(),
+            eventCode=403,
+            eventLevel=2,
+            processed=False,
+            readOnly=False,
+            classType="JsonFileAccessError",
+            description="testDescription",
+            extraData={"key": "value"},
+            classId=5,
+            classLevel=1,
+            classCode=0x10,
+            className="JsonFileAccessError",
+            isActive=True,
+            instanceVersion=1,
+            classDescription="testClassDescription",
+            tags=["fileAccessErrorTag"],
+            sourceName="testSource",
+            timeToLive=60,
+            priority=2
+        )
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test_class_conformity(self):
+        assert isinstance(self.jsonFileAccessError, JsonFileAccessError)
+        assert isinstance(self.jsonFileAccessError, ClassAccessError)
+        assert isinstance(self.jsonFileAccessError, ClassAccessEvent)
+        assert isinstance(self.jsonFileAccessError, ClassError)
+        assert isinstance(self.jsonFileAccessError, JsonFileError)
+        assert isinstance(self.jsonFileAccessError, JsonFileEvent)
+        assert isinstance(self.jsonFileAccessError, ClassEvent)
+        assert isinstance(self.jsonFileAccessError, Error)
+        assert isinstance(self.jsonFileAccessError, Event)
+        assert isinstance(self.jsonFileAccessError, MainClass)
+        assert isinstance(self.jsonFileAccessError, Exception)
+
+        assert self.jsonFileAccessError.id == 1
+        assert self.jsonFileAccessError.accessorName == "testAccessor"
+        assert self.jsonFileAccessError.accessType == "inspect"
+        assert self.jsonFileAccessError.targetId == 42
+        assert self.jsonFileAccessError.eventType == "jsonFileAccessError"
+        assert self.jsonFileAccessError.event == "json file access error"
+        assert self.jsonFileAccessError.eventCode == 403
+        assert self.jsonFileAccessError.classType == "JsonFileAccessError"
+        assert self.jsonFileAccessError.className == "JsonFileAccessError"
+        assert self.jsonFileAccessError.isConform == True
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test_creation(self):
+        defaultErr = JsonFileAccessError(readOnly=False)
+        assert defaultErr.id == 0
+        assert defaultErr.accessorName == ""
+        assert defaultErr.accessType == "read"
+        assert defaultErr.targetId == 0
+        assert defaultErr.eventType == "jsonFileAccessError"
+        assert defaultErr.event == "json file access error"
+        assert defaultErr.eventCode == 403
+        assert defaultErr.eventLevel == 2
+        assert defaultErr.classType == "JsonFileAccessError"
+        assert defaultErr.isConform == True
+
+        with self.assertRaises(JsonFileAccessError):
+            raise defaultErr
+        with self.assertRaises(ClassAccessError):
+            raise defaultErr
+        with self.assertRaises(ClassAccessEvent):
+            raise defaultErr
+        with self.assertRaises(ClassError):
+            raise defaultErr
+        with self.assertRaises(JsonFileError):
+            raise defaultErr
+        with self.assertRaises(JsonFileEvent):
+            raise defaultErr
+        with self.assertRaises(ClassEvent):
+            raise defaultErr
+        with self.assertRaises(Error):
+            raise defaultErr
+        with self.assertRaises(Event):
+            raise defaultErr
+
+        with self.assertRaises(TypeError):
+            JsonFileAccessError(accessorName=123)
+        with self.assertRaises(TypeError):
+            JsonFileAccessError(accessType=123)
+        with self.assertRaises(TypeError):
+            JsonFileAccessError(targetId="bad_int")
+            
+    ###static methods###
+    @freeze_time("0001-01-01 01:01:01")
+    def test__init_from_dict__(self):
+        validDict = self.jsonFileAccessError.to_dict()
+        createdError = JsonFileAccessError.__init_from_dict__(validDict)
+
+        assert isinstance(createdError, JsonFileAccessError)
+        assert isinstance(createdError, ClassAccessError)
+        assert isinstance(createdError, ClassAccessEvent)
+        assert isinstance(createdError, ClassError)
+        assert isinstance(createdError, JsonFileError)
+        assert isinstance(createdError, Error)
+        assert createdError.id == validDict["id"]
+        assert createdError.accessorName == "testAccessor"
+        assert createdError.accessType == "inspect"
+        assert createdError.eventType == "jsonFileAccessError"
+        assert createdError.isConform == True
+
+        with self.assertRaises(TypeError):
+            JsonFileAccessError.__init_from_dict__(False)
+        with self.assertRaises(KeyError):
+            JsonFileAccessError.__init_from_dict__({"accessorName": "testAccessor"})
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test__init_from_json__(self):
+        validJson = self.jsonFileAccessError.to_json()
+        createdError = JsonFileAccessError.__init_from_json__(validJson)
+
+        assert isinstance(createdError, JsonFileAccessError)
+        assert isinstance(createdError, JsonFileError)
+        assert createdError.accessorName == "testAccessor"
+        assert createdError.eventType == "jsonFileAccessError"
+        assert createdError.isConform == True
+
+        with self.assertRaises(TypeError):
+            JsonFileAccessError.__init_from_json__(False)
+        with self.assertRaises(KeyError):
+            JsonFileAccessError.__init_from_json__(json.dumps({"accessorName": "testAccessor"}))
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test__init_from_bytes__(self):
+        validBytes = self.jsonFileAccessError.to_bytes()
+        createdError = JsonFileAccessError.__init_from_bytes__(validBytes)
+
+        assert isinstance(createdError, JsonFileAccessError)
+        assert isinstance(createdError, JsonFileError)
+        assert createdError.accessorName == "testAccessor"
+        assert createdError.eventType == "jsonFileAccessError"
+        assert createdError.isConform == True
+
+        with self.assertRaises(TypeError):
+            JsonFileAccessError.__init_from_bytes__(False)
+        with self.assertRaises(KeyError):
+            JsonFileAccessError.__init_from_bytes__(json.dumps({"accessorName": "testAccessor"}).encode(BYTES_ENCODING))
+
+
+    """target file tests"""
+    def test_set_target_from_file(self):
+        sourceFile = JsonFile(
+            id=55,
+            className="CustomFile",
+            classId=12,
+            classCode=0x120,
+            filePath=__file__
+        )
+        assert sourceFile.fileExists == True
+
+        for setTarget in (self.jsonFileAccessError.set_target_from_file, self.jsonFileAccessError.set_target_from_instance):
+            self.jsonFileAccessError.update({"targetId": 0, "targetClassUuid": "", "targetFileSize": 0, "targetFileName": ""})
+
+            assert setTarget(sourceFile) == True
+            assert self.jsonFileAccessError.targetId == 55
+            assert self.jsonFileAccessError.targetClassUuid == sourceFile.uuid
+            assert self.jsonFileAccessError.targetClassName == "CustomFile"
+            assert self.jsonFileAccessError.targetClassId == 12
+            assert self.jsonFileAccessError.targetClassCode == 0x120
+            assert self.jsonFileAccessError.targetFilePath == sourceFile.filePath
+            assert self.jsonFileAccessError.targetFileName == sourceFile.fileName
+            assert self.jsonFileAccessError.targetFileSize == sourceFile.fileSize
+            assert self.jsonFileAccessError.targetFileChecksum == sourceFile.fileChecksum
+
+            assert setTarget(MainClass(id=9)) == False
+            assert setTarget("not_a_file") == False
+            assert self.jsonFileAccessError.targetId == 55
+            assert self.jsonFileAccessError.targetFileSize == sourceFile.fileSize
+
+        self.jsonFileAccessError.lock()
+        assert self.jsonFileAccessError.set_target_from_file(sourceFile) == False
+        assert self.jsonFileAccessError.set_target_from_instance(sourceFile) == False
+
+
+    def test_target_file_transfer(self):
+        data = self.jsonFileAccessError.to_dict()
+        assert data["targetFilePath"] == "data/report.json"
+        assert data["targetFileName"] == "report.json"
+        assert data["targetFileSize"] == 100
+        assert data["targetFileChecksum"] == "845e91831319e89c4d656bdb80c278ac09a7230d61e5dfd2e1b1fbb436ac8917"
+
+        data["readOnly"] = True
+        rebuilt = JsonFileAccessError(readOnly=False)
+        assert rebuilt.from_dict(data) == True
+        assert rebuilt.readOnly == True
+        assert rebuilt.targetFilePath == "data/report.json"
+        assert rebuilt.targetFileName == "report.json"
+        assert rebuilt.targetFileSize == 100
+        assert rebuilt.targetFileChecksum == "845e91831319e89c4d656bdb80c278ac09a7230d61e5dfd2e1b1fbb436ac8917"
+        assert rebuilt.to_dict(excludeChecksum=True) == {key: value for key, value in data.items() if key != "checksum"}
+
+
+    def test_target_file_update(self):
+        assert self.jsonFileAccessError.update({
+            "targetJsonIsValid": True,
+            "targetJsonRootType": "object",
+            "targetJsonLength": 2,
+            "targetFilePath": "data/updated.json",
+            "targetFileName": "updated.json",
+            "targetFileSize": 88,
+            "targetFileChecksum": "27eb5e51506c911f6fc4bb345c0d9db6f60415fceab7c18e1e9b862637415777",
+            "targetId": 43,
+            "readOnly": True
+        }) == True
+        assert self.jsonFileAccessError.targetFilePath == "data/updated.json"
+        assert self.jsonFileAccessError.targetFileName == "updated.json"
+        assert self.jsonFileAccessError.targetFileSize == 88
+        assert self.jsonFileAccessError.targetFileChecksum == "27eb5e51506c911f6fc4bb345c0d9db6f60415fceab7c18e1e9b862637415777"
+        assert self.jsonFileAccessError.targetId == 43
+        assert self.jsonFileAccessError.readOnly == True
+
+
+    def test_target_file_creation(self):
+        with self.assertRaises(TypeError):
+            JsonFileAccessError(targetFileSize="bad_int")
+        with self.assertRaises(TypeError):
+            JsonFileAccessError(targetFilePath=123)
+        with self.assertRaises(TypeError):
+            JsonFileAccessError(targetFileName=123)
+        with self.assertRaises(TypeError):
+            JsonFileAccessError(targetFileChecksum=123)
+
+
+    def test_target_file_conformity(self):
+        for attrName, badValue in [
+            ("_targetFilePath", 123),
+            ("_targetFileName", 123),
+            ("_targetFileSize", "bad"),
+            ("_targetFileChecksum", 123),
+        ]:
+            with patch.object(self.jsonFileAccessError, attrName, new=badValue):
+                assert self.jsonFileAccessError.check_attributes_conformity() == False
+                assert self.jsonFileAccessError.to_dict() == {}
+                assert str(self.jsonFileAccessError) == "class not conform"
+
+        with patch.object(ClassAccessError, 'check_attributes_conformity', return_value=False):
+            assert self.jsonFileAccessError.check_attributes_conformity() == False
+
+
+    def test_target_file_str(self):
+        strOutput = str(self.jsonFileAccessError)
+        assert "targetFilePath: data/report.json" in strOutput
+        assert "targetFileName: report.json" in strOutput
+        assert "targetFileSize: 100" in strOutput
+        assert "targetFileChecksum: 845e91831319e89c4d656bdb80c278ac09a7230d61e5dfd2e1b1fbb436ac8917" in strOutput
+
+
+    def test_target_file_refusals(self):
+        data = self.jsonFileAccessError.to_dict()
+        checksum = self.jsonFileAccessError.checksum
+
+        assert self.jsonFileAccessError.update(False) == False
+        assert self.jsonFileAccessError.update({"unknownOnly": 123}) == False
+        assert self.jsonFileAccessError.from_dict(False) == False
+        assert self.jsonFileAccessError.from_dict({"bad": "dict"}) == False
+
+        with patch.object(FileAccessError, 'from_dict', return_value=False):
+            assert self.jsonFileAccessError.from_dict(data) == False
+
+        with patch.object(FileAccessError, 'to_dict', return_value=False):
+            assert self.jsonFileAccessError.to_dict() == {}
+
+        assert self.jsonFileAccessError.checksum == checksum
+
+        self.jsonFileAccessError.lock()
+        checksum = self.jsonFileAccessError.checksum
+        assert self.jsonFileAccessError.update({"targetFileSize": 999}) == False
+        assert self.jsonFileAccessError.from_dict(data) == False
+        assert self.jsonFileAccessError.checksum == checksum
+
+
+    """identity & readOnly tests"""
+    def build_identity_instance(self, readOnly: bool = False):
+        return JsonFileAccessError(
+            accessorName="_identity",
+            accessType="read_identity",
+            targetJsonIsValid=True,
+            targetJsonRootType="_identity",
+            targetJsonLength=1,
+            targetFilePath="_identity",
+            targetFileName="_identity",
+            targetFileSize=1,
+            targetFileChecksum="_identity",
+            targetId=1,
+            targetClassUuid="_identity",
+            targetClassName="_identity",
+            targetClassId=1,
+            targetClassCode=1,
+            eventId=1,
+            eventType="fileAccessError_identity",
+            event="json file access error_identity",
+            subEvent="_identity",
+            eventDatetime=datetime(2025, 6, 15, 8, 30),
+            eventCode=404,
+            eventLevel=3,
+            processed=True,
+            id=1,
+            classType="FileAccessError_identity",
+            description="instance of json file access error_identity",
+            extraData={'audit': {'history': [1, 2]}},
+            classId=1,
+            classLevel=1,
+            classCode=1,
+            className="FileAccessError_identity",
+            isActive=False,
+            instanceVersion=2,
+            classDescription="class contained all basic information/functinality of all json file access error of the core_identity",
+            tags=['identity', 'nested'],
+            sourceName="senna core_identity",
+            timeToLive=1,
+            priority=1,
+            readOnly=readOnly
+        )
+
+
+    def test_restore_identity_all_values(self):
+        instance = self.build_identity_instance()
+        data = {
+            "uuid": "restored-uuid",
+            "instantiationDatetimeIsoFormat": "2020-01-02T03:04:05",
+            "lastModificationDatetimeIsoFormat": "2021-02-03T04:05:06"
+        }
+
+        assert instance.restore_identity(data) == True
+        assert instance.uuid == "restored-uuid"
+        assert instance.instantiationDatetimeIsoFormat == "2020-01-02T03:04:05"
+        assert instance.lastModificationDatetimeIsoFormat == "2021-02-03T04:05:06"
+
+
+    def test_restore_identity_empty_dict(self):
+        instance = self.build_identity_instance()
+        checksum = instance.checksum
+
+        assert instance.restore_identity({}) == False
+        assert instance.checksum == checksum
+
+
+    def test_restore_identity_invalid_values(self):
+        instance = self.build_identity_instance()
+
+        with self.assertRaises(TypeError):
+            instance.restore_identity({"uuid": 42})
+
+        with self.assertRaises(ValueError):
+            instance.restore_identity({"instantiationDatetimeIsoFormat": "not a date"})
+
+
+    def test_init_from_dict_json_bytes_keep_identity(self):
+        with freeze_time("2026-01-01 10:00:00"):
+            instance = self.build_identity_instance()
+
+        with freeze_time("2026-02-02 12:00:00"):
+            rebuiltInstances = [
+                JsonFileAccessError.__init_from_dict__(instance.to_dict()),
+                JsonFileAccessError.__init_from_json__(instance.to_json()),
+                JsonFileAccessError.__init_from_bytes__(instance.to_bytes())
+            ]
+
+        for rebuilt in rebuiltInstances:
+            assert rebuilt.uuid == instance.uuid
+            assert rebuilt.instantiationDatetime == instance.instantiationDatetime
+            assert rebuilt.lastModificationDatetime == instance.lastModificationDatetime
+            assert rebuilt.checksum == instance.checksum
+            assert rebuilt == instance
+
+
+    def test_clone_new_identity_same_content(self):
+        with freeze_time("2026-01-01 10:00:00"):
+            instance = self.build_identity_instance()
+            checksum = instance.checksum
+
+        with freeze_time("2026-02-02 12:00:00"):
+            clone = instance.clone()
+
+            assert clone.uuid != instance.uuid
+            assert clone.instantiationDatetime == datetime.now()
+            assert clone.lastModificationDatetime == datetime.now()
+
+        assert instance.checksum == checksum
+        original = instance.to_dict(excludeChecksum=True)
+        copied = clone.to_dict(excludeChecksum=True)
+
+        for key in original:
+            if key != "uuid" and not key.startswith(("instantiation", "lastModification", "strInstantiation", "strLastModification")):
+                assert copied[key] == original[key], key
+
+
+    def test_unlock_updates_version_only_when_locked(self):
+        instance = self.build_identity_instance(readOnly=True)
+        version = instance.instanceVersion
+
+        assert instance.unlock() == True
+        assert instance.instanceVersion == version + 1
+        assert instance.unlock() == False
+        assert instance.instanceVersion == version + 1
+
+
+    def test_containers_are_same_object_when_writable(self):
+        instance = self.build_identity_instance()
+
+        assert instance.extraData is instance.extraData
+        assert instance.tags is instance.tags
+
+
+    """target json tests"""
+    def test_file_heritage(self):
+        assert isinstance(self.jsonFileAccessError, FileEvent)
+        assert isinstance(self.jsonFileAccessError, FileError)
+        assert isinstance(self.jsonFileAccessError, FileAccessError)
+        assert isinstance(self.jsonFileAccessError, JsonFileEvent)
+        assert isinstance(self.jsonFileAccessError, JsonFileError)
+
+
+    def test_set_target_from_json_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            filePath = str(Path(directory) / "sample.json")
+            FileTool.write_file(filePath, '{"name": "senna", "level": 3}')
+            sourceFile = JsonFile(filePath=filePath)
+            basicFile = File(filePath=filePath)
+
+        for setTarget in (self.jsonFileAccessError.set_target_from_file, self.jsonFileAccessError.set_target_from_instance):
+            self.jsonFileAccessError.update({"targetJsonIsValid": False, "targetJsonRootType": "", "targetJsonLength": -1})
+
+            assert setTarget(sourceFile) == True
+            assert self.jsonFileAccessError.targetClassUuid == sourceFile.uuid
+            assert self.jsonFileAccessError.targetFilePath == sourceFile.filePath
+            assert self.jsonFileAccessError.targetJsonIsValid == True
+            assert self.jsonFileAccessError.targetJsonRootType == "object"
+            assert self.jsonFileAccessError.targetJsonLength == 2
+
+            checksum = self.jsonFileAccessError.checksum
+            assert setTarget(basicFile) == False
+            assert self.jsonFileAccessError.checksum == checksum
+
+
+    def test_target_json_creation(self):
+        defaultInstance = JsonFileAccessError()
+        assert defaultInstance.targetJsonIsValid == False
+        assert defaultInstance.targetJsonRootType == ""
+        assert defaultInstance.targetJsonLength == -1
+
+        with self.assertRaises(TypeError):
+            JsonFileAccessError(targetJsonIsValid="bad_bool")
+        with self.assertRaises(TypeError):
+            JsonFileAccessError(targetJsonRootType=123)
+        with self.assertRaises(TypeError):
+            JsonFileAccessError(targetJsonLength="bad_int")
+
+
+    def test_target_json_properties(self):
+        for attrName, newValue, badValue in [
+            ("targetJsonIsValid", False, "bad_bool"),
+            ("targetJsonRootType", "array", 123),
+            ("targetJsonLength", 5, "bad_int"),
+        ]:
+            setattr(self.jsonFileAccessError, attrName, newValue)
+            assert getattr(self.jsonFileAccessError, attrName) == newValue
+
+            with self.assertRaises(TypeError):
+                setattr(self.jsonFileAccessError, attrName, badValue)
+
+            assert getattr(self.jsonFileAccessError, attrName) == newValue
+
+
+    def test_target_json_conformity(self):
+        for attrName, badValue in [
+            ("targetJsonIsValid", "bad_bool"),
+            ("targetJsonRootType", 123),
+            ("targetJsonLength", "bad_int"),
+        ]:
+            goodValue = getattr(self.jsonFileAccessError, attrName)
+            assert getattr(self.jsonFileAccessError, f"check_{attrName}_conformity")() == True
+
+            setattr(self.jsonFileAccessError, f"_{attrName}", badValue)
+            assert getattr(self.jsonFileAccessError, f"check_{attrName}_conformity")() == False
+            assert self.jsonFileAccessError.check_attributes_conformity() == False
+            assert self.jsonFileAccessError.to_dict() == {}
+            assert str(self.jsonFileAccessError) == "class not conform"
+
+            setattr(self.jsonFileAccessError, f"_{attrName}", goodValue)
+            assert self.jsonFileAccessError.check_attributes_conformity() == True
+
+
+    def test_target_json_transfer_and_update(self):
+        assert self.jsonFileAccessError.update({"targetJsonIsValid": True, "targetJsonRootType": "array", "targetJsonLength": 7}) == True
+
+        data = self.jsonFileAccessError.to_dict()
+        assert data["targetJsonIsValid"] == True
+        assert data["targetJsonRootType"] == "array"
+        assert data["targetJsonLength"] == 7
+
+        rebuilt = JsonFileAccessError(readOnly=False)
+        assert rebuilt.from_dict(data) == True
+        assert rebuilt == self.jsonFileAccessError
+        assert rebuilt.targetJsonRootType == "array"
+
+        assert "targetJsonIsValid: True" in str(rebuilt)
+        assert "targetJsonRootType: array" in str(rebuilt)
+        assert "targetJsonLength: 7" in str(rebuilt)
+
+
+    def test_target_json_refusals(self):
+        data = self.jsonFileAccessError.to_dict()
+        checksum = self.jsonFileAccessError.checksum
+
+        assert self.jsonFileAccessError.update("not_a_dict") == False
+        assert self.jsonFileAccessError.update({"unknownKey": 1}) == False
+        assert self.jsonFileAccessError.from_dict("not_a_dict") == False
+        assert self.jsonFileAccessError.from_dict({"targetJsonIsValid": False}) == False
+        assert self.jsonFileAccessError.checksum == checksum
+
+        with mock.patch.object(FileAccessError, "to_dict", return_value=False):
+            assert self.jsonFileAccessError.to_dict() == {}
+        with mock.patch.object(FileAccessError, "from_dict", return_value=False):
+            assert self.jsonFileAccessError.from_dict(data) == False
+        with mock.patch.object(FileAccessError, "check_attributes_conformity", return_value=False):
+            assert self.jsonFileAccessError.check_attributes_conformity() == False
+
+        self.jsonFileAccessError.lock()
+        assert self.jsonFileAccessError.update({"targetJsonIsValid": False}) == False
+        assert self.jsonFileAccessError.from_dict(data) == False
