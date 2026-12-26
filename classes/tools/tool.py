@@ -96,6 +96,7 @@ class Tool(MainClass):
                     __init_from_dict__: method used for initialize the class from a dict (return: Tool)
                     __init_from_json__: method used for initialize the class from json value (return: Tool)
                     __init_from_bytes__: method used for initialize the class from bytes value (return: Tool)
+                    merge_config: method used for merge a config into another, nested dict included (return: dict)
 
                 check methods:
                     check_toolId_conformity: method used for check the conformity of the toolId attribute (return: bool)
@@ -106,7 +107,7 @@ class Tool(MainClass):
                     check_attributes_conformity: method used for check the conformity of all attributes of the class (return: bool)
 
                 config methods:
-                    configure: merge new configuration keys into toolConfig (return: bool)
+                    configure: merge new configuration keys into toolConfig, nested dict included (return: bool)
 
                 update methods:
                     update: used for update the class (return: bool)
@@ -153,7 +154,7 @@ class Tool(MainClass):
                                 if toolConfig is None:
                                     self._toolConfig = BASIC_TOOL_CONFIG.copy()
                                 else:
-                                    self._toolConfig = BASIC_TOOL_CONFIG | toolConfig
+                                    self._toolConfig = copy.deepcopy(BASIC_TOOL_CONFIG | toolConfig)
                             else:
                                 raise TypeError("toolConfig must be dict with str keys")
                         else:
@@ -257,6 +258,23 @@ class Tool(MainClass):
 
         return self
 
+    @staticmethod
+    def merge_config(currentConfig: dict, newConfig: dict):
+        """
+            method used for merge newConfig into currentConfig, nested dict included
+
+                return:
+                    dict
+        """
+        for key in newConfig.keys():
+            if (key in currentConfig.keys() and Tool.check_attribute_type_conformity(currentConfig[key], dict)
+                    and Tool.check_attribute_type_conformity(newConfig[key], dict)):
+                Tool.merge_config(currentConfig[key], newConfig[key])
+            else:
+                currentConfig[key] = newConfig[key]
+
+        return currentConfig
+
     ###Properties###
     @property
     def toolId(self):
@@ -328,7 +346,7 @@ class Tool(MainClass):
     def toolConfig(self, value):
         if self.readOnly == False:
             if self.check_attribute_type_conformity(value, dict) and all(self.check_attribute_type_conformity(k, str) for k in value.keys()):
-                self._toolConfig = value
+                self._toolConfig = copy.deepcopy(value)
                 self.update_update_informations()
             else:
                 raise TypeError("toolConfig must be dict with str keys")
@@ -392,7 +410,7 @@ class Tool(MainClass):
     """config methods"""
     def configure(self, configData: dict):
         """
-            method used for merge new configuration keys into toolConfig
+            method used for merge new configuration keys into toolConfig, nested dict included
 
                 return:
                     bool
@@ -401,7 +419,7 @@ class Tool(MainClass):
 
         if self.readOnly == False:
             if self.check_attribute_type_conformity(configData, dict) and all(self.check_attribute_type_conformity(k, str) for k in configData.keys()):
-                self._toolConfig.update(configData)
+                self.merge_config(self._toolConfig, copy.deepcopy(configData))
                 self.update_update_informations()
                 success = True
 
@@ -495,7 +513,6 @@ class Tool(MainClass):
                 toolId: {self.toolId}\n\
                 toolType: {self.toolType}\n\
                 toolName: {self.toolName}\n\
-                toolVersion: {self.toolVersion}\n\
-                toolConfig: {self.toolConfig}\n")
+                toolVersion: {self.toolVersion}\n")
         else:
             return "class not conform"

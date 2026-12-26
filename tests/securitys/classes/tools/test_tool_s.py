@@ -17,6 +17,7 @@ class Test_tool_s(unittest.TestCase):
                 3. Malicious & malformed payloads injection (non-str toolConfig keys, corrupted JSON/bytes)
                 4. Boundary & oversized payload resilience
                 5. Cryptographic checksum integrity & tampering detection
+                6. Locked toolConfig tampering from the source dict (creation, setter, configure)
     """
 
     @freeze_time("2026-01-01 00:00:00")
@@ -162,3 +163,30 @@ class Test_tool_s(unittest.TestCase):
         secureClone = tool.clone(readOnly=True)
         assert secureClone.readOnly == True
         assert secureClone.configure({"safe": False}) == False
+
+    def test_security_locked_toolConfig_source_tampering(self):
+        creationConfig = {"access": {"strictMode": True}}
+        createdTool = Tool(toolConfig=creationConfig, readOnly=True)
+
+        setterConfig = {"access": {"strictMode": True}}
+        setterTool = Tool(readOnly=False)
+        setterTool.toolConfig = setterConfig
+        setterTool.lock()
+
+        configureConfig = {"access": {"strictMode": True}}
+        configuredTool = Tool(readOnly=False)
+        assert configuredTool.configure(configureConfig) == True
+        configuredTool.lock()
+
+        for tool, sourceConfig in [
+            (createdTool, creationConfig),
+            (setterTool, setterConfig),
+            (configuredTool, configureConfig),
+        ]:
+            originalChecksum = tool.checksum
+
+            sourceConfig["access"]["strictMode"] = False
+            sourceConfig["injected"] = True
+
+            assert tool.toolConfig == {"access": {"strictMode": True}}
+            assert tool.checksum == originalChecksum

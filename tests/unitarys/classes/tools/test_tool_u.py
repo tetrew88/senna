@@ -24,6 +24,7 @@ class Test_tool_u(unittest.TestCase):
                         __init_from_dict__
                         __init_from_json__
                         __init_from_bytes__
+                        merge_config
                     check methods:
                         check_toolId_conformity
                         check_toolType_conformity
@@ -137,6 +138,24 @@ class Test_tool_u(unittest.TestCase):
             with self.assertRaises(PermissionError):
                 setattr(self.tool, attr, val)
                 
+    @freeze_time("0001-01-01 01:01:01")
+    def test_toolConfig_is_copied(self):
+        creationConfig = {"database": {"port": 1}}
+        createdTool = Tool(toolConfig=creationConfig, readOnly=False)
+        creationConfig["database"]["port"] = 99
+        assert createdTool.toolConfig == {"database": {"port": 1}}
+
+        setterConfig = {"timeout": 30, "database": {"port": 1}}
+        self.tool.toolConfig = setterConfig
+        setterConfig["timeout"] = 99
+        setterConfig["database"]["port"] = 99
+        assert self.tool.toolConfig == {"timeout": 30, "database": {"port": 1}}
+
+        configureConfig = {"cache": {"size": 10}}
+        assert self.tool.configure(configureConfig) == True
+        configureConfig["cache"]["size"] = 99
+        assert self.tool.toolConfig["cache"] == {"size": 10}
+
     ###static methods###
     @freeze_time("0001-01-01 01:01:01")
     def test__init_from_dict__(self):
@@ -173,7 +192,22 @@ class Test_tool_u(unittest.TestCase):
         with self.assertRaises(TypeError):
             Tool.__init_from_bytes__(False)
 
+    def test_merge_config(self):
+        currentConfig = {"db": {"host": "x", "port": 1}, "timeout": 30}
+        assert Tool.merge_config(currentConfig, {"db": {"port": 2}, "debug": True}) == {"db": {"host": "x", "port": 2}, "timeout": 30, "debug": True}
+        assert Tool.merge_config({"db": {"host": "x"}}, {"db": "sqlite"}) == {"db": "sqlite"}
+        assert Tool.merge_config({"db": "sqlite"}, {"db": {"host": "x"}}) == {"db": {"host": "x"}}
+
     ###methods###
+    @freeze_time("0001-01-01 01:01:01")
+    def test_configure_merges_nested_dict(self):
+        self.tool.toolConfig = {"db": {"host": "x", "port": 1, "options": {"ssl": True, "retry": 1}}}
+        newConfig = {"db": {"port": 2, "options": {"retry": 5}}}
+
+        assert self.tool.configure(newConfig) == True
+        assert self.tool.toolConfig == {"db": {"host": "x", "port": 2, "options": {"ssl": True, "retry": 5}}}
+        assert newConfig == {"db": {"port": 2, "options": {"retry": 5}}}
+
     @freeze_time("0001-01-01 01:01:01")
     def test_methods_and_str(self):
         assert self.tool.check_toolId_conformity() == True
@@ -200,6 +234,7 @@ class Test_tool_u(unittest.TestCase):
         assert rebuilt.from_dict({}) == False
 
         assert "toolName: SystemTool" in str(self.tool)
+        assert "toolConfig" not in str(self.tool)
         self.tool._toolName = 123
         assert self.tool.check_toolName_conformity() == False
         assert self.tool.check_attributes_conformity() == False
