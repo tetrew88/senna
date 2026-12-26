@@ -37,8 +37,8 @@ class Test_failedReadFile_f(unittest.TestCase):
             "targetClassCode": 0x150,
             "eventId": 79001,
             "eventType": "fileAccessError",
-            "event": "Failed to inspect SensorFile",
-            "subEvent": "readionAborted",
+            "event": "Failed to read SensorFile",
+            "subEvent": "readingAborted",
             "eventCode": 500,
             "eventLevel": 2,
             "processed": False,
@@ -54,7 +54,7 @@ class Test_failedReadFile_f(unittest.TestCase):
             "instanceVersion": 1,
             "classDescription": "Failed read file error class",
             "tags": ["event", "read", "failed", "error"],
-            "sourceName": "reador_service",
+            "sourceName": "reader_service",
             "timeToLive": 300,
             "priority": 2
         }
@@ -184,7 +184,7 @@ class Test_failedReadFile_f(unittest.TestCase):
         with freeze_time("2026-01-01 09:10:00"):
             cloneErr.subEvent = "resolvedReading"
             differences = original.diff(cloneErr)
-            assert differences["subEvent"] == {"old": "readionAborted", "new": "resolvedReading"}
+            assert differences["subEvent"] == {"old": "readingAborted", "new": "resolvedReading"}
 
 
     """file scenarios"""

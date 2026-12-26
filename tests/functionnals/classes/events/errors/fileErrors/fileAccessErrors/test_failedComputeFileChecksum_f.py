@@ -37,8 +37,8 @@ class Test_failedComputeFileChecksum_f(unittest.TestCase):
             "targetClassCode": 0x150,
             "eventId": 79001,
             "eventType": "fileAccessError",
-            "event": "Failed to inspect SensorFile",
-            "subEvent": "checksumionAborted",
+            "event": "Failed to compute the checksum of SensorFile",
+            "subEvent": "checksumAborted",
             "eventCode": 500,
             "eventLevel": 2,
             "processed": False,
@@ -54,7 +54,7 @@ class Test_failedComputeFileChecksum_f(unittest.TestCase):
             "instanceVersion": 1,
             "classDescription": "Failed compute checksum of file error class",
             "tags": ["event", "checksum", "failed", "error"],
-            "sourceName": "checksumor_service",
+            "sourceName": "checksum_service",
             "timeToLive": 300,
             "priority": 2
         }
@@ -184,7 +184,7 @@ class Test_failedComputeFileChecksum_f(unittest.TestCase):
         with freeze_time("2026-01-01 09:10:00"):
             cloneErr.subEvent = "resolvedChecksumComputation"
             differences = original.diff(cloneErr)
-            assert differences["subEvent"] == {"old": "checksumionAborted", "new": "resolvedChecksumComputation"}
+            assert differences["subEvent"] == {"old": "checksumAborted", "new": "resolvedChecksumComputation"}
 
 
     """file scenarios"""
