@@ -213,6 +213,7 @@ class ClassRegistered(ClassStorageEvent):
                         timeToLive=data["timeToLive"],
                         priority=data["priority"]
                     )
+                    self.restore_identity(data)
                 except Exception as error:
                     raise error
             else:

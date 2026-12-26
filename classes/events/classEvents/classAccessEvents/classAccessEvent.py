@@ -236,6 +236,7 @@ class ClassAccessEvent(ClassEvent):
                         timeToLive=data["timeToLive"],
                         priority=data["priority"]
                     )
+                    self.restore_identity(data)
                 except Exception as error:
                     raise error
             else:
@@ -392,6 +393,8 @@ class ClassAccessEvent(ClassEvent):
 
         if self.check_attribute_type_conformity(data, dict):
             if self.readOnly == False:
+                backup = self.__dict__.copy()
+
                 try:
                     self.accessorName = data['accessorName']
                     self.accessType = data['accessType']
@@ -401,6 +404,10 @@ class ClassAccessEvent(ClassEvent):
 
                 except Exception as error:
                     success = False
+
+
+                if not success:
+                    self.__dict__.update(backup)
 
         return success
 
