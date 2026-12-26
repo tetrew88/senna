@@ -313,6 +313,9 @@ class ClassMetadataEvent(ClassEvent):
 
     @property
     def modifiedKeys(self):
+        if self.readOnly:
+            return copy.deepcopy(self._modifiedKeys)
+
         return self._modifiedKeys
 
     @modifiedKeys.setter

@@ -176,3 +176,174 @@ class Test_classNotConform_s(unittest.TestCase):
         secureClone = err.clone(readOnly=True)
         assert secureClone.readOnly == True
         assert secureClone.set_target_from_instance(MainClass(id=666)) == False
+
+
+    """identity & readOnly security"""
+    def build_identity_instance(self, readOnly: bool = False):
+        return ClassNotConform(
+            targetId=1,
+            targetClassUuid="_identity",
+            targetClassName="_identity",
+            targetClassId=1,
+            targetClassCode=1,
+            eventId=1,
+            eventType="classError_identity",
+            event="class not conform_identity",
+            subEvent="_identity",
+            eventDatetime=datetime(2025, 6, 15, 8, 30),
+            eventCode=423,
+            eventLevel=2,
+            processed=True,
+            id=1,
+            classType="ClassNotConform_identity",
+            description="instance of class not conform error_identity",
+            extraData={'audit': {'history': [1, 2]}},
+            classId=1,
+            classLevel=1,
+            classCode=1,
+            className="ClassNotConform_identity",
+            isActive=False,
+            instanceVersion=2,
+            classDescription="class contained all basic information/functinality of a class not conform error_identity",
+            tags=['identity', 'nested'],
+            sourceName="senna core_identity",
+            timeToLive=1,
+            priority=1,
+            readOnly=readOnly
+        )
+
+
+    def test_security_readonly_containers_cannot_be_mutated(self):
+        instance = self.build_identity_instance(readOnly=True)
+        checksum = instance.checksum
+
+        instance.extraData["intrus"] = True
+        instance.tags.append("intrus")
+        instance.to_dict()["tags"].append("intrus")
+        instance.to_dict()["extraData"]["intrus"] = True
+
+        assert instance.checksum == checksum
+
+
+    def test_security_readonly_nested_extraData_cannot_be_mutated(self):
+        instance = self.build_identity_instance()
+        instance.extraData = {"audit": {"history": [1]}}
+        instance.lock()
+        checksum = instance.checksum
+
+        instance.extraData["audit"]["history"].append(2)
+
+        assert instance.checksum == checksum
+
+
+    def test_security_from_dict_missing_key_changes_nothing(self):
+        data = self.build_identity_instance().to_dict()
+        requiredKeys = [
+            "targetId",
+            "targetClassUuid",
+            "targetClassName",
+            "targetClassId",
+            "targetClassCode",
+            "eventId",
+            "eventType",
+            "event",
+            "subEvent",
+            "eventCode",
+            "eventLevel",
+            "processed",
+            "eventDatetimeIsoFormat",
+            "id",
+            "readOnly",
+            "classId",
+            "classType",
+            "classCode",
+            "classLevel",
+            "className",
+            "classDescription",
+            "description",
+            "extraData",
+            "tags",
+            "sourceName",
+            "timeToLive",
+            "priority",
+            "isActive",
+            "uuid",
+            "instantiationDatetimeIsoFormat",
+            "lastModificationDatetimeIsoFormat",
+            "instanceVersion",
+        ]
+
+        for key in requiredKeys:
+            target = ClassNotConform(readOnly=False)
+            checksum = target.checksum
+            truncated = dict(data)
+            del truncated[key]
+
+            assert target.from_dict(truncated) == False, key
+            assert target.checksum == checksum, key
+
+
+    def test_security_from_dict_corrupted_value_changes_nothing(self):
+        data = self.build_identity_instance().to_dict()
+        corruptedKeys = [
+            "targetId",
+            "targetClassUuid",
+            "targetClassName",
+            "targetClassId",
+            "targetClassCode",
+            "eventId",
+            "eventType",
+            "event",
+            "subEvent",
+            "eventCode",
+            "eventLevel",
+            "processed",
+            "eventDatetimeIsoFormat",
+            "id",
+            "readOnly",
+            "classId",
+            "classType",
+            "classCode",
+            "classLevel",
+            "className",
+            "classDescription",
+            "description",
+            "extraData",
+            "tags",
+            "sourceName",
+            "timeToLive",
+            "priority",
+            "isActive",
+            "uuid",
+            "instantiationDatetimeIsoFormat",
+            "lastModificationDatetimeIsoFormat",
+            "instanceVersion",
+        ]
+
+        for key in corruptedKeys:
+            target = ClassNotConform(readOnly=False)
+            checksum = target.checksum
+            corrupted = dict(data)
+            corrupted[key] = object()
+
+            if target.from_dict(corrupted) == False:
+                assert target.checksum == checksum, key
+
+
+    def test_security_forged_identity_is_rejected(self):
+        data = self.build_identity_instance().to_dict()
+        data["uuid"] = 42
+
+        with self.assertRaises(TypeError):
+            ClassNotConform.__init_from_dict__(data)
+
+
+    def test_security_locked_source_stays_locked(self):
+        instance = self.build_identity_instance(readOnly=True)
+        rebuilt = ClassNotConform.__init_from_json__(instance.to_json())
+
+        assert rebuilt.readOnly == True
+        assert rebuilt.uuid == instance.uuid
+
+        with self.assertRaises(PermissionError):
+            rebuilt.description = "intrus"
