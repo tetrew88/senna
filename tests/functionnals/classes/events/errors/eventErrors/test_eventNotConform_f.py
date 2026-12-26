@@ -11,7 +11,7 @@ class Test_eventNotConform_f(unittest.TestCase):
 
             test scenarios:
                 1. EventNotConform lifecycle & target binding via set_target_from_instance()
-                2. Exception raising & multiple inheritance catching behavior (EventNotConform, EventError, EventEvent, ClassEvent, Error, Event, Exception)
+                2. Exception raising & multiple inheritance catching behavior (EventNotConform, ClassNotConform, EventError, EventEvent, ClassError, ClassEvent, Error, Event, Exception)
                 3. Serialization & deserialization pipeline (dict -> json -> bytes -> instance)
                 4. Data integrity & checksum verification across transfers
                 5. Cloning, comparison (__eq__, __ne__) & diff tracking
@@ -98,9 +98,13 @@ class Test_eventNotConform_f(unittest.TestCase):
             assert caughtError.targetId == 42
             assert "targetId: 42" in str(caughtError)
 
+        with self.assertRaises(ClassNotConform):
+            raise err
         with self.assertRaises(EventError):
             raise err
         with self.assertRaises(EventEvent):
+            raise err
+        with self.assertRaises(ClassError):
             raise err
         with self.assertRaises(ClassEvent):
             raise err
@@ -125,8 +129,10 @@ class Test_eventNotConform_f(unittest.TestCase):
 
         for reconstructed in (fromDictErr, fromJsonErr, fromBytesErr):
             assert isinstance(reconstructed, EventNotConform)
+            assert isinstance(reconstructed, ClassNotConform)
             assert isinstance(reconstructed, EventError)
             assert isinstance(reconstructed, EventEvent)
+            assert isinstance(reconstructed, ClassError)
             assert isinstance(reconstructed, ClassEvent)
             assert isinstance(reconstructed, Error)
             assert reconstructed.isConform == True

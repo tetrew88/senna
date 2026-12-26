@@ -41,6 +41,9 @@ class Test_eventAttributeNotConform_u(unittest.TestCase):
                     set_target_from_event
                     transfer (to_dict -> from_dict)
                     update
+                    creation
+                    conformity
+                    __str__
     """
 
     @freeze_time("0001-01-01 01:01:01")
@@ -86,8 +89,10 @@ class Test_eventAttributeNotConform_u(unittest.TestCase):
     @freeze_time("0001-01-01 01:01:01")
     def test_class_conformity(self):
         assert isinstance(self.eventAttributeNotConform, EventAttributeNotConform)
+        assert isinstance(self.eventAttributeNotConform, ClassAttributeNotConform)
         assert isinstance(self.eventAttributeNotConform, EventError)
         assert isinstance(self.eventAttributeNotConform, EventEvent)
+        assert isinstance(self.eventAttributeNotConform, ClassError)
         assert isinstance(self.eventAttributeNotConform, ClassEvent)
         assert isinstance(self.eventAttributeNotConform, Error)
         assert isinstance(self.eventAttributeNotConform, Event)
@@ -112,6 +117,8 @@ class Test_eventAttributeNotConform_u(unittest.TestCase):
         assert defaultErr.isConform == True
 
         with self.assertRaises(EventAttributeNotConform):
+            raise defaultErr
+        with self.assertRaises(ClassAttributeNotConform):
             raise defaultErr
         with self.assertRaises(EventError):
             raise defaultErr
@@ -148,6 +155,7 @@ class Test_eventAttributeNotConform_u(unittest.TestCase):
         createdError = EventAttributeNotConform.__init_from_dict__(validDict)
 
         assert isinstance(createdError, EventAttributeNotConform)
+        assert isinstance(createdError, ClassAttributeNotConform)
         assert isinstance(createdError, EventError)
         assert createdError.attributeName == "priority"
         assert createdError.expectedType == "int"
@@ -276,9 +284,44 @@ class Test_eventAttributeNotConform_u(unittest.TestCase):
         assert self.eventAttributeNotConform.readOnly == True
 
 
+    def test_target_event_creation(self):
+        with self.assertRaises(TypeError):
+            EventAttributeNotConform(targetEventId="bad_int")
+        with self.assertRaises(TypeError):
+            EventAttributeNotConform(targetEventType=123)
+        with self.assertRaises(TypeError):
+            EventAttributeNotConform(targetEventName=123)
+        with self.assertRaises(TypeError):
+            EventAttributeNotConform(targetEventCode="bad_int")
+
+
+    def test_target_event_conformity(self):
+        for attrName, badValue in [
+            ("_targetEventId", "bad"),
+            ("_targetEventType", 123),
+            ("_targetEventName", 123),
+            ("_targetEventCode", "bad"),
+        ]:
+            with patch.object(self.eventAttributeNotConform, attrName, new=badValue):
+                assert self.eventAttributeNotConform.check_attributes_conformity() == False
+                assert self.eventAttributeNotConform.to_dict() == {}
+                assert str(self.eventAttributeNotConform) == "class not conform"
+
+        with patch.object(ClassAttributeNotConform, 'check_attributes_conformity', return_value=False):
+            assert self.eventAttributeNotConform.check_attributes_conformity() == False
+
+
+    def test_target_event_str(self):
+        strOutput = str(self.eventAttributeNotConform)
+        assert "targetEventId: 100" in strOutput
+        assert "targetEventType: systemEvent" in strOutput
+        assert "targetEventName: system boot" in strOutput
+        assert "targetEventCode: 201" in strOutput
+
+
     """conformity & refusal tests"""
     def test_check_attributes_conformity_failures(self):
-        with patch.object(EventError, 'check_attributes_conformity', return_value=False):
+        with patch.object(ClassAttributeNotConform, 'check_attributes_conformity', return_value=False):
             assert self.eventAttributeNotConform.check_attributes_conformity() == False
 
         for attrName in ("attributeName", "expectedType"):
@@ -296,10 +339,10 @@ class Test_eventAttributeNotConform_u(unittest.TestCase):
         assert self.eventAttributeNotConform.update({"unknownOnly": 123}) == False
         assert self.eventAttributeNotConform.from_dict(False) == False
 
-        with patch.object(EventError, 'from_dict', return_value=False):
+        with patch.object(ClassAttributeNotConform, 'from_dict', return_value=False):
             assert self.eventAttributeNotConform.from_dict(data) == False
 
-        with patch.object(EventError, 'to_dict', return_value=False):
+        with patch.object(ClassAttributeNotConform, 'to_dict', return_value=False):
             assert self.eventAttributeNotConform.to_dict() == {}
 
         assert self.eventAttributeNotConform.checksum == checksum

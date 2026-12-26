@@ -4,13 +4,13 @@ from datetime import datetime
 
 """core imports"""
 from classes.events.eventEvents.eventEvent import *
-from classes.events.errors.error import *
+from classes.events.errors.classErrors.classError import *
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of event error"
 BASIC_CLASS_DESCRIPTION = "class contained all basic information/functinality of all event error of the core"
 
-class EventError(EventEvent, Error):
+class EventError(EventEvent, ClassError):
     """
         class contained all basic information/functinality of all event error of the core:
             heritage:
@@ -19,6 +19,7 @@ class EventError(EventEvent, Error):
                 Event
                 Error
                 ClassEvent
+                ClassError
                 EventEvent
 
             parameters:

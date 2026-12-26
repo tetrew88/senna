@@ -71,6 +71,7 @@ class Test_eventError_u(unittest.TestCase):
     def test_class_conformity(self):
         assert isinstance(self.eventError, EventError)
         assert isinstance(self.eventError, EventEvent)
+        assert isinstance(self.eventError, ClassError)
         assert isinstance(self.eventError, ClassEvent)
         assert isinstance(self.eventError, Error)
         assert isinstance(self.eventError, Event)
@@ -106,6 +107,8 @@ class Test_eventError_u(unittest.TestCase):
             raise defaultErr
         with self.assertRaises(EventEvent):
             raise defaultErr
+        with self.assertRaises(ClassError):
+            raise defaultErr
         with self.assertRaises(ClassEvent):
             raise defaultErr
         with self.assertRaises(Error):
@@ -130,6 +133,7 @@ class Test_eventError_u(unittest.TestCase):
 
         assert isinstance(createdError, EventError)
         assert isinstance(createdError, EventEvent)
+        assert isinstance(createdError, ClassError)
         assert isinstance(createdError, ClassEvent)
         assert isinstance(createdError, Error)
         assert isinstance(createdError, Event)
@@ -151,6 +155,7 @@ class Test_eventError_u(unittest.TestCase):
 
         assert isinstance(createdError, EventError)
         assert isinstance(createdError, EventEvent)
+        assert isinstance(createdError, ClassError)
         assert isinstance(createdError, ClassEvent)
         assert isinstance(createdError, Error)
         assert createdError.targetId == self.eventError.targetId
@@ -169,6 +174,7 @@ class Test_eventError_u(unittest.TestCase):
 
         assert isinstance(createdError, EventError)
         assert isinstance(createdError, EventEvent)
+        assert isinstance(createdError, ClassError)
         assert isinstance(createdError, ClassEvent)
         assert isinstance(createdError, Error)
         assert createdError.targetId == self.eventError.targetId

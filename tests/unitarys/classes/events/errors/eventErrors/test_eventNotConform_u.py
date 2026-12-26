@@ -1,5 +1,6 @@
 """extra import"""
 import unittest
+from unittest.mock import patch
 
 from freezegun import freeze_time
 
@@ -27,6 +28,10 @@ class Test_eventNotConform_u(unittest.TestCase):
                     set_target_from_event
                     transfer (to_dict -> from_dict)
                     update
+                    creation
+                    conformity
+                    __str__
+                    refusals
     """
 
     @freeze_time("0001-01-01 01:01:01")
@@ -70,8 +75,10 @@ class Test_eventNotConform_u(unittest.TestCase):
     @freeze_time("0001-01-01 01:01:01")
     def test_class_conformity(self):
         assert isinstance(self.eventNotConform, EventNotConform)
+        assert isinstance(self.eventNotConform, ClassNotConform)
         assert isinstance(self.eventNotConform, EventError)
         assert isinstance(self.eventNotConform, EventEvent)
+        assert isinstance(self.eventNotConform, ClassError)
         assert isinstance(self.eventNotConform, ClassEvent)
         assert isinstance(self.eventNotConform, Error)
         assert isinstance(self.eventNotConform, Event)
@@ -102,9 +109,13 @@ class Test_eventNotConform_u(unittest.TestCase):
 
         with self.assertRaises(EventNotConform):
             raise defaultErr
+        with self.assertRaises(ClassNotConform):
+            raise defaultErr
         with self.assertRaises(EventError):
             raise defaultErr
         with self.assertRaises(EventEvent):
+            raise defaultErr
+        with self.assertRaises(ClassError):
             raise defaultErr
         with self.assertRaises(ClassEvent):
             raise defaultErr
@@ -127,8 +138,10 @@ class Test_eventNotConform_u(unittest.TestCase):
         createdError = EventNotConform.__init_from_dict__(validDict)
 
         assert isinstance(createdError, EventNotConform)
+        assert isinstance(createdError, ClassNotConform)
         assert isinstance(createdError, EventError)
         assert isinstance(createdError, EventEvent)
+        assert isinstance(createdError, ClassError)
         assert isinstance(createdError, ClassEvent)
         assert isinstance(createdError, Error)
         assert createdError.id == validDict["id"]
@@ -148,6 +161,7 @@ class Test_eventNotConform_u(unittest.TestCase):
         createdError = EventNotConform.__init_from_json__(validJson)
 
         assert isinstance(createdError, EventNotConform)
+        assert isinstance(createdError, ClassNotConform)
         assert isinstance(createdError, EventError)
         assert createdError.eventType == "eventError"
         assert createdError.isConform == True
@@ -163,6 +177,7 @@ class Test_eventNotConform_u(unittest.TestCase):
         createdError = EventNotConform.__init_from_bytes__(validBytes)
 
         assert isinstance(createdError, EventNotConform)
+        assert isinstance(createdError, ClassNotConform)
         assert isinstance(createdError, EventError)
         assert createdError.eventType == "eventError"
         assert createdError.isConform == True
@@ -243,6 +258,65 @@ class Test_eventNotConform_u(unittest.TestCase):
         assert self.eventNotConform.targetEventCode == 204
         assert self.eventNotConform.targetId == 43
         assert self.eventNotConform.readOnly == True
+
+
+    def test_target_event_creation(self):
+        with self.assertRaises(TypeError):
+            EventNotConform(targetEventId="bad_int")
+        with self.assertRaises(TypeError):
+            EventNotConform(targetEventType=123)
+        with self.assertRaises(TypeError):
+            EventNotConform(targetEventName=123)
+        with self.assertRaises(TypeError):
+            EventNotConform(targetEventCode="bad_int")
+
+
+    def test_target_event_conformity(self):
+        for attrName, badValue in [
+            ("_targetEventId", "bad"),
+            ("_targetEventType", 123),
+            ("_targetEventName", 123),
+            ("_targetEventCode", "bad"),
+        ]:
+            with patch.object(self.eventNotConform, attrName, new=badValue):
+                assert self.eventNotConform.check_attributes_conformity() == False
+                assert self.eventNotConform.to_dict() == {}
+                assert str(self.eventNotConform) == "class not conform"
+
+        with patch.object(ClassNotConform, 'check_attributes_conformity', return_value=False):
+            assert self.eventNotConform.check_attributes_conformity() == False
+
+
+    def test_target_event_str(self):
+        strOutput = str(self.eventNotConform)
+        assert "targetEventId: 100" in strOutput
+        assert "targetEventType: systemEvent" in strOutput
+        assert "targetEventName: system boot" in strOutput
+        assert "targetEventCode: 201" in strOutput
+
+
+    def test_target_event_refusals(self):
+        data = self.eventNotConform.to_dict()
+        checksum = self.eventNotConform.checksum
+
+        assert self.eventNotConform.update(False) == False
+        assert self.eventNotConform.update({"unknownOnly": 123}) == False
+        assert self.eventNotConform.from_dict(False) == False
+        assert self.eventNotConform.from_dict({"bad": "dict"}) == False
+
+        with patch.object(ClassNotConform, 'from_dict', return_value=False):
+            assert self.eventNotConform.from_dict(data) == False
+
+        with patch.object(ClassNotConform, 'to_dict', return_value=False):
+            assert self.eventNotConform.to_dict() == {}
+
+        assert self.eventNotConform.checksum == checksum
+
+        self.eventNotConform.lock()
+        checksum = self.eventNotConform.checksum
+        assert self.eventNotConform.update({"targetEventId": 999}) == False
+        assert self.eventNotConform.from_dict(data) == False
+        assert self.eventNotConform.checksum == checksum
 
 
     """identity & readOnly tests"""

@@ -11,7 +11,7 @@ class Test_eventError_f(unittest.TestCase):
 
             test scenarios:
                 1. EventError lifecycle & target binding via set_target_from_instance()
-                2. Exception raising & multiple inheritance catching behavior (EventError, EventEvent, ClassEvent, Error, Event, Exception)
+                2. Exception raising & multiple inheritance catching behavior (EventError, EventEvent, ClassError, ClassEvent, Error, Event, Exception)
                 3. Serialization & deserialization pipeline (dict -> json -> bytes -> instance)
                 4. Data integrity & checksum verification across transfers
                 5. Cloning, comparison (__eq__, __ne__) & diff tracking
@@ -101,6 +101,8 @@ class Test_eventError_f(unittest.TestCase):
 
         with self.assertRaises(EventEvent):
             raise err
+        with self.assertRaises(ClassError):
+            raise err
         with self.assertRaises(ClassEvent):
             raise err
         with self.assertRaises(Error):
@@ -125,6 +127,7 @@ class Test_eventError_f(unittest.TestCase):
         for reconstructed in (fromDictErr, fromJsonErr, fromBytesErr):
             assert isinstance(reconstructed, EventError)
             assert isinstance(reconstructed, EventEvent)
+            assert isinstance(reconstructed, ClassError)
             assert isinstance(reconstructed, ClassEvent)
             assert isinstance(reconstructed, Error)
             assert reconstructed.isConform == True

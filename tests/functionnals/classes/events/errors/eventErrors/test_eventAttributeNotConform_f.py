@@ -13,7 +13,7 @@ class Test_eventAttributeNotConform_f(unittest.TestCase):
 
             test scenarios:
                 1. EventAttributeNotConform lifecycle & target binding via set_target_from_instance()
-                2. Exception raising & multiple inheritance catching behavior (EventAttributeNotConform, EventError, EventEvent, ClassEvent, Error, Event, Exception)
+                2. Exception raising & multiple inheritance catching behavior (EventAttributeNotConform, ClassAttributeNotConform, EventError, EventEvent, ClassError, ClassEvent, Error, Event, Exception)
                 3. Serialization & deserialization pipeline (dict -> json -> bytes -> instance)
                 4. Data integrity & checksum verification across transfers
                 5. Cloning, comparison (__eq__, __ne__) & diff tracking
@@ -102,9 +102,13 @@ class Test_eventAttributeNotConform_f(unittest.TestCase):
             assert caughtError.attributeName == "priority"
             assert "attributeName: priority" in str(caughtError)
 
+        with self.assertRaises(ClassAttributeNotConform):
+            raise err
         with self.assertRaises(EventError):
             raise err
         with self.assertRaises(EventEvent):
+            raise err
+        with self.assertRaises(ClassError):
             raise err
         with self.assertRaises(ClassEvent):
             raise err
@@ -129,6 +133,7 @@ class Test_eventAttributeNotConform_f(unittest.TestCase):
 
         for reconstructed in (fromDictErr, fromJsonErr, fromBytesErr):
             assert isinstance(reconstructed, EventAttributeNotConform)
+            assert isinstance(reconstructed, ClassAttributeNotConform)
             assert isinstance(reconstructed, EventError)
             assert isinstance(reconstructed, Error)
             assert reconstructed.isConform == True

@@ -1,13 +1,14 @@
 """extra import"""
 
 """core imports"""
+from classes.events.errors.classErrors.classAttributeNotConform import *
 from classes.events.errors.eventErrors.eventError import *
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of event attribute not conform error"
 BASIC_CLASS_DESCRIPTION = "class contained all basic information/functinality of an event attribute not conform error"
 
-class EventAttributeNotConform(EventError):
+class EventAttributeNotConform(ClassAttributeNotConform, EventError):
     """
         class contained all basic information/functinality of an event attribute not conform error:
             heritage:
@@ -16,6 +17,8 @@ class EventAttributeNotConform(EventError):
                 Event
                 Error
                 ClassEvent
+                ClassError
+                ClassAttributeNotConform
                 EventEvent
                 EventError
 
@@ -139,8 +142,6 @@ class EventAttributeNotConform(EventError):
                     __init_from_bytes__: method used for initialize the class from bytes value (return: EventAttributeNotConform)
 
                 check methods:
-                    check_attributeName_conformity: method used for check the conformity of the attributeName attribute (return: bool)
-                    check_expectedType_conformity: method used for check the conformity of the expectedType attribute (return: bool)
                     check_attributes_conformity: method used for check the conformity of all attributes of the class (return: bool)
 
                 update methods:
@@ -156,53 +157,60 @@ class EventAttributeNotConform(EventError):
 
     def __init__(self, attributeName: str = "", expectedType: str = "", targetEventId: int = 0, targetEventType: str = "", targetEventName: str = "", targetEventCode: int = 0, targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "eventError", event: str = "event attribute not conform", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 422, eventLevel: int = 2, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "EventAttributeNotConform", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "EventAttributeNotConform", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
         try:
-            EventError.__init__(self,
-                                targetEventId=targetEventId,
-                                targetEventType=targetEventType,
-                                targetEventName=targetEventName,
-                                targetEventCode=targetEventCode,
-                                targetId=targetId,
-                                targetClassUuid=targetClassUuid,
-                                targetClassName=targetClassName,
-                                targetClassId=targetClassId,
-                                targetClassCode=targetClassCode,
-                                eventId=eventId,
-                                eventType=eventType,
-                                event=event,
-                                subEvent=subEvent,
-                                eventDatetime=eventDatetime,
-                                eventCode=eventCode,
-                                eventLevel=eventLevel,
-                                processed=processed,
-                                id=id,
-                                readOnly=readOnly,
-                                classType=classType,
-                                description=description,
-                                extraData=extraData,
-                                classId=classId,
-                                classLevel=classLevel,
-                                classCode=classCode,
-                                className=className,
-                                isActive=isActive,
-                                instanceVersion=instanceVersion,
-                                classDescription=classDescription,
-                                tags=tags,
-                                sourceName=sourceName,
-                                timeToLive=timeToLive,
-                                priority=priority
-                                )
+            ClassAttributeNotConform.__init__(self,
+                                              attributeName=attributeName,
+                                              expectedType=expectedType,
+                                              targetId=targetId,
+                                              targetClassUuid=targetClassUuid,
+                                              targetClassName=targetClassName,
+                                              targetClassId=targetClassId,
+                                              targetClassCode=targetClassCode,
+                                              eventId=eventId,
+                                              eventType=eventType,
+                                              event=event,
+                                              subEvent=subEvent,
+                                              eventDatetime=eventDatetime,
+                                              eventCode=eventCode,
+                                              eventLevel=eventLevel,
+                                              processed=processed,
+                                              id=id,
+                                              readOnly=readOnly,
+                                              classType=classType,
+                                              description=description,
+                                              extraData=extraData,
+                                              classId=classId,
+                                              classLevel=classLevel,
+                                              classCode=classCode,
+                                              className=className,
+                                              isActive=isActive,
+                                              instanceVersion=instanceVersion,
+                                              classDescription=classDescription,
+                                              tags=tags,
+                                              sourceName=sourceName,
+                                              timeToLive=timeToLive,
+                                              priority=priority
+                                              )
 
-            if self.check_attribute_type_conformity(attributeName, str):
-                if self.check_attribute_type_conformity(expectedType, str):
-                    self._attributeName = attributeName
-                    self._expectedType = expectedType
+            if self.check_attribute_type_conformity(targetEventId, int):
+                if self.check_attribute_type_conformity(targetEventType, str):
+                    if self.check_attribute_type_conformity(targetEventName, str):
+                        if self.check_attribute_type_conformity(targetEventCode, int):
+                            self._targetEventId = targetEventId
+                            self._targetEventType = targetEventType
+                            self._targetEventName = targetEventName
+                            self._targetEventCode = targetEventCode
+                        else:
+                            raise TypeError("targetEventCode must be int")
+                    else:
+                        raise TypeError("targetEventName must be str")
                 else:
-                    raise TypeError("expectedType must be str")
+                    raise TypeError("targetEventType must be str")
             else:
-                raise TypeError("attributeName must be str")
+                raise TypeError("targetEventId must be int")
 
         except Exception as error:
             raise error
+
 
     ###static methods###
     @staticmethod
@@ -307,60 +315,15 @@ class EventAttributeNotConform(EventError):
 
         return self
 
-    ###Properties###
-    @property
-    def attributeName(self):
-        return self._attributeName
-
-    @attributeName.setter
-    def attributeName(self, value):
-        if self.readOnly == False:
-            if self.check_attribute_type_conformity(value, str):
-                self._attributeName = value
-                self.update_update_informations()
-            else:
-                raise TypeError("attributeName must be str")
-        else:
-            raise PermissionError("readOnly class")
-
-    @property
-    def expectedType(self):
-        return self._expectedType
-
-    @expectedType.setter
-    def expectedType(self, value):
-        if self.readOnly == False:
-            if self.check_attribute_type_conformity(value, str):
-                self._expectedType = value
-                self.update_update_informations()
-            else:
-                raise TypeError("expectedType must be str")
-        else:
-            raise PermissionError("readOnly class")
 
     ###methods###
     """check methods"""
-    def check_attributeName_conformity(self):
-        attributeNameIsConform = False
-
-        if self.check_attribute_type_conformity(self.attributeName, str):
-            attributeNameIsConform = True
-
-        return attributeNameIsConform
-
-    def check_expectedType_conformity(self):
-        expectedTypeIsConform = False
-
-        if self.check_attribute_type_conformity(self.expectedType, str):
-            expectedTypeIsConform = True
-
-        return expectedTypeIsConform
-
     def check_attributes_conformity(self):
         attributesAreConform = False
 
-        if EventError.check_attributes_conformity(self):
-            if self.check_attributeName_conformity() and self.check_expectedType_conformity():
+        if ClassAttributeNotConform.check_attributes_conformity(self):
+            if (self.check_targetEventId_conformity() and self.check_targetEventType_conformity()
+                    and self.check_targetEventName_conformity() and self.check_targetEventCode_conformity()):
                 attributesAreConform = True
 
         return attributesAreConform
@@ -372,18 +335,26 @@ class EventAttributeNotConform(EventError):
         if self.readOnly == False:
             if self.check_attribute_type_conformity(updateData, dict):
                 for key in updateData.keys():
-                    if key == "attributeName":
-                        self.attributeName = updateData[key]
+                    if key == "targetEventId":
+                        self.targetEventId = updateData[key]
                         success = True
 
-                    elif key == "expectedType":
-                        self.expectedType = updateData[key]
+                    elif key == "targetEventType":
+                        self.targetEventType = updateData[key]
+                        success = True
+
+                    elif key == "targetEventName":
+                        self.targetEventName = updateData[key]
+                        success = True
+
+                    elif key == "targetEventCode":
+                        self.targetEventCode = updateData[key]
                         success = True
 
                     else:
                         pass
 
-                if EventError.update(self, updateData):
+                if ClassAttributeNotConform.update(self, updateData):
                     success = True
 
         return success
@@ -394,12 +365,14 @@ class EventAttributeNotConform(EventError):
         data = {}
 
         if self.check_conformity():
-            superData = EventError.to_dict(self, excludeChecksum)
+            superData = ClassAttributeNotConform.to_dict(self, excludeChecksum)
 
             if self.check_attribute_type_conformity(superData, dict):
                 data = {
-                    'attributeName': self.attributeName,
-                    'expectedType': self.expectedType
+                    'targetEventId': self.targetEventId,
+                    'targetEventType': self.targetEventType,
+                    'targetEventName': self.targetEventName,
+                    'targetEventCode': self.targetEventCode
                 }
 
                 data.update(superData)
@@ -414,15 +387,16 @@ class EventAttributeNotConform(EventError):
                 backup = self.__dict__.copy()
 
                 try:
-                    self.attributeName = data['attributeName']
-                    self.expectedType = data['expectedType']
+                    self.targetEventId = data['targetEventId']
+                    self.targetEventType = data['targetEventType']
+                    self.targetEventName = data['targetEventName']
+                    self.targetEventCode = data['targetEventCode']
 
-                    if EventError.from_dict(self, data):
+                    if ClassAttributeNotConform.from_dict(self, data):
                         success = True
 
                 except Exception as error:
                     success = False
-
 
                 if not success:
                     self.__dict__.update(backup)
@@ -432,8 +406,10 @@ class EventAttributeNotConform(EventError):
     """base methods"""
     def __str__(self):
         if self.check_conformity():
-            return (f"{EventError.__str__(self)}\
-                    attributeName: {self.attributeName}\n\
-                    expectedType: {self.expectedType}\n")
+            return (f"{ClassAttributeNotConform.__str__(self)}\
+                targetEventId: {self.targetEventId}\n\
+                targetEventType: {self.targetEventType}\n\
+                targetEventName: {self.targetEventName}\n\
+                targetEventCode: {self.targetEventCode}\n")
         else:
             return "class not conform"
