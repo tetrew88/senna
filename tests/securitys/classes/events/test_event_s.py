@@ -368,3 +368,5 @@ class Test_event_s(unittest.TestCase):
 
         with self.assertRaises(PermissionError):
             rebuilt.description = "intrus"
+
+
