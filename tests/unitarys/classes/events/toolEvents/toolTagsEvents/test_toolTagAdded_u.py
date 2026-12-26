@@ -1,0 +1,404 @@
+"""extra import"""
+import json
+import unittest
+
+from freezegun import freeze_time
+
+"""core imports"""
+from classes.events.toolEvents.toolTagsEvents.toolTagAdded import *
+
+class Test_toolTagAdded_u(unittest.TestCase):
+    """
+        testing class of the ToolTagAdded
+
+            attribute:
+                toolTagAdded: class to test
+
+            test list:
+                class conformity
+                creation
+
+                methods:
+                    static methods:
+                        __init_from_dict__
+                        __init_from_json__
+                        __init_from_bytes__
+
+                target tool:
+                    set_target_from_tool
+                    transfer (to_dict -> from_dict)
+                    update
+    """
+
+    @freeze_time("0001-01-01 01:01:01")
+    def setUp(self):
+        self.toolTagAdded = ToolTagAdded(
+            id=1,
+            targetTag="production_ready",
+            tagAction="added",
+            targetToolId=100,
+            targetToolType="systemTool",
+            targetToolName="system scanner",
+            targetToolVersion="2.0.1",
+            targetId=42,
+            targetClassUuid="test-target-uuid-1234",
+            targetClassName="TestTargetTool",
+            targetClassId=10,
+            targetClassCode=0x100,
+            eventId=20,
+            eventType="toolTagAdded",
+            event="tool tag added",
+            subEvent="tagAdded",
+            eventDatetime=datetime.now(),
+            eventCode=200,
+            eventLevel=1,
+            processed=False,
+            readOnly=False,
+            classType="ToolTagAdded",
+            description="testDescription",
+            extraData={"key": "value"},
+            classId=5,
+            classLevel=1,
+            classCode=0x10,
+            className="ToolTagAdded",
+            isActive=True,
+            instanceVersion=1,
+            classDescription="testClassDescription",
+            tags=["toolTagAddedTag"],
+            sourceName="testSource",
+            timeToLive=60,
+            priority=2
+        )
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test_class_conformity(self):
+        assert isinstance(self.toolTagAdded, ToolTagAdded)
+        assert isinstance(self.toolTagAdded, ToolTagsEvent)
+        assert isinstance(self.toolTagAdded, ClassTagsEvent)
+        assert isinstance(self.toolTagAdded, ToolEvent)
+        assert isinstance(self.toolTagAdded, ClassEvent)
+        assert isinstance(self.toolTagAdded, Event)
+        assert isinstance(self.toolTagAdded, MainClass)
+        assert isinstance(self.toolTagAdded, Exception)
+
+        assert self.toolTagAdded.id == 1
+        assert self.toolTagAdded.targetTag == "production_ready"
+        assert self.toolTagAdded.tagAction == "added"
+        assert self.toolTagAdded.targetToolId == 100
+        assert self.toolTagAdded.targetToolType == "systemTool"
+        assert self.toolTagAdded.targetToolName == "system scanner"
+        assert self.toolTagAdded.targetToolVersion == "2.0.1"
+        assert self.toolTagAdded.targetId == 42
+        assert self.toolTagAdded.targetClassUuid == "test-target-uuid-1234"
+        assert self.toolTagAdded.targetClassName == "TestTargetTool"
+        assert self.toolTagAdded.targetClassId == 10
+        assert self.toolTagAdded.targetClassCode == 0x100
+        assert self.toolTagAdded.eventType == "toolTagAdded"
+        assert self.toolTagAdded.event == "tool tag added"
+        assert self.toolTagAdded.classType == "ToolTagAdded"
+        assert self.toolTagAdded.className == "ToolTagAdded"
+        assert self.toolTagAdded.isConform == True
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test_creation(self):
+        defaultToolTagAdded = ToolTagAdded(readOnly=False)
+        assert defaultToolTagAdded.id == 0
+        assert defaultToolTagAdded.targetTag == ""
+        assert defaultToolTagAdded.tagAction == "added"
+        assert defaultToolTagAdded.targetId == 0
+        assert defaultToolTagAdded.targetClassUuid == ""
+        assert defaultToolTagAdded.eventType == "toolTagsEvent"
+        assert defaultToolTagAdded.event == "tool tag added"
+        assert defaultToolTagAdded.classType == "ToolTagAdded"
+        assert defaultToolTagAdded.className == "ToolTagAdded"
+        assert defaultToolTagAdded.isConform == True
+
+        with self.assertRaises(ToolTagAdded):
+            raise defaultToolTagAdded
+
+        with self.assertRaises(ToolTagsEvent):
+            raise defaultToolTagAdded
+
+        with self.assertRaises(ClassTagsEvent):
+            raise defaultToolTagAdded
+        with self.assertRaises(ToolEvent):
+            raise defaultToolTagAdded
+        with self.assertRaises(ClassEvent):
+            raise defaultToolTagAdded
+
+        with self.assertRaises(Event):
+            raise defaultToolTagAdded
+
+        with self.assertRaises(TypeError):
+            ToolTagAdded(targetTag=123)
+        with self.assertRaises(TypeError):
+            ToolTagAdded(tagAction=123)
+        with self.assertRaises(TypeError):
+            ToolTagAdded(targetId="bad_int")
+
+            
+    ###static methods###
+    @freeze_time("0001-01-01 01:01:01")
+    def test__init_from_dict__(self):
+        validDict = self.toolTagAdded.to_dict()
+        createdEvent = ToolTagAdded.__init_from_dict__(validDict)
+
+        assert isinstance(createdEvent, ToolTagAdded)
+        assert isinstance(createdEvent, ToolTagsEvent)
+        assert isinstance(createdEvent, ClassTagsEvent)
+        assert isinstance(createdEvent, ToolEvent)
+        assert isinstance(createdEvent, ClassEvent)
+        assert isinstance(createdEvent, Event)
+        assert createdEvent.id == validDict["id"]
+        assert createdEvent.targetTag == validDict["targetTag"]
+        assert createdEvent.tagAction == validDict["tagAction"]
+        assert createdEvent.targetId == validDict["targetId"]
+        assert createdEvent.targetClassUuid == validDict["targetClassUuid"]
+        assert createdEvent.eventType == "toolTagAdded"
+        assert createdEvent.isConform == True
+
+        with self.assertRaises(TypeError):
+            ToolTagAdded.__init_from_dict__(False)
+
+        with self.assertRaises(KeyError):
+            ToolTagAdded.__init_from_dict__({"targetTag": "production_ready"})
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test__init_from_json__(self):
+        validJson = self.toolTagAdded.to_json()
+        createdEvent = ToolTagAdded.__init_from_json__(validJson)
+
+        assert isinstance(createdEvent, ToolTagAdded)
+        assert isinstance(createdEvent, ToolTagsEvent)
+        assert createdEvent.id == self.toolTagAdded.id
+        assert createdEvent.targetTag == self.toolTagAdded.targetTag
+        assert createdEvent.tagAction == self.toolTagAdded.tagAction
+        assert createdEvent.targetId == self.toolTagAdded.targetId
+        assert createdEvent.isConform == True
+
+        with self.assertRaises(TypeError):
+            ToolTagAdded.__init_from_json__(False)
+
+        with self.assertRaises(KeyError):
+            ToolTagAdded.__init_from_json__(json.dumps({"targetTag": "production_ready"}))
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test__init_from_bytes__(self):
+        validBytes = self.toolTagAdded.to_bytes()
+        createdEvent = ToolTagAdded.__init_from_bytes__(validBytes)
+
+        assert isinstance(createdEvent, ToolTagAdded)
+        assert isinstance(createdEvent, ToolTagsEvent)
+        assert createdEvent.id == self.toolTagAdded.id
+        assert createdEvent.targetTag == self.toolTagAdded.targetTag
+        assert createdEvent.tagAction == self.toolTagAdded.tagAction
+        assert createdEvent.targetId == self.toolTagAdded.targetId
+        assert createdEvent.isConform == True
+
+        with self.assertRaises(TypeError):
+            ToolTagAdded.__init_from_bytes__(False)
+
+        with self.assertRaises(KeyError):
+            ToolTagAdded.__init_from_bytes__(json.dumps({"targetTag": "production_ready"}).encode(BYTES_ENCODING))
+
+
+    """target tool tests"""
+    def test_set_target_from_tool(self):
+        sourceTool = Tool(
+            id=55,
+            className="CustomTool",
+            classId=12,
+            classCode=0x120,
+            toolId=77,
+            toolType="customTool",
+            toolName="custom scanner",
+            toolVersion="2.0.2"
+        )
+
+        for setTarget in (self.toolTagAdded.set_target_from_tool, self.toolTagAdded.set_target_from_instance):
+            self.toolTagAdded.update({"targetId": 0, "targetClassUuid": "", "targetToolId": 0, "targetToolName": ""})
+
+            assert setTarget(sourceTool) == True
+            assert self.toolTagAdded.targetId == 55
+            assert self.toolTagAdded.targetClassUuid == sourceTool.uuid
+            assert self.toolTagAdded.targetClassName == "CustomTool"
+            assert self.toolTagAdded.targetClassId == 12
+            assert self.toolTagAdded.targetClassCode == 0x120
+            assert self.toolTagAdded.targetToolId == 77
+            assert self.toolTagAdded.targetToolType == "customTool"
+            assert self.toolTagAdded.targetToolName == "custom scanner"
+            assert self.toolTagAdded.targetToolVersion == "2.0.2"
+
+            assert setTarget(MainClass(id=9)) == False
+            assert setTarget("not_a_tool") == False
+            assert self.toolTagAdded.targetId == 55
+            assert self.toolTagAdded.targetToolId == 77
+
+        self.toolTagAdded.lock()
+        assert self.toolTagAdded.set_target_from_tool(sourceTool) == False
+        assert self.toolTagAdded.set_target_from_instance(sourceTool) == False
+
+
+    def test_target_tool_transfer(self):
+        data = self.toolTagAdded.to_dict()
+        assert data["targetToolId"] == 100
+        assert data["targetToolType"] == "systemTool"
+        assert data["targetToolName"] == "system scanner"
+        assert data["targetToolVersion"] == "2.0.1"
+
+        data["readOnly"] = True
+        rebuilt = ToolTagAdded(readOnly=False)
+        assert rebuilt.from_dict(data) == True
+        assert rebuilt.readOnly == True
+        assert rebuilt.targetToolId == 100
+        assert rebuilt.targetToolType == "systemTool"
+        assert rebuilt.targetToolName == "system scanner"
+        assert rebuilt.targetToolVersion == "2.0.1"
+        assert rebuilt.to_dict(excludeChecksum=True) == {key: value for key, value in data.items() if key != "checksum"}
+
+
+    def test_target_tool_update(self):
+        assert self.toolTagAdded.update({
+            "targetToolId": 88,
+            "targetToolType": "updatedTool",
+            "targetToolName": "updated name",
+            "targetToolVersion": "2.0.4",
+            "targetId": 43,
+            "readOnly": True
+        }) == True
+        assert self.toolTagAdded.targetToolId == 88
+        assert self.toolTagAdded.targetToolType == "updatedTool"
+        assert self.toolTagAdded.targetToolName == "updated name"
+        assert self.toolTagAdded.targetToolVersion == "2.0.4"
+        assert self.toolTagAdded.targetId == 43
+        assert self.toolTagAdded.readOnly == True
+
+
+    """identity & readOnly tests"""
+    def build_identity_instance(self, readOnly: bool = False):
+        return ToolTagAdded(
+            targetTag="_identity",
+            tagAction="added_identity",
+            targetToolId=1,
+            targetToolType="_identity",
+            targetToolName="_identity",
+            targetToolVersion="_identity",
+            targetId=1,
+            targetClassUuid="_identity",
+            targetClassName="_identity",
+            targetClassId=1,
+            targetClassCode=1,
+            eventId=1,
+            eventType="toolTagsEvent_identity",
+            event="tool tag added_identity",
+            subEvent="_identity",
+            eventDatetime=datetime(2025, 6, 15, 8, 30),
+            eventCode=1,
+            eventLevel=1,
+            processed=True,
+            id=1,
+            classType="ToolTagAdded_identity",
+            description="instance of tool tag added event_identity",
+            extraData={'audit': {'history': [1, 2]}},
+            classId=1,
+            classLevel=1,
+            classCode=1,
+            className="ToolTagAdded_identity",
+            isActive=False,
+            instanceVersion=2,
+            classDescription="class contained all basic information/functinality of a tool tag added event_identity",
+            tags=['identity', 'nested'],
+            sourceName="senna core_identity",
+            timeToLive=1,
+            priority=1,
+            readOnly=readOnly
+        )
+
+
+    def test_restore_identity_all_values(self):
+        instance = self.build_identity_instance()
+        data = {
+            "uuid": "restored-uuid",
+            "instantiationDatetimeIsoFormat": "2020-01-02T03:04:05",
+            "lastModificationDatetimeIsoFormat": "2021-02-03T04:05:06"
+        }
+
+        assert instance.restore_identity(data) == True
+        assert instance.uuid == "restored-uuid"
+        assert instance.instantiationDatetimeIsoFormat == "2020-01-02T03:04:05"
+        assert instance.lastModificationDatetimeIsoFormat == "2021-02-03T04:05:06"
+
+
+    def test_restore_identity_empty_dict(self):
+        instance = self.build_identity_instance()
+        checksum = instance.checksum
+
+        assert instance.restore_identity({}) == False
+        assert instance.checksum == checksum
+
+
+    def test_restore_identity_invalid_values(self):
+        instance = self.build_identity_instance()
+
+        with self.assertRaises(TypeError):
+            instance.restore_identity({"uuid": 42})
+
+        with self.assertRaises(ValueError):
+            instance.restore_identity({"instantiationDatetimeIsoFormat": "not a date"})
+
+
+    def test_init_from_dict_json_bytes_keep_identity(self):
+        with freeze_time("2026-01-01 10:00:00"):
+            instance = self.build_identity_instance()
+
+        with freeze_time("2026-02-02 12:00:00"):
+            rebuiltInstances = [
+                ToolTagAdded.__init_from_dict__(instance.to_dict()),
+                ToolTagAdded.__init_from_json__(instance.to_json()),
+                ToolTagAdded.__init_from_bytes__(instance.to_bytes())
+            ]
+
+        for rebuilt in rebuiltInstances:
+            assert rebuilt.uuid == instance.uuid
+            assert rebuilt.instantiationDatetime == instance.instantiationDatetime
+            assert rebuilt.lastModificationDatetime == instance.lastModificationDatetime
+            assert rebuilt.checksum == instance.checksum
+            assert rebuilt == instance
+
+
+    def test_clone_new_identity_same_content(self):
+        with freeze_time("2026-01-01 10:00:00"):
+            instance = self.build_identity_instance()
+            checksum = instance.checksum
+
+        with freeze_time("2026-02-02 12:00:00"):
+            clone = instance.clone()
+
+            assert clone.uuid != instance.uuid
+            assert clone.instantiationDatetime == datetime.now()
+            assert clone.lastModificationDatetime == datetime.now()
+
+        assert instance.checksum == checksum
+        original = instance.to_dict(excludeChecksum=True)
+        copied = clone.to_dict(excludeChecksum=True)
+
+        for key in original:
+            if key != "uuid" and not key.startswith(("instantiation", "lastModification", "strInstantiation", "strLastModification")):
+                assert copied[key] == original[key], key
+
+
+    def test_unlock_updates_version_only_when_locked(self):
+        instance = self.build_identity_instance(readOnly=True)
+        version = instance.instanceVersion
+
+        assert instance.unlock() == True
+        assert instance.instanceVersion == version + 1
+        assert instance.unlock() == False
+        assert instance.instanceVersion == version + 1
+
+
+    def test_containers_are_same_object_when_writable(self):
+        instance = self.build_identity_instance()
+
+        assert instance.extraData is instance.extraData
+        assert instance.tags is instance.tags
