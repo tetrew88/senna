@@ -1,0 +1,588 @@
+"""extra import"""
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+from unittest.mock import patch
+
+from freezegun import freeze_time
+
+"""core imports"""
+from classes.events.errors.fileErrors.bytesFileErrors.bytesFileTagsErrors.bytesFileTagsError import *
+
+class Test_bytesFileTagsError_u(unittest.TestCase):
+    """
+        testing class of the BytesFileTagsError
+
+            attribute:
+                bytesFileTagsError: class to test
+
+            test list:
+                class conformity
+                creation
+
+                methods:
+                    static methods:
+                        __init_from_dict__
+                        __init_from_json__
+                        __init_from_bytes__
+
+                target file:
+                    set_target_from_file
+                    transfer (to_dict -> from_dict)
+                    update
+                    creation
+                    conformity
+                    __str__
+                    refusals
+    """
+
+    @freeze_time("0001-01-01 01:01:01")
+    def setUp(self):
+        self.bytesFileTagsError = BytesFileTagsError(
+            id=1,
+            tagAction="add",
+            targetTag="critical",
+            targetBytesIsAnalyzed=True,
+            targetBytesFormat="png",
+            targetBytesIsBinary=True,
+            targetFilePath="data/report.bin",
+            targetFileName="report.bin",
+            targetFileSize=100,
+            targetFileChecksum="845e91831319e89c4d656bdb80c278ac09a7230d61e5dfd2e1b1fbb436ac8917",
+            targetId=42,
+            targetClassUuid="test-target-uuid-1234",
+            targetClassName="TestTargetFile",
+            targetClassId=10,
+            targetClassCode=0x100,
+            eventId=20,
+            eventType="bytesFileTagsError",
+            event="bytes file tags error",
+            subEvent="testSubEvent",
+            eventDatetime=datetime.now(),
+            eventCode=500,
+            eventLevel=2,
+            processed=False,
+            readOnly=False,
+            classType="BytesFileTagsError",
+            description="testDescription",
+            extraData={"key": "value"},
+            classId=5,
+            classLevel=1,
+            classCode=0x10,
+            className="BytesFileTagsError",
+            isActive=True,
+            instanceVersion=1,
+            classDescription="testClassDescription",
+            tags=["fileTagsErrorTag"],
+            sourceName="testSource",
+            timeToLive=60,
+            priority=2
+        )
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test_class_conformity(self):
+        assert isinstance(self.bytesFileTagsError, BytesFileTagsError)
+        assert isinstance(self.bytesFileTagsError, ClassTagsError)
+        assert isinstance(self.bytesFileTagsError, ClassTagsEvent)
+        assert isinstance(self.bytesFileTagsError, ClassError)
+        assert isinstance(self.bytesFileTagsError, BytesFileError)
+        assert isinstance(self.bytesFileTagsError, BytesFileEvent)
+        assert isinstance(self.bytesFileTagsError, ClassEvent)
+        assert isinstance(self.bytesFileTagsError, Error)
+        assert isinstance(self.bytesFileTagsError, Event)
+        assert isinstance(self.bytesFileTagsError, MainClass)
+        assert isinstance(self.bytesFileTagsError, Exception)
+
+        assert self.bytesFileTagsError.id == 1
+        assert self.bytesFileTagsError.tagAction == "add"
+        assert self.bytesFileTagsError.targetTag == "critical"
+        assert self.bytesFileTagsError.targetId == 42
+        assert self.bytesFileTagsError.eventType == "bytesFileTagsError"
+        assert self.bytesFileTagsError.event == "bytes file tags error"
+        assert self.bytesFileTagsError.eventCode == 500
+        assert self.bytesFileTagsError.classType == "BytesFileTagsError"
+        assert self.bytesFileTagsError.className == "BytesFileTagsError"
+        assert self.bytesFileTagsError.isConform == True
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test_creation(self):
+        defaultErr = BytesFileTagsError(readOnly=False)
+        assert defaultErr.id == 0
+        assert defaultErr.tagAction == ""
+        assert defaultErr.targetTag == ""
+        assert defaultErr.targetId == 0
+        assert defaultErr.eventType == "bytesFileTagsError"
+        assert defaultErr.event == "bytes file tags error"
+        assert defaultErr.eventCode == 500
+        assert defaultErr.eventLevel == 2
+        assert defaultErr.classType == "BytesFileTagsError"
+        assert defaultErr.isConform == True
+
+        with self.assertRaises(BytesFileTagsError):
+            raise defaultErr
+        with self.assertRaises(ClassTagsError):
+            raise defaultErr
+        with self.assertRaises(ClassTagsEvent):
+            raise defaultErr
+        with self.assertRaises(ClassError):
+            raise defaultErr
+        with self.assertRaises(BytesFileError):
+            raise defaultErr
+        with self.assertRaises(BytesFileEvent):
+            raise defaultErr
+        with self.assertRaises(ClassEvent):
+            raise defaultErr
+        with self.assertRaises(Error):
+            raise defaultErr
+        with self.assertRaises(Event):
+            raise defaultErr
+
+        with self.assertRaises(TypeError):
+            BytesFileTagsError(tagAction=123)
+        with self.assertRaises(TypeError):
+            BytesFileTagsError(targetTag=123)
+        with self.assertRaises(TypeError):
+            BytesFileTagsError(targetId="bad_int")
+            
+    ###static methods###
+    @freeze_time("0001-01-01 01:01:01")
+    def test__init_from_dict__(self):
+        validDict = self.bytesFileTagsError.to_dict()
+        createdError = BytesFileTagsError.__init_from_dict__(validDict)
+
+        assert isinstance(createdError, BytesFileTagsError)
+        assert isinstance(createdError, ClassTagsError)
+        assert isinstance(createdError, ClassTagsEvent)
+        assert isinstance(createdError, ClassError)
+        assert isinstance(createdError, BytesFileError)
+        assert isinstance(createdError, Error)
+        assert createdError.id == validDict["id"]
+        assert createdError.tagAction == "add"
+        assert createdError.targetTag == "critical"
+        assert createdError.eventType == "bytesFileTagsError"
+        assert createdError.isConform == True
+
+        with self.assertRaises(TypeError):
+            BytesFileTagsError.__init_from_dict__(False)
+        with self.assertRaises(KeyError):
+            BytesFileTagsError.__init_from_dict__({"tagAction": "add"})
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test__init_from_json__(self):
+        validJson = self.bytesFileTagsError.to_json()
+        createdError = BytesFileTagsError.__init_from_json__(validJson)
+
+        assert isinstance(createdError, BytesFileTagsError)
+        assert isinstance(createdError, BytesFileError)
+        assert createdError.tagAction == "add"
+        assert createdError.targetTag == "critical"
+        assert createdError.eventType == "bytesFileTagsError"
+        assert createdError.isConform == True
+
+        with self.assertRaises(TypeError):
+            BytesFileTagsError.__init_from_json__(False)
+        with self.assertRaises(KeyError):
+            BytesFileTagsError.__init_from_json__(json.dumps({"tagAction": "add"}))
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test__init_from_bytes__(self):
+        validBytes = self.bytesFileTagsError.to_bytes()
+        createdError = BytesFileTagsError.__init_from_bytes__(validBytes)
+
+        assert isinstance(createdError, BytesFileTagsError)
+        assert isinstance(createdError, BytesFileError)
+        assert createdError.tagAction == "add"
+        assert createdError.targetTag == "critical"
+        assert createdError.eventType == "bytesFileTagsError"
+        assert createdError.isConform == True
+
+        with self.assertRaises(TypeError):
+            BytesFileTagsError.__init_from_bytes__(False)
+        with self.assertRaises(KeyError):
+            BytesFileTagsError.__init_from_bytes__(json.dumps({"tagAction": "add"}).encode(BYTES_ENCODING))
+
+
+    """target file tests"""
+    def test_set_target_from_file(self):
+        sourceFile = BytesFile(
+            id=55,
+            className="CustomFile",
+            classId=12,
+            classCode=0x120,
+            filePath=__file__
+        )
+        assert sourceFile.fileExists == True
+
+        for setTarget in (self.bytesFileTagsError.set_target_from_file, self.bytesFileTagsError.set_target_from_instance):
+            self.bytesFileTagsError.update({"targetId": 0, "targetClassUuid": "", "targetFileSize": 0, "targetFileName": ""})
+
+            assert setTarget(sourceFile) == True
+            assert self.bytesFileTagsError.targetId == 55
+            assert self.bytesFileTagsError.targetClassUuid == sourceFile.uuid
+            assert self.bytesFileTagsError.targetClassName == "CustomFile"
+            assert self.bytesFileTagsError.targetClassId == 12
+            assert self.bytesFileTagsError.targetClassCode == 0x120
+            assert self.bytesFileTagsError.targetFilePath == sourceFile.filePath
+            assert self.bytesFileTagsError.targetFileName == sourceFile.fileName
+            assert self.bytesFileTagsError.targetFileSize == sourceFile.fileSize
+            assert self.bytesFileTagsError.targetFileChecksum == sourceFile.fileChecksum
+
+            assert setTarget(MainClass(id=9)) == False
+            assert setTarget("not_a_file") == False
+            assert self.bytesFileTagsError.targetId == 55
+            assert self.bytesFileTagsError.targetFileSize == sourceFile.fileSize
+
+        self.bytesFileTagsError.lock()
+        assert self.bytesFileTagsError.set_target_from_file(sourceFile) == False
+        assert self.bytesFileTagsError.set_target_from_instance(sourceFile) == False
+
+
+    def test_target_file_transfer(self):
+        data = self.bytesFileTagsError.to_dict()
+        assert data["targetFilePath"] == "data/report.bin"
+        assert data["targetFileName"] == "report.bin"
+        assert data["targetFileSize"] == 100
+        assert data["targetFileChecksum"] == "845e91831319e89c4d656bdb80c278ac09a7230d61e5dfd2e1b1fbb436ac8917"
+
+        data["readOnly"] = True
+        rebuilt = BytesFileTagsError(readOnly=False)
+        assert rebuilt.from_dict(data) == True
+        assert rebuilt.readOnly == True
+        assert rebuilt.targetFilePath == "data/report.bin"
+        assert rebuilt.targetFileName == "report.bin"
+        assert rebuilt.targetFileSize == 100
+        assert rebuilt.targetFileChecksum == "845e91831319e89c4d656bdb80c278ac09a7230d61e5dfd2e1b1fbb436ac8917"
+        assert rebuilt.to_dict(excludeChecksum=True) == {key: value for key, value in data.items() if key != "checksum"}
+
+
+    def test_target_file_update(self):
+        assert self.bytesFileTagsError.update({
+            "targetBytesIsAnalyzed": True,
+            "targetBytesFormat": "png",
+            "targetBytesIsBinary": True,
+            "targetFilePath": "data/updated.bin",
+            "targetFileName": "updated.bin",
+            "targetFileSize": 88,
+            "targetFileChecksum": "27eb5e51506c911f6fc4bb345c0d9db6f60415fceab7c18e1e9b862637415777",
+            "targetId": 43,
+            "readOnly": True
+        }) == True
+        assert self.bytesFileTagsError.targetFilePath == "data/updated.bin"
+        assert self.bytesFileTagsError.targetFileName == "updated.bin"
+        assert self.bytesFileTagsError.targetFileSize == 88
+        assert self.bytesFileTagsError.targetFileChecksum == "27eb5e51506c911f6fc4bb345c0d9db6f60415fceab7c18e1e9b862637415777"
+        assert self.bytesFileTagsError.targetId == 43
+        assert self.bytesFileTagsError.readOnly == True
+
+
+    def test_target_file_creation(self):
+        with self.assertRaises(TypeError):
+            BytesFileTagsError(targetFileSize="bad_int")
+        with self.assertRaises(TypeError):
+            BytesFileTagsError(targetFilePath=123)
+        with self.assertRaises(TypeError):
+            BytesFileTagsError(targetFileName=123)
+        with self.assertRaises(TypeError):
+            BytesFileTagsError(targetFileChecksum=123)
+
+
+    def test_target_file_conformity(self):
+        for attrName, badValue in [
+            ("_targetFilePath", 123),
+            ("_targetFileName", 123),
+            ("_targetFileSize", "bad"),
+            ("_targetFileChecksum", 123),
+        ]:
+            with patch.object(self.bytesFileTagsError, attrName, new=badValue):
+                assert self.bytesFileTagsError.check_attributes_conformity() == False
+                assert self.bytesFileTagsError.to_dict() == {}
+                assert str(self.bytesFileTagsError) == "class not conform"
+
+        with patch.object(ClassTagsError, 'check_attributes_conformity', return_value=False):
+            assert self.bytesFileTagsError.check_attributes_conformity() == False
+
+
+    def test_target_file_str(self):
+        strOutput = str(self.bytesFileTagsError)
+        assert "targetFilePath: data/report.bin" in strOutput
+        assert "targetFileName: report.bin" in strOutput
+        assert "targetFileSize: 100" in strOutput
+        assert "targetFileChecksum: 845e91831319e89c4d656bdb80c278ac09a7230d61e5dfd2e1b1fbb436ac8917" in strOutput
+
+
+    def test_target_file_refusals(self):
+        data = self.bytesFileTagsError.to_dict()
+        checksum = self.bytesFileTagsError.checksum
+
+        assert self.bytesFileTagsError.update(False) == False
+        assert self.bytesFileTagsError.update({"unknownOnly": 123}) == False
+        assert self.bytesFileTagsError.from_dict(False) == False
+        assert self.bytesFileTagsError.from_dict({"bad": "dict"}) == False
+
+        with patch.object(FileTagsError, 'from_dict', return_value=False):
+            assert self.bytesFileTagsError.from_dict(data) == False
+
+        with patch.object(FileTagsError, 'to_dict', return_value=False):
+            assert self.bytesFileTagsError.to_dict() == {}
+
+        assert self.bytesFileTagsError.checksum == checksum
+
+        self.bytesFileTagsError.lock()
+        checksum = self.bytesFileTagsError.checksum
+        assert self.bytesFileTagsError.update({"targetFileSize": 999}) == False
+        assert self.bytesFileTagsError.from_dict(data) == False
+        assert self.bytesFileTagsError.checksum == checksum
+
+
+    """identity & readOnly tests"""
+    def build_identity_instance(self, readOnly: bool = False):
+        return BytesFileTagsError(
+            tagAction="_identity",
+            targetTag="_identity",
+            targetBytesIsAnalyzed=True,
+            targetBytesFormat="_identity",
+            targetBytesIsBinary=True,
+            targetFilePath="_identity",
+            targetFileName="_identity",
+            targetFileSize=1,
+            targetFileChecksum="_identity",
+            targetId=1,
+            targetClassUuid="_identity",
+            targetClassName="_identity",
+            targetClassId=1,
+            targetClassCode=1,
+            eventId=1,
+            eventType="fileTagsError_identity",
+            event="bytes file tags error_identity",
+            subEvent="_identity",
+            eventDatetime=datetime(2025, 6, 15, 8, 30),
+            eventCode=501,
+            eventLevel=3,
+            processed=True,
+            id=1,
+            classType="FileTagsError_identity",
+            description="instance of bytes file tags error_identity",
+            extraData={'audit': {'history': [1, 2]}},
+            classId=1,
+            classLevel=1,
+            classCode=1,
+            className="FileTagsError_identity",
+            isActive=False,
+            instanceVersion=2,
+            classDescription="class contained all basic information/functinality of all bytes file tags error of the core_identity",
+            tags=['identity', 'nested'],
+            sourceName="senna core_identity",
+            timeToLive=1,
+            priority=1,
+            readOnly=readOnly
+        )
+
+
+    def test_restore_identity_all_values(self):
+        instance = self.build_identity_instance()
+        data = {
+            "uuid": "restored-uuid",
+            "instantiationDatetimeIsoFormat": "2020-01-02T03:04:05",
+            "lastModificationDatetimeIsoFormat": "2021-02-03T04:05:06"
+        }
+
+        assert instance.restore_identity(data) == True
+        assert instance.uuid == "restored-uuid"
+        assert instance.instantiationDatetimeIsoFormat == "2020-01-02T03:04:05"
+        assert instance.lastModificationDatetimeIsoFormat == "2021-02-03T04:05:06"
+
+
+    def test_restore_identity_empty_dict(self):
+        instance = self.build_identity_instance()
+        checksum = instance.checksum
+
+        assert instance.restore_identity({}) == False
+        assert instance.checksum == checksum
+
+
+    def test_restore_identity_invalid_values(self):
+        instance = self.build_identity_instance()
+
+        with self.assertRaises(TypeError):
+            instance.restore_identity({"uuid": 42})
+
+        with self.assertRaises(ValueError):
+            instance.restore_identity({"instantiationDatetimeIsoFormat": "not a date"})
+
+
+    def test_init_from_dict_json_bytes_keep_identity(self):
+        with freeze_time("2026-01-01 10:00:00"):
+            instance = self.build_identity_instance()
+
+        with freeze_time("2026-02-02 12:00:00"):
+            rebuiltInstances = [
+                BytesFileTagsError.__init_from_dict__(instance.to_dict()),
+                BytesFileTagsError.__init_from_json__(instance.to_json()),
+                BytesFileTagsError.__init_from_bytes__(instance.to_bytes())
+            ]
+
+        for rebuilt in rebuiltInstances:
+            assert rebuilt.uuid == instance.uuid
+            assert rebuilt.instantiationDatetime == instance.instantiationDatetime
+            assert rebuilt.lastModificationDatetime == instance.lastModificationDatetime
+            assert rebuilt.checksum == instance.checksum
+            assert rebuilt == instance
+
+
+    def test_clone_new_identity_same_content(self):
+        with freeze_time("2026-01-01 10:00:00"):
+            instance = self.build_identity_instance()
+            checksum = instance.checksum
+
+        with freeze_time("2026-02-02 12:00:00"):
+            clone = instance.clone()
+
+            assert clone.uuid != instance.uuid
+            assert clone.instantiationDatetime == datetime.now()
+            assert clone.lastModificationDatetime == datetime.now()
+
+        assert instance.checksum == checksum
+        original = instance.to_dict(excludeChecksum=True)
+        copied = clone.to_dict(excludeChecksum=True)
+
+        for key in original:
+            if key != "uuid" and not key.startswith(("instantiation", "lastModification", "strInstantiation", "strLastModification")):
+                assert copied[key] == original[key], key
+
+
+    def test_unlock_updates_version_only_when_locked(self):
+        instance = self.build_identity_instance(readOnly=True)
+        version = instance.instanceVersion
+
+        assert instance.unlock() == True
+        assert instance.instanceVersion == version + 1
+        assert instance.unlock() == False
+        assert instance.instanceVersion == version + 1
+
+
+    def test_containers_are_same_object_when_writable(self):
+        instance = self.build_identity_instance()
+
+        assert instance.extraData is instance.extraData
+        assert instance.tags is instance.tags
+
+
+    """target bytes tests"""
+    def test_file_heritage(self):
+        assert isinstance(self.bytesFileTagsError, FileEvent)
+        assert isinstance(self.bytesFileTagsError, FileError)
+        assert isinstance(self.bytesFileTagsError, FileTagsError)
+        assert isinstance(self.bytesFileTagsError, BytesFileEvent)
+        assert isinstance(self.bytesFileTagsError, BytesFileError)
+
+
+    def test_set_target_from_bytes_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            filePath = str(Path(directory) / "sample.bin")
+            BytesFileTool.write_bytes_file(filePath, b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR")
+            sourceFile = BytesFile(filePath=filePath)
+            basicFile = File(filePath=filePath)
+
+        for setTarget in (self.bytesFileTagsError.set_target_from_file, self.bytesFileTagsError.set_target_from_instance):
+            self.bytesFileTagsError.update({"targetBytesIsAnalyzed": False, "targetBytesFormat": "", "targetBytesIsBinary": False})
+
+            assert setTarget(sourceFile) == True
+            assert self.bytesFileTagsError.targetClassUuid == sourceFile.uuid
+            assert self.bytesFileTagsError.targetFilePath == sourceFile.filePath
+            assert self.bytesFileTagsError.targetBytesIsAnalyzed == True
+            assert self.bytesFileTagsError.targetBytesFormat == "png"
+            assert self.bytesFileTagsError.targetBytesIsBinary == True
+
+            checksum = self.bytesFileTagsError.checksum
+            assert setTarget(basicFile) == False
+            assert self.bytesFileTagsError.checksum == checksum
+
+
+    def test_target_bytes_creation(self):
+        defaultInstance = BytesFileTagsError()
+        assert defaultInstance.targetBytesIsAnalyzed == False
+        assert defaultInstance.targetBytesFormat == ""
+        assert defaultInstance.targetBytesIsBinary == False
+
+        with self.assertRaises(TypeError):
+            BytesFileTagsError(targetBytesIsAnalyzed="bad_bool")
+        with self.assertRaises(TypeError):
+            BytesFileTagsError(targetBytesFormat=123)
+        with self.assertRaises(TypeError):
+            BytesFileTagsError(targetBytesIsBinary="bad_bool")
+
+
+    def test_target_bytes_properties(self):
+        for attrName, newValue, badValue in [
+            ("targetBytesIsAnalyzed", False, "bad_bool"),
+            ("targetBytesFormat", "pdf", 123),
+            ("targetBytesIsBinary", False, "bad_bool"),
+        ]:
+            setattr(self.bytesFileTagsError, attrName, newValue)
+            assert getattr(self.bytesFileTagsError, attrName) == newValue
+
+            with self.assertRaises(TypeError):
+                setattr(self.bytesFileTagsError, attrName, badValue)
+
+            assert getattr(self.bytesFileTagsError, attrName) == newValue
+
+
+    def test_target_bytes_conformity(self):
+        for attrName, badValue in [
+            ("targetBytesIsAnalyzed", "bad_bool"),
+            ("targetBytesFormat", 123),
+            ("targetBytesIsBinary", "bad_bool"),
+        ]:
+            goodValue = getattr(self.bytesFileTagsError, attrName)
+            assert getattr(self.bytesFileTagsError, f"check_{attrName}_conformity")() == True
+
+            setattr(self.bytesFileTagsError, f"_{attrName}", badValue)
+            assert getattr(self.bytesFileTagsError, f"check_{attrName}_conformity")() == False
+            assert self.bytesFileTagsError.check_attributes_conformity() == False
+            assert self.bytesFileTagsError.to_dict() == {}
+            assert str(self.bytesFileTagsError) == "class not conform"
+
+            setattr(self.bytesFileTagsError, f"_{attrName}", goodValue)
+            assert self.bytesFileTagsError.check_attributes_conformity() == True
+
+
+    def test_target_bytes_transfer_and_update(self):
+        assert self.bytesFileTagsError.update({"targetBytesIsAnalyzed": True, "targetBytesFormat": "pdf", "targetBytesIsBinary": True}) == True
+
+        data = self.bytesFileTagsError.to_dict()
+        assert data["targetBytesIsAnalyzed"] == True
+        assert data["targetBytesFormat"] == "pdf"
+        assert data["targetBytesIsBinary"] == True
+
+        rebuilt = BytesFileTagsError(readOnly=False)
+        assert rebuilt.from_dict(data) == True
+        assert rebuilt == self.bytesFileTagsError
+        assert rebuilt.targetBytesFormat == "pdf"
+
+        assert "targetBytesIsAnalyzed: True" in str(rebuilt)
+        assert "targetBytesFormat: pdf" in str(rebuilt)
+        assert "targetBytesIsBinary: True" in str(rebuilt)
+
+
+    def test_target_bytes_refusals(self):
+        data = self.bytesFileTagsError.to_dict()
+        checksum = self.bytesFileTagsError.checksum
+
+        assert self.bytesFileTagsError.update("not_a_dict") == False
+        assert self.bytesFileTagsError.update({"unknownKey": 1}) == False
+        assert self.bytesFileTagsError.from_dict("not_a_dict") == False
+        assert self.bytesFileTagsError.from_dict({"targetBytesIsAnalyzed": False}) == False
+        assert self.bytesFileTagsError.checksum == checksum
+
+        with mock.patch.object(FileTagsError, "to_dict", return_value=False):
+            assert self.bytesFileTagsError.to_dict() == {}
+        with mock.patch.object(FileTagsError, "from_dict", return_value=False):
+            assert self.bytesFileTagsError.from_dict(data) == False
+        with mock.patch.object(FileTagsError, "check_attributes_conformity", return_value=False):
+            assert self.bytesFileTagsError.check_attributes_conformity() == False
+
+        self.bytesFileTagsError.lock()
+        assert self.bytesFileTagsError.update({"targetBytesIsAnalyzed": False}) == False
+        assert self.bytesFileTagsError.from_dict(data) == False

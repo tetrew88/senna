@@ -1,0 +1,509 @@
+"""extra import"""
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from freezegun import freeze_time
+
+"""core imports"""
+from classes.events.errors.fileErrors.bytesFileErrors.bytesFileAccessErrors.bytesFileInformationErrors.failedCheckBytesFileBinary import *
+
+class Test_failedCheckBytesFileBinary_u(unittest.TestCase):
+    """
+        testing class of the FailedCheckBytesFileBinary
+
+            attribute:
+                failedCheckBytesFileBinary: class to test
+
+            test list:
+                class conformity
+                creation
+
+                methods:
+                    static methods:
+                        __init_from_dict__
+                        __init_from_json__
+                        __init_from_bytes__
+
+                target file:
+                    set_target_from_file
+                    transfer (to_dict -> from_dict)
+                    update
+    """
+
+    @freeze_time("0001-01-01 01:01:01")
+    def setUp(self):
+        self.failedCheckBytesFileBinary = FailedCheckBytesFileBinary(
+            id=1,
+            accessorName="testAccessor",
+            accessType="check",
+            targetBytesIsAnalyzed=True,
+            targetBytesFormat="png",
+            targetBytesIsBinary=True,
+            targetFilePath="data/report.bin",
+            targetFileName="report.bin",
+            targetFileSize=100,
+            targetFileChecksum="845e91831319e89c4d656bdb80c278ac09a7230d61e5dfd2e1b1fbb436ac8917",
+            targetId=42,
+            targetClassUuid="test-target-uuid-1234",
+            targetClassName="TestTargetFile",
+            targetClassId=10,
+            targetClassCode=0x100,
+            eventId=20,
+            eventType="bytesFileInformationError",
+            event="failed check bytes file binary",
+            subEvent="testSubEvent",
+            eventDatetime=datetime.now(),
+            eventCode=500,
+            eventLevel=2,
+            processed=False,
+            readOnly=False,
+            classType="FailedCheckBytesFileBinary",
+            description="testDescription",
+            extraData={"key": "value"},
+            classId=5,
+            classLevel=1,
+            classCode=0x10,
+            className="FailedCheckBytesFileBinary",
+            isActive=True,
+            instanceVersion=1,
+            classDescription="testClassDescription",
+            tags=["failedGetFileSizeTag"],
+            sourceName="testSource",
+            timeToLive=60,
+            priority=2
+        )
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test_class_conformity(self):
+        assert isinstance(self.failedCheckBytesFileBinary, FailedCheckBytesFileBinary)
+        assert isinstance(self.failedCheckBytesFileBinary, BytesFileInformationError)
+        assert isinstance(self.failedCheckBytesFileBinary, FileAccessError)
+        assert isinstance(self.failedCheckBytesFileBinary, ClassAccessError)
+        assert isinstance(self.failedCheckBytesFileBinary, ClassAccessEvent)
+        assert isinstance(self.failedCheckBytesFileBinary, ClassError)
+        assert isinstance(self.failedCheckBytesFileBinary, BytesFileError)
+        assert isinstance(self.failedCheckBytesFileBinary, BytesFileEvent)
+        assert isinstance(self.failedCheckBytesFileBinary, ClassEvent)
+        assert isinstance(self.failedCheckBytesFileBinary, Error)
+        assert isinstance(self.failedCheckBytesFileBinary, Event)
+        assert isinstance(self.failedCheckBytesFileBinary, MainClass)
+        assert isinstance(self.failedCheckBytesFileBinary, Exception)
+
+        assert self.failedCheckBytesFileBinary.id == 1
+        assert self.failedCheckBytesFileBinary.accessorName == "testAccessor"
+        assert self.failedCheckBytesFileBinary.accessType == "check"
+        assert self.failedCheckBytesFileBinary.targetId == 42
+        assert self.failedCheckBytesFileBinary.eventType == "bytesFileInformationError"
+        assert self.failedCheckBytesFileBinary.event == "failed check bytes file binary"
+        assert self.failedCheckBytesFileBinary.eventCode == 500
+        assert self.failedCheckBytesFileBinary.classType == "FailedCheckBytesFileBinary"
+        assert self.failedCheckBytesFileBinary.className == "FailedCheckBytesFileBinary"
+        assert self.failedCheckBytesFileBinary.isConform == True
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test_creation(self):
+        defaultErr = FailedCheckBytesFileBinary(readOnly=False)
+        assert defaultErr.id == 0
+        assert defaultErr.accessorName == ""
+        assert defaultErr.accessType == "check"
+        assert defaultErr.targetId == 0
+        assert defaultErr.eventType == "bytesFileInformationError"
+        assert defaultErr.event == "failed check bytes file binary"
+        assert defaultErr.eventCode == 500
+        assert defaultErr.eventLevel == 2
+        assert defaultErr.classType == "FailedCheckBytesFileBinary"
+        assert defaultErr.isConform == True
+
+        with self.assertRaises(FailedCheckBytesFileBinary):
+            raise defaultErr
+        with self.assertRaises(BytesFileInformationError):
+            raise defaultErr
+        with self.assertRaises(FileAccessError):
+            raise defaultErr
+        with self.assertRaises(ClassAccessError):
+            raise defaultErr
+        with self.assertRaises(ClassAccessEvent):
+            raise defaultErr
+        with self.assertRaises(ClassError):
+            raise defaultErr
+        with self.assertRaises(BytesFileError):
+            raise defaultErr
+        with self.assertRaises(BytesFileEvent):
+            raise defaultErr
+        with self.assertRaises(ClassEvent):
+            raise defaultErr
+        with self.assertRaises(Error):
+            raise defaultErr
+        with self.assertRaises(Event):
+            raise defaultErr
+
+        with self.assertRaises(TypeError):
+            FailedCheckBytesFileBinary(accessorName=123)
+        with self.assertRaises(TypeError):
+            FailedCheckBytesFileBinary(accessType=123)
+        with self.assertRaises(TypeError):
+            FailedCheckBytesFileBinary(targetId="bad_int")
+            
+    ###static methods###
+    @freeze_time("0001-01-01 01:01:01")
+    def test__init_from_dict__(self):
+        validDict = self.failedCheckBytesFileBinary.to_dict()
+        createdError = FailedCheckBytesFileBinary.__init_from_dict__(validDict)
+
+        assert isinstance(createdError, FailedCheckBytesFileBinary)
+        assert isinstance(createdError, BytesFileInformationError)
+        assert isinstance(createdError, FileAccessError)
+        assert isinstance(createdError, BytesFileError)
+        assert isinstance(createdError, Error)
+        assert createdError.id == validDict["id"]
+        assert createdError.accessorName == "testAccessor"
+        assert createdError.accessType == "check"
+        assert createdError.eventType == "bytesFileInformationError"
+        assert createdError.isConform == True
+
+        with self.assertRaises(TypeError):
+            FailedCheckBytesFileBinary.__init_from_dict__(False)
+        with self.assertRaises(KeyError):
+            FailedCheckBytesFileBinary.__init_from_dict__({"accessorName": "testAccessor"})
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test__init_from_json__(self):
+        validJson = self.failedCheckBytesFileBinary.to_json()
+        createdError = FailedCheckBytesFileBinary.__init_from_json__(validJson)
+
+        assert isinstance(createdError, FailedCheckBytesFileBinary)
+        assert isinstance(createdError, BytesFileInformationError)
+        assert isinstance(createdError, FileAccessError)
+        assert createdError.accessorName == "testAccessor"
+        assert createdError.eventType == "bytesFileInformationError"
+        assert createdError.isConform == True
+
+        with self.assertRaises(TypeError):
+            FailedCheckBytesFileBinary.__init_from_json__(False)
+        with self.assertRaises(KeyError):
+            FailedCheckBytesFileBinary.__init_from_json__(json.dumps({"accessorName": "testAccessor"}))
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test__init_from_bytes__(self):
+        validBytes = self.failedCheckBytesFileBinary.to_bytes()
+        createdError = FailedCheckBytesFileBinary.__init_from_bytes__(validBytes)
+
+        assert isinstance(createdError, FailedCheckBytesFileBinary)
+        assert isinstance(createdError, BytesFileInformationError)
+        assert isinstance(createdError, FileAccessError)
+        assert createdError.accessorName == "testAccessor"
+        assert createdError.eventType == "bytesFileInformationError"
+        assert createdError.isConform == True
+
+        with self.assertRaises(TypeError):
+            FailedCheckBytesFileBinary.__init_from_bytes__(False)
+        with self.assertRaises(KeyError):
+            FailedCheckBytesFileBinary.__init_from_bytes__(json.dumps({"accessorName": "testAccessor"}).encode(BYTES_ENCODING))
+
+
+    """target file tests"""
+    def test_set_target_from_file(self):
+        sourceFile = BytesFile(
+            id=55,
+            className="CustomFile",
+            classId=12,
+            classCode=0x120,
+            filePath=__file__
+        )
+        assert sourceFile.fileExists == True
+
+        for setTarget in (self.failedCheckBytesFileBinary.set_target_from_file, self.failedCheckBytesFileBinary.set_target_from_instance):
+            self.failedCheckBytesFileBinary.update({"targetId": 0, "targetClassUuid": "", "targetFileSize": 0, "targetFileName": ""})
+
+            assert setTarget(sourceFile) == True
+            assert self.failedCheckBytesFileBinary.targetId == 55
+            assert self.failedCheckBytesFileBinary.targetClassUuid == sourceFile.uuid
+            assert self.failedCheckBytesFileBinary.targetClassName == "CustomFile"
+            assert self.failedCheckBytesFileBinary.targetClassId == 12
+            assert self.failedCheckBytesFileBinary.targetClassCode == 0x120
+            assert self.failedCheckBytesFileBinary.targetFilePath == sourceFile.filePath
+            assert self.failedCheckBytesFileBinary.targetFileName == sourceFile.fileName
+            assert self.failedCheckBytesFileBinary.targetFileSize == sourceFile.fileSize
+            assert self.failedCheckBytesFileBinary.targetFileChecksum == sourceFile.fileChecksum
+
+            assert setTarget(MainClass(id=9)) == False
+            assert setTarget("not_a_file") == False
+            assert self.failedCheckBytesFileBinary.targetId == 55
+            assert self.failedCheckBytesFileBinary.targetFileSize == sourceFile.fileSize
+
+        self.failedCheckBytesFileBinary.lock()
+        assert self.failedCheckBytesFileBinary.set_target_from_file(sourceFile) == False
+        assert self.failedCheckBytesFileBinary.set_target_from_instance(sourceFile) == False
+
+
+    def test_target_file_transfer(self):
+        data = self.failedCheckBytesFileBinary.to_dict()
+        assert data["targetFilePath"] == "data/report.bin"
+        assert data["targetFileName"] == "report.bin"
+        assert data["targetFileSize"] == 100
+        assert data["targetFileChecksum"] == "845e91831319e89c4d656bdb80c278ac09a7230d61e5dfd2e1b1fbb436ac8917"
+
+        data["readOnly"] = True
+        rebuilt = FailedCheckBytesFileBinary(readOnly=False)
+        assert rebuilt.from_dict(data) == True
+        assert rebuilt.readOnly == True
+        assert rebuilt.targetFilePath == "data/report.bin"
+        assert rebuilt.targetFileName == "report.bin"
+        assert rebuilt.targetFileSize == 100
+        assert rebuilt.targetFileChecksum == "845e91831319e89c4d656bdb80c278ac09a7230d61e5dfd2e1b1fbb436ac8917"
+        assert rebuilt.to_dict(excludeChecksum=True) == {key: value for key, value in data.items() if key != "checksum"}
+
+
+    def test_target_file_update(self):
+        assert self.failedCheckBytesFileBinary.update({
+            "targetBytesIsAnalyzed": True,
+            "targetBytesFormat": "png",
+            "targetBytesIsBinary": True,
+            "targetFilePath": "data/updated.bin",
+            "targetFileName": "updated.bin",
+            "targetFileSize": 88,
+            "targetFileChecksum": "27eb5e51506c911f6fc4bb345c0d9db6f60415fceab7c18e1e9b862637415777",
+            "targetId": 43,
+            "readOnly": True
+        }) == True
+        assert self.failedCheckBytesFileBinary.targetFilePath == "data/updated.bin"
+        assert self.failedCheckBytesFileBinary.targetFileName == "updated.bin"
+        assert self.failedCheckBytesFileBinary.targetFileSize == 88
+        assert self.failedCheckBytesFileBinary.targetFileChecksum == "27eb5e51506c911f6fc4bb345c0d9db6f60415fceab7c18e1e9b862637415777"
+        assert self.failedCheckBytesFileBinary.targetId == 43
+        assert self.failedCheckBytesFileBinary.readOnly == True
+
+
+    """identity & readOnly tests"""
+    def build_identity_instance(self, readOnly: bool = False):
+        return FailedCheckBytesFileBinary(
+            accessorName="_identity",
+            accessType="check_identity",
+            targetBytesIsAnalyzed=True,
+            targetBytesFormat="_identity",
+            targetBytesIsBinary=True,
+            targetFilePath="_identity",
+            targetFileName="_identity",
+            targetFileSize=1,
+            targetFileChecksum="_identity",
+            targetId=1,
+            targetClassUuid="_identity",
+            targetClassName="_identity",
+            targetClassId=1,
+            targetClassCode=1,
+            eventId=1,
+            eventType="fileInformationError_identity",
+            event="failed check bytes file binary_identity",
+            subEvent="_identity",
+            eventDatetime=datetime(2025, 6, 15, 8, 30),
+            eventCode=501,
+            eventLevel=3,
+            processed=True,
+            id=1,
+            classType="FailedGetFileSize_identity",
+            description="instance of failed check bytes file binary error_identity",
+            extraData={'audit': {'history': [1, 2]}},
+            classId=1,
+            classLevel=1,
+            classCode=1,
+            className="FailedGetFileSize_identity",
+            isActive=False,
+            instanceVersion=2,
+            classDescription="class contained all basic information/functinality of a failed check bytes file binary error_identity",
+            tags=['identity', 'nested'],
+            sourceName="senna core_identity",
+            timeToLive=1,
+            priority=1,
+            readOnly=readOnly
+        )
+
+
+    def test_restore_identity_all_values(self):
+        instance = self.build_identity_instance()
+        data = {
+            "uuid": "restored-uuid",
+            "instantiationDatetimeIsoFormat": "2020-01-02T03:04:05",
+            "lastModificationDatetimeIsoFormat": "2021-02-03T04:05:06"
+        }
+
+        assert instance.restore_identity(data) == True
+        assert instance.uuid == "restored-uuid"
+        assert instance.instantiationDatetimeIsoFormat == "2020-01-02T03:04:05"
+        assert instance.lastModificationDatetimeIsoFormat == "2021-02-03T04:05:06"
+
+
+    def test_restore_identity_empty_dict(self):
+        instance = self.build_identity_instance()
+        checksum = instance.checksum
+
+        assert instance.restore_identity({}) == False
+        assert instance.checksum == checksum
+
+
+    def test_restore_identity_invalid_values(self):
+        instance = self.build_identity_instance()
+
+        with self.assertRaises(TypeError):
+            instance.restore_identity({"uuid": 42})
+
+        with self.assertRaises(ValueError):
+            instance.restore_identity({"instantiationDatetimeIsoFormat": "not a date"})
+
+
+    def test_init_from_dict_json_bytes_keep_identity(self):
+        with freeze_time("2026-01-01 10:00:00"):
+            instance = self.build_identity_instance()
+
+        with freeze_time("2026-02-02 12:00:00"):
+            rebuiltInstances = [
+                FailedCheckBytesFileBinary.__init_from_dict__(instance.to_dict()),
+                FailedCheckBytesFileBinary.__init_from_json__(instance.to_json()),
+                FailedCheckBytesFileBinary.__init_from_bytes__(instance.to_bytes())
+            ]
+
+        for rebuilt in rebuiltInstances:
+            assert rebuilt.uuid == instance.uuid
+            assert rebuilt.instantiationDatetime == instance.instantiationDatetime
+            assert rebuilt.lastModificationDatetime == instance.lastModificationDatetime
+            assert rebuilt.checksum == instance.checksum
+            assert rebuilt == instance
+
+
+    def test_clone_new_identity_same_content(self):
+        with freeze_time("2026-01-01 10:00:00"):
+            instance = self.build_identity_instance()
+            checksum = instance.checksum
+
+        with freeze_time("2026-02-02 12:00:00"):
+            clone = instance.clone()
+
+            assert clone.uuid != instance.uuid
+            assert clone.instantiationDatetime == datetime.now()
+            assert clone.lastModificationDatetime == datetime.now()
+
+        assert instance.checksum == checksum
+        original = instance.to_dict(excludeChecksum=True)
+        copied = clone.to_dict(excludeChecksum=True)
+
+        for key in original:
+            if key != "uuid" and not key.startswith(("instantiation", "lastModification", "strInstantiation", "strLastModification")):
+                assert copied[key] == original[key], key
+
+
+    def test_unlock_updates_version_only_when_locked(self):
+        instance = self.build_identity_instance(readOnly=True)
+        version = instance.instanceVersion
+
+        assert instance.unlock() == True
+        assert instance.instanceVersion == version + 1
+        assert instance.unlock() == False
+        assert instance.instanceVersion == version + 1
+
+
+    def test_containers_are_same_object_when_writable(self):
+        instance = self.build_identity_instance()
+
+        assert instance.extraData is instance.extraData
+        assert instance.tags is instance.tags
+
+
+    """target bytes tests"""
+    def test_file_heritage(self):
+        assert isinstance(self.failedCheckBytesFileBinary, FileEvent)
+        assert isinstance(self.failedCheckBytesFileBinary, FileError)
+        assert isinstance(self.failedCheckBytesFileBinary, FileAccessError)
+        assert isinstance(self.failedCheckBytesFileBinary, FileInformationError)
+        assert isinstance(self.failedCheckBytesFileBinary, BytesFileEvent)
+        assert isinstance(self.failedCheckBytesFileBinary, BytesFileError)
+        assert isinstance(self.failedCheckBytesFileBinary, BytesFileAccessError)
+        assert isinstance(self.failedCheckBytesFileBinary, BytesFileInformationError)
+
+
+    def test_set_target_from_bytes_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            filePath = str(Path(directory) / "sample.bin")
+            BytesFileTool.write_bytes_file(filePath, b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR")
+            sourceFile = BytesFile(filePath=filePath)
+            basicFile = File(filePath=filePath)
+
+        for setTarget in (self.failedCheckBytesFileBinary.set_target_from_file, self.failedCheckBytesFileBinary.set_target_from_instance):
+            self.failedCheckBytesFileBinary.update({"targetBytesIsAnalyzed": False, "targetBytesFormat": "", "targetBytesIsBinary": False})
+
+            assert setTarget(sourceFile) == True
+            assert self.failedCheckBytesFileBinary.targetClassUuid == sourceFile.uuid
+            assert self.failedCheckBytesFileBinary.targetFilePath == sourceFile.filePath
+            assert self.failedCheckBytesFileBinary.targetBytesIsAnalyzed == True
+            assert self.failedCheckBytesFileBinary.targetBytesFormat == "png"
+            assert self.failedCheckBytesFileBinary.targetBytesIsBinary == True
+
+            checksum = self.failedCheckBytesFileBinary.checksum
+            assert setTarget(basicFile) == False
+            assert self.failedCheckBytesFileBinary.checksum == checksum
+
+
+    def test_target_bytes_creation(self):
+        defaultInstance = FailedCheckBytesFileBinary()
+        assert defaultInstance.targetBytesIsAnalyzed == False
+        assert defaultInstance.targetBytesFormat == ""
+        assert defaultInstance.targetBytesIsBinary == False
+
+        with self.assertRaises(TypeError):
+            FailedCheckBytesFileBinary(targetBytesIsAnalyzed="bad_bool")
+        with self.assertRaises(TypeError):
+            FailedCheckBytesFileBinary(targetBytesFormat=123)
+        with self.assertRaises(TypeError):
+            FailedCheckBytesFileBinary(targetBytesIsBinary="bad_bool")
+
+
+    def test_target_bytes_properties(self):
+        for attrName, newValue, badValue in [
+            ("targetBytesIsAnalyzed", False, "bad_bool"),
+            ("targetBytesFormat", "pdf", 123),
+            ("targetBytesIsBinary", False, "bad_bool"),
+        ]:
+            setattr(self.failedCheckBytesFileBinary, attrName, newValue)
+            assert getattr(self.failedCheckBytesFileBinary, attrName) == newValue
+
+            with self.assertRaises(TypeError):
+                setattr(self.failedCheckBytesFileBinary, attrName, badValue)
+
+            assert getattr(self.failedCheckBytesFileBinary, attrName) == newValue
+
+
+    def test_target_bytes_conformity(self):
+        for attrName, badValue in [
+            ("targetBytesIsAnalyzed", "bad_bool"),
+            ("targetBytesFormat", 123),
+            ("targetBytesIsBinary", "bad_bool"),
+        ]:
+            goodValue = getattr(self.failedCheckBytesFileBinary, attrName)
+            assert getattr(self.failedCheckBytesFileBinary, f"check_{attrName}_conformity")() == True
+
+            setattr(self.failedCheckBytesFileBinary, f"_{attrName}", badValue)
+            assert getattr(self.failedCheckBytesFileBinary, f"check_{attrName}_conformity")() == False
+            assert self.failedCheckBytesFileBinary.check_attributes_conformity() == False
+            assert self.failedCheckBytesFileBinary.to_dict() == {}
+            assert str(self.failedCheckBytesFileBinary) == "class not conform"
+
+            setattr(self.failedCheckBytesFileBinary, f"_{attrName}", goodValue)
+            assert self.failedCheckBytesFileBinary.check_attributes_conformity() == True
+
+
+    def test_target_bytes_transfer_and_update(self):
+        assert self.failedCheckBytesFileBinary.update({"targetBytesIsAnalyzed": True, "targetBytesFormat": "pdf", "targetBytesIsBinary": True}) == True
+
+        data = self.failedCheckBytesFileBinary.to_dict()
+        assert data["targetBytesIsAnalyzed"] == True
+        assert data["targetBytesFormat"] == "pdf"
+        assert data["targetBytesIsBinary"] == True
+
+        rebuilt = FailedCheckBytesFileBinary(readOnly=False)
+        assert rebuilt.from_dict(data) == True
+        assert rebuilt == self.failedCheckBytesFileBinary
+        assert rebuilt.targetBytesFormat == "pdf"
+
+        assert "targetBytesIsAnalyzed: True" in str(rebuilt)
+        assert "targetBytesFormat: pdf" in str(rebuilt)
+        assert "targetBytesIsBinary: True" in str(rebuilt)
