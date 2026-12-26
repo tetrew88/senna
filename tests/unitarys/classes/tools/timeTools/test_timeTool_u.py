@@ -65,6 +65,7 @@ class Test_timeTool_u(unittest.TestCase):
                             convert_from_timezone
                             datetime_to_timestamp
                             timestamp_to_datetime
+                            timestamp_to_utc_datetime
                             datetime_to_iso_format
                             iso_format_to_datetime
                             datetime_to_custom_format
@@ -389,6 +390,9 @@ class Test_timeTool_u(unittest.TestCase):
         with mock.patch.object(TimeTool, "get_utc_offset", return_value=3600):
             assert "+0100" in TimeTool.datetime_to_text(datetime(2026, 12, 26, 14, 30), language="fr")
 
+        # a UTC datetime, like all the datetime of the core, is written in local time
+        assert TimeTool.datetime_to_text(TimeTool.convert_to_utc(datetime(2026, 12, 26, 14, 30)), language="fr") == TimeTool.datetime_to_text(datetime(2026, 12, 26, 14, 30), language="fr")
+
         assert TimeTool.datetime_to_text("bad_value") == ""
         assert TimeTool.datetime_to_text(value, textFormat="bad_format") == ""
         assert TimeTool.datetime_to_text(value, language="bad_language") == ""
@@ -552,6 +556,30 @@ class Test_timeTool_u(unittest.TestCase):
             assert TimeTool.wait(1e300) == False
 
     """portability cases"""
+    def test_utc_datetime_shown_in_paris(self):
+        self.use_paris_timezone()
+
+        # it is already the next day, month and week in Paris
+        value = datetime(2026, 5, 31, 22, 30, tzinfo=timezone.utc)
+        assert TimeTool.get_day_name(value, language="fr") == "lundi"
+        assert TimeTool.get_month_name(value, language="fr") == "juin"
+        assert TimeTool.get_week_number(value) == 23
+        assert "1 juin 2026" in TimeTool.datetime_to_text(value, language="fr")
+        assert "+0200" in TimeTool.datetime_to_text(value, language="fr")
+        assert TimeTool.datetime_to_custom_format(value, "%d/%m/%Y %H:%M %z") == "01/06/2026 00:30 +0200"
+
+        # a datetime of another timezone keeps its hour
+        tokyoDatetime = datetime(2026, 6, 1, 7, 30, tzinfo=timezone(timedelta(hours=9)))
+        assert TimeTool.datetime_to_custom_format(tokyoDatetime, "%d/%m/%Y %H:%M %z") == "01/06/2026 07:30 +0900"
+
+    def test_timestamp_to_utc_datetime(self):
+        assert TimeTool.timestamp_to_utc_datetime(0) == UTC_EPOCH
+        assert TimeTool.timestamp_to_utc_datetime(-86400) == datetime(1969, 12, 31, tzinfo=timezone.utc)
+        assert TimeTool.timestamp_to_utc_datetime(1.5).tzinfo is timezone.utc
+
+        for badValue in ["bad_value", None, True, float("nan"), 1e300]:
+            assert TimeTool.timestamp_to_utc_datetime(badValue) is None
+
     def test_summer_time_of_paris(self):
         self.use_paris_timezone()
 

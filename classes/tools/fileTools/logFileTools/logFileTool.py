@@ -3,7 +3,7 @@ import codecs
 import json
 import os
 from collections import deque
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 """core imports"""
@@ -112,7 +112,7 @@ class LogFileTool(FileTool):
                         check_log_level_conformity: method used for check if a level is one of LOG_LEVELS (return: bool)
 
                     entry methods:
-                        normalize_log_datetime: method used for get a datetime in the local time of the computer, without timezone (return: datetime, None if the value is not usable)
+                        normalize_log_datetime: method used for get a datetime in UTC, with its timezone, a datetime without timezone is in the local time of the computer (return: datetime, None if the value is not usable)
                         escape_log_text: method used for write a text on only one line, without tabulation (return: str)
                         unescape_log_text: method used for find the original text of an escaped text (return: str)
                         create_log_entry: method used for create a conform log entry (return: dict, False if a value is not conform)
@@ -277,24 +277,14 @@ class LogFileTool(FileTool):
     @staticmethod
     def normalize_log_datetime(value: datetime):
         """
-            method used for get a datetime in the local time of the computer, without timezone, like all the datetime of the core
+            method used for get a datetime in UTC, with its timezone, like all the datetime of the core
+            (a datetime without timezone is in the local time of the computer: it is the case of the lines written by the old versions of the core)
             (python can't compare a datetime with a timezone and a datetime without timezone)
 
                 return:
                     datetime (None if the value is not usable)
         """
-        normalizedDatetime = None
-
-        if LogFileTool.check_attribute_type_conformity(value, datetime):
-            if value.tzinfo is None:
-                normalizedDatetime = value
-            else:
-                try:
-                    normalizedDatetime = value.astimezone().replace(tzinfo=None)
-                except Exception:
-                    normalizedDatetime = None
-
-        return normalizedDatetime
+        return MainClass.get_utc_datetime(value)
 
     @staticmethod
     def escape_log_text(text: str):
@@ -343,7 +333,7 @@ class LogFileTool(FileTool):
         entry = False
 
         if entryDatetime is None:
-            entryDatetime = datetime.now()
+            entryDatetime = datetime.now(timezone.utc)
 
         normalizedDatetime = LogFileTool.normalize_log_datetime(entryDatetime)
 
@@ -438,10 +428,10 @@ class LogFileTool(FileTool):
         if LOG_LEVELS.index(entry["level"]) < LOG_LEVELS.index(minimumLevel.upper()):
             entryIsWanted = False
 
-        if startDatetime is not None and entry["datetime"] < startDatetime:
+        if startDatetime is not None and entry["datetime"] < LogFileTool.normalize_log_datetime(startDatetime):
             entryIsWanted = False
 
-        if endDatetime is not None and entry["datetime"] > endDatetime:
+        if endDatetime is not None and entry["datetime"] > LogFileTool.normalize_log_datetime(endDatetime):
             entryIsWanted = False
 
         if sourceName is not None and entry["sourceName"] != sourceName:

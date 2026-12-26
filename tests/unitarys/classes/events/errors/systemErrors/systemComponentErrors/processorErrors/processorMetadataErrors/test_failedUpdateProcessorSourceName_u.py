@@ -1,7 +1,7 @@
 """extra import"""
 import json
 import unittest
-from datetime import datetime
+from datetime import datetime, timezone
 
 from freezegun import freeze_time
 
@@ -416,12 +416,12 @@ class Test_failedUpdateProcessorSourceName_u(unittest.TestCase):
     def test_restore_identity(self):
         assert self.failedUpdateProcessorSourceName.restore_identity({
             "uuid": "restored-uuid",
-            "instantiationDatetimeIsoFormat": "2020-01-02T03:04:05",
-            "lastModificationDatetimeIsoFormat": "2021-02-03T04:05:06"
+            "instantiationDatetimeIsoFormat": "2020-01-02T03:04:05+00:00",
+            "lastModificationDatetimeIsoFormat": "2021-02-03T04:05:06+00:00"
         }) == True
         assert self.failedUpdateProcessorSourceName.uuid == "restored-uuid"
-        assert self.failedUpdateProcessorSourceName.instantiationDatetimeIsoFormat == "2020-01-02T03:04:05"
-        assert self.failedUpdateProcessorSourceName.lastModificationDatetimeIsoFormat == "2021-02-03T04:05:06"
+        assert self.failedUpdateProcessorSourceName.instantiationDatetimeIsoFormat == "2020-01-02T03:04:05+00:00"
+        assert self.failedUpdateProcessorSourceName.lastModificationDatetimeIsoFormat == "2021-02-03T04:05:06+00:00"
 
         checksum = self.failedUpdateProcessorSourceName.checksum
         assert self.failedUpdateProcessorSourceName.restore_identity({}) == False
@@ -436,7 +436,7 @@ class Test_failedUpdateProcessorSourceName_u(unittest.TestCase):
         with freeze_time("2026-02-02 12:00:00"):
             clone = self.failedUpdateProcessorSourceName.clone()
             assert clone.uuid != self.failedUpdateProcessorSourceName.uuid
-            assert clone.instantiationDatetime == datetime.now()
+            assert clone.instantiationDatetime == datetime.now(timezone.utc)
 
         original = self.failedUpdateProcessorSourceName.to_dict(excludeChecksum=True)
         copied = clone.to_dict(excludeChecksum=True)

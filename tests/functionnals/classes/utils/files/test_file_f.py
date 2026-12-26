@@ -44,7 +44,7 @@ class Test_file_f(unittest.TestCase):
         assert file.refresh() == True
         assert file.fileSize == 15
         assert file.fileChecksum != firstChecksum
-        assert file.fileModificationDatetime == datetime.fromtimestamp(1_700_000_060)
+        assert file.fileModificationDatetime == datetime.fromtimestamp(1_700_000_060, tz=timezone.utc)
 
         assert FileTool.rename_file(file.filePath, "archive.bak") == True
         file.filePath = str(Path(file.fileDirectory) / "archive.bak")

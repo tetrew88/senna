@@ -11,6 +11,7 @@ from pathlib import Path
 """core imports"""
 from globalValues import FILE_CHUNK_SIZE
 from globalValues import PERMISSIONS_MASK
+from classes.tools.timeTools.timeTool import TimeTool
 from classes.tools.tool import *
 
 """basic values"""
@@ -117,9 +118,9 @@ class FileTool(Tool):
                         get_file_extension: method used for get the file extension (return: str)
                         get_file_size: method used for get the file size in bytes (return: int)
                         get_file_permissions: method used for get the octal permission string of the file (return: str)
-                        get_file_creation_datetime: method used for get the file creation datetime (return: datetime)
-                        get_file_modification_datetime: method used for get the file last modification datetime (return: datetime)
-                        get_file_access_datetime: method used for get the file last access datetime (return: datetime)
+                        get_file_creation_datetime: method used for get the file creation datetime, in UTC (return: datetime)
+                        get_file_modification_datetime: method used for get the file last modification datetime, in UTC (return: datetime)
+                        get_file_access_datetime: method used for get the file last access datetime, in UTC (return: datetime)
                         get_file_checksum: method used for compute the SHA-256 checksum of the file content (return: str)
                         get_file_metadata: method used for get all metadata of the file (return: dict)
 
@@ -383,7 +384,7 @@ class FileTool(Tool):
     @staticmethod
     def get_file_creation_datetime(filePath: str):
         """
-            method used for get the file creation datetime
+            method used for get the file creation datetime, in UTC
 
                 return:
                     datetime
@@ -394,7 +395,7 @@ class FileTool(Tool):
             try:
                 stats = Path(filePath).stat()
                 timestamp = getattr(stats, "st_birthtime", stats.st_ctime)
-                createdDt = datetime.fromtimestamp(timestamp)
+                createdDt = TimeTool.timestamp_to_utc_datetime(timestamp)
             except Exception:
                 createdDt = None
 
@@ -403,7 +404,7 @@ class FileTool(Tool):
     @staticmethod
     def get_file_modification_datetime(filePath: str):
         """
-            method used for get the file last modification datetime
+            method used for get the file last modification datetime, in UTC
 
                 return:
                     datetime
@@ -412,7 +413,7 @@ class FileTool(Tool):
 
         if FileTool.file_exists(filePath):
             try:
-                modifiedDt = datetime.fromtimestamp(Path(filePath).stat().st_mtime)
+                modifiedDt = TimeTool.timestamp_to_utc_datetime(Path(filePath).stat().st_mtime)
             except Exception:
                 modifiedDt = None
 
@@ -421,7 +422,7 @@ class FileTool(Tool):
     @staticmethod
     def get_file_access_datetime(filePath: str):
         """
-            method used for get the file last access datetime
+            method used for get the file last access datetime, in UTC
 
                 return:
                     datetime
@@ -430,7 +431,7 @@ class FileTool(Tool):
 
         if FileTool.file_exists(filePath):
             try:
-                accessedDt = datetime.fromtimestamp(Path(filePath).stat().st_atime)
+                accessedDt = TimeTool.timestamp_to_utc_datetime(Path(filePath).stat().st_atime)
             except Exception:
                 accessedDt = None
 

@@ -1,6 +1,6 @@
 """extra import"""
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 
 """core imports"""
 from classes.mainClass import *
@@ -78,8 +78,8 @@ class Event(MainClass, Exception):
                     eventType: type of the event (str)
                     event: event (str)
                     subEvent: sub event (str)
-                    eventDatetime: datetime of the event (datetime) (readonly)
-                    strEventDatetime (str) (readonly)
+                    eventDatetime: datetime of the event, in UTC (datetime) (readonly)
+                    strEventDatetime: text in the local time of the computer (str) (readonly)
                     eventDatetimeIsoFormat (str) (readonly)
                     eventCode: code of the event (int)
                     eventLevel: level of the event (int) (0: default: 1: low, 2: medium, 3: high)
@@ -226,9 +226,12 @@ class Event(MainClass, Exception):
                                             self._subEvent = subEvent
 
                                             if eventDatetime is None:
-                                                self._eventDatetime = datetime.now()
+                                                self._eventDatetime = datetime.now(timezone.utc)
                                             else:
-                                                self._eventDatetime = eventDatetime
+                                                self._eventDatetime = self.get_utc_datetime(eventDatetime)
+
+                                                if self._eventDatetime is None:
+                                                    raise ValueError("eventDatetime is out of the dates known by python")
 
                                             self._eventCode = eventCode
                                             self._eventLevel = eventLevel
@@ -276,7 +279,7 @@ class Event(MainClass, Exception):
                         eventType=data["eventType"],
                         event=data["event"],
                         subEvent=data["subEvent"],
-                        eventDatetime=datetime.fromisoformat(data["eventDatetimeIsoFormat"]),
+                        eventDatetime=Event.get_utc_datetime_from_iso_format(data["eventDatetimeIsoFormat"]),
                         eventCode=data["eventCode"],
                         eventLevel=data["eventLevel"],
                         processed=data["processed"],
@@ -682,7 +685,7 @@ class Event(MainClass, Exception):
                     self.eventCode = data['eventCode']
                     self.eventLevel = data['eventLevel']
                     self.processed = data['processed']
-                    self._eventDatetime = datetime.fromisoformat(data['eventDatetimeIsoFormat'])
+                    self._eventDatetime = self.get_utc_datetime_from_iso_format(data['eventDatetimeIsoFormat'])
 
                     if MainClass.from_dict(self, data):
                         success = True

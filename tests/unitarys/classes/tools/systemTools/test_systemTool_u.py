@@ -209,24 +209,24 @@ class Test_systemTool_u(unittest.TestCase):
     """time methods tests"""
     @freeze_time("2026-01-01 10:00:00")
     def test_get_system_datetime(self):
-        assert SystemTool.get_system_datetime() == TimeTool.get_current_datetime()
+        assert SystemTool.get_system_datetime() == TimeTool.get_current_utc_datetime()
 
     def test_get_system_boot_datetime(self):
         with mock.patch.object(psutil, "boot_time", return_value=1_700_000_000.4):
-            assert SystemTool.get_system_boot_datetime() == TimeTool.timestamp_to_datetime(1_700_000_000)
+            assert SystemTool.get_system_boot_datetime() == TimeTool.timestamp_to_utc_datetime(1_700_000_000)
 
         with mock.patch.object(psutil, "boot_time", side_effect=OSError):
             assert SystemTool.get_system_boot_datetime() == None
 
     def test_get_system_uptime(self):
-        bootDatetime = TimeTool.timestamp_to_datetime(1_700_000_000)
+        bootDatetime = TimeTool.timestamp_to_utc_datetime(1_700_000_000)
 
         with mock.patch.object(SystemTool, "get_system_boot_datetime", return_value=bootDatetime):
-            with mock.patch.object(SystemTool, "get_system_datetime", return_value=TimeTool.timestamp_to_datetime(1_700_000_090)):
+            with mock.patch.object(SystemTool, "get_system_datetime", return_value=TimeTool.timestamp_to_utc_datetime(1_700_000_090)):
                 assert SystemTool.get_system_uptime() == 90
 
             # clock of the computer changed after its start
-            with mock.patch.object(SystemTool, "get_system_datetime", return_value=TimeTool.timestamp_to_datetime(1_699_999_000)):
+            with mock.patch.object(SystemTool, "get_system_datetime", return_value=TimeTool.timestamp_to_utc_datetime(1_699_999_000)):
                 assert SystemTool.get_system_uptime() == 0
 
             with mock.patch.object(TimeTool, "get_seconds_between", return_value=None):

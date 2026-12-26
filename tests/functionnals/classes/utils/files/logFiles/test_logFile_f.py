@@ -1,7 +1,7 @@
 """extra import"""
 import tempfile
 import unittest
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from freezegun import freeze_time
@@ -34,13 +34,13 @@ class Test_logFile_f(unittest.TestCase):
         assert logFile.logIsAnalyzed == False
 
         for hour, level in [(8, "INFO"), (9, "WARNING"), (10, "ERROR")]:
-            assert LogFileTool.append_log_entry(logFile.filePath, "message", level=level, entryDatetime=datetime(2026, 1, 1, hour)) == True
+            assert LogFileTool.append_log_entry(logFile.filePath, "message", level=level, entryDatetime=datetime(2026, 1, 1, hour, tzinfo=timezone.utc)) == True
         assert logFile.refresh() == True
         assert logFile.logIsValid == True
         assert logFile.logEntryCount == 3
         assert logFile.logLevelCounts["ERROR"] == 1
-        assert logFile.logFirstDatetime == datetime(2026, 1, 1, 8)
-        assert logFile.logLastDatetime == datetime(2026, 1, 1, 10)
+        assert logFile.logFirstDatetime == datetime(2026, 1, 1, 8, tzinfo=timezone.utc)
+        assert logFile.logLastDatetime == datetime(2026, 1, 1, 10, tzinfo=timezone.utc)
 
         assert FileTool.append_file(logFile.filePath, "damaged\n") == True
         assert logFile.refresh() == True

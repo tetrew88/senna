@@ -97,9 +97,9 @@ class System(MainClass):
                     systemMachine: type of machine of the system ("AMD64", "x86_64", "arm64") (str)
                     systemMacAddress: mac address of the system (str)
                     systemIp: ip address of the system on its local network (str)
-                    systemBootDatetime: datetime of the last start of the system (datetime or None)
+                    systemBootDatetime: datetime of the last start of the system, in UTC (datetime or None)
                     systemBootDatetimeIsoFormat (str) (readonly)
-                    systemDatetime: datetime of the system when its informations were read (datetime or None)
+                    systemDatetime: datetime of the system when its informations were read, in UTC (datetime or None)
                     systemDatetimeIsoFormat (str) (readonly)
                     systemComponents: components of the system, each key contains a component or a list of components (dict)
 
@@ -127,6 +127,7 @@ class System(MainClass):
                     check_component_conformity: method used for check if a value is a conform component or a list of conform components (return: bool)
                     copy_components: method used for copy a dict of components and its lists (return: dict)
                     component_to_dict: method used for trans type a component or a list of components (return: dict or list)
+                    convert_system_datetime: method used for convert a datetime of the system in UTC (return: datetime (None if the datetime is unknown))
                     component_from_dict: method used for build again a component or a list of components (return: SystemComponent or list)
 
                 check methods:
@@ -210,8 +211,8 @@ class System(MainClass):
             self._systemMachine = systemMachine
             self._systemMacAddress = systemMacAddress
             self._systemIp = systemIp
-            self._systemBootDatetime = systemBootDatetime
-            self._systemDatetime = systemDatetime
+            self._systemBootDatetime = self.convert_system_datetime(systemBootDatetime, "systemBootDatetime")
+            self._systemDatetime = self.convert_system_datetime(systemDatetime, "systemDatetime")
             self._systemComponents = systemComponents
 
             if self.check_systemComponents_conformity() == False:
@@ -389,6 +390,24 @@ class System(MainClass):
         return data
 
     @staticmethod
+    def convert_system_datetime(value: datetime, attributeName: str):
+        """
+            method used for convert a datetime of the system in UTC, a datetime without timezone is in the local time of the computer
+
+                return:
+                    datetime (None if the datetime is unknown)
+        """
+        utcDatetime = None
+
+        if value is not None:
+            utcDatetime = System.get_utc_datetime(value)
+
+            if utcDatetime is None:
+                raise ValueError(f"{attributeName} is out of the dates known by python")
+
+        return utcDatetime
+
+    @staticmethod
     def component_from_dict(data):
         """
             method used for build again a component or a list of components, without search on the computer for the saved values
@@ -480,7 +499,7 @@ class System(MainClass):
     def systemBootDatetime(self, value):
         if self.readOnly == False:
             if value is None or self.check_attribute_type_conformity(value, datetime):
-                self._systemBootDatetime = value
+                self._systemBootDatetime = self.convert_system_datetime(value, "systemBootDatetime")
                 self.update_update_informations()
             else:
                 raise TypeError("systemBootDatetime must be datetime or None")
@@ -508,7 +527,7 @@ class System(MainClass):
     def systemDatetime(self, value):
         if self.readOnly == False:
             if value is None or self.check_attribute_type_conformity(value, datetime):
-                self._systemDatetime = value
+                self._systemDatetime = self.convert_system_datetime(value, "systemDatetime")
                 self.update_update_informations()
             else:
                 raise TypeError("systemDatetime must be datetime or None")
@@ -719,7 +738,7 @@ class System(MainClass):
             if self.check_attribute_type_conformity(data[key], str) == False:
                 raise TypeError(f"{key} must be str")
 
-            systemDatetimes[key] = datetime.fromisoformat(data[key]) if data[key] != "" else None
+            systemDatetimes[key] = self.get_utc_datetime_from_iso_format(data[key]) if data[key] != "" else None
 
         if self.check_attribute_type_conformity(data["systemComponents"], dict) == False:
             raise TypeError("systemComponents must be dict")

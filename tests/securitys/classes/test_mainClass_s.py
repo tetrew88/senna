@@ -395,3 +395,26 @@ class Test_mainClass_s(unittest.TestCase):
         data["audit"]["history"].append(2)
 
         assert instance.checksum == checksum
+
+    def test_security_forged_datetimes_are_refused(self):
+        target = MainClass(readOnly=False)
+        checksum = target.checksum
+
+        for key in ["instantiationDatetimeIsoFormat", "lastModificationDatetimeIsoFormat"]:
+            for forgedValue in ["0001-01-01T00:00:00+02:00", "9999-12-31T23:59:59-02:00", "tampered", "", None, 0]:
+                data = MainClass(readOnly=False).to_dict()
+                data[key] = forgedValue
+
+                assert target.from_dict(data) == False
+                assert target.checksum == checksum
+
+                with self.assertRaises((ValueError, TypeError)):
+                    MainClass.__init_from_dict__(data)
+
+
+    def test_security_modified_utc_datetime_changes_the_checksum(self):
+        data = MainClass(readOnly=False).to_dict()
+        checksum = data["checksum"]
+        data["instantiationDatetimeIsoFormat"] = "2020-01-02T03:04:05+00:00"
+
+        assert MainClass.__init_from_dict__(data).checksum != checksum

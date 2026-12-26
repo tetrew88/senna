@@ -82,11 +82,11 @@ class Folder(MainClass):
                     folderFileCount: number of files of the folder, at all the levels, -1 if the content is not analyzed (int) (readonly)
                     folderSubfolderCount: number of subfolders of the folder, at all the levels, -1 if the content is not analyzed (int) (readonly)
                     folderContentIsComplete: allow to know if all the content was analyzed, False if an element could not be read (the size and the counts are then a minimum) or if the content is not analyzed (bool) (readonly)
-                    folderCreationDatetime: creation datetime of the folder (on Linux: last change of the metadata if the system does not give the creation) (datetime or None) (readonly)
+                    folderCreationDatetime: creation datetime of the folder (on Linux: last change of the metadata if the system does not give the creation), in UTC (datetime or None) (readonly)
                     folderCreationDatetimeIsoFormat (str) (readonly)
-                    folderModificationDatetime: datetime of the last modification of the folder (datetime or None) (readonly)
+                    folderModificationDatetime: datetime of the last modification of the folder, in UTC (datetime or None) (readonly)
                     folderModificationDatetimeIsoFormat (str) (readonly)
-                    folderAccessDatetime: datetime of the last access of the folder (datetime or None) (readonly)
+                    folderAccessDatetime: datetime of the last access of the folder, in UTC (datetime or None) (readonly)
                     folderAccessDatetimeIsoFormat (str) (readonly)
 
                 extra:
@@ -733,7 +733,7 @@ class Folder(MainClass):
             if self.check_attribute_type_conformity(data[key], str) == False:
                 raise TypeError(f"{key} must be str")
 
-            folderDatetimes[key] = datetime.fromisoformat(data[key]) if data[key] != "" else None
+            folderDatetimes[key] = self.get_utc_datetime_from_iso_format(data[key]) if data[key] != "" else None
 
         self._folderPath = data["folderPath"]
         self._folderRealPath = data["folderRealPath"]

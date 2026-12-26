@@ -1,7 +1,7 @@
 """extra import"""
 import json
 import unittest
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from freezegun import freeze_time
@@ -531,12 +531,12 @@ class Test_systemStockageUnlockedError_u(unittest.TestCase):
     def test_restore_identity(self):
         assert self.systemStockageUnlockedError.restore_identity({
             "uuid": "restored-uuid",
-            "instantiationDatetimeIsoFormat": "2020-01-02T03:04:05",
-            "lastModificationDatetimeIsoFormat": "2021-02-03T04:05:06"
+            "instantiationDatetimeIsoFormat": "2020-01-02T03:04:05+00:00",
+            "lastModificationDatetimeIsoFormat": "2021-02-03T04:05:06+00:00"
         }) == True
         assert self.systemStockageUnlockedError.uuid == "restored-uuid"
-        assert self.systemStockageUnlockedError.instantiationDatetimeIsoFormat == "2020-01-02T03:04:05"
-        assert self.systemStockageUnlockedError.lastModificationDatetimeIsoFormat == "2021-02-03T04:05:06"
+        assert self.systemStockageUnlockedError.instantiationDatetimeIsoFormat == "2020-01-02T03:04:05+00:00"
+        assert self.systemStockageUnlockedError.lastModificationDatetimeIsoFormat == "2021-02-03T04:05:06+00:00"
 
         checksum = self.systemStockageUnlockedError.checksum
         assert self.systemStockageUnlockedError.restore_identity({}) == False
@@ -551,7 +551,7 @@ class Test_systemStockageUnlockedError_u(unittest.TestCase):
         with freeze_time("2026-02-02 12:00:00"):
             clone = self.systemStockageUnlockedError.clone()
             assert clone.uuid != self.systemStockageUnlockedError.uuid
-            assert clone.instantiationDatetime == datetime.now()
+            assert clone.instantiationDatetime == datetime.now(timezone.utc)
 
         original = self.systemStockageUnlockedError.to_dict(excludeChecksum=True)
         copied = clone.to_dict(excludeChecksum=True)

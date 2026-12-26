@@ -201,6 +201,13 @@ class Test_fileTool_u(unittest.TestCase):
         assert isinstance(FileTool.get_file_creation_datetime(self.sampleFile), datetime)
         assert isinstance(FileTool.get_file_modification_datetime(self.sampleFile), datetime)
         assert isinstance(FileTool.get_file_access_datetime(self.sampleFile), datetime)
+
+        # the datetimes are in UTC
+        for method in [FileTool.get_file_creation_datetime, FileTool.get_file_modification_datetime, FileTool.get_file_access_datetime]:
+            assert method(self.sampleFile).utcoffset() == timedelta(0)
+
+        os.utime(self.sampleFile, (1_700_000_000, 1_700_000_060))
+        assert FileTool.get_file_modification_datetime(self.sampleFile).isoformat() == "2023-11-14T22:14:20+00:00"
         assert len(FileTool.get_file_checksum(self.sampleFile)) == 64
 
         meta = FileTool.get_file_metadata(self.sampleFile, includeChecksum=True)

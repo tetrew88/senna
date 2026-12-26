@@ -294,8 +294,8 @@ class MainSystem(System):
         self._systemMachine = informations["machine"]
         self._systemMacAddress = informations["macAddress"]
         self._systemIp = informations["ip"]
-        self._systemBootDatetime = informations["bootDatetime"]
-        self._systemDatetime = informations["datetime"]
+        self._systemBootDatetime = self.convert_system_datetime(informations["bootDatetime"], "systemBootDatetime")
+        self._systemDatetime = self.convert_system_datetime(informations["datetime"], "systemDatetime")
         self._systemComponents = systemComponents
 
         return True

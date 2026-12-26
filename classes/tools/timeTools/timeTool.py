@@ -117,8 +117,8 @@ class TimeTool(Tool):
                         check_timezone_conformity: method used for check if a timezone is known by the computer ("UTC", "Europe/Paris") (return: bool)
 
                     now methods:
-                        get_current_datetime: method used for get the current datetime, in the local time of the computer, without timezone, like all the datetime of the core (return: datetime)
-                        get_current_utc_datetime: method used for get the current datetime in UTC, with its timezone (the same on all the computers of the world) (return: datetime)
+                        get_current_datetime: method used for get the current datetime, in the local time of the computer, without timezone: used for show a datetime to a user (return: datetime)
+                        get_current_utc_datetime: method used for get the current datetime in UTC, with its timezone, like all the datetime kept by the core (the same on all the computers of the world) (return: datetime)
                         get_current_timestamp: method used for get the current timestamp: number of seconds since the 1970-01-01 in UTC (return: float)
 
                     timezone methods:
@@ -129,11 +129,12 @@ class TimeTool(Tool):
 
                     conversion methods:
                         convert_to_utc: method used for convert a datetime to UTC, a datetime without timezone is in the local time of the computer (return: datetime with the UTC timezone (None if the value is not usable))
-                        normalize_datetime: method used for get a datetime in the local time of the computer, without timezone, like all the datetime of the core (return: datetime (None if the value is not usable))
+                        normalize_datetime: method used for get a datetime in the local time of the computer, without timezone: used for show a datetime to a user (return: datetime (None if the value is not usable))
                         convert_to_timezone: method used for know the date and the hour of an other timezone at a given datetime (return: datetime with the timezone (None if the datetime or the timezone is not usable))
                         convert_from_timezone: method used for know the local datetime of the computer when it is a given date and hour in an other timezone (return: datetime (None if the datetime or the timezone is not usable))
                         datetime_to_timestamp: method used for convert a datetime to a timestamp: number of seconds since the 1970-01-01 in UTC (return: float (None if the value is not usable))
                         timestamp_to_datetime: method used for convert a timestamp to a datetime, in the local time of the computer (return: datetime (None if the value is not usable))
+                        timestamp_to_utc_datetime: method used for convert a timestamp to a datetime in UTC, like all the datetime kept by the core (return: datetime with the UTC timezone (None if the value is not usable))
                         datetime_to_iso_format: method used for convert a datetime to an iso text, in local time or in UTC (return: str ("" if the value is not usable))
                         iso_format_to_datetime: method used for convert an iso text to a datetime, in the local time of the computer (return: datetime (None if the text is not usable))
                         datetime_to_custom_format: method used for convert a datetime to a text with a format chosen by the user ("%d/%m/%Y %H:%M") (return: str ("" if the value or the format is not usable))
@@ -344,7 +345,7 @@ class TimeTool(Tool):
     @staticmethod
     def get_current_datetime():
         """
-            method used for get the current datetime, in the local time of the computer, without timezone, like all the datetime of the core
+            method used for get the current datetime, in the local time of the computer, without timezone: used for show a datetime to a user
 
                 return:
                     datetime
@@ -354,7 +355,7 @@ class TimeTool(Tool):
     @staticmethod
     def get_current_utc_datetime():
         """
-            method used for get the current datetime in UTC, with its timezone (the same on all the computers of the world)
+            method used for get the current datetime in UTC, with its timezone, like all the datetime kept by the core (the same on all the computers of the world)
 
                 return:
                     datetime
@@ -453,58 +454,18 @@ class TimeTool(Tool):
                 return:
                     datetime with the UTC timezone (None if the value is not usable)
         """
-        utcDatetime = None
-
-        if TimeTool.check_attribute_type_conformity(value, datetime):
-            try:
-                utcDatetime = value.astimezone(timezone.utc)
-            except Exception:
-                utcDatetime = None
-
-            # Windows refuses the local dates before 1970: the summer time is ignored for them
-            if utcDatetime is None and value.tzinfo is None:
-                try:
-                    utcDatetime = value.replace(tzinfo=TimeTool.get_standard_timezone()).astimezone(timezone.utc)
-                except Exception:
-                    utcDatetime = None
-
-        return utcDatetime
+        return MainClass.get_utc_datetime(value)
 
     @staticmethod
     def normalize_datetime(value: datetime):
         """
-            method used for get a datetime in the local time of the computer, without timezone, like all the datetime of the core
+            method used for get a datetime in the local time of the computer, without timezone: used for show a datetime to a user
             (python can't compare a datetime with a timezone and a datetime without timezone)
 
                 return:
                     datetime (None if the value is not usable)
         """
-        normalizedDatetime = None
-
-        if TimeTool.check_attribute_type_conformity(value, datetime):
-            if value.tzinfo is None:
-                normalizedDatetime = value
-            else:
-                utcDatetime = TimeTool.convert_to_utc(value)
-
-                if utcDatetime is not None:
-                    try:
-                        normalizedDatetime = utcDatetime.astimezone().replace(tzinfo=None)
-                    except Exception:
-                        normalizedDatetime = None
-
-                    # Windows refuses the local dates before 1970: the summer time is ignored for them
-                    if normalizedDatetime is None:
-                        try:
-                            normalizedDatetime = utcDatetime.astimezone(TimeTool.get_standard_timezone()).replace(tzinfo=None)
-                        except Exception:
-                            normalizedDatetime = None
-
-                    # at the end of the summer time, the same hour exists two times: fold=1 means the second one
-                    if normalizedDatetime is not None and TimeTool.convert_to_utc(normalizedDatetime) != utcDatetime:
-                        normalizedDatetime = normalizedDatetime.replace(fold=1)
-
-        return normalizedDatetime
+        return MainClass.get_local_datetime(value)
 
     @staticmethod
     def convert_to_timezone(value: datetime, timezoneName: str):
@@ -569,15 +530,26 @@ class TimeTool(Tool):
                 return:
                     datetime (None if the value is not usable)
         """
-        convertedDatetime = None
+        return TimeTool.normalize_datetime(TimeTool.timestamp_to_utc_datetime(timestamp))
+
+    @staticmethod
+    def timestamp_to_utc_datetime(timestamp: float):
+        """
+            method used for convert a timestamp to a datetime in UTC, with its timezone, like all the datetime kept by the core
+            (the dates before 1970 have a negative timestamp)
+
+                return:
+                    datetime with the UTC timezone (None if the value is not usable)
+        """
+        utcDatetime = None
 
         if TimeTool.check_number_conformity(timestamp):
             try:
-                convertedDatetime = TimeTool.normalize_datetime(UTC_EPOCH + timedelta(seconds=timestamp))
+                utcDatetime = UTC_EPOCH + timedelta(seconds=timestamp)
             except Exception:
-                convertedDatetime = None
+                utcDatetime = None
 
-        return convertedDatetime
+        return utcDatetime
 
     @staticmethod
     def datetime_to_iso_format(value: datetime, useUtc: bool = False):
@@ -629,6 +601,7 @@ class TimeTool(Tool):
     def datetime_to_custom_format(value: datetime, customFormat: str):
         """
             method used for convert a datetime to a text with a format chosen by the user ("%d/%m/%Y %H:%M")
+            (a UTC datetime, like all the datetime of the core, is written in the local time of the computer, a datetime of another timezone keeps its hour)
 
                 return:
                     str ("" if the value or the format is not usable)
@@ -637,7 +610,13 @@ class TimeTool(Tool):
 
         if TimeTool.check_attribute_type_conformity(value, datetime) and TimeTool.check_attribute_type_conformity(customFormat, str):
             try:
-                text = value.strftime(customFormat)
+                displayedDatetime = TimeTool.get_displayed_datetime(value)
+
+                # the difference with UTC is kept for the formats which write it ("%z")
+                if value.tzinfo is not None and displayedDatetime.tzinfo is None:
+                    displayedDatetime = displayedDatetime.replace(tzinfo=timezone(timedelta(seconds=TimeTool.get_utc_offset(value))))
+
+                text = displayedDatetime.strftime(customFormat)
             except Exception:
                 text = ""
 
@@ -666,6 +645,7 @@ class TimeTool(Tool):
     def datetime_to_text(value: datetime, textFormat: str = "long", language: str = LANGUAGE):
         """
             method used for get a datetime in a text made to be read by a user: "26 décembre 2026, 14:30:00 +0100"
+            (a UTC datetime, like all the datetime of the core, is written in the local time of the computer, a datetime of another timezone keeps its hour)
             (the difference with UTC is only written by the formats "long" and "full")
 
                 return:
@@ -677,6 +657,8 @@ class TimeTool(Tool):
             utcOffset = TimeTool.get_utc_offset(value)
 
             try:
+                value = TimeTool.get_displayed_datetime(value)
+
                 # without timezone, babel would write that this local hour is a UTC hour
                 if value.tzinfo is None:
                     value = value.replace(tzinfo=timezone(timedelta(seconds=utcOffset)))
@@ -690,7 +672,7 @@ class TimeTool(Tool):
     @staticmethod
     def get_day_name(value: datetime, language: str = LANGUAGE):
         """
-            method used for get the name of the day of a datetime: "samedi"
+            method used for get the name of the day of a datetime: "samedi" (a UTC datetime is read in the local time of the computer)
 
                 return:
                     str ("" if a value is not usable)
@@ -699,7 +681,7 @@ class TimeTool(Tool):
 
         if TimeTool.check_attribute_type_conformity(value, datetime):
             try:
-                dayName = format_datetime(value, format="EEEE", locale=language)
+                dayName = format_datetime(TimeTool.get_displayed_datetime(value), format="EEEE", locale=language)
             except Exception:
                 dayName = ""
 
@@ -708,7 +690,7 @@ class TimeTool(Tool):
     @staticmethod
     def get_month_name(value: datetime, language: str = LANGUAGE):
         """
-            method used for get the name of the month of a datetime: "décembre"
+            method used for get the name of the month of a datetime: "décembre" (a UTC datetime is read in the local time of the computer)
 
                 return:
                     str ("" if a value is not usable)
@@ -717,7 +699,7 @@ class TimeTool(Tool):
 
         if TimeTool.check_attribute_type_conformity(value, datetime):
             try:
-                monthName = format_datetime(value, format="LLLL", locale=language)
+                monthName = format_datetime(TimeTool.get_displayed_datetime(value), format="LLLL", locale=language)
             except Exception:
                 monthName = ""
 
@@ -994,7 +976,7 @@ class TimeTool(Tool):
         weekNumber = 0
 
         if TimeTool.check_attribute_type_conformity(value, datetime):
-            weekNumber = value.isocalendar()[1]
+            weekNumber = TimeTool.get_displayed_datetime(value).isocalendar()[1]
 
         return weekNumber
 

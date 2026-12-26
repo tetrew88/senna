@@ -1,7 +1,7 @@
 """extra import"""
 import tempfile
 import unittest
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from freezegun import freeze_time
@@ -34,13 +34,13 @@ class Test_jsonLogFile_f(unittest.TestCase):
         assert jsonLogFile.logIsAnalyzed == False
 
         for hour, level in [(8, "INFO"), (9, "WARNING"), (10, "ERROR")]:
-            assert JsonLogFileTool.append_log_entry(jsonLogFile.filePath, "message", level=level, entryDatetime=datetime(2026, 1, 1, hour)) == True
+            assert JsonLogFileTool.append_log_entry(jsonLogFile.filePath, "message", level=level, entryDatetime=datetime(2026, 1, 1, hour, tzinfo=timezone.utc)) == True
         assert jsonLogFile.refresh() == True
         assert jsonLogFile.logIsValid == True
         assert jsonLogFile.logEntryCount == 3
         assert jsonLogFile.logLevelCounts["ERROR"] == 1
-        assert jsonLogFile.logFirstDatetime == datetime(2026, 1, 1, 8)
-        assert jsonLogFile.logLastDatetime == datetime(2026, 1, 1, 10)
+        assert jsonLogFile.logFirstDatetime == datetime(2026, 1, 1, 8, tzinfo=timezone.utc)
+        assert jsonLogFile.logLastDatetime == datetime(2026, 1, 1, 10, tzinfo=timezone.utc)
 
         assert FileTool.append_file(jsonLogFile.filePath, "damaged\n") == True
         assert jsonLogFile.refresh() == True

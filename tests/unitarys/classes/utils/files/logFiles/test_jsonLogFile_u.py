@@ -1,7 +1,7 @@
 """extra import"""
 import tempfile
 import unittest
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
 
@@ -52,8 +52,8 @@ class Test_jsonLogFile_u(unittest.TestCase):
         self.tempDir = tempfile.TemporaryDirectory()
         self.directory = FileTool.get_file_path(self.tempDir.name)
         self.samplePath = str(Path(self.directory) / "sample.log")
-        JsonLogFileTool.append_log_entry(self.samplePath, "start", level="INFO", entryDatetime=datetime(2026, 1, 1, 8))
-        JsonLogFileTool.append_log_entry(self.samplePath, "failure", level="ERROR", entryDatetime=datetime(2026, 1, 1, 9))
+        JsonLogFileTool.append_log_entry(self.samplePath, "start", level="INFO", entryDatetime=datetime(2026, 1, 1, 8, tzinfo=timezone.utc))
+        JsonLogFileTool.append_log_entry(self.samplePath, "failure", level="ERROR", entryDatetime=datetime(2026, 1, 1, 9, tzinfo=timezone.utc))
 
         self.jsonLogFile = JsonLogFile(
             filePath=self.samplePath,
@@ -92,10 +92,10 @@ class Test_jsonLogFile_u(unittest.TestCase):
         assert self.jsonLogFile.logEntryCount == 2
         assert self.jsonLogFile.logDamagedLineCount == 0
         assert self.jsonLogFile.logLevelCounts == self.levelCounts
-        assert self.jsonLogFile.logFirstDatetime == datetime(2026, 1, 1, 8)
-        assert self.jsonLogFile.logLastDatetime == datetime(2026, 1, 1, 9)
-        assert self.jsonLogFile.logFirstDatetimeIsoFormat == "2026-01-01T08:00:00"
-        assert self.jsonLogFile.logLastDatetimeIsoFormat == "2026-01-01T09:00:00"
+        assert self.jsonLogFile.logFirstDatetime == datetime(2026, 1, 1, 8, tzinfo=timezone.utc)
+        assert self.jsonLogFile.logLastDatetime == datetime(2026, 1, 1, 9, tzinfo=timezone.utc)
+        assert self.jsonLogFile.logFirstDatetimeIsoFormat == "2026-01-01T08:00:00+00:00"
+        assert self.jsonLogFile.logLastDatetimeIsoFormat == "2026-01-01T09:00:00+00:00"
 
         with self.assertRaises(TypeError):
             JsonLogFile(filePath=123)
@@ -181,7 +181,7 @@ class Test_jsonLogFile_u(unittest.TestCase):
 
     def test_convert_log_summary(self):
         assert JsonLogFile.convert_log_summary(False) == {"logIsAnalyzed": False, "logEntryCount": -1, "logDamagedLineCount": -1, "logLevelCounts": {}, "logFirstDatetimeIsoFormat": "", "logLastDatetimeIsoFormat": ""}
-        assert JsonLogFile.convert_log_summary(JsonLogFileTool.read_log_summary(self.samplePath)) == {"logIsAnalyzed": True, "logEntryCount": 2, "logDamagedLineCount": 0, "logLevelCounts": self.levelCounts, "logFirstDatetimeIsoFormat": "2026-01-01T08:00:00", "logLastDatetimeIsoFormat": "2026-01-01T09:00:00"}
+        assert JsonLogFile.convert_log_summary(JsonLogFileTool.read_log_summary(self.samplePath)) == {"logIsAnalyzed": True, "logEntryCount": 2, "logDamagedLineCount": 0, "logLevelCounts": self.levelCounts, "logFirstDatetimeIsoFormat": "2026-01-01T08:00:00+00:00", "logLastDatetimeIsoFormat": "2026-01-01T09:00:00+00:00"}
 
     def test_search_log_informations(self):
         assert JsonLogFile.search_log_informations(self.samplePath)["logEntryCount"] == 2
@@ -263,11 +263,11 @@ class Test_jsonLogFile_u(unittest.TestCase):
         assert jsonLogFile.logEntryCount == 2
 
     def test_refresh(self):
-        JsonLogFileTool.append_log_entry(self.samplePath, "stop", level="INFO", entryDatetime=datetime(2026, 1, 1, 10))
+        JsonLogFileTool.append_log_entry(self.samplePath, "stop", level="INFO", entryDatetime=datetime(2026, 1, 1, 10, tzinfo=timezone.utc))
         assert self.jsonLogFile.logEntryCount == 2
         assert self.jsonLogFile.refresh() == True
         assert self.jsonLogFile.logEntryCount == 3
-        assert self.jsonLogFile.logLastDatetime == datetime(2026, 1, 1, 10)
+        assert self.jsonLogFile.logLastDatetime == datetime(2026, 1, 1, 10, tzinfo=timezone.utc)
 
         self.jsonLogFile.lock()
         assert self.jsonLogFile.refresh() == False
@@ -289,8 +289,8 @@ class Test_jsonLogFile_u(unittest.TestCase):
         assert exported["logEntryCount"] == 2
         assert exported["logDamagedLineCount"] == 0
         assert exported["logLevelCounts"] == self.levelCounts
-        assert exported["logFirstDatetimeIsoFormat"] == "2026-01-01T08:00:00"
-        assert exported["logLastDatetimeIsoFormat"] == "2026-01-01T09:00:00"
+        assert exported["logFirstDatetimeIsoFormat"] == "2026-01-01T08:00:00+00:00"
+        assert exported["logLastDatetimeIsoFormat"] == "2026-01-01T09:00:00+00:00"
         assert "checksum" in exported
         assert "checksum" not in self.jsonLogFile.to_dict(excludeChecksum=True)
 

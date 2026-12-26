@@ -1,6 +1,6 @@
 """extra import"""
 import unittest
-from datetime import datetime
+from datetime import datetime, timezone
 from unittest import mock
 
 """core imports"""
@@ -23,8 +23,8 @@ class Test_mainSystem_s(unittest.TestCase):
             "machine": "AMD64",
             "macAddress": "02:00:00:aa:bb:01",
             "ip": "198.51.100.7",
-            "bootDatetime": datetime(2026, 1, 1, 8, 0),
-            "datetime": datetime(2026, 1, 1, 10, 0)
+            "bootDatetime": datetime(2026, 1, 1, 8, 0, tzinfo=timezone.utc),
+            "datetime": datetime(2026, 1, 1, 10, 0, tzinfo=timezone.utc)
         }
 
         for tool, methodName, value in [

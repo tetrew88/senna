@@ -1,6 +1,6 @@
 """extra import"""
 import unittest
-from datetime import datetime
+from datetime import datetime, timezone
 
 """core imports"""
 from classes.systems.system import *
@@ -27,8 +27,8 @@ class Test_system_f(unittest.TestCase):
             systemMachine="AMD64",
             systemMacAddress="02:00:00:aa:bb:01",
             systemIp="198.51.100.7",
-            systemBootDatetime=datetime(2026, 1, 1, 8, 0),
-            systemDatetime=datetime(2026, 1, 1, 10, 0),
+            systemBootDatetime=datetime(2026, 1, 1, 8, 0, tzinfo=timezone.utc),
+            systemDatetime=datetime(2026, 1, 1, 10, 0, tzinfo=timezone.utc),
             systemComponents={"processor": self.processor, "ram": self.ram, "stockages": [self.firstStockage, self.secondStockage]},
             readOnly=False,
             description="testDescription",

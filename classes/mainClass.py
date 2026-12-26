@@ -3,8 +3,9 @@ import hashlib
 import uuid
 import json
 import copy
+import time
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from babel.dates import format_date, format_datetime, format_time, get_datetime_format
 
 """core imports"""
@@ -16,6 +17,7 @@ from globalValues import LEVEL_DEFAULT
 from globalValues import LEVEL_LOW
 from globalValues import LEVEL_MEDIUM
 from globalValues import LEVEL_HIGH
+from globalValues import LOCAL_DATETIME_KEYS
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of main class"
@@ -59,14 +61,14 @@ class MainClass:
 
                 life cycle of the class:
                     timeToLive: time validity of the element (int(0: immortal))
-                    instantiationDatetime: datetime creation of the class (datetime) (readonly)
-                    strInstantiationDatetime (str) (readonly)
+                    instantiationDatetime: datetime creation of the class, in UTC (datetime) (readonly)
+                    strInstantiationDatetime: text in the local time of the computer (str) (readonly)
                     instantiationDatetimeIsoFormat (str) (readonly)
 
                     update informations:
                         instanceVersion: instanceVersion of the class (int)
-                        lastModificationDatetime: datetime of the last modification of the class (datetime)
-                        strLastModificationDatetime (str) (readonly)
+                        lastModificationDatetime: datetime of the last modification of the class, in UTC (datetime)
+                        strLastModificationDatetime: text in the local time of the computer (str) (readonly)
                         lastModificationDatetimeIsoFormat (str) (readonly)
 
                 main class informations:
@@ -81,7 +83,7 @@ class MainClass:
                     description: description element (str)
                     extraData: used for stock extra data of the element(dict)
                     tags: list of tag (list(str))
-                    checksum: checksum of the class (str)
+                    checksum: checksum of the class, the same on all the computers (str)
                     priority: priority of the element (int (0: default 1: low, 2: medium, 3: high))
 
                 status informations:
@@ -94,7 +96,12 @@ class MainClass:
 
                 static methods:
                     check_attribute_conformity: method used for check the conformity of an attribute (return: bool)
-                    get_str_datetime: method used for get the text of a datetime, in the language of the core (return: str)
+                    get_utc_datetime: method used for get a datetime in UTC, a datetime without timezone is in the local time of the computer (return: datetime (None if the value is not usable))
+                    get_utc_datetime_from_iso_format: method used for get a datetime in UTC from an iso text, without timezone it is in the local time of the computer (return: datetime)
+                    get_local_datetime: method used for get a datetime in the local time of the computer, without timezone (return: datetime (None if the value is not usable))
+                    get_displayed_datetime: method used for get the datetime to show to a user: a UTC datetime is converted in the local time of the computer (return: datetime)
+                    get_str_datetime: method used for get the text of a datetime, in the language of the core and in the local time of the computer (return: str)
+                    remove_local_datetimes: method used for remove from the data of a class the texts of its datetimes in local time, used for the checksum (return: copy of the data)
                     __init_from_dict__: method used for initialize the class form an dict (dict)
                     __init_from_json__: method used for initialize the class from json value(dict)
                     __init_from_bytes__: method used for initialize the class from an byte value (dict)
@@ -219,8 +226,8 @@ class MainClass:
                                                                             self._priority = priority
 
                                                                             self._uuid = str(uuid.uuid4())
-                                                                            self._instantiationDatetime = datetime.now()
-                                                                            self._lastModificationDatetime = datetime.now()
+                                                                            self._instantiationDatetime = datetime.now(timezone.utc)
+                                                                            self._lastModificationDatetime = datetime.now(timezone.utc)
                                                                         else:
                                                                             raise TypeError(
                                                                                 "priority must be int between 0 and 3")
@@ -277,26 +284,154 @@ class MainClass:
 
 
     @staticmethod
+    def get_utc_datetime(value: datetime):
+        """
+            method used for get a datetime in UTC, with its timezone, like all the datetime kept by the core
+            (a datetime without timezone is in the local time of the computer)
+
+                return:
+                    datetime (None if the value is not usable)
+        """
+        utcDatetime = None
+
+        if MainClass.check_attribute_type_conformity(value, datetime):
+            try:
+                utcDatetime = value.astimezone(timezone.utc)
+            except Exception:
+                utcDatetime = None
+
+            # Windows refuses the local dates before 1970: the summer time is ignored for them
+            if utcDatetime is None and value.tzinfo is None:
+                try:
+                    utcDatetime = value.replace(tzinfo=timezone(timedelta(seconds=-time.timezone))).astimezone(timezone.utc)
+                except Exception:
+                    utcDatetime = None
+
+        return utcDatetime
+
+
+    @staticmethod
+    def get_utc_datetime_from_iso_format(isoFormat: str):
+        """
+            method used for get a datetime in UTC from an iso text
+            (a text without timezone, like in the data saved by the old versions of the core, is in the local time of the computer)
+
+                return:
+                    datetime (an exception is raised if the text is not usable: the methods which read data refuse them)
+        """
+        utcDatetime = MainClass.get_utc_datetime(datetime.fromisoformat(isoFormat))
+
+        if utcDatetime is None:
+            raise ValueError("datetime is out of the dates known by python")
+
+        return utcDatetime
+
+
+    @staticmethod
+    def get_local_datetime(value: datetime):
+        """
+            method used for get a datetime in the local time of the computer, without timezone: used for show a datetime to a user
+
+                return:
+                    datetime (None if the value is not usable)
+        """
+        localDatetime = None
+
+        if MainClass.check_attribute_type_conformity(value, datetime):
+            if value.tzinfo is None:
+                localDatetime = value
+            else:
+                utcDatetime = MainClass.get_utc_datetime(value)
+
+                if utcDatetime is not None:
+                    try:
+                        localDatetime = utcDatetime.astimezone().replace(tzinfo=None)
+                    except Exception:
+                        localDatetime = None
+
+                    # Windows refuses the local dates before 1970: the summer time is ignored for them
+                    if localDatetime is None:
+                        try:
+                            localDatetime = utcDatetime.astimezone(timezone(timedelta(seconds=-time.timezone))).replace(tzinfo=None)
+                        except Exception:
+                            localDatetime = None
+
+                    # at the end of the summer time, the same hour exists two times: fold=1 means the second one
+                    if localDatetime is not None and MainClass.get_utc_datetime(localDatetime) != utcDatetime:
+                        localDatetime = localDatetime.replace(fold=1)
+
+        return localDatetime
+
+
+    @staticmethod
+    def get_displayed_datetime(value: datetime):
+        """
+            method used for get the datetime to show to a user:
+                - a UTC datetime, like all the datetime of the core, is converted in the local time of the computer, without timezone
+                - a datetime of another timezone ("Asia/Tokyo") keeps its hour and its timezone
+
+                return:
+                    datetime
+        """
+        displayedDatetime = value
+
+        if value.tzinfo == timezone.utc:
+            localDatetime = MainClass.get_local_datetime(value)
+
+            # the first and the last hours known by python do not exist in all the timezones: they stay in UTC
+            if localDatetime is not None:
+                displayedDatetime = localDatetime
+
+        return displayedDatetime
+
+
+    @staticmethod
     def get_str_datetime(value: datetime):
         """
-            method used for get the text of a datetime, in the language of the core: "26 décembre 2026, 14:30:00"
-            (a datetime without timezone is a local hour: no timezone is written after it, because babel would write that it is a UTC hour)
+            method used for get the text of a datetime, in the language of the core and in the local time of the computer: "26 décembre 2026, 14:30:00"
+            (no timezone is written after a local hour, because babel would write that it is a UTC hour)
 
                 return:
                     str
         """
         strDatetime = ""
+        displayedDatetime = MainClass.get_displayed_datetime(value)
 
-        if value.tzinfo is None:
-            strDate = format_date(value, format='long', locale=LANGUAGE)
-            strTime = format_time(value, format='medium', locale=LANGUAGE)
+        if displayedDatetime.tzinfo is None:
+            strDate = format_date(displayedDatetime, format='long', locale=LANGUAGE)
+            strTime = format_time(displayedDatetime, format='medium', locale=LANGUAGE)
 
             # babel gives the order of the date and the time in the language: "{1}, {0}" ({1}: date, {0}: time)
             strDatetime = get_datetime_format('long', locale=LANGUAGE).replace("'", "").replace("{0}", strTime).replace("{1}", strDate)
         else:
-            strDatetime = format_datetime(value, format='long', locale=LANGUAGE)
+            strDatetime = format_datetime(displayedDatetime, format='long', locale=LANGUAGE)
 
         return strDatetime
+
+
+    @staticmethod
+    def remove_local_datetimes(data):
+        """
+            method used for remove from the data of a class the texts of its datetimes in local time, also in the classes that it contains
+            (used for the checksum: it must be the same on all the computers, whatever their timezone, the iso texts in UTC stay in the data)
+
+                return:
+                    copy of the data
+        """
+        cleanedData = data
+
+        if MainClass.check_attribute_type_conformity(data, dict):
+            cleanedData = {}
+
+            for key in data.keys():
+                # a text is only removed if the same datetime is also in the data in UTC
+                if key not in LOCAL_DATETIME_KEYS or LOCAL_DATETIME_KEYS[key] not in data:
+                    cleanedData[key] = MainClass.remove_local_datetimes(data[key])
+
+        elif MainClass.check_attribute_type_conformity(data, list):
+            cleanedData = [MainClass.remove_local_datetimes(element) for element in data]
+
+        return cleanedData
 
 
     @staticmethod
@@ -546,7 +681,12 @@ class MainClass:
     def lastModificationDatetime(self, value):
         if self.readOnly == False:
             if self.check_attribute_type_conformity(value, datetime):
-                self._lastModificationDatetime = value
+                utcDatetime = self.get_utc_datetime(value)
+
+                if utcDatetime is None:
+                    raise ValueError("lastModificationDatetime is out of the dates known by python")
+
+                self._lastModificationDatetime = utcDatetime
             else:
                 raise TypeError("lastModificationDatetime must be datetime")
         else:
@@ -659,7 +799,7 @@ class MainClass:
 
     @property
     def checksum(self):
-        data = json.dumps(self.to_dict(excludeChecksum=True), sort_keys=True).encode(BYTES_ENCODING)
+        data = json.dumps(self.remove_local_datetimes(self.to_dict(excludeChecksum=True)), sort_keys=True).encode(BYTES_ENCODING)
 
         return hashlib.sha256(data).hexdigest()
 
@@ -698,7 +838,7 @@ class MainClass:
         expired = False
 
         if self.timeToLive > 0:
-            if datetime.now() > (self.lastModificationDatetime + timedelta(seconds=self.timeToLive)):
+            if datetime.now(timezone.utc) > (self.lastModificationDatetime + timedelta(seconds=self.timeToLive)):
                 expired = True
 
         return expired
@@ -1393,7 +1533,7 @@ class MainClass:
         """
             method used for update the lastModificationDatetime of the class
         """
-        self._lastModificationDatetime = datetime.now()
+        self._lastModificationDatetime = datetime.now(timezone.utc)
 
 
     def update_instanceVersion(self):
@@ -1503,10 +1643,10 @@ class MainClass:
                 raise TypeError("uuid must be str")
 
         if "instantiationDatetimeIsoFormat" in data:
-            self._instantiationDatetime = datetime.fromisoformat(data["instantiationDatetimeIsoFormat"])
+            self._instantiationDatetime = self.get_utc_datetime_from_iso_format(data["instantiationDatetimeIsoFormat"])
 
         if "lastModificationDatetimeIsoFormat" in data:
-            self._lastModificationDatetime = datetime.fromisoformat(data["lastModificationDatetimeIsoFormat"])
+            self._lastModificationDatetime = self.get_utc_datetime_from_iso_format(data["lastModificationDatetimeIsoFormat"])
 
         return success
 
@@ -1549,9 +1689,9 @@ class MainClass:
                         raise TypeError("instanceVersion must be int")
 
                     self._uuid = data['uuid']
-                    self._instantiationDatetime = datetime.fromisoformat(data['instantiationDatetimeIsoFormat'])
+                    self._instantiationDatetime = self.get_utc_datetime_from_iso_format(data['instantiationDatetimeIsoFormat'])
                     self._instanceVersion = data['instanceVersion']
-                    self._lastModificationDatetime = datetime.fromisoformat(data['lastModificationDatetimeIsoFormat'])
+                    self._lastModificationDatetime = self.get_utc_datetime_from_iso_format(data['lastModificationDatetimeIsoFormat'])
 
                     success = True
 

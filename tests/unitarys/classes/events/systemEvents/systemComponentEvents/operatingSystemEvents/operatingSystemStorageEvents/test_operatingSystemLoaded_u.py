@@ -1,7 +1,7 @@
 """extra import"""
 import json
 import unittest
-from datetime import datetime
+from datetime import datetime, timezone
 
 from freezegun import freeze_time
 
@@ -402,12 +402,12 @@ class Test_operatingSystemLoaded_u(unittest.TestCase):
     def test_restore_identity(self):
         assert self.operatingSystemLoaded.restore_identity({
             "uuid": "restored-uuid",
-            "instantiationDatetimeIsoFormat": "2020-01-02T03:04:05",
-            "lastModificationDatetimeIsoFormat": "2021-02-03T04:05:06"
+            "instantiationDatetimeIsoFormat": "2020-01-02T03:04:05+00:00",
+            "lastModificationDatetimeIsoFormat": "2021-02-03T04:05:06+00:00"
         }) == True
         assert self.operatingSystemLoaded.uuid == "restored-uuid"
-        assert self.operatingSystemLoaded.instantiationDatetimeIsoFormat == "2020-01-02T03:04:05"
-        assert self.operatingSystemLoaded.lastModificationDatetimeIsoFormat == "2021-02-03T04:05:06"
+        assert self.operatingSystemLoaded.instantiationDatetimeIsoFormat == "2020-01-02T03:04:05+00:00"
+        assert self.operatingSystemLoaded.lastModificationDatetimeIsoFormat == "2021-02-03T04:05:06+00:00"
 
         checksum = self.operatingSystemLoaded.checksum
         assert self.operatingSystemLoaded.restore_identity({}) == False
@@ -422,7 +422,7 @@ class Test_operatingSystemLoaded_u(unittest.TestCase):
         with freeze_time("2026-02-02 12:00:00"):
             clone = self.operatingSystemLoaded.clone()
             assert clone.uuid != self.operatingSystemLoaded.uuid
-            assert clone.instantiationDatetime == datetime.now()
+            assert clone.instantiationDatetime == datetime.now(timezone.utc)
 
         original = self.operatingSystemLoaded.to_dict(excludeChecksum=True)
         copied = clone.to_dict(excludeChecksum=True)

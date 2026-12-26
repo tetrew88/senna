@@ -83,11 +83,11 @@ class LogFile(File):
                     fileIsWritable: allow to know if the file is writable (bool) (readonly)
                     fileIsExecutable: allow to know if the file is executable (bool) (readonly)
                     fileIsSymlink: allow to know if the file is a symbolic link (bool) (readonly)
-                    fileCreationDatetime: creation datetime of the file (on Linux: last change of the metadata if the system does not give the creation) (datetime or None) (readonly)
+                    fileCreationDatetime: creation datetime of the file (on Linux: last change of the metadata if the system does not give the creation), in UTC (datetime or None) (readonly)
                     fileCreationDatetimeIsoFormat (str) (readonly)
-                    fileModificationDatetime: datetime of the last modification of the file (datetime or None) (readonly)
+                    fileModificationDatetime: datetime of the last modification of the file, in UTC (datetime or None) (readonly)
                     fileModificationDatetimeIsoFormat (str) (readonly)
-                    fileAccessDatetime: datetime of the last access of the file (datetime or None) (readonly)
+                    fileAccessDatetime: datetime of the last access of the file, in UTC (datetime or None) (readonly)
                     fileAccessDatetimeIsoFormat (str) (readonly)
 
                 log informations (snapshot of the log at the last search, the messages and the sources of the entries are never kept):
@@ -97,9 +97,9 @@ class LogFile(File):
                     logEntryCount: number of entries of the log, -1 if the log is not analyzed (int) (readonly)
                     logDamagedLineCount: number of lines who are not a conform entry, -1 if the log is not analyzed (int) (readonly)
                     logLevelCounts: number of entries of each level (DEBUG, INFO, WARNING, ERROR, CRITICAL), {} if the log is not analyzed (dict) (readonly)
-                    logFirstDatetime: datetime of the oldest entry (datetime or None) (readonly)
+                    logFirstDatetime: datetime of the oldest entry, in UTC (datetime or None) (readonly)
                     logFirstDatetimeIsoFormat (str) (readonly)
-                    logLastDatetime: datetime of the newest entry (datetime or None) (readonly)
+                    logLastDatetime: datetime of the newest entry, in UTC (datetime or None) (readonly)
                     logLastDatetimeIsoFormat (str) (readonly)
 
                 extra:
@@ -519,7 +519,7 @@ class LogFile(File):
             if self.check_attribute_type_conformity(data[key], str) == False:
                 raise TypeError(f"{key} must be str")
 
-            logDatetimes[key] = datetime.fromisoformat(data[key]) if data[key] != "" else None
+            logDatetimes[key] = self.get_utc_datetime_from_iso_format(data[key]) if data[key] != "" else None
 
         if File.restore_file_informations(self, data):
             self._logIsAnalyzed = data["logIsAnalyzed"]

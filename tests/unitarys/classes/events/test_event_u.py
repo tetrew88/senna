@@ -264,6 +264,30 @@ class Test_event_u(unittest.TestCase):
     def test_eventDatetime(self):
         assert isinstance(self.event.eventDatetime, datetime)
 
+    def test_eventDatetime_is_in_utc(self):
+        utcDatetime = datetime(2026, 12, 26, 13, 30, tzinfo=timezone.utc)
+
+        with freeze_time("2026-12-26 13:30:00"):
+            assert Event().eventDatetime == utcDatetime
+
+        event = Event(eventDatetime=datetime(2026, 12, 26, 22, 30, tzinfo=timezone(timedelta(hours=9))), readOnly=False)
+        assert event.eventDatetimeIsoFormat == "2026-12-26T13:30:00+00:00"
+
+        # a datetime without timezone is in the local time of the computer, also in the data saved by the old versions of the core
+        localDatetime = datetime(2026, 12, 26, 14, 30)
+        localEvent = Event(eventDatetime=localDatetime)
+        assert localEvent.eventDatetime == localDatetime.astimezone(timezone.utc)
+        assert localEvent.strEventDatetime == "26 décembre 2026, 14:30:00"
+
+        oldData = localEvent.to_dict()
+        oldData["eventDatetimeIsoFormat"] = "2026-12-26T14:30:00"
+        assert Event.__init_from_dict__(oldData).eventDatetime == localEvent.eventDatetime
+        assert event.from_dict(oldData) == True
+        assert event.eventDatetime == localEvent.eventDatetime
+
+        with self.assertRaises(ValueError):
+            Event(eventDatetime=datetime(1, 1, 1, tzinfo=timezone(timedelta(hours=2))))
+
     def test_eventDatetime_setter(self):
         with self.assertRaises(PermissionError):
             self.event.eventDatetime = datetime.now()
@@ -520,14 +544,14 @@ class Test_event_u(unittest.TestCase):
         instance = self.build_identity_instance()
         data = {
             "uuid": "restored-uuid",
-            "instantiationDatetimeIsoFormat": "2020-01-02T03:04:05",
-            "lastModificationDatetimeIsoFormat": "2021-02-03T04:05:06"
+            "instantiationDatetimeIsoFormat": "2020-01-02T03:04:05+00:00",
+            "lastModificationDatetimeIsoFormat": "2021-02-03T04:05:06+00:00"
         }
 
         assert instance.restore_identity(data) == True
         assert instance.uuid == "restored-uuid"
-        assert instance.instantiationDatetimeIsoFormat == "2020-01-02T03:04:05"
-        assert instance.lastModificationDatetimeIsoFormat == "2021-02-03T04:05:06"
+        assert instance.instantiationDatetimeIsoFormat == "2020-01-02T03:04:05+00:00"
+        assert instance.lastModificationDatetimeIsoFormat == "2021-02-03T04:05:06+00:00"
 
 
     def test_restore_identity_empty_dict(self):
@@ -576,8 +600,8 @@ class Test_event_u(unittest.TestCase):
             clone = instance.clone()
 
             assert clone.uuid != instance.uuid
-            assert clone.instantiationDatetime == datetime.now()
-            assert clone.lastModificationDatetime == datetime.now()
+            assert clone.instantiationDatetime == datetime.now(timezone.utc)
+            assert clone.lastModificationDatetime == datetime.now(timezone.utc)
 
         assert instance.checksum == checksum
         original = instance.to_dict(excludeChecksum=True)

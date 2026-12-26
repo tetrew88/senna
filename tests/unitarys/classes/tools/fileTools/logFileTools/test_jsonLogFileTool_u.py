@@ -137,7 +137,7 @@ class Test_jsonLogFileTool_u(unittest.TestCase):
             JsonLogFileTool.__init_from_bytes__(False)
 
     def test_create_log_entry(self):
-        entryDatetime = datetime(2026, 1, 2, 3, 4, 5, 6)
+        entryDatetime = datetime(2026, 1, 2, 3, 4, 5, 6, tzinfo=timezone.utc)
         entry = JsonLogFileTool.create_log_entry("message", level="error", sourceName="scanner", entryDatetime=entryDatetime)
         assert entry["datetime"] == entryDatetime
         assert entry["level"] == "ERROR"
@@ -146,7 +146,7 @@ class Test_jsonLogFileTool_u(unittest.TestCase):
 
         with freeze_time("2026-01-01 10:00:00"):
             defaultEntry = JsonLogFileTool.create_log_entry("")
-        assert defaultEntry["datetime"] == datetime(2026, 1, 1, 10, 0, 0)
+        assert defaultEntry["datetime"] == datetime(2026, 1, 1, 10, 0, 0, tzinfo=timezone.utc)
         assert defaultEntry["level"] == "INFO"
         assert defaultEntry["sourceName"] == "senna core"
         assert defaultEntry["message"] == ""
@@ -181,13 +181,13 @@ class Test_jsonLogFileTool_u(unittest.TestCase):
     def test_append_and_read_log_entries(self):
         # The file is created by the first entry
         assert JsonLogFileTool.append_log_entry(self.sampleFile, "first") == True
-        assert JsonLogFileTool.append_log_entry(self.sampleFile, "second\nline", level="error", sourceName="scanner", entryDatetime=datetime(2026, 1, 1)) == True
+        assert JsonLogFileTool.append_log_entry(self.sampleFile, "second\nline", level="error", sourceName="scanner", entryDatetime=datetime(2026, 1, 1, tzinfo=timezone.utc)) == True
 
         entries = JsonLogFileTool.read_log_entries(self.sampleFile)
         assert [entry["message"] for entry in entries] == ["first", "second\nline"]
         assert entries[1]["level"] == "ERROR"
         assert entries[1]["sourceName"] == "scanner"
-        assert entries[1]["datetime"] == datetime(2026, 1, 1)
+        assert entries[1]["datetime"] == datetime(2026, 1, 1, tzinfo=timezone.utc)
 
         assert JsonLogFileTool.append_log_entry(self.sampleFile, b"bytes") == False
         assert JsonLogFileTool.append_log_entry(self.sampleFile, "message", level="UNKNOWN") == False
@@ -228,16 +228,16 @@ class Test_jsonLogFileTool_u(unittest.TestCase):
 
     def test_read_log_entries_filters(self):
         for number, level in enumerate(["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"], start=1):
-            assert JsonLogFileTool.append_log_entry(self.sampleFile, "message " + level, level=level, sourceName=f"source{number % 2}", entryDatetime=datetime(2026, 1, number)) == True
+            assert JsonLogFileTool.append_log_entry(self.sampleFile, "message " + level, level=level, sourceName=f"source{number % 2}", entryDatetime=datetime(2026, 1, number, tzinfo=timezone.utc)) == True
 
         def read_days(**filters):
             return [entry["datetime"].day for entry in JsonLogFileTool.read_log_entries(self.sampleFile, **filters)]
 
         assert read_days() == [1, 2, 3, 4, 5]
         assert read_days(minimumLevel="warning") == [3, 4, 5]
-        assert read_days(startDatetime=datetime(2026, 1, 2)) == [2, 3, 4, 5]
-        assert read_days(endDatetime=datetime(2026, 1, 2)) == [1, 2]
-        assert read_days(startDatetime=datetime(2026, 1, 2), endDatetime=datetime(2026, 1, 4)) == [2, 3, 4]
+        assert read_days(startDatetime=datetime(2026, 1, 2, tzinfo=timezone.utc)) == [2, 3, 4, 5]
+        assert read_days(endDatetime=datetime(2026, 1, 2, tzinfo=timezone.utc)) == [1, 2]
+        assert read_days(startDatetime=datetime(2026, 1, 2, tzinfo=timezone.utc), endDatetime=datetime(2026, 1, 4, tzinfo=timezone.utc)) == [2, 3, 4]
         assert read_days(sourceName="source1") == [1, 3, 5]
         assert read_days(searchedMessage="ERROR") == [4]
         assert read_days(maxEntries=2) == [4, 5]
@@ -265,9 +265,9 @@ class Test_jsonLogFileTool_u(unittest.TestCase):
             assert JsonLogFileTool.read_log_summary(self.sampleFile) is False
 
     def test_read_log_summary(self):
-        assert JsonLogFileTool.append_log_entry(self.sampleFile, "b", level="INFO", entryDatetime=datetime(2026, 1, 2)) == True
-        assert JsonLogFileTool.append_log_entry(self.sampleFile, "c", level="ERROR", entryDatetime=datetime(2026, 1, 3)) == True
-        assert JsonLogFileTool.append_log_entry(self.sampleFile, "a", level="INFO", entryDatetime=datetime(2026, 1, 1)) == True
+        assert JsonLogFileTool.append_log_entry(self.sampleFile, "b", level="INFO", entryDatetime=datetime(2026, 1, 2, tzinfo=timezone.utc)) == True
+        assert JsonLogFileTool.append_log_entry(self.sampleFile, "c", level="ERROR", entryDatetime=datetime(2026, 1, 3, tzinfo=timezone.utc)) == True
+        assert JsonLogFileTool.append_log_entry(self.sampleFile, "a", level="INFO", entryDatetime=datetime(2026, 1, 1, tzinfo=timezone.utc)) == True
         with open(self.sampleFile, "ab") as fileHandle:
             fileHandle.write(b"\n\r\ndamaged \xff line\n")
 
@@ -275,8 +275,8 @@ class Test_jsonLogFileTool_u(unittest.TestCase):
             "entryCount": 3,
             "damagedLineCount": 1,
             "levelCounts": {"DEBUG": 0, "INFO": 2, "WARNING": 0, "ERROR": 1, "CRITICAL": 0},
-            "firstDatetime": datetime(2026, 1, 1),
-            "lastDatetime": datetime(2026, 1, 3)
+            "firstDatetime": datetime(2026, 1, 1, tzinfo=timezone.utc),
+            "lastDatetime": datetime(2026, 1, 3, tzinfo=timezone.utc)
         }
 
     def test_log_saved_by_a_windows_editor(self):
@@ -289,9 +289,9 @@ class Test_jsonLogFileTool_u(unittest.TestCase):
         assert JsonLogFileTool.read_log_summary(self.sampleFile)["damagedLineCount"] == 0
 
     def test_json_log_line_format(self):
-        assert JsonLogFileTool.append_log_entry(self.sampleFile, "été", entryDatetime=datetime(2026, 1, 2, 3, 4, 5), extraData={"count": 2}) == True
+        assert JsonLogFileTool.append_log_entry(self.sampleFile, "été", entryDatetime=datetime(2026, 1, 2, 3, 4, 5, tzinfo=timezone.utc), extraData={"count": 2}) == True
         content = Path(self.sampleFile).read_bytes().decode(BYTES_ENCODING)
-        assert content == '{"datetime": "2026-01-02T03:04:05.000000", "level": "INFO", "sourceName": "senna core", "message": "été", "extraData": {"count": 2}}\n'
+        assert content == '{"datetime": "2026-01-02T03:04:05.000000+00:00", "level": "INFO", "sourceName": "senna core", "message": "été", "extraData": {"count": 2}}\n'
 
         # One json object by line: the complete file is not a json document as soon as there are two entries
         assert JsonLogFileTool.append_log_entry(self.sampleFile, "second") == True

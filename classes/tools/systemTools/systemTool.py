@@ -123,8 +123,8 @@ class SystemTool(Tool):
                         get_system_mac_address: method used for get the mac address of the network card used by the computer (return: str ("" if the address is unknown))
 
                     time methods:
-                        get_system_datetime: method used for get the current datetime of the computer, in local time (return: datetime)
-                        get_system_boot_datetime: method used for get the datetime of the last start of the computer, in local time (return: datetime (None if the start is unknown))
+                        get_system_datetime: method used for get the current datetime of the computer, in UTC (return: datetime)
+                        get_system_boot_datetime: method used for get the datetime of the last start of the computer, in UTC (return: datetime (None if the start is unknown))
                         get_system_uptime: method used for get the number of seconds since the last start of the computer (return: int (-1 if the start is unknown))
 
                     activity methods:
@@ -428,17 +428,17 @@ class SystemTool(Tool):
     @staticmethod
     def get_system_datetime():
         """
-            method used for get the current datetime of the computer, in local time
+            method used for get the current datetime of the computer, in UTC
 
                 return:
                     datetime
         """
-        return TimeTool.get_current_datetime()
+        return TimeTool.get_current_utc_datetime()
 
     @staticmethod
     def get_system_boot_datetime():
         """
-            method used for get the datetime of the last start of the computer, in local time
+            method used for get the datetime of the last start of the computer, in UTC
 
                 return:
                     datetime (None if the start is unknown)
@@ -447,7 +447,7 @@ class SystemTool(Tool):
 
         try:
             # rounded: some systems give a slightly different value at each time
-            systemBootDatetime = TimeTool.timestamp_to_datetime(round(psutil.boot_time()))
+            systemBootDatetime = TimeTool.timestamp_to_utc_datetime(round(psutil.boot_time()))
         except Exception:
             systemBootDatetime = None
 

@@ -2,7 +2,7 @@
 import json
 import tempfile
 import unittest
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from freezegun import freeze_time
 
@@ -54,10 +54,10 @@ class Test_logFileTool_f(unittest.TestCase):
         logPath = str(Path(self.tempDir.name) / "application.log")
 
         for hour, level, message in [(8, "INFO", "start"), (9, "DEBUG", "step 1"), (10, "ERROR", "failure\nof the step 2"), (11, "INFO", "stop")]:
-            assert LogFileTool.append_log_entry(logPath, message, level=level, sourceName="application", entryDatetime=datetime(2026, 1, 1, hour)) == True
+            assert LogFileTool.append_log_entry(logPath, message, level=level, sourceName="application", entryDatetime=datetime(2026, 1, 1, hour, tzinfo=timezone.utc)) == True
 
         assert [entry["message"] for entry in LogFileTool.read_log_entries(logPath, minimumLevel="WARNING")] == ["failure\nof the step 2"]
-        assert [entry["message"] for entry in LogFileTool.read_log_entries(logPath, startDatetime=datetime(2026, 1, 1, 9), endDatetime=datetime(2026, 1, 1, 10))] == ["step 1", "failure\nof the step 2"]
+        assert [entry["message"] for entry in LogFileTool.read_log_entries(logPath, startDatetime=datetime(2026, 1, 1, 9, tzinfo=timezone.utc), endDatetime=datetime(2026, 1, 1, 10, tzinfo=timezone.utc))] == ["step 1", "failure\nof the step 2"]
         assert LogFileTool.read_log_summary(logPath)["levelCounts"]["INFO"] == 2
 
         # The log is too big: it becomes an archive and a new log begins

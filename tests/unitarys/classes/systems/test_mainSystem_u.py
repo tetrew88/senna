@@ -1,7 +1,7 @@
 """extra import"""
 import json
 import unittest
-from datetime import datetime
+from datetime import datetime, timezone
 from unittest import mock
 
 """core imports"""
@@ -33,8 +33,8 @@ class Test_mainSystem_u(unittest.TestCase):
             "machine": "AMD64",
             "macAddress": "02:00:00:aa:bb:01",
             "ip": "198.51.100.7",
-            "bootDatetime": datetime(2026, 1, 1, 8, 0),
-            "datetime": datetime(2026, 1, 1, 10, 0)
+            "bootDatetime": datetime(2026, 1, 1, 8, 0, tzinfo=timezone.utc),
+            "datetime": datetime(2026, 1, 1, 10, 0, tzinfo=timezone.utc)
         }
 
         for tool, methodName, value in [
@@ -56,8 +56,8 @@ class Test_mainSystem_u(unittest.TestCase):
         assert self.mainSystem.systemMachine == "AMD64"
         assert self.mainSystem.systemMacAddress == "02:00:00:aa:bb:01"
         assert self.mainSystem.systemIp == "198.51.100.7"
-        assert self.mainSystem.systemBootDatetime == datetime(2026, 1, 1, 8, 0)
-        assert self.mainSystem.systemDatetime == datetime(2026, 1, 1, 10, 0)
+        assert self.mainSystem.systemBootDatetime == datetime(2026, 1, 1, 8, 0, tzinfo=timezone.utc)
+        assert self.mainSystem.systemDatetime == datetime(2026, 1, 1, 10, 0, tzinfo=timezone.utc)
         assert self.mainSystem.isConform == True
 
     def test_creation(self):

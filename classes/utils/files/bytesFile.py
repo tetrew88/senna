@@ -86,11 +86,11 @@ class BytesFile(File):
                     fileIsWritable: allow to know if the file is writable (bool) (readonly)
                     fileIsExecutable: allow to know if the file is executable (bool) (readonly)
                     fileIsSymlink: allow to know if the file is a symbolic link (bool) (readonly)
-                    fileCreationDatetime: creation datetime of the file (on Linux: last change of the metadata if the system does not give the creation) (datetime or None) (readonly)
+                    fileCreationDatetime: creation datetime of the file (on Linux: last change of the metadata if the system does not give the creation), in UTC (datetime or None) (readonly)
                     fileCreationDatetimeIsoFormat (str) (readonly)
-                    fileModificationDatetime: datetime of the last modification of the file (datetime or None) (readonly)
+                    fileModificationDatetime: datetime of the last modification of the file, in UTC (datetime or None) (readonly)
                     fileModificationDatetimeIsoFormat (str) (readonly)
-                    fileAccessDatetime: datetime of the last access of the file (datetime or None) (readonly)
+                    fileAccessDatetime: datetime of the last access of the file, in UTC (datetime or None) (readonly)
                     fileAccessDatetimeIsoFormat (str) (readonly)
 
                 bytes informations (snapshot of the content at the last search, the bytes of the file are never kept, only the beginning of the file is read, whatever includeChecksum):

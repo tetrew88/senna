@@ -1,7 +1,7 @@
 """extra import"""
 import json
 import unittest
-from datetime import datetime
+from datetime import datetime, timezone
 
 from freezegun import freeze_time
 
@@ -427,12 +427,12 @@ class Test_ramEvent_u(unittest.TestCase):
     def test_restore_identity(self):
         assert self.ramEvent.restore_identity({
             "uuid": "restored-uuid",
-            "instantiationDatetimeIsoFormat": "2020-01-02T03:04:05",
-            "lastModificationDatetimeIsoFormat": "2021-02-03T04:05:06"
+            "instantiationDatetimeIsoFormat": "2020-01-02T03:04:05+00:00",
+            "lastModificationDatetimeIsoFormat": "2021-02-03T04:05:06+00:00"
         }) == True
         assert self.ramEvent.uuid == "restored-uuid"
-        assert self.ramEvent.instantiationDatetimeIsoFormat == "2020-01-02T03:04:05"
-        assert self.ramEvent.lastModificationDatetimeIsoFormat == "2021-02-03T04:05:06"
+        assert self.ramEvent.instantiationDatetimeIsoFormat == "2020-01-02T03:04:05+00:00"
+        assert self.ramEvent.lastModificationDatetimeIsoFormat == "2021-02-03T04:05:06+00:00"
 
         checksum = self.ramEvent.checksum
         assert self.ramEvent.restore_identity({}) == False
@@ -447,7 +447,7 @@ class Test_ramEvent_u(unittest.TestCase):
         with freeze_time("2026-02-02 12:00:00"):
             clone = self.ramEvent.clone()
             assert clone.uuid != self.ramEvent.uuid
-            assert clone.instantiationDatetime == datetime.now()
+            assert clone.instantiationDatetime == datetime.now(timezone.utc)
 
         original = self.ramEvent.to_dict(excludeChecksum=True)
         copied = clone.to_dict(excludeChecksum=True)

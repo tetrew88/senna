@@ -244,6 +244,13 @@ class Test_folderTool_u(unittest.TestCase):
         assert isinstance(FolderTool.get_folder_modification_datetime(self.projectFolder), datetime)
         assert isinstance(FolderTool.get_folder_access_datetime(self.projectFolder), datetime)
 
+        # the datetimes are in UTC
+        for method in [FolderTool.get_folder_creation_datetime, FolderTool.get_folder_modification_datetime, FolderTool.get_folder_access_datetime]:
+            assert method(self.projectFolder).utcoffset() == timedelta(0)
+
+        os.utime(self.projectFolder, (1_700_000_000, 1_700_000_060))
+        assert FolderTool.get_folder_modification_datetime(self.projectFolder).isoformat() == "2023-11-14T22:14:20+00:00"
+
         assert FolderTool.get_folder_permissions(self.missingFolder) == ""
         assert FolderTool.get_folder_creation_datetime(self.missingFolder) is None
         assert FolderTool.get_folder_modification_datetime(self.missingFolder) is None

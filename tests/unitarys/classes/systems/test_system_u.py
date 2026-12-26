@@ -1,7 +1,7 @@
 """extra import"""
 import json
 import unittest
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from unittest import mock
 
 """core imports"""
@@ -49,8 +49,8 @@ class Test_system_u(unittest.TestCase):
             systemMachine="AMD64",
             systemMacAddress="02:00:00:aa:bb:01",
             systemIp="198.51.100.7",
-            systemBootDatetime=datetime(2026, 1, 1, 8, 0),
-            systemDatetime=datetime(2026, 1, 1, 10, 0),
+            systemBootDatetime=datetime(2026, 1, 1, 8, 0, tzinfo=timezone.utc),
+            systemDatetime=datetime(2026, 1, 1, 10, 0, tzinfo=timezone.utc),
             systemComponents={"processor": self.processor, "ram": self.ram, "stockages": [self.firstStockage, self.secondStockage]},
             readOnly=False,
             description="testDescription",
@@ -69,10 +69,10 @@ class Test_system_u(unittest.TestCase):
         assert self.system.systemMachine == "AMD64"
         assert self.system.systemMacAddress == "02:00:00:aa:bb:01"
         assert self.system.systemIp == "198.51.100.7"
-        assert self.system.systemBootDatetime == datetime(2026, 1, 1, 8, 0)
-        assert self.system.systemBootDatetimeIsoFormat == "2026-01-01T08:00:00"
-        assert self.system.systemDatetime == datetime(2026, 1, 1, 10, 0)
-        assert self.system.systemDatetimeIsoFormat == "2026-01-01T10:00:00"
+        assert self.system.systemBootDatetime == datetime(2026, 1, 1, 8, 0, tzinfo=timezone.utc)
+        assert self.system.systemBootDatetimeIsoFormat == "2026-01-01T08:00:00+00:00"
+        assert self.system.systemDatetime == datetime(2026, 1, 1, 10, 0, tzinfo=timezone.utc)
+        assert self.system.systemDatetimeIsoFormat == "2026-01-01T10:00:00+00:00"
         assert self.system.systemComponents["processor"] is self.processor
         assert self.system.systemComponents["stockages"] == [self.firstStockage, self.secondStockage]
         assert self.system.isConform == True
@@ -199,11 +199,25 @@ class Test_system_u(unittest.TestCase):
             with self.assertRaises(PermissionError):
                 setattr(self.system, attributeName, "forged")
 
+    def test_convert_system_datetime(self):
+        localDatetime = datetime(2026, 12, 26, 14, 30)
+        assert System.convert_system_datetime(None, "systemDatetime") is None
+        assert System.convert_system_datetime(localDatetime, "systemDatetime") == localDatetime.astimezone(timezone.utc)
+        assert System.convert_system_datetime(localDatetime, "systemDatetime").tzinfo is timezone.utc
+
+        with self.assertRaises(ValueError):
+            System.convert_system_datetime(datetime(1, 1, 1, tzinfo=timezone(timedelta(hours=2))), "systemDatetime")
+
+    def test_checksum_without_local_datetimes(self):
+        cleanedData = System.remove_local_datetimes(self.system.to_dict(excludeChecksum=True))
+        assert "strInstantiationDatetime" not in json.dumps(cleanedData)
+        assert "instantiationDatetimeIsoFormat" in json.dumps(cleanedData["systemComponents"])
+
     def test_datetime_properties(self):
         for attributeName in ["systemBootDatetime", "systemDatetime"]:
-            setattr(self.system, attributeName, datetime(2027, 1, 1))
-            assert getattr(self.system, attributeName) == datetime(2027, 1, 1)
-            assert getattr(self.system, f"{attributeName}IsoFormat") == "2027-01-01T00:00:00"
+            setattr(self.system, attributeName, datetime(2027, 1, 1, tzinfo=timezone.utc))
+            assert getattr(self.system, attributeName) == datetime(2027, 1, 1, tzinfo=timezone.utc)
+            assert getattr(self.system, f"{attributeName}IsoFormat") == "2027-01-01T00:00:00+00:00"
 
             setattr(self.system, attributeName, None)
             assert getattr(self.system, f"{attributeName}IsoFormat") == ""
@@ -312,8 +326,8 @@ class Test_system_u(unittest.TestCase):
             "systemMachine": "arm64",
             "systemMacAddress": "02:00:00:aa:bb:02",
             "systemIp": "198.51.100.8",
-            "systemBootDatetime": datetime(2027, 1, 1),
-            "systemDatetime": datetime(2027, 1, 2),
+            "systemBootDatetime": datetime(2027, 1, 1, tzinfo=timezone.utc),
+            "systemDatetime": datetime(2027, 1, 2, tzinfo=timezone.utc),
             "systemComponents": {"ram": self.ram},
             "description": "updated"
         }) == True
@@ -321,8 +335,8 @@ class Test_system_u(unittest.TestCase):
         assert self.system.systemMachine == "arm64"
         assert self.system.systemMacAddress == "02:00:00:aa:bb:02"
         assert self.system.systemIp == "198.51.100.8"
-        assert self.system.systemBootDatetime == datetime(2027, 1, 1)
-        assert self.system.systemDatetime == datetime(2027, 1, 2)
+        assert self.system.systemBootDatetime == datetime(2027, 1, 1, tzinfo=timezone.utc)
+        assert self.system.systemDatetime == datetime(2027, 1, 2, tzinfo=timezone.utc)
         assert self.system.systemComponents == {"ram": self.ram}
         assert self.system.description == "updated"
 
@@ -335,7 +349,7 @@ class Test_system_u(unittest.TestCase):
     def test_to_dict(self):
         data = self.system.to_dict()
         assert data["systemName"] == "office-computer"
-        assert data["systemBootDatetimeIsoFormat"] == "2026-01-01T08:00:00"
+        assert data["systemBootDatetimeIsoFormat"] == "2026-01-01T08:00:00+00:00"
         assert data["systemComponents"]["processor"] == self.processor.to_dict()
         assert len(data["systemComponents"]["stockages"]) == 2
         assert data["checksum"] == self.system.checksum

@@ -1,7 +1,10 @@
 """extra import"""
 import json
+import os
+import time
 import unittest
 from datetime import datetime, timedelta
+from unittest import mock
 from freezegun import freeze_time
 
 """core imports"""
@@ -18,6 +21,8 @@ class Test_mainClass_f(unittest.TestCase):
                 3. Data integrity & checksum verification across transfers
                 4. Time-to-live (TTL) & expiration lifecycle
                 5. Cloning, comparison (__eq__, __ne__) & diff tracking
+                6. Exchange between two computers of different timezones
+                7. Order of the datetimes at the end of the summer time
     """
 
     def setUp(self):
@@ -62,7 +67,7 @@ class Test_mainClass_f(unittest.TestCase):
             assert sensor.id == 102
             assert sensor.priority == 3
             assert sensor.description == "Updated sensor"
-            assert sensor.lastModificationDatetimeIsoFormat == "2026-01-01T10:05:00"
+            assert sensor.lastModificationDatetimeIsoFormat == "2026-01-01T10:05:00+00:00"
 
         # Verrouillage (readOnly) : toute modification doit être bloquée
         assert sensor.lock() == True
@@ -251,3 +256,52 @@ class Test_mainClass_f(unittest.TestCase):
         second = MainClass(extraData=data, readOnly=False)
 
         assert first.extraData != second.extraData
+
+    def use_timezone(self, timezoneName):
+        """
+            put the test at the hour of another timezone, the original timezone is given back at the end of the test
+        """
+        if not hasattr(time, "tzset"):
+            self.skipTest("this system does not allow to change the timezone of a program")
+
+        environment = mock.patch.dict(os.environ, {"TZ": timezoneName})
+        self.addCleanup(time.tzset)
+        self.addCleanup(environment.stop)
+        environment.start()
+        time.tzset()
+
+    def test_scenario_exchange_between_two_timezones(self):
+        self.use_timezone("CET-1CEST,M3.5.0,M10.5.0/3")
+
+        with freeze_time("2026-12-26 13:30:00"):
+            source = MainClass(**self.baseData)
+
+        assert source.strInstantiationDatetime == "26 décembre 2026, 14:30:00"
+        jsonData = source.to_json()
+        checksum = source.checksum
+
+        # the other computer shows its own hour, but it is the same moment and the same checksum
+        self.use_timezone("JST-9")
+        received = MainClass.__init_from_json__(jsonData)
+
+        assert received.strInstantiationDatetime == "26 décembre 2026, 22:30:00"
+        assert received.instantiationDatetime == source.instantiationDatetime
+        assert received.instantiationDatetimeIsoFormat == "2026-12-26T13:30:00+00:00"
+        assert received.checksum == checksum == json.loads(jsonData)["checksum"]
+
+
+    def test_scenario_end_of_summer_time(self):
+        self.use_timezone("CET-1CEST,M3.5.0,M10.5.0/3")
+
+        # 25 october 2026: at 03:00 it is 02:00 again, 02:30 exists two times
+        with freeze_time("2026-10-25 00:30:00"):
+            first = MainClass(**self.baseData)
+        with freeze_time("2026-10-25 01:30:00"):
+            second = MainClass(**self.baseData)
+
+        assert first.strInstantiationDatetime == second.strInstantiationDatetime == "25 octobre 2026, 02:30:00"
+
+        first = MainClass.__init_from_json__(first.to_json())
+        second = MainClass.__init_from_json__(second.to_json())
+        assert first.instantiationDatetime < second.instantiationDatetime
+        assert second.instantiationDatetime - first.instantiationDatetime == timedelta(hours=1)

@@ -36,7 +36,7 @@ class Test_folderComparisonError_u(unittest.TestCase):
                     refusals
     """
 
-    @freeze_time("0001-01-01 01:01:01")
+    @freeze_time("2001-01-01 01:01:01")
     def setUp(self):
         self.folderComparisonError = FolderComparisonError(
             id=1,
@@ -378,14 +378,14 @@ class Test_folderComparisonError_u(unittest.TestCase):
         instance = self.build_identity_instance()
         data = {
             "uuid": "restored-uuid",
-            "instantiationDatetimeIsoFormat": "2020-01-02T03:04:05",
-            "lastModificationDatetimeIsoFormat": "2021-02-03T04:05:06"
+            "instantiationDatetimeIsoFormat": "2020-01-02T03:04:05+00:00",
+            "lastModificationDatetimeIsoFormat": "2021-02-03T04:05:06+00:00"
         }
 
         assert instance.restore_identity(data) == True
         assert instance.uuid == "restored-uuid"
-        assert instance.instantiationDatetimeIsoFormat == "2020-01-02T03:04:05"
-        assert instance.lastModificationDatetimeIsoFormat == "2021-02-03T04:05:06"
+        assert instance.instantiationDatetimeIsoFormat == "2020-01-02T03:04:05+00:00"
+        assert instance.lastModificationDatetimeIsoFormat == "2021-02-03T04:05:06+00:00"
 
 
     def test_restore_identity_empty_dict(self):
@@ -434,8 +434,8 @@ class Test_folderComparisonError_u(unittest.TestCase):
             clone = instance.clone()
 
             assert clone.uuid != instance.uuid
-            assert clone.instantiationDatetime == datetime.now()
-            assert clone.lastModificationDatetime == datetime.now()
+            assert clone.instantiationDatetime == datetime.now(timezone.utc)
+            assert clone.lastModificationDatetime == datetime.now(timezone.utc)
 
         assert instance.checksum == checksum
         original = instance.to_dict(excludeChecksum=True)

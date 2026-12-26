@@ -1,5 +1,7 @@
 """extra import"""
 import json
+import os
+import time
 import unittest
 from datetime import datetime, timedelta, timezone
 from unittest import mock
@@ -9,6 +11,17 @@ from freezegun import freeze_time
 
 """core imports"""
 from classes.mainClass import *
+
+
+class RefusedDatetime(datetime):
+    """
+        datetime refused by the system, like Windows does for the local dates before 1970
+    """
+    def astimezone(self, tz=None):
+        if self.tzinfo is None or tz is None:
+            raise OSError("date refused by the system")
+
+        return datetime.astimezone(self, tz)
 
 
 class Test_mainClass(unittest.TestCase):
@@ -53,7 +66,12 @@ class Test_mainClass(unittest.TestCase):
                 methods:
                     static methods:
                         check_attribute_type_conformity
+                        get_utc_datetime
+                        get_utc_datetime_from_iso_format
+                        get_local_datetime
+                        get_displayed_datetime
                         get_str_datetime
+                        remove_local_datetimes
                         __init_from_dict__
                         __init_from_json__
                         __init_from_bytes__
@@ -224,6 +242,127 @@ class Test_mainClass(unittest.TestCase):
 
 
     ###static methods###
+    def use_timezone(self, timezoneName):
+        """
+            put the test at the hour of another timezone, the original timezone is given back at the end of the test
+        """
+        if not hasattr(time, "tzset"):
+            self.skipTest("this system does not allow to change the timezone of a program")
+
+        environment = mock.patch.dict(os.environ, {"TZ": timezoneName})
+        self.addCleanup(time.tzset)
+        self.addCleanup(environment.stop)
+        environment.start()
+        time.tzset()
+
+    def test_get_utc_datetime(self):
+        utcDatetime = datetime(2026, 12, 26, 13, 30, tzinfo=timezone.utc)
+        assert MainClass.get_utc_datetime(utcDatetime) == utcDatetime
+        assert MainClass.get_utc_datetime(datetime(2026, 12, 26, 22, 30, tzinfo=timezone(timedelta(hours=9)))) == utcDatetime
+        assert MainClass.get_utc_datetime(datetime(2026, 12, 26, 14, 30)).tzinfo is timezone.utc
+        assert MainClass.get_utc_datetime("bad_value") is None
+        assert MainClass.get_utc_datetime(None) is None
+
+        # before the first year in UTC
+        assert MainClass.get_utc_datetime(datetime(1, 1, 1, tzinfo=timezone(timedelta(hours=2)))) is None
+
+        with mock.patch.object(time, "timezone", -3600):
+            assert MainClass.get_utc_datetime(RefusedDatetime(1950, 7, 14, 12, 0)) == datetime(1950, 7, 14, 11, 0, tzinfo=timezone.utc)
+            assert MainClass.get_utc_datetime(RefusedDatetime(1, 1, 1)) is None
+
+    def test_get_utc_datetime_from_iso_format(self):
+        utcDatetime = datetime(2026, 12, 26, 13, 30, tzinfo=timezone.utc)
+        assert MainClass.get_utc_datetime_from_iso_format("2026-12-26T13:30:00+00:00") == utcDatetime
+        assert MainClass.get_utc_datetime_from_iso_format("2026-12-26T14:30:00+01:00") == utcDatetime
+
+        for badValue in ["bad_value", "", "0001-01-01T00:00:00+02:00"]:
+            with self.assertRaises(ValueError):
+                MainClass.get_utc_datetime_from_iso_format(badValue)
+
+        with self.assertRaises(TypeError):
+            MainClass.get_utc_datetime_from_iso_format(None)
+
+    def test_get_local_datetime(self):
+        localDatetime = datetime(2026, 12, 26, 14, 30)
+        assert MainClass.get_local_datetime(localDatetime) == localDatetime
+        assert MainClass.get_local_datetime(MainClass.get_utc_datetime(localDatetime)) == localDatetime
+        assert MainClass.get_local_datetime("bad_value") is None
+        assert MainClass.get_local_datetime(datetime(1, 1, 1, tzinfo=timezone(timedelta(hours=2)))) is None
+
+        with mock.patch.object(time, "timezone", -3600):
+            assert MainClass.get_local_datetime(RefusedDatetime(1950, 7, 14, 11, 0, tzinfo=timezone.utc)) == datetime(1950, 7, 14, 12, 0)
+
+        with mock.patch.object(time, "timezone", 3600):
+            assert MainClass.get_local_datetime(RefusedDatetime(1, 1, 1, tzinfo=timezone.utc)) is None
+
+    def test_get_displayed_datetime(self):
+        localDatetime = datetime(2026, 12, 26, 14, 30)
+        tokyoDatetime = datetime(2026, 12, 26, 14, 30, tzinfo=timezone(timedelta(hours=9)))
+        firstDatetime = RefusedDatetime(1, 1, 1, tzinfo=timezone.utc)
+
+        assert MainClass.get_displayed_datetime(localDatetime) is localDatetime
+        assert MainClass.get_displayed_datetime(MainClass.get_utc_datetime(localDatetime)) == localDatetime
+        assert MainClass.get_displayed_datetime(tokyoDatetime) is tokyoDatetime
+
+        # this hour does not exist in local time: it stays in UTC
+        with mock.patch.object(time, "timezone", 3600):
+            assert MainClass.get_displayed_datetime(firstDatetime) is firstDatetime
+
+    def test_remove_local_datetimes(self):
+        data = self.mainClass.to_dict()
+        cleanedData = MainClass.remove_local_datetimes(data)
+
+        assert set(data.keys()) - set(cleanedData.keys()) == {"strInstantiationDatetime", "strLastModificationDatetime"}
+        assert cleanedData["instantiationDatetimeIsoFormat"] == data["instantiationDatetimeIsoFormat"]
+        assert "strInstantiationDatetime" in data
+
+        # the classes contained in the data are cleaned too
+        assert MainClass.remove_local_datetimes({"components": [data]}) == {"components": [cleanedData]}
+
+        # a value of the user is never removed
+        assert MainClass.remove_local_datetimes({"strEventDatetime": "user text"}) == {"strEventDatetime": "user text"}
+
+    def test_datetimes_are_in_utc(self):
+        with freeze_time("2026-12-26 13:30:00"):
+            mainClass = MainClass(readOnly=False)
+
+        assert mainClass.instantiationDatetime == datetime(2026, 12, 26, 13, 30, tzinfo=timezone.utc)
+        assert mainClass.instantiationDatetimeIsoFormat == "2026-12-26T13:30:00+00:00"
+        assert mainClass.lastModificationDatetimeIsoFormat == "2026-12-26T13:30:00+00:00"
+
+        mainClass.lastModificationDatetime = datetime(2026, 12, 26, 23, 30, tzinfo=timezone(timedelta(hours=9)))
+        assert mainClass.lastModificationDatetimeIsoFormat == "2026-12-26T14:30:00+00:00"
+
+        with self.assertRaises(ValueError):
+            mainClass.lastModificationDatetime = datetime(1, 1, 1, tzinfo=timezone(timedelta(hours=2)))
+
+        assert mainClass.lastModificationDatetimeIsoFormat == "2026-12-26T14:30:00+00:00"
+
+    def test_datetimes_are_shown_in_local_time(self):
+        with freeze_time("2026-12-26 13:30:00"):
+            mainClass = MainClass()
+
+        self.use_timezone("CET-1CEST,M3.5.0,M10.5.0/3")
+        assert mainClass.strInstantiationDatetime == "26 décembre 2026, 14:30:00"
+        assert mainClass.strLastModificationDatetime == "26 décembre 2026, 14:30:00"
+        assert MainClass.get_str_datetime(datetime(2026, 7, 14, 12, 0, tzinfo=timezone.utc)) == "14 juillet 2026, 14:00:00"
+
+    def test_old_data_without_timezone(self):
+        """
+            the data saved by the old versions of the core were in the local time of the computer, without timezone
+        """
+        self.use_timezone("CET-1CEST,M3.5.0,M10.5.0/3")
+        oldData = self.mainClass.to_dict()
+        oldData["instantiationDatetimeIsoFormat"] = "2026-12-26T14:30:00"
+        oldData["lastModificationDatetimeIsoFormat"] = "2026-07-14T14:30:00"
+        target = MainClass(readOnly=False)
+        assert target.from_dict(oldData) == True
+
+        for instance in [target, MainClass.__init_from_dict__(oldData), MainClass.__init_from_json__(json.dumps(oldData))]:
+            assert instance.instantiationDatetimeIsoFormat == "2026-12-26T13:30:00+00:00"
+            assert instance.lastModificationDatetimeIsoFormat == "2026-07-14T12:30:00+00:00"
+            assert instance.strInstantiationDatetime == "26 décembre 2026, 14:30:00"
+
     def test_check_attribute_type_conformity(self):
         assert MainClass.check_attribute_type_conformity(10, int) == True
         assert MainClass.check_attribute_type_conformity("abc", str) == True
@@ -422,7 +561,7 @@ class Test_mainClass(unittest.TestCase):
         assert isinstance(self.mainClass.lastModificationDatetime, datetime)
 
     def test_lastModificationDatetime_setter(self):
-        now = datetime.now()
+        now = datetime.now(timezone.utc)
         self.mainClass.lastModificationDatetime = now
         assert self.mainClass.lastModificationDatetime == now
 
@@ -558,7 +697,7 @@ class Test_mainClass(unittest.TestCase):
     def test_isExpired(self):
         assert self.mainClass.isExpired == False
 
-        self.mainClass.lastModificationDatetime = datetime.now() - timedelta(seconds=120)
+        self.mainClass.lastModificationDatetime = datetime.now(timezone.utc) - timedelta(seconds=120)
         assert self.mainClass.isExpired == True
 
     def test_isExpired_setter(self):
@@ -819,7 +958,7 @@ class Test_mainClass(unittest.TestCase):
 
     @freeze_time("0001-01-01 01:01:01")
     def test_update(self):
-        newDatetime = datetime(2026, 1, 1, 12, 0, 0)
+        newDatetime = datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc)
         updateData = {
             "id": 99,
             "classId": 20,
@@ -1083,14 +1222,14 @@ class Test_mainClass(unittest.TestCase):
         instance = self.build_identity_instance()
         data = {
             "uuid": "restored-uuid",
-            "instantiationDatetimeIsoFormat": "2020-01-02T03:04:05",
-            "lastModificationDatetimeIsoFormat": "2021-02-03T04:05:06"
+            "instantiationDatetimeIsoFormat": "2020-01-02T03:04:05+00:00",
+            "lastModificationDatetimeIsoFormat": "2021-02-03T04:05:06+00:00"
         }
 
         assert instance.restore_identity(data) == True
         assert instance.uuid == "restored-uuid"
-        assert instance.instantiationDatetimeIsoFormat == "2020-01-02T03:04:05"
-        assert instance.lastModificationDatetimeIsoFormat == "2021-02-03T04:05:06"
+        assert instance.instantiationDatetimeIsoFormat == "2020-01-02T03:04:05+00:00"
+        assert instance.lastModificationDatetimeIsoFormat == "2021-02-03T04:05:06+00:00"
 
 
     def test_restore_identity_empty_dict(self):
@@ -1139,8 +1278,8 @@ class Test_mainClass(unittest.TestCase):
             clone = instance.clone()
 
             assert clone.uuid != instance.uuid
-            assert clone.instantiationDatetime == datetime.now()
-            assert clone.lastModificationDatetime == datetime.now()
+            assert clone.instantiationDatetime == datetime.now(timezone.utc)
+            assert clone.lastModificationDatetime == datetime.now(timezone.utc)
 
         assert instance.checksum == checksum
         original = instance.to_dict(excludeChecksum=True)

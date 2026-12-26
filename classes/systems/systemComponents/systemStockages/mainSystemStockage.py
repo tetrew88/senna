@@ -93,11 +93,11 @@ class MainSystemStockage(MainSystemComponent, SystemStockage):
                     folderFileCount: number of files of the folder, at all the levels, -1 if the content is not analyzed (int) (readonly)
                     folderSubfolderCount: number of subfolders of the folder, at all the levels, -1 if the content is not analyzed (int) (readonly)
                     folderContentIsComplete: allow to know if all the content was analyzed, False if an element could not be read (the size and the counts are then a minimum) or if the content is not analyzed (bool) (readonly)
-                    folderCreationDatetime: creation datetime of the folder (on Linux: last change of the metadata if the system does not give the creation) (datetime or None) (readonly)
+                    folderCreationDatetime: creation datetime of the folder (on Linux: last change of the metadata if the system does not give the creation), in UTC (datetime or None) (readonly)
                     folderCreationDatetimeIsoFormat (str) (readonly)
-                    folderModificationDatetime: datetime of the last modification of the folder (datetime or None) (readonly)
+                    folderModificationDatetime: datetime of the last modification of the folder, in UTC (datetime or None) (readonly)
                     folderModificationDatetimeIsoFormat (str) (readonly)
-                    folderAccessDatetime: datetime of the last access of the folder (datetime or None) (readonly)
+                    folderAccessDatetime: datetime of the last access of the folder, in UTC (datetime or None) (readonly)
                     folderAccessDatetimeIsoFormat (str) (readonly)
 
                 stockage informations:

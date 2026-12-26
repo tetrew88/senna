@@ -11,6 +11,7 @@ from pathlib import Path
 """core imports"""
 from globalValues import PERMISSIONS_MASK
 from globalValues import WINDOWS_JUNCTION_TAG
+from classes.tools.timeTools.timeTool import TimeTool
 from classes.tools.tool import *
 
 """basic values"""
@@ -117,9 +118,9 @@ class FolderTool(Tool):
                         get_folder_parent_directory: method used for get the parent directory absolute path (return: str)
                         get_folder_name: method used for get the folder name, "" for the root of a disk (return: str)
                         get_folder_permissions: method used for get the octal permission string of the folder (return: str)
-                        get_folder_creation_datetime: method used for get the folder creation datetime (return: datetime)
-                        get_folder_modification_datetime: method used for get the folder last modification datetime (return: datetime)
-                        get_folder_access_datetime: method used for get the folder last access datetime (return: datetime)
+                        get_folder_creation_datetime: method used for get the folder creation datetime, in UTC (return: datetime)
+                        get_folder_modification_datetime: method used for get the folder last modification datetime, in UTC (return: datetime)
+                        get_folder_access_datetime: method used for get the folder last access datetime, in UTC (return: datetime)
                         get_folder_metadata: method used for get all metadata of the folder (return: dict)
 
                     is methods:
@@ -422,7 +423,7 @@ class FolderTool(Tool):
     @staticmethod
     def get_folder_creation_datetime(folderPath: str):
         """
-            method used for get the folder creation datetime
+            method used for get the folder creation datetime, in UTC
 
                 return:
                     datetime
@@ -433,7 +434,7 @@ class FolderTool(Tool):
             try:
                 stats = Path(FolderTool.normalize_path(folderPath)).stat()
                 timestamp = getattr(stats, "st_birthtime", stats.st_ctime)
-                createdDt = datetime.fromtimestamp(timestamp)
+                createdDt = TimeTool.timestamp_to_utc_datetime(timestamp)
             except Exception:
                 createdDt = None
 
@@ -442,7 +443,7 @@ class FolderTool(Tool):
     @staticmethod
     def get_folder_modification_datetime(folderPath: str):
         """
-            method used for get the folder last modification datetime
+            method used for get the folder last modification datetime, in UTC
 
                 return:
                     datetime
@@ -451,7 +452,7 @@ class FolderTool(Tool):
 
         if FolderTool.folder_exists(folderPath):
             try:
-                modifiedDt = datetime.fromtimestamp(Path(FolderTool.normalize_path(folderPath)).stat().st_mtime)
+                modifiedDt = TimeTool.timestamp_to_utc_datetime(Path(FolderTool.normalize_path(folderPath)).stat().st_mtime)
             except Exception:
                 modifiedDt = None
 
@@ -460,7 +461,7 @@ class FolderTool(Tool):
     @staticmethod
     def get_folder_access_datetime(folderPath: str):
         """
-            method used for get the folder last access datetime
+            method used for get the folder last access datetime, in UTC
 
                 return:
                     datetime
@@ -469,7 +470,7 @@ class FolderTool(Tool):
 
         if FolderTool.folder_exists(folderPath):
             try:
-                accessedDt = datetime.fromtimestamp(Path(FolderTool.normalize_path(folderPath)).stat().st_atime)
+                accessedDt = TimeTool.timestamp_to_utc_datetime(Path(FolderTool.normalize_path(folderPath)).stat().st_atime)
             except Exception:
                 accessedDt = None
 

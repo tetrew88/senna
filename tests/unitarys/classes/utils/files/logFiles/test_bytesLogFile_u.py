@@ -1,7 +1,7 @@
 """extra import"""
 import tempfile
 import unittest
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
 
@@ -51,8 +51,8 @@ class Test_bytesLogFile_u(unittest.TestCase):
         self.tempDir = tempfile.TemporaryDirectory()
         self.directory = FileTool.get_file_path(self.tempDir.name)
         self.samplePath = str(Path(self.directory) / "sample.log")
-        BytesLogFileTool.append_log_entry(self.samplePath, b"start", level="INFO", entryDatetime=datetime(2026, 1, 1, 8))
-        BytesLogFileTool.append_log_entry(self.samplePath, b"failure", level="ERROR", entryDatetime=datetime(2026, 1, 1, 9))
+        BytesLogFileTool.append_log_entry(self.samplePath, b"start", level="INFO", entryDatetime=datetime(2026, 1, 1, 8, tzinfo=timezone.utc))
+        BytesLogFileTool.append_log_entry(self.samplePath, b"failure", level="ERROR", entryDatetime=datetime(2026, 1, 1, 9, tzinfo=timezone.utc))
 
         self.bytesLogFile = BytesLogFile(
             filePath=self.samplePath,
@@ -91,10 +91,10 @@ class Test_bytesLogFile_u(unittest.TestCase):
         assert self.bytesLogFile.logEntryCount == 2
         assert self.bytesLogFile.logDamagedLineCount == 0
         assert self.bytesLogFile.logLevelCounts == self.levelCounts
-        assert self.bytesLogFile.logFirstDatetime == datetime(2026, 1, 1, 8)
-        assert self.bytesLogFile.logLastDatetime == datetime(2026, 1, 1, 9)
-        assert self.bytesLogFile.logFirstDatetimeIsoFormat == "2026-01-01T08:00:00"
-        assert self.bytesLogFile.logLastDatetimeIsoFormat == "2026-01-01T09:00:00"
+        assert self.bytesLogFile.logFirstDatetime == datetime(2026, 1, 1, 8, tzinfo=timezone.utc)
+        assert self.bytesLogFile.logLastDatetime == datetime(2026, 1, 1, 9, tzinfo=timezone.utc)
+        assert self.bytesLogFile.logFirstDatetimeIsoFormat == "2026-01-01T08:00:00+00:00"
+        assert self.bytesLogFile.logLastDatetimeIsoFormat == "2026-01-01T09:00:00+00:00"
 
         with self.assertRaises(TypeError):
             BytesLogFile(filePath=123)
@@ -180,7 +180,7 @@ class Test_bytesLogFile_u(unittest.TestCase):
 
     def test_convert_log_summary(self):
         assert BytesLogFile.convert_log_summary(False) == {"logIsAnalyzed": False, "logEntryCount": -1, "logDamagedLineCount": -1, "logLevelCounts": {}, "logFirstDatetimeIsoFormat": "", "logLastDatetimeIsoFormat": ""}
-        assert BytesLogFile.convert_log_summary(BytesLogFileTool.read_log_summary(self.samplePath)) == {"logIsAnalyzed": True, "logEntryCount": 2, "logDamagedLineCount": 0, "logLevelCounts": self.levelCounts, "logFirstDatetimeIsoFormat": "2026-01-01T08:00:00", "logLastDatetimeIsoFormat": "2026-01-01T09:00:00"}
+        assert BytesLogFile.convert_log_summary(BytesLogFileTool.read_log_summary(self.samplePath)) == {"logIsAnalyzed": True, "logEntryCount": 2, "logDamagedLineCount": 0, "logLevelCounts": self.levelCounts, "logFirstDatetimeIsoFormat": "2026-01-01T08:00:00+00:00", "logLastDatetimeIsoFormat": "2026-01-01T09:00:00+00:00"}
 
     def test_search_log_informations(self):
         assert BytesLogFile.search_log_informations(self.samplePath)["logEntryCount"] == 2
@@ -252,11 +252,11 @@ class Test_bytesLogFile_u(unittest.TestCase):
         assert bytesLogFile.logEntryCount == 2
 
     def test_refresh(self):
-        BytesLogFileTool.append_log_entry(self.samplePath, b"stop", level="INFO", entryDatetime=datetime(2026, 1, 1, 10))
+        BytesLogFileTool.append_log_entry(self.samplePath, b"stop", level="INFO", entryDatetime=datetime(2026, 1, 1, 10, tzinfo=timezone.utc))
         assert self.bytesLogFile.logEntryCount == 2
         assert self.bytesLogFile.refresh() == True
         assert self.bytesLogFile.logEntryCount == 3
-        assert self.bytesLogFile.logLastDatetime == datetime(2026, 1, 1, 10)
+        assert self.bytesLogFile.logLastDatetime == datetime(2026, 1, 1, 10, tzinfo=timezone.utc)
 
         self.bytesLogFile.lock()
         assert self.bytesLogFile.refresh() == False
@@ -278,8 +278,8 @@ class Test_bytesLogFile_u(unittest.TestCase):
         assert exported["logEntryCount"] == 2
         assert exported["logDamagedLineCount"] == 0
         assert exported["logLevelCounts"] == self.levelCounts
-        assert exported["logFirstDatetimeIsoFormat"] == "2026-01-01T08:00:00"
-        assert exported["logLastDatetimeIsoFormat"] == "2026-01-01T09:00:00"
+        assert exported["logFirstDatetimeIsoFormat"] == "2026-01-01T08:00:00+00:00"
+        assert exported["logLastDatetimeIsoFormat"] == "2026-01-01T09:00:00+00:00"
         assert "checksum" in exported
         assert "checksum" not in self.bytesLogFile.to_dict(excludeChecksum=True)
 

@@ -44,7 +44,7 @@ class Test_folder_f(unittest.TestCase):
         assert folder.folderIsEmpty == False
         assert folder.folderSize == 9
         assert folder.folderFileCount == 1
-        assert folder.folderModificationDatetime == datetime.fromtimestamp(1_700_000_060)
+        assert folder.folderModificationDatetime == datetime.fromtimestamp(1_700_000_060, tz=timezone.utc)
 
         assert FolderTool.rename_folder(folder.folderPath, "archive") == True
         folder.folderPath = str(Path(folder.folderParentDirectory) / "archive")

@@ -82,11 +82,11 @@ class File(MainClass):
                     fileIsWritable: allow to know if the file is writable (bool) (readonly)
                     fileIsExecutable: allow to know if the file is executable (bool) (readonly)
                     fileIsSymlink: allow to know if the file is a symbolic link (bool) (readonly)
-                    fileCreationDatetime: creation datetime of the file (on Linux: last change of the metadata if the system does not give the creation) (datetime or None) (readonly)
+                    fileCreationDatetime: creation datetime of the file (on Linux: last change of the metadata if the system does not give the creation), in UTC (datetime or None) (readonly)
                     fileCreationDatetimeIsoFormat (str) (readonly)
-                    fileModificationDatetime: datetime of the last modification of the file (datetime or None) (readonly)
+                    fileModificationDatetime: datetime of the last modification of the file, in UTC (datetime or None) (readonly)
                     fileModificationDatetimeIsoFormat (str) (readonly)
-                    fileAccessDatetime: datetime of the last access of the file (datetime or None) (readonly)
+                    fileAccessDatetime: datetime of the last access of the file, in UTC (datetime or None) (readonly)
                     fileAccessDatetimeIsoFormat (str) (readonly)
 
                 extra:
@@ -742,7 +742,7 @@ class File(MainClass):
             if self.check_attribute_type_conformity(data[key], str) == False:
                 raise TypeError(f"{key} must be str")
 
-            fileDatetimes[key] = datetime.fromisoformat(data[key]) if data[key] != "" else None
+            fileDatetimes[key] = self.get_utc_datetime_from_iso_format(data[key]) if data[key] != "" else None
 
         self._filePath = data["filePath"]
         self._fileRealPath = data["fileRealPath"]

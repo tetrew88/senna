@@ -85,11 +85,11 @@ class JsonConfigFile(JsonFile, ConfigFile):
                     fileIsWritable: allow to know if the file is writable (bool) (readonly)
                     fileIsExecutable: allow to know if the file is executable (bool) (readonly)
                     fileIsSymlink: allow to know if the file is a symbolic link (bool) (readonly)
-                    fileCreationDatetime: creation datetime of the file (on Linux: last change of the metadata if the system does not give the creation) (datetime or None) (readonly)
+                    fileCreationDatetime: creation datetime of the file (on Linux: last change of the metadata if the system does not give the creation), in UTC (datetime or None) (readonly)
                     fileCreationDatetimeIsoFormat (str) (readonly)
-                    fileModificationDatetime: datetime of the last modification of the file (datetime or None) (readonly)
+                    fileModificationDatetime: datetime of the last modification of the file, in UTC (datetime or None) (readonly)
                     fileModificationDatetimeIsoFormat (str) (readonly)
-                    fileAccessDatetime: datetime of the last access of the file (datetime or None) (readonly)
+                    fileAccessDatetime: datetime of the last access of the file, in UTC (datetime or None) (readonly)
                     fileAccessDatetimeIsoFormat (str) (readonly)
 
                 json informations (snapshot of the json at the last search, the values of the json are never kept, the content is read whatever includeChecksum):

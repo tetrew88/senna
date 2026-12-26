@@ -1,7 +1,7 @@
 """extra import"""
 import json
 import unittest
-from datetime import datetime
+from datetime import datetime, timezone
 
 from freezegun import freeze_time
 
@@ -172,7 +172,7 @@ class Test_mainSystemComponent_u(unittest.TestCase):
     def test_refresh(self):
         with freeze_time("2030-01-01 10:00:00"):
             assert self.mainSystemComponent.refresh() == True
-            assert self.mainSystemComponent.lastModificationDatetime == datetime.now()
+            assert self.mainSystemComponent.lastModificationDatetime == datetime.now(timezone.utc)
 
         self.mainSystemComponent.lock()
         assert self.mainSystemComponent.refresh() == False

@@ -45,7 +45,7 @@ class Test_jsonLogFileEvent_u(unittest.TestCase):
                         __str__
     """
 
-    @freeze_time("0001-01-01 01:01:01")
+    @freeze_time("2001-01-01 01:01:01")
     def setUp(self):
         self.jsonLogFileEvent = JsonLogFileEvent(
             id=1,

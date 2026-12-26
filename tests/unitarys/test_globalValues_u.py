@@ -53,6 +53,11 @@ class Test_globalValues_u(unittest.TestCase):
         assert timedelta(hours=1).total_seconds() == globalValues.SECONDS_PER_HOUR
         assert timedelta(days=1).total_seconds() == globalValues.SECONDS_PER_DAY
         assert globalValues.UTC_EPOCH == datetime(1970, 1, 1, tzinfo=timezone.utc)
+        assert globalValues.LOCAL_DATETIME_KEYS == {
+            "strInstantiationDatetime": "instantiationDatetimeIsoFormat",
+            "strLastModificationDatetime": "lastModificationDatetimeIsoFormat",
+            "strEventDatetime": "eventDatetimeIsoFormat"
+        }
         assert globalValues.TEXT_FORMATS == ["short", "medium", "long", "full"]
 
     def test_file_and_folder_values(self):

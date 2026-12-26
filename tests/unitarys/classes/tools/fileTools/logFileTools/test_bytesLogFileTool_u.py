@@ -138,7 +138,7 @@ class Test_bytesLogFileTool_u(unittest.TestCase):
             BytesLogFileTool.__init_from_bytes__(False)
 
     def test_create_log_entry(self):
-        entryDatetime = datetime(2026, 1, 2, 3, 4, 5, 6)
+        entryDatetime = datetime(2026, 1, 2, 3, 4, 5, 6, tzinfo=timezone.utc)
         entry = BytesLogFileTool.create_log_entry(b"message", level="error", sourceName="scanner", entryDatetime=entryDatetime)
         assert entry["datetime"] == entryDatetime
         assert entry["level"] == "ERROR"
@@ -147,7 +147,7 @@ class Test_bytesLogFileTool_u(unittest.TestCase):
 
         with freeze_time("2026-01-01 10:00:00"):
             defaultEntry = BytesLogFileTool.create_log_entry(b"")
-        assert defaultEntry["datetime"] == datetime(2026, 1, 1, 10, 0, 0)
+        assert defaultEntry["datetime"] == datetime(2026, 1, 1, 10, 0, 0, tzinfo=timezone.utc)
         assert defaultEntry["level"] == "INFO"
         assert defaultEntry["sourceName"] == "senna core"
         assert defaultEntry["message"] == b""
@@ -182,13 +182,13 @@ class Test_bytesLogFileTool_u(unittest.TestCase):
     def test_append_and_read_log_entries(self):
         # The file is created by the first entry
         assert BytesLogFileTool.append_log_entry(self.sampleFile, b"first") == True
-        assert BytesLogFileTool.append_log_entry(self.sampleFile, b"second\nline", level="error", sourceName="scanner", entryDatetime=datetime(2026, 1, 1)) == True
+        assert BytesLogFileTool.append_log_entry(self.sampleFile, b"second\nline", level="error", sourceName="scanner", entryDatetime=datetime(2026, 1, 1, tzinfo=timezone.utc)) == True
 
         entries = BytesLogFileTool.read_log_entries(self.sampleFile)
         assert [entry["message"] for entry in entries] == [b"first", b"second\nline"]
         assert entries[1]["level"] == "ERROR"
         assert entries[1]["sourceName"] == "scanner"
-        assert entries[1]["datetime"] == datetime(2026, 1, 1)
+        assert entries[1]["datetime"] == datetime(2026, 1, 1, tzinfo=timezone.utc)
 
         assert BytesLogFileTool.append_log_entry(self.sampleFile, "text") == False
         assert BytesLogFileTool.append_log_entry(self.sampleFile, b"message", level="UNKNOWN") == False
@@ -229,16 +229,16 @@ class Test_bytesLogFileTool_u(unittest.TestCase):
 
     def test_read_log_entries_filters(self):
         for number, level in enumerate(["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"], start=1):
-            assert BytesLogFileTool.append_log_entry(self.sampleFile, b"message " + level.encode(BYTES_ENCODING), level=level, sourceName=f"source{number % 2}", entryDatetime=datetime(2026, 1, number)) == True
+            assert BytesLogFileTool.append_log_entry(self.sampleFile, b"message " + level.encode(BYTES_ENCODING), level=level, sourceName=f"source{number % 2}", entryDatetime=datetime(2026, 1, number, tzinfo=timezone.utc)) == True
 
         def read_days(**filters):
             return [entry["datetime"].day for entry in BytesLogFileTool.read_log_entries(self.sampleFile, **filters)]
 
         assert read_days() == [1, 2, 3, 4, 5]
         assert read_days(minimumLevel="warning") == [3, 4, 5]
-        assert read_days(startDatetime=datetime(2026, 1, 2)) == [2, 3, 4, 5]
-        assert read_days(endDatetime=datetime(2026, 1, 2)) == [1, 2]
-        assert read_days(startDatetime=datetime(2026, 1, 2), endDatetime=datetime(2026, 1, 4)) == [2, 3, 4]
+        assert read_days(startDatetime=datetime(2026, 1, 2, tzinfo=timezone.utc)) == [2, 3, 4, 5]
+        assert read_days(endDatetime=datetime(2026, 1, 2, tzinfo=timezone.utc)) == [1, 2]
+        assert read_days(startDatetime=datetime(2026, 1, 2, tzinfo=timezone.utc), endDatetime=datetime(2026, 1, 4, tzinfo=timezone.utc)) == [2, 3, 4]
         assert read_days(sourceName="source1") == [1, 3, 5]
         assert read_days(searchedMessage=b"ERROR") == [4]
         assert read_days(maxEntries=2) == [4, 5]
@@ -266,9 +266,9 @@ class Test_bytesLogFileTool_u(unittest.TestCase):
             assert BytesLogFileTool.read_log_summary(self.sampleFile) is False
 
     def test_read_log_summary(self):
-        assert BytesLogFileTool.append_log_entry(self.sampleFile, b"b", level="INFO", entryDatetime=datetime(2026, 1, 2)) == True
-        assert BytesLogFileTool.append_log_entry(self.sampleFile, b"c", level="ERROR", entryDatetime=datetime(2026, 1, 3)) == True
-        assert BytesLogFileTool.append_log_entry(self.sampleFile, b"a", level="INFO", entryDatetime=datetime(2026, 1, 1)) == True
+        assert BytesLogFileTool.append_log_entry(self.sampleFile, b"b", level="INFO", entryDatetime=datetime(2026, 1, 2, tzinfo=timezone.utc)) == True
+        assert BytesLogFileTool.append_log_entry(self.sampleFile, b"c", level="ERROR", entryDatetime=datetime(2026, 1, 3, tzinfo=timezone.utc)) == True
+        assert BytesLogFileTool.append_log_entry(self.sampleFile, b"a", level="INFO", entryDatetime=datetime(2026, 1, 1, tzinfo=timezone.utc)) == True
         with open(self.sampleFile, "ab") as fileHandle:
             fileHandle.write(b"\n\r\ndamaged \xff line\n")
 
@@ -276,8 +276,8 @@ class Test_bytesLogFileTool_u(unittest.TestCase):
             "entryCount": 3,
             "damagedLineCount": 1,
             "levelCounts": {"DEBUG": 0, "INFO": 2, "WARNING": 0, "ERROR": 1, "CRITICAL": 0},
-            "firstDatetime": datetime(2026, 1, 1),
-            "lastDatetime": datetime(2026, 1, 3)
+            "firstDatetime": datetime(2026, 1, 1, tzinfo=timezone.utc),
+            "lastDatetime": datetime(2026, 1, 3, tzinfo=timezone.utc)
         }
 
     def test_log_saved_by_a_windows_editor(self):
@@ -290,8 +290,8 @@ class Test_bytesLogFileTool_u(unittest.TestCase):
         assert BytesLogFileTool.read_log_summary(self.sampleFile)["damagedLineCount"] == 0
 
     def test_bytes_log_line_format(self):
-        assert BytesLogFileTool.append_log_entry(self.sampleFile, b"\x00\xff\n", sourceName="été", entryDatetime=datetime(2026, 1, 2, 3, 4, 5)) == True
-        assert Path(self.sampleFile).read_bytes() == b"2026-01-02T03:04:05.000000\tINFO\t" + "été".encode(BYTES_ENCODING) + b"\t\x00\xff\\n\n"
+        assert BytesLogFileTool.append_log_entry(self.sampleFile, b"\x00\xff\n", sourceName="été", entryDatetime=datetime(2026, 1, 2, 3, 4, 5, tzinfo=timezone.utc)) == True
+        assert Path(self.sampleFile).read_bytes() == b"2026-01-02T03:04:05.000000+00:00\tINFO\t" + "été".encode(BYTES_ENCODING) + b"\t\x00\xff\\n\n"
 
     def test_escape_and_unescape_log_bytes(self):
         assert BytesLogFileTool.escape_log_bytes(b"a\nb\rc\td\\e") == b"a\\nb\\rc\\td\\\\e"

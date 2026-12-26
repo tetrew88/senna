@@ -2,7 +2,7 @@
 import json
 import tempfile
 import unittest
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from freezegun import freeze_time
 
@@ -54,10 +54,10 @@ class Test_bytesLogFileTool_f(unittest.TestCase):
         logPath = str(Path(self.tempDir.name) / "application.log")
 
         for hour, level, message in [(8, "INFO", b"start"), (9, "DEBUG", b"step 1"), (10, "ERROR", b"failure\nof the step 2"), (11, "INFO", b"stop")]:
-            assert BytesLogFileTool.append_log_entry(logPath, message, level=level, sourceName="application", entryDatetime=datetime(2026, 1, 1, hour)) == True
+            assert BytesLogFileTool.append_log_entry(logPath, message, level=level, sourceName="application", entryDatetime=datetime(2026, 1, 1, hour, tzinfo=timezone.utc)) == True
 
         assert [entry["message"] for entry in BytesLogFileTool.read_log_entries(logPath, minimumLevel="WARNING")] == [b"failure\nof the step 2"]
-        assert [entry["message"] for entry in BytesLogFileTool.read_log_entries(logPath, startDatetime=datetime(2026, 1, 1, 9), endDatetime=datetime(2026, 1, 1, 10))] == [b"step 1", b"failure\nof the step 2"]
+        assert [entry["message"] for entry in BytesLogFileTool.read_log_entries(logPath, startDatetime=datetime(2026, 1, 1, 9, tzinfo=timezone.utc), endDatetime=datetime(2026, 1, 1, 10, tzinfo=timezone.utc))] == [b"step 1", b"failure\nof the step 2"]
         assert BytesLogFileTool.read_log_summary(logPath)["levelCounts"]["INFO"] == 2
 
         # The log is too big: it becomes an archive and a new log begins

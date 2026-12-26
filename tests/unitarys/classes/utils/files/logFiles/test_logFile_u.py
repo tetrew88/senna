@@ -1,7 +1,7 @@
 """extra import"""
 import tempfile
 import unittest
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
 
@@ -51,8 +51,8 @@ class Test_logFile_u(unittest.TestCase):
         self.tempDir = tempfile.TemporaryDirectory()
         self.directory = FileTool.get_file_path(self.tempDir.name)
         self.samplePath = str(Path(self.directory) / "sample.log")
-        LogFileTool.append_log_entry(self.samplePath, "start", level="INFO", entryDatetime=datetime(2026, 1, 1, 8))
-        LogFileTool.append_log_entry(self.samplePath, "failure", level="ERROR", entryDatetime=datetime(2026, 1, 1, 9))
+        LogFileTool.append_log_entry(self.samplePath, "start", level="INFO", entryDatetime=datetime(2026, 1, 1, 8, tzinfo=timezone.utc))
+        LogFileTool.append_log_entry(self.samplePath, "failure", level="ERROR", entryDatetime=datetime(2026, 1, 1, 9, tzinfo=timezone.utc))
 
         self.logFile = LogFile(
             filePath=self.samplePath,
@@ -89,10 +89,10 @@ class Test_logFile_u(unittest.TestCase):
         assert self.logFile.logEntryCount == 2
         assert self.logFile.logDamagedLineCount == 0
         assert self.logFile.logLevelCounts == self.levelCounts
-        assert self.logFile.logFirstDatetime == datetime(2026, 1, 1, 8)
-        assert self.logFile.logLastDatetime == datetime(2026, 1, 1, 9)
-        assert self.logFile.logFirstDatetimeIsoFormat == "2026-01-01T08:00:00"
-        assert self.logFile.logLastDatetimeIsoFormat == "2026-01-01T09:00:00"
+        assert self.logFile.logFirstDatetime == datetime(2026, 1, 1, 8, tzinfo=timezone.utc)
+        assert self.logFile.logLastDatetime == datetime(2026, 1, 1, 9, tzinfo=timezone.utc)
+        assert self.logFile.logFirstDatetimeIsoFormat == "2026-01-01T08:00:00+00:00"
+        assert self.logFile.logLastDatetimeIsoFormat == "2026-01-01T09:00:00+00:00"
 
         with self.assertRaises(TypeError):
             LogFile(filePath=123)
@@ -178,7 +178,7 @@ class Test_logFile_u(unittest.TestCase):
 
     def test_convert_log_summary(self):
         assert LogFile.convert_log_summary(False) == {"logIsAnalyzed": False, "logEntryCount": -1, "logDamagedLineCount": -1, "logLevelCounts": {}, "logFirstDatetimeIsoFormat": "", "logLastDatetimeIsoFormat": ""}
-        assert LogFile.convert_log_summary(LogFileTool.read_log_summary(self.samplePath)) == {"logIsAnalyzed": True, "logEntryCount": 2, "logDamagedLineCount": 0, "logLevelCounts": self.levelCounts, "logFirstDatetimeIsoFormat": "2026-01-01T08:00:00", "logLastDatetimeIsoFormat": "2026-01-01T09:00:00"}
+        assert LogFile.convert_log_summary(LogFileTool.read_log_summary(self.samplePath)) == {"logIsAnalyzed": True, "logEntryCount": 2, "logDamagedLineCount": 0, "logLevelCounts": self.levelCounts, "logFirstDatetimeIsoFormat": "2026-01-01T08:00:00+00:00", "logLastDatetimeIsoFormat": "2026-01-01T09:00:00+00:00"}
 
     def test_search_log_informations(self):
         assert LogFile.search_log_informations(self.samplePath)["logEntryCount"] == 2
@@ -239,11 +239,11 @@ class Test_logFile_u(unittest.TestCase):
         assert logFile.logEntryCount == 2
 
     def test_refresh(self):
-        LogFileTool.append_log_entry(self.samplePath, "stop", level="INFO", entryDatetime=datetime(2026, 1, 1, 10))
+        LogFileTool.append_log_entry(self.samplePath, "stop", level="INFO", entryDatetime=datetime(2026, 1, 1, 10, tzinfo=timezone.utc))
         assert self.logFile.logEntryCount == 2
         assert self.logFile.refresh() == True
         assert self.logFile.logEntryCount == 3
-        assert self.logFile.logLastDatetime == datetime(2026, 1, 1, 10)
+        assert self.logFile.logLastDatetime == datetime(2026, 1, 1, 10, tzinfo=timezone.utc)
 
         self.logFile.lock()
         assert self.logFile.refresh() == False
@@ -265,8 +265,8 @@ class Test_logFile_u(unittest.TestCase):
         assert exported["logEntryCount"] == 2
         assert exported["logDamagedLineCount"] == 0
         assert exported["logLevelCounts"] == self.levelCounts
-        assert exported["logFirstDatetimeIsoFormat"] == "2026-01-01T08:00:00"
-        assert exported["logLastDatetimeIsoFormat"] == "2026-01-01T09:00:00"
+        assert exported["logFirstDatetimeIsoFormat"] == "2026-01-01T08:00:00+00:00"
+        assert exported["logLastDatetimeIsoFormat"] == "2026-01-01T09:00:00+00:00"
         assert "checksum" in exported
         assert "checksum" not in self.logFile.to_dict(excludeChecksum=True)
 
