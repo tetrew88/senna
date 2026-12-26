@@ -297,6 +297,7 @@ class Event(MainClass, Exception):
                         timeToLive=data["timeToLive"],
                         priority=data["priority"]
                     )
+                    self.restore_identity(data)
                 except Exception as error:
                     raise error
             else:
@@ -672,6 +673,8 @@ class Event(MainClass, Exception):
 
         if self.check_attribute_type_conformity(data, dict):
             if self.readOnly == False:
+                backup = self.__dict__.copy()
+
                 try:
                     self.eventId = data['eventId']
                     self.eventType = data['eventType']
@@ -687,6 +690,10 @@ class Event(MainClass, Exception):
 
                 except Exception as error:
                     success = False
+
+
+                if not success:
+                    self.__dict__.update(backup)
 
         return success
 
