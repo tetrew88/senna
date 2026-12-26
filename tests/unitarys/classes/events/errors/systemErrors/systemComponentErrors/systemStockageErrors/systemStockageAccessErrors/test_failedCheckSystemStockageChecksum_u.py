@@ -1,0 +1,558 @@
+"""extra import"""
+import json
+import unittest
+from datetime import datetime
+from pathlib import Path
+
+from freezegun import freeze_time
+
+"""core imports"""
+from classes.events.errors.systemErrors.systemComponentErrors.systemStockageErrors.systemStockageAccessErrors.failedCheckSystemStockageChecksum import *
+
+class Test_failedCheckSystemStockageChecksum_u(unittest.TestCase):
+    """
+        testing class of the FailedCheckSystemStockageChecksum
+
+            attribute:
+                failedCheckSystemStockageChecksum: class to test
+
+            test list:
+                class_conformity
+                creation
+                __init_from_dict__
+                __init_from_json__
+                __init_from_bytes__
+                properties
+                check_attributes_conformity
+                set_target_from_instance
+                set_target_from_component
+                set_target_from_folder
+                update
+                to_dict
+                from_dict
+                __str__
+                restore_identity
+                clone_new_identity_same_content
+                unlock_updates_version_only_when_locked
+    """
+
+    def build_failedCheckSystemStockageChecksum(self, readOnly: bool = False):
+        return FailedCheckSystemStockageChecksum(
+            id=1,
+            accessorName="test user",
+            accessType="read",
+            targetFolderPath="data/disk",
+            targetFolderName="disk",
+            targetFolderSize=100,
+            targetFolderFileCount=12,
+            targetStockageTotalMemory=1000,
+            targetStockageAvailableMemory=750,
+            targetStockageUsagePercentage=25.0,
+            targetComponentName="test component",
+            targetComponentType="graphicCard",
+            targetSystemId=7,
+            targetId=42,
+            targetClassUuid="test-target-uuid-1234",
+            targetClassName="TestTarget",
+            targetClassId=10,
+            targetClassCode=256,
+            eventId=20,
+            eventType="failedCheckSystemStockageChecksum",
+            event="failed check system stockage checksum",
+            subEvent="testSubEvent",
+            eventDatetime=datetime(2025, 6, 15, 8, 30),
+            eventCode=200,
+            eventLevel=1,
+            processed=False,
+            readOnly=readOnly,
+            classType="FailedCheckSystemStockageChecksum",
+            description="testDescription",
+            extraData={"audit": {"history": [1, 2]}},
+            classId=5,
+            classLevel=1,
+            classCode=16,
+            className="FailedCheckSystemStockageChecksum",
+            isActive=True,
+            instanceVersion=1,
+            classDescription="testClassDescription",
+            tags=["testTag", "nested"],
+            sourceName="testSource",
+            timeToLive=0,
+            priority=2
+        )
+
+    def setUp(self):
+        with freeze_time("2026-01-01 10:00:00"):
+            self.failedCheckSystemStockageChecksum = self.build_failedCheckSystemStockageChecksum()
+
+    def build_source(self):
+        return SystemStockage(id=55, className="CustomSystemStockage", classId=12, classCode=0x120, folderPath=str(Path(__file__).parent), componentName="test disk", stockageTotalMemory=1000, stockageUsedMemory=950, stockageAvailableMemory=50, stockageUsagePercentage=95.0, systemId=7, readOnly=False)
+
+    def test_class_conformity(self):
+        assert isinstance(self.failedCheckSystemStockageChecksum, FailedCheckSystemStockageChecksum)
+        assert isinstance(self.failedCheckSystemStockageChecksum, SystemStockageAccessError)
+        assert isinstance(self.failedCheckSystemStockageChecksum, SystemStockageError)
+        assert isinstance(self.failedCheckSystemStockageChecksum, SystemStockageEvent)
+        assert isinstance(self.failedCheckSystemStockageChecksum, FailedCheckFolderChecksum)
+        assert isinstance(self.failedCheckSystemStockageChecksum, FolderAccessError)
+        assert isinstance(self.failedCheckSystemStockageChecksum, FolderError)
+        assert isinstance(self.failedCheckSystemStockageChecksum, FolderEvent)
+        assert isinstance(self.failedCheckSystemStockageChecksum, FailedCheckSystemComponentChecksum)
+        assert isinstance(self.failedCheckSystemStockageChecksum, SystemComponentAccessError)
+        assert isinstance(self.failedCheckSystemStockageChecksum, SystemComponentError)
+        assert isinstance(self.failedCheckSystemStockageChecksum, SystemComponentEvent)
+        assert isinstance(self.failedCheckSystemStockageChecksum, ClassAccessError)
+        assert isinstance(self.failedCheckSystemStockageChecksum, ClassAccessEvent)
+        assert isinstance(self.failedCheckSystemStockageChecksum, ClassError)
+        assert isinstance(self.failedCheckSystemStockageChecksum, ClassEvent)
+        assert isinstance(self.failedCheckSystemStockageChecksum, Error)
+        assert isinstance(self.failedCheckSystemStockageChecksum, Event)
+        assert isinstance(self.failedCheckSystemStockageChecksum, MainClass)
+        assert isinstance(self.failedCheckSystemStockageChecksum, Exception)
+
+        assert self.failedCheckSystemStockageChecksum.id == 1
+        assert self.failedCheckSystemStockageChecksum.accessorName == "test user"
+        assert self.failedCheckSystemStockageChecksum.accessType == "read"
+        assert self.failedCheckSystemStockageChecksum.targetFolderPath == "data/disk"
+        assert self.failedCheckSystemStockageChecksum.targetFolderName == "disk"
+        assert self.failedCheckSystemStockageChecksum.targetFolderSize == 100
+        assert self.failedCheckSystemStockageChecksum.targetFolderFileCount == 12
+        assert self.failedCheckSystemStockageChecksum.targetStockageTotalMemory == 1000
+        assert self.failedCheckSystemStockageChecksum.targetStockageAvailableMemory == 750
+        assert self.failedCheckSystemStockageChecksum.targetStockageUsagePercentage == 25.0
+        assert self.failedCheckSystemStockageChecksum.targetComponentName == "test component"
+        assert self.failedCheckSystemStockageChecksum.targetComponentType == "graphicCard"
+        assert self.failedCheckSystemStockageChecksum.targetSystemId == 7
+        assert self.failedCheckSystemStockageChecksum.targetId == 42
+        assert self.failedCheckSystemStockageChecksum.targetClassUuid == "test-target-uuid-1234"
+        assert self.failedCheckSystemStockageChecksum.targetClassName == "TestTarget"
+        assert self.failedCheckSystemStockageChecksum.targetClassId == 10
+        assert self.failedCheckSystemStockageChecksum.targetClassCode == 256
+        assert self.failedCheckSystemStockageChecksum.eventType == "failedCheckSystemStockageChecksum"
+        assert self.failedCheckSystemStockageChecksum.event == "failed check system stockage checksum"
+        assert self.failedCheckSystemStockageChecksum.classType == "FailedCheckSystemStockageChecksum"
+        assert self.failedCheckSystemStockageChecksum.className == "FailedCheckSystemStockageChecksum"
+        assert self.failedCheckSystemStockageChecksum.isConform == True
+
+    def test_creation(self):
+        defaultFailedCheckSystemStockageChecksum = FailedCheckSystemStockageChecksum()
+        assert defaultFailedCheckSystemStockageChecksum.id == 0
+        assert defaultFailedCheckSystemStockageChecksum.readOnly == True
+        assert defaultFailedCheckSystemStockageChecksum.accessorName == ""
+        assert defaultFailedCheckSystemStockageChecksum.accessType == "verify"
+        assert defaultFailedCheckSystemStockageChecksum.targetFolderPath == ""
+        assert defaultFailedCheckSystemStockageChecksum.targetFolderName == ""
+        assert defaultFailedCheckSystemStockageChecksum.targetFolderSize == -1
+        assert defaultFailedCheckSystemStockageChecksum.targetFolderFileCount == -1
+        assert defaultFailedCheckSystemStockageChecksum.targetStockageTotalMemory == -1
+        assert defaultFailedCheckSystemStockageChecksum.targetStockageAvailableMemory == -1
+        assert defaultFailedCheckSystemStockageChecksum.targetStockageUsagePercentage == -1.0
+        assert defaultFailedCheckSystemStockageChecksum.targetComponentName == ""
+        assert defaultFailedCheckSystemStockageChecksum.targetComponentType == ""
+        assert defaultFailedCheckSystemStockageChecksum.targetSystemId == 0
+        assert defaultFailedCheckSystemStockageChecksum.targetId == 0
+        assert defaultFailedCheckSystemStockageChecksum.targetClassUuid == ""
+        assert defaultFailedCheckSystemStockageChecksum.targetClassName == ""
+        assert defaultFailedCheckSystemStockageChecksum.targetClassId == 0
+        assert defaultFailedCheckSystemStockageChecksum.targetClassCode == 0
+        assert defaultFailedCheckSystemStockageChecksum.eventType == "systemStockageAccessError"
+        assert defaultFailedCheckSystemStockageChecksum.event == "failed check system stockage checksum"
+        assert defaultFailedCheckSystemStockageChecksum.eventCode == 500
+        assert defaultFailedCheckSystemStockageChecksum.eventLevel == 2
+        assert defaultFailedCheckSystemStockageChecksum.classType == "FailedCheckSystemStockageChecksum"
+        assert defaultFailedCheckSystemStockageChecksum.className == "FailedCheckSystemStockageChecksum"
+        assert defaultFailedCheckSystemStockageChecksum.isConform == True
+
+        with self.assertRaises(FailedCheckSystemStockageChecksum):
+            raise defaultFailedCheckSystemStockageChecksum
+        with self.assertRaises(SystemStockageAccessError):
+            raise defaultFailedCheckSystemStockageChecksum
+        with self.assertRaises(SystemStockageError):
+            raise defaultFailedCheckSystemStockageChecksum
+        with self.assertRaises(SystemStockageEvent):
+            raise defaultFailedCheckSystemStockageChecksum
+        with self.assertRaises(FailedCheckFolderChecksum):
+            raise defaultFailedCheckSystemStockageChecksum
+        with self.assertRaises(FolderAccessError):
+            raise defaultFailedCheckSystemStockageChecksum
+        with self.assertRaises(FolderError):
+            raise defaultFailedCheckSystemStockageChecksum
+        with self.assertRaises(FolderEvent):
+            raise defaultFailedCheckSystemStockageChecksum
+        with self.assertRaises(FailedCheckSystemComponentChecksum):
+            raise defaultFailedCheckSystemStockageChecksum
+        with self.assertRaises(SystemComponentAccessError):
+            raise defaultFailedCheckSystemStockageChecksum
+        with self.assertRaises(SystemComponentError):
+            raise defaultFailedCheckSystemStockageChecksum
+        with self.assertRaises(SystemComponentEvent):
+            raise defaultFailedCheckSystemStockageChecksum
+        with self.assertRaises(ClassAccessError):
+            raise defaultFailedCheckSystemStockageChecksum
+        with self.assertRaises(ClassAccessEvent):
+            raise defaultFailedCheckSystemStockageChecksum
+        with self.assertRaises(ClassError):
+            raise defaultFailedCheckSystemStockageChecksum
+        with self.assertRaises(ClassEvent):
+            raise defaultFailedCheckSystemStockageChecksum
+        with self.assertRaises(Error):
+            raise defaultFailedCheckSystemStockageChecksum
+        with self.assertRaises(Event):
+            raise defaultFailedCheckSystemStockageChecksum
+
+        for attributeName, badValue in [
+            ("accessorName", 123),
+            ("accessType", 123),
+            ("targetFolderPath", 123),
+            ("targetFolderName", 123),
+            ("targetFolderSize", "bad_int"),
+            ("targetFolderFileCount", "bad_int"),
+            ("targetStockageTotalMemory", "bad_int"),
+            ("targetStockageAvailableMemory", "bad_int"),
+            ("targetStockageUsagePercentage", "bad_float"),
+            ("targetComponentName", 123),
+            ("targetComponentType", 123),
+            ("targetSystemId", "bad_int"),
+            ("targetId", "bad_int"),
+            ("targetClassUuid", 123),
+            ("targetClassName", 123),
+            ("targetClassId", "bad_int"),
+            ("targetClassCode", "bad_int")
+        ]:
+            with self.assertRaises(TypeError):
+                FailedCheckSystemStockageChecksum(**{attributeName: badValue})
+
+    """init methods tests"""
+    def test__init_from_dict__(self):
+        validDict = self.failedCheckSystemStockageChecksum.to_dict()
+        createdFailedCheckSystemStockageChecksum = FailedCheckSystemStockageChecksum.__init_from_dict__(validDict)
+        assert isinstance(createdFailedCheckSystemStockageChecksum, FailedCheckSystemStockageChecksum)
+        assert createdFailedCheckSystemStockageChecksum == self.failedCheckSystemStockageChecksum
+        assert createdFailedCheckSystemStockageChecksum.checksum == validDict["checksum"]
+
+        with self.assertRaises(TypeError):
+            FailedCheckSystemStockageChecksum.__init_from_dict__(False)
+        with self.assertRaises(KeyError):
+            FailedCheckSystemStockageChecksum.__init_from_dict__({"id": 1})
+
+    def test__init_from_json__(self):
+        createdFailedCheckSystemStockageChecksum = FailedCheckSystemStockageChecksum.__init_from_json__(self.failedCheckSystemStockageChecksum.to_json())
+        assert isinstance(createdFailedCheckSystemStockageChecksum, FailedCheckSystemStockageChecksum)
+        assert createdFailedCheckSystemStockageChecksum == self.failedCheckSystemStockageChecksum
+
+        with self.assertRaises(TypeError):
+            FailedCheckSystemStockageChecksum.__init_from_json__(False)
+        with self.assertRaises(KeyError):
+            FailedCheckSystemStockageChecksum.__init_from_json__(json.dumps({"id": 1}))
+
+    def test__init_from_bytes__(self):
+        createdFailedCheckSystemStockageChecksum = FailedCheckSystemStockageChecksum.__init_from_bytes__(self.failedCheckSystemStockageChecksum.to_bytes())
+        assert isinstance(createdFailedCheckSystemStockageChecksum, FailedCheckSystemStockageChecksum)
+        assert createdFailedCheckSystemStockageChecksum == self.failedCheckSystemStockageChecksum
+
+        with self.assertRaises(TypeError):
+            FailedCheckSystemStockageChecksum.__init_from_bytes__(False)
+        with self.assertRaises(KeyError):
+            FailedCheckSystemStockageChecksum.__init_from_bytes__(json.dumps({"id": 1}).encode(BYTES_ENCODING))
+
+    """properties tests"""
+    def test_properties(self):
+        for attributeName, newValue, badValue in [
+            ("accessorName", "new user", 123),
+            ("accessType", "write", 123),
+            ("targetFolderPath", "data/new", 123),
+            ("targetFolderName", "new", 123),
+            ("targetFolderSize", 200, "bad_int"),
+            ("targetFolderFileCount", 13, "bad_int"),
+            ("targetStockageTotalMemory", 2000, "bad_int"),
+            ("targetStockageAvailableMemory", 100, "bad_int"),
+            ("targetStockageUsagePercentage", 95.5, "bad_float"),
+            ("targetComponentName", "new component", 123),
+            ("targetComponentType", "soundCard", 123),
+            ("targetSystemId", 8, "bad_int"),
+            ("targetId", 43, "bad_int"),
+            ("targetClassUuid", "new-target-uuid", 123),
+            ("targetClassName", "NewTarget", 123),
+            ("targetClassId", 11, "bad_int"),
+            ("targetClassCode", 257, "bad_int")
+        ]:
+            setattr(self.failedCheckSystemStockageChecksum, attributeName, newValue)
+            assert getattr(self.failedCheckSystemStockageChecksum, attributeName) == newValue
+
+            with self.assertRaises(TypeError):
+                setattr(self.failedCheckSystemStockageChecksum, attributeName, badValue)
+            assert getattr(self.failedCheckSystemStockageChecksum, attributeName) == newValue
+
+            self.failedCheckSystemStockageChecksum.lock()
+            with self.assertRaises(PermissionError):
+                setattr(self.failedCheckSystemStockageChecksum, attributeName, newValue)
+            self.failedCheckSystemStockageChecksum.unlock()
+
+    """check methods tests"""
+    def test_check_attributes_conformity(self):
+        assert self.failedCheckSystemStockageChecksum.check_attributes_conformity() == True
+
+        for attributeName, badValue in [
+            ("accessorName", 123),
+            ("accessType", 123),
+            ("targetFolderPath", 123),
+            ("targetFolderName", 123),
+            ("targetFolderSize", "bad_int"),
+            ("targetFolderFileCount", "bad_int"),
+            ("targetStockageTotalMemory", "bad_int"),
+            ("targetStockageAvailableMemory", "bad_int"),
+            ("targetStockageUsagePercentage", "bad_float"),
+            ("targetComponentName", 123),
+            ("targetComponentType", 123),
+            ("targetSystemId", "bad_int"),
+            ("targetId", "bad_int"),
+            ("targetClassUuid", 123),
+            ("targetClassName", 123),
+            ("targetClassId", "bad_int"),
+            ("targetClassCode", "bad_int")
+        ]:
+            value = getattr(self.failedCheckSystemStockageChecksum, attributeName)
+            setattr(self.failedCheckSystemStockageChecksum, f"_{attributeName}", badValue)
+            assert getattr(self.failedCheckSystemStockageChecksum, f"check_{attributeName}_conformity")() == False
+            assert self.failedCheckSystemStockageChecksum.check_attributes_conformity() == False
+            assert self.failedCheckSystemStockageChecksum.isConform == False
+            assert str(self.failedCheckSystemStockageChecksum) == NOT_CONFORM_TEXT
+
+            setattr(self.failedCheckSystemStockageChecksum, f"_{attributeName}", value)
+            assert getattr(self.failedCheckSystemStockageChecksum, f"check_{attributeName}_conformity")() == True
+            assert self.failedCheckSystemStockageChecksum.check_attributes_conformity() == True
+
+    """set methods tests"""
+    def test_set_target_from_instance(self):
+        source = self.build_source()
+        assert self.failedCheckSystemStockageChecksum.set_target_from_instance(source) == True
+        assert self.failedCheckSystemStockageChecksum.targetId == 55
+        assert self.failedCheckSystemStockageChecksum.targetClassUuid == source.uuid
+        assert self.failedCheckSystemStockageChecksum.targetClassName == source.className
+        assert self.failedCheckSystemStockageChecksum.targetClassId == 12
+        assert self.failedCheckSystemStockageChecksum.targetClassCode == 0x120
+        assert self.failedCheckSystemStockageChecksum.targetComponentName == source.componentName
+        assert self.failedCheckSystemStockageChecksum.targetComponentType == source.componentType
+        assert self.failedCheckSystemStockageChecksum.targetSystemId == source.systemId
+        assert self.failedCheckSystemStockageChecksum.targetFolderPath == source.folderPath
+        assert self.failedCheckSystemStockageChecksum.targetFolderName == source.folderName
+        assert self.failedCheckSystemStockageChecksum.targetFolderSize == source.folderSize
+        assert self.failedCheckSystemStockageChecksum.targetFolderFileCount == source.folderFileCount
+        assert self.failedCheckSystemStockageChecksum.targetStockageTotalMemory == source.stockageTotalMemory
+        assert self.failedCheckSystemStockageChecksum.targetStockageAvailableMemory == source.stockageAvailableMemory
+        assert self.failedCheckSystemStockageChecksum.targetStockageUsagePercentage == source.stockageUsagePercentage
+
+        # only a system stockage can be the target
+        for badSource in [Folder(), "not_a_system_stockage", None]:
+            assert self.failedCheckSystemStockageChecksum.set_target_from_instance(badSource) == False
+        assert self.failedCheckSystemStockageChecksum.targetId == 55
+
+        source._componentName = 123
+        assert self.failedCheckSystemStockageChecksum.set_target_from_instance(source) == False
+
+        self.failedCheckSystemStockageChecksum.lock()
+        assert self.failedCheckSystemStockageChecksum.set_target_from_instance(self.build_source()) == False
+
+    def test_set_target_from_component(self):
+        source = self.build_source()
+        assert self.failedCheckSystemStockageChecksum.set_target_from_component(source) == True
+        assert self.failedCheckSystemStockageChecksum.targetId == 55
+        assert self.failedCheckSystemStockageChecksum.targetClassUuid == source.uuid
+        assert self.failedCheckSystemStockageChecksum.targetClassName == source.className
+        assert self.failedCheckSystemStockageChecksum.targetClassId == 12
+        assert self.failedCheckSystemStockageChecksum.targetClassCode == 0x120
+        assert self.failedCheckSystemStockageChecksum.targetComponentName == source.componentName
+        assert self.failedCheckSystemStockageChecksum.targetComponentType == source.componentType
+        assert self.failedCheckSystemStockageChecksum.targetSystemId == source.systemId
+        assert self.failedCheckSystemStockageChecksum.targetFolderPath == source.folderPath
+        assert self.failedCheckSystemStockageChecksum.targetFolderName == source.folderName
+        assert self.failedCheckSystemStockageChecksum.targetFolderSize == source.folderSize
+        assert self.failedCheckSystemStockageChecksum.targetFolderFileCount == source.folderFileCount
+        assert self.failedCheckSystemStockageChecksum.targetStockageTotalMemory == source.stockageTotalMemory
+        assert self.failedCheckSystemStockageChecksum.targetStockageAvailableMemory == source.stockageAvailableMemory
+        assert self.failedCheckSystemStockageChecksum.targetStockageUsagePercentage == source.stockageUsagePercentage
+
+        # only a system stockage can be the target
+        for badSource in [Folder(), "not_a_system_stockage", None]:
+            assert self.failedCheckSystemStockageChecksum.set_target_from_component(badSource) == False
+        assert self.failedCheckSystemStockageChecksum.targetId == 55
+
+        source._componentName = 123
+        assert self.failedCheckSystemStockageChecksum.set_target_from_component(source) == False
+
+        self.failedCheckSystemStockageChecksum.lock()
+        assert self.failedCheckSystemStockageChecksum.set_target_from_component(self.build_source()) == False
+
+    def test_set_target_from_folder(self):
+        source = self.build_source()
+        assert self.failedCheckSystemStockageChecksum.set_target_from_folder(source) == True
+        assert self.failedCheckSystemStockageChecksum.targetId == 55
+        assert self.failedCheckSystemStockageChecksum.targetClassUuid == source.uuid
+        assert self.failedCheckSystemStockageChecksum.targetClassName == source.className
+        assert self.failedCheckSystemStockageChecksum.targetClassId == 12
+        assert self.failedCheckSystemStockageChecksum.targetClassCode == 0x120
+        assert self.failedCheckSystemStockageChecksum.targetComponentName == source.componentName
+        assert self.failedCheckSystemStockageChecksum.targetComponentType == source.componentType
+        assert self.failedCheckSystemStockageChecksum.targetSystemId == source.systemId
+        assert self.failedCheckSystemStockageChecksum.targetFolderPath == source.folderPath
+        assert self.failedCheckSystemStockageChecksum.targetFolderName == source.folderName
+        assert self.failedCheckSystemStockageChecksum.targetFolderSize == source.folderSize
+        assert self.failedCheckSystemStockageChecksum.targetFolderFileCount == source.folderFileCount
+        assert self.failedCheckSystemStockageChecksum.targetStockageTotalMemory == source.stockageTotalMemory
+        assert self.failedCheckSystemStockageChecksum.targetStockageAvailableMemory == source.stockageAvailableMemory
+        assert self.failedCheckSystemStockageChecksum.targetStockageUsagePercentage == source.stockageUsagePercentage
+
+        # only a system stockage can be the target
+        for badSource in [Folder(), "not_a_system_stockage", None]:
+            assert self.failedCheckSystemStockageChecksum.set_target_from_folder(badSource) == False
+        assert self.failedCheckSystemStockageChecksum.targetId == 55
+
+        source._componentName = 123
+        assert self.failedCheckSystemStockageChecksum.set_target_from_folder(source) == False
+
+        self.failedCheckSystemStockageChecksum.lock()
+        assert self.failedCheckSystemStockageChecksum.set_target_from_folder(self.build_source()) == False
+
+    """update methods tests"""
+    def test_update(self):
+        assert self.failedCheckSystemStockageChecksum.update({
+            "accessorName": "new user",
+            "accessType": "write",
+            "targetFolderPath": "data/new",
+            "targetFolderName": "new",
+            "targetFolderSize": 200,
+            "targetFolderFileCount": 13,
+            "targetStockageTotalMemory": 2000,
+            "targetStockageAvailableMemory": 100,
+            "targetStockageUsagePercentage": 95.5,
+            "targetComponentName": "new component",
+            "targetComponentType": "soundCard",
+            "targetSystemId": 8,
+            "targetId": 43,
+            "targetClassUuid": "new-target-uuid",
+            "targetClassName": "NewTarget",
+            "targetClassId": 11,
+            "targetClassCode": 257,
+            "description": "updated"
+        }) == True
+        assert self.failedCheckSystemStockageChecksum.accessorName == "new user"
+        assert self.failedCheckSystemStockageChecksum.accessType == "write"
+        assert self.failedCheckSystemStockageChecksum.targetFolderPath == "data/new"
+        assert self.failedCheckSystemStockageChecksum.targetFolderName == "new"
+        assert self.failedCheckSystemStockageChecksum.targetFolderSize == 200
+        assert self.failedCheckSystemStockageChecksum.targetFolderFileCount == 13
+        assert self.failedCheckSystemStockageChecksum.targetStockageTotalMemory == 2000
+        assert self.failedCheckSystemStockageChecksum.targetStockageAvailableMemory == 100
+        assert self.failedCheckSystemStockageChecksum.targetStockageUsagePercentage == 95.5
+        assert self.failedCheckSystemStockageChecksum.targetComponentName == "new component"
+        assert self.failedCheckSystemStockageChecksum.targetComponentType == "soundCard"
+        assert self.failedCheckSystemStockageChecksum.targetSystemId == 8
+        assert self.failedCheckSystemStockageChecksum.targetId == 43
+        assert self.failedCheckSystemStockageChecksum.targetClassUuid == "new-target-uuid"
+        assert self.failedCheckSystemStockageChecksum.targetClassName == "NewTarget"
+        assert self.failedCheckSystemStockageChecksum.targetClassId == 11
+        assert self.failedCheckSystemStockageChecksum.targetClassCode == 257
+        assert self.failedCheckSystemStockageChecksum.description == "updated"
+
+        assert self.failedCheckSystemStockageChecksum.update({"unknownKey": 1}) == False
+        assert self.failedCheckSystemStockageChecksum.update("not_a_dict") == False
+        assert self.failedCheckSystemStockageChecksum.update({"readOnly": True}) == True
+        assert self.failedCheckSystemStockageChecksum.update({"targetId": 99}) == False
+
+    """trans type methods tests"""
+    def test_to_dict(self):
+        data = self.failedCheckSystemStockageChecksum.to_dict()
+        assert data["accessorName"] == "test user"
+        assert data["accessType"] == "read"
+        assert data["targetFolderPath"] == "data/disk"
+        assert data["targetFolderName"] == "disk"
+        assert data["targetFolderSize"] == 100
+        assert data["targetFolderFileCount"] == 12
+        assert data["targetStockageTotalMemory"] == 1000
+        assert data["targetStockageAvailableMemory"] == 750
+        assert data["targetStockageUsagePercentage"] == 25.0
+        assert data["targetComponentName"] == "test component"
+        assert data["targetComponentType"] == "graphicCard"
+        assert data["targetSystemId"] == 7
+        assert data["targetId"] == 42
+        assert data["targetClassUuid"] == "test-target-uuid-1234"
+        assert data["targetClassName"] == "TestTarget"
+        assert data["targetClassId"] == 10
+        assert data["targetClassCode"] == 256
+        assert data["checksum"] == self.failedCheckSystemStockageChecksum.checksum
+        assert "checksum" not in self.failedCheckSystemStockageChecksum.to_dict(excludeChecksum=True).keys()
+
+    def test_from_dict(self):
+        target = FailedCheckSystemStockageChecksum(readOnly=False)
+        assert target.from_dict(self.failedCheckSystemStockageChecksum.to_dict()) == True
+        assert target == self.failedCheckSystemStockageChecksum
+
+        checksum = target.checksum
+        assert target.from_dict({}) == False
+        assert target.from_dict("not_a_dict") == False
+        assert target.checksum == checksum
+
+        # the class was locked by the last value
+        assert target.from_dict(self.failedCheckSystemStockageChecksum.to_dict() | {"readOnly": True}) == True
+        assert target.from_dict(self.failedCheckSystemStockageChecksum.to_dict()) == False
+
+    """base methods tests"""
+    def test__str__(self):
+        text = str(self.failedCheckSystemStockageChecksum)
+        assert "accessorName: test user" in text
+        assert "accessType: read" in text
+        assert "targetFolderPath: data/disk" in text
+        assert "targetFolderName: disk" in text
+        assert "targetFolderSize: 100" in text
+        assert "targetFolderFileCount: 12" in text
+        assert "targetStockageTotalMemory: 1000" in text
+        assert "targetStockageAvailableMemory: 750" in text
+        assert "targetStockageUsagePercentage: 25.0" in text
+        assert "targetComponentName: test component" in text
+        assert "targetComponentType: graphicCard" in text
+        assert "targetSystemId: 7" in text
+        assert "targetId: 42" in text
+        assert "targetClassUuid: test-target-uuid-1234" in text
+        assert "targetClassName: TestTarget" in text
+        assert "targetClassId: 10" in text
+        assert "targetClassCode: 256" in text
+
+    """identity tests"""
+    def test_restore_identity(self):
+        assert self.failedCheckSystemStockageChecksum.restore_identity({
+            "uuid": "restored-uuid",
+            "instantiationDatetimeIsoFormat": "2020-01-02T03:04:05",
+            "lastModificationDatetimeIsoFormat": "2021-02-03T04:05:06"
+        }) == True
+        assert self.failedCheckSystemStockageChecksum.uuid == "restored-uuid"
+        assert self.failedCheckSystemStockageChecksum.instantiationDatetimeIsoFormat == "2020-01-02T03:04:05"
+        assert self.failedCheckSystemStockageChecksum.lastModificationDatetimeIsoFormat == "2021-02-03T04:05:06"
+
+        checksum = self.failedCheckSystemStockageChecksum.checksum
+        assert self.failedCheckSystemStockageChecksum.restore_identity({}) == False
+        assert self.failedCheckSystemStockageChecksum.checksum == checksum
+
+        with self.assertRaises(TypeError):
+            self.failedCheckSystemStockageChecksum.restore_identity({"uuid": 42})
+        with self.assertRaises(ValueError):
+            self.failedCheckSystemStockageChecksum.restore_identity({"instantiationDatetimeIsoFormat": "not a date"})
+
+    def test_clone_new_identity_same_content(self):
+        with freeze_time("2026-02-02 12:00:00"):
+            clone = self.failedCheckSystemStockageChecksum.clone()
+            assert clone.uuid != self.failedCheckSystemStockageChecksum.uuid
+            assert clone.instantiationDatetime == datetime.now()
+
+        original = self.failedCheckSystemStockageChecksum.to_dict(excludeChecksum=True)
+        copied = clone.to_dict(excludeChecksum=True)
+
+        for key in original.keys():
+            if key != "uuid" and not key.startswith(("instantiation", "lastModification", "strInstantiation", "strLastModification")):
+                assert copied[key] == original[key], key
+
+    def test_unlock_updates_version_only_when_locked(self):
+        lockedFailedCheckSystemStockageChecksum = self.build_failedCheckSystemStockageChecksum(readOnly=True)
+        assert lockedFailedCheckSystemStockageChecksum.unlock() == True
+        assert lockedFailedCheckSystemStockageChecksum.instanceVersion == 2
+        assert lockedFailedCheckSystemStockageChecksum.unlock() == False
+        assert lockedFailedCheckSystemStockageChecksum.instanceVersion == 2

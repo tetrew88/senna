@@ -1,0 +1,398 @@
+"""extra import"""
+import json
+import unittest
+from datetime import datetime
+
+from freezegun import freeze_time
+
+"""core imports"""
+from classes.events.errors.systemErrors.systemLifeCycleErrors.failedCloneSystem import *
+
+class Test_failedCloneSystem_u(unittest.TestCase):
+    """
+        testing class of the FailedCloneSystem
+
+            attribute:
+                failedCloneSystem: class to test
+
+            test list:
+                class_conformity
+                creation
+                __init_from_dict__
+                __init_from_json__
+                __init_from_bytes__
+                properties
+                check_attributes_conformity
+                set_target_from_instance
+                set_target_from_system
+                update
+                to_dict
+                from_dict
+                __str__
+                restore_identity
+                clone_new_identity_same_content
+                unlock_updates_version_only_when_locked
+    """
+
+    def build_failedCloneSystem(self, readOnly: bool = False):
+        return FailedCloneSystem(
+            id=1,
+            targetSystemName="office-computer",
+            targetSystemMachine="AMD64",
+            targetSystemComponentCount=4,
+            targetId=42,
+            targetClassUuid="test-target-uuid-1234",
+            targetClassName="TestTarget",
+            targetClassId=10,
+            targetClassCode=256,
+            eventId=20,
+            eventType="failedCloneSystem",
+            event="failed clone system",
+            subEvent="testSubEvent",
+            eventDatetime=datetime(2025, 6, 15, 8, 30),
+            eventCode=200,
+            eventLevel=1,
+            processed=False,
+            readOnly=readOnly,
+            classType="FailedCloneSystem",
+            description="testDescription",
+            extraData={"audit": {"history": [1, 2]}},
+            classId=5,
+            classLevel=1,
+            classCode=16,
+            className="FailedCloneSystem",
+            isActive=True,
+            instanceVersion=1,
+            classDescription="testClassDescription",
+            tags=["testTag", "nested"],
+            sourceName="testSource",
+            timeToLive=0,
+            priority=2
+        )
+
+    def setUp(self):
+        with freeze_time("2026-01-01 10:00:00"):
+            self.failedCloneSystem = self.build_failedCloneSystem()
+
+    def build_source(self):
+        return System(id=55, className="CustomSystem", classId=12, classCode=0x120, systemName="office-computer", systemMachine="AMD64", systemComponents={"processor": Processor(componentName="test processor")}, readOnly=False)
+
+    def test_class_conformity(self):
+        assert isinstance(self.failedCloneSystem, FailedCloneSystem)
+        assert isinstance(self.failedCloneSystem, SystemLifeCycleError)
+        assert isinstance(self.failedCloneSystem, SystemError)
+        assert isinstance(self.failedCloneSystem, SystemEvent)
+        assert isinstance(self.failedCloneSystem, ClassLifeCycleError)
+        assert isinstance(self.failedCloneSystem, ClassLifeCycleEvent)
+        assert isinstance(self.failedCloneSystem, ClassError)
+        assert isinstance(self.failedCloneSystem, ClassEvent)
+        assert isinstance(self.failedCloneSystem, Error)
+        assert isinstance(self.failedCloneSystem, Event)
+        assert isinstance(self.failedCloneSystem, MainClass)
+        assert isinstance(self.failedCloneSystem, Exception)
+
+        assert self.failedCloneSystem.id == 1
+        assert self.failedCloneSystem.targetSystemName == "office-computer"
+        assert self.failedCloneSystem.targetSystemMachine == "AMD64"
+        assert self.failedCloneSystem.targetSystemComponentCount == 4
+        assert self.failedCloneSystem.targetId == 42
+        assert self.failedCloneSystem.targetClassUuid == "test-target-uuid-1234"
+        assert self.failedCloneSystem.targetClassName == "TestTarget"
+        assert self.failedCloneSystem.targetClassId == 10
+        assert self.failedCloneSystem.targetClassCode == 256
+        assert self.failedCloneSystem.eventType == "failedCloneSystem"
+        assert self.failedCloneSystem.event == "failed clone system"
+        assert self.failedCloneSystem.classType == "FailedCloneSystem"
+        assert self.failedCloneSystem.className == "FailedCloneSystem"
+        assert self.failedCloneSystem.isConform == True
+
+    def test_creation(self):
+        defaultFailedCloneSystem = FailedCloneSystem()
+        assert defaultFailedCloneSystem.id == 0
+        assert defaultFailedCloneSystem.readOnly == True
+        assert defaultFailedCloneSystem.targetSystemName == ""
+        assert defaultFailedCloneSystem.targetSystemMachine == ""
+        assert defaultFailedCloneSystem.targetSystemComponentCount == 0
+        assert defaultFailedCloneSystem.targetId == 0
+        assert defaultFailedCloneSystem.targetClassUuid == ""
+        assert defaultFailedCloneSystem.targetClassName == ""
+        assert defaultFailedCloneSystem.targetClassId == 0
+        assert defaultFailedCloneSystem.targetClassCode == 0
+        assert defaultFailedCloneSystem.eventType == "systemLifeCycleError"
+        assert defaultFailedCloneSystem.event == "failed clone system"
+        assert defaultFailedCloneSystem.eventCode == 500
+        assert defaultFailedCloneSystem.eventLevel == 2
+        assert defaultFailedCloneSystem.classType == "FailedCloneSystem"
+        assert defaultFailedCloneSystem.className == "FailedCloneSystem"
+        assert defaultFailedCloneSystem.isConform == True
+
+        with self.assertRaises(FailedCloneSystem):
+            raise defaultFailedCloneSystem
+        with self.assertRaises(SystemLifeCycleError):
+            raise defaultFailedCloneSystem
+        with self.assertRaises(SystemError):
+            raise defaultFailedCloneSystem
+        with self.assertRaises(SystemEvent):
+            raise defaultFailedCloneSystem
+        with self.assertRaises(ClassLifeCycleError):
+            raise defaultFailedCloneSystem
+        with self.assertRaises(ClassLifeCycleEvent):
+            raise defaultFailedCloneSystem
+        with self.assertRaises(ClassError):
+            raise defaultFailedCloneSystem
+        with self.assertRaises(ClassEvent):
+            raise defaultFailedCloneSystem
+        with self.assertRaises(Error):
+            raise defaultFailedCloneSystem
+        with self.assertRaises(Event):
+            raise defaultFailedCloneSystem
+
+        for attributeName, badValue in [
+            ("targetSystemName", 123),
+            ("targetSystemMachine", 123),
+            ("targetSystemComponentCount", "bad_int"),
+            ("targetId", "bad_int"),
+            ("targetClassUuid", 123),
+            ("targetClassName", 123),
+            ("targetClassId", "bad_int"),
+            ("targetClassCode", "bad_int")
+        ]:
+            with self.assertRaises(TypeError):
+                FailedCloneSystem(**{attributeName: badValue})
+
+    """init methods tests"""
+    def test__init_from_dict__(self):
+        validDict = self.failedCloneSystem.to_dict()
+        createdFailedCloneSystem = FailedCloneSystem.__init_from_dict__(validDict)
+        assert isinstance(createdFailedCloneSystem, FailedCloneSystem)
+        assert createdFailedCloneSystem == self.failedCloneSystem
+        assert createdFailedCloneSystem.checksum == validDict["checksum"]
+
+        with self.assertRaises(TypeError):
+            FailedCloneSystem.__init_from_dict__(False)
+        with self.assertRaises(KeyError):
+            FailedCloneSystem.__init_from_dict__({"id": 1})
+
+    def test__init_from_json__(self):
+        createdFailedCloneSystem = FailedCloneSystem.__init_from_json__(self.failedCloneSystem.to_json())
+        assert isinstance(createdFailedCloneSystem, FailedCloneSystem)
+        assert createdFailedCloneSystem == self.failedCloneSystem
+
+        with self.assertRaises(TypeError):
+            FailedCloneSystem.__init_from_json__(False)
+        with self.assertRaises(KeyError):
+            FailedCloneSystem.__init_from_json__(json.dumps({"id": 1}))
+
+    def test__init_from_bytes__(self):
+        createdFailedCloneSystem = FailedCloneSystem.__init_from_bytes__(self.failedCloneSystem.to_bytes())
+        assert isinstance(createdFailedCloneSystem, FailedCloneSystem)
+        assert createdFailedCloneSystem == self.failedCloneSystem
+
+        with self.assertRaises(TypeError):
+            FailedCloneSystem.__init_from_bytes__(False)
+        with self.assertRaises(KeyError):
+            FailedCloneSystem.__init_from_bytes__(json.dumps({"id": 1}).encode(BYTES_ENCODING))
+
+    """properties tests"""
+    def test_properties(self):
+        for attributeName, newValue, badValue in [
+            ("targetSystemName", "new-computer", 123),
+            ("targetSystemMachine", "arm64", 123),
+            ("targetSystemComponentCount", 5, "bad_int"),
+            ("targetId", 43, "bad_int"),
+            ("targetClassUuid", "new-target-uuid", 123),
+            ("targetClassName", "NewTarget", 123),
+            ("targetClassId", 11, "bad_int"),
+            ("targetClassCode", 257, "bad_int")
+        ]:
+            setattr(self.failedCloneSystem, attributeName, newValue)
+            assert getattr(self.failedCloneSystem, attributeName) == newValue
+
+            with self.assertRaises(TypeError):
+                setattr(self.failedCloneSystem, attributeName, badValue)
+            assert getattr(self.failedCloneSystem, attributeName) == newValue
+
+            self.failedCloneSystem.lock()
+            with self.assertRaises(PermissionError):
+                setattr(self.failedCloneSystem, attributeName, newValue)
+            self.failedCloneSystem.unlock()
+
+    """check methods tests"""
+    def test_check_attributes_conformity(self):
+        assert self.failedCloneSystem.check_attributes_conformity() == True
+
+        for attributeName, badValue in [
+            ("targetSystemName", 123),
+            ("targetSystemMachine", 123),
+            ("targetSystemComponentCount", "bad_int"),
+            ("targetId", "bad_int"),
+            ("targetClassUuid", 123),
+            ("targetClassName", 123),
+            ("targetClassId", "bad_int"),
+            ("targetClassCode", "bad_int")
+        ]:
+            value = getattr(self.failedCloneSystem, attributeName)
+            setattr(self.failedCloneSystem, f"_{attributeName}", badValue)
+            assert getattr(self.failedCloneSystem, f"check_{attributeName}_conformity")() == False
+            assert self.failedCloneSystem.check_attributes_conformity() == False
+            assert self.failedCloneSystem.isConform == False
+            assert str(self.failedCloneSystem) == NOT_CONFORM_TEXT
+
+            setattr(self.failedCloneSystem, f"_{attributeName}", value)
+            assert getattr(self.failedCloneSystem, f"check_{attributeName}_conformity")() == True
+            assert self.failedCloneSystem.check_attributes_conformity() == True
+
+    """set methods tests"""
+    def test_set_target_from_instance(self):
+        source = self.build_source()
+        assert self.failedCloneSystem.set_target_from_instance(source) == True
+        assert self.failedCloneSystem.targetId == 55
+        assert self.failedCloneSystem.targetClassUuid == source.uuid
+        assert self.failedCloneSystem.targetClassName == source.className
+        assert self.failedCloneSystem.targetClassId == 12
+        assert self.failedCloneSystem.targetClassCode == 0x120
+        assert self.failedCloneSystem.targetSystemName == source.systemName
+        assert self.failedCloneSystem.targetSystemMachine == source.systemMachine
+        assert self.failedCloneSystem.targetSystemComponentCount == 1
+
+        # only a system can be the target
+        for badSource in [SystemComponent(), "not_a_system", None]:
+            assert self.failedCloneSystem.set_target_from_instance(badSource) == False
+        assert self.failedCloneSystem.targetId == 55
+
+        source._systemName = 123
+        assert self.failedCloneSystem.set_target_from_instance(source) == False
+
+        self.failedCloneSystem.lock()
+        assert self.failedCloneSystem.set_target_from_instance(self.build_source()) == False
+
+    def test_set_target_from_system(self):
+        source = self.build_source()
+        assert self.failedCloneSystem.set_target_from_system(source) == True
+        assert self.failedCloneSystem.targetId == 55
+        assert self.failedCloneSystem.targetClassUuid == source.uuid
+        assert self.failedCloneSystem.targetClassName == source.className
+        assert self.failedCloneSystem.targetClassId == 12
+        assert self.failedCloneSystem.targetClassCode == 0x120
+        assert self.failedCloneSystem.targetSystemName == source.systemName
+        assert self.failedCloneSystem.targetSystemMachine == source.systemMachine
+        assert self.failedCloneSystem.targetSystemComponentCount == 1
+
+        # only a system can be the target
+        for badSource in [SystemComponent(), "not_a_system", None]:
+            assert self.failedCloneSystem.set_target_from_system(badSource) == False
+        assert self.failedCloneSystem.targetId == 55
+
+        source._systemName = 123
+        assert self.failedCloneSystem.set_target_from_system(source) == False
+
+        self.failedCloneSystem.lock()
+        assert self.failedCloneSystem.set_target_from_system(self.build_source()) == False
+
+    """update methods tests"""
+    def test_update(self):
+        assert self.failedCloneSystem.update({
+            "targetSystemName": "new-computer",
+            "targetSystemMachine": "arm64",
+            "targetSystemComponentCount": 5,
+            "targetId": 43,
+            "targetClassUuid": "new-target-uuid",
+            "targetClassName": "NewTarget",
+            "targetClassId": 11,
+            "targetClassCode": 257,
+            "description": "updated"
+        }) == True
+        assert self.failedCloneSystem.targetSystemName == "new-computer"
+        assert self.failedCloneSystem.targetSystemMachine == "arm64"
+        assert self.failedCloneSystem.targetSystemComponentCount == 5
+        assert self.failedCloneSystem.targetId == 43
+        assert self.failedCloneSystem.targetClassUuid == "new-target-uuid"
+        assert self.failedCloneSystem.targetClassName == "NewTarget"
+        assert self.failedCloneSystem.targetClassId == 11
+        assert self.failedCloneSystem.targetClassCode == 257
+        assert self.failedCloneSystem.description == "updated"
+
+        assert self.failedCloneSystem.update({"unknownKey": 1}) == False
+        assert self.failedCloneSystem.update("not_a_dict") == False
+        assert self.failedCloneSystem.update({"readOnly": True}) == True
+        assert self.failedCloneSystem.update({"targetId": 99}) == False
+
+    """trans type methods tests"""
+    def test_to_dict(self):
+        data = self.failedCloneSystem.to_dict()
+        assert data["targetSystemName"] == "office-computer"
+        assert data["targetSystemMachine"] == "AMD64"
+        assert data["targetSystemComponentCount"] == 4
+        assert data["targetId"] == 42
+        assert data["targetClassUuid"] == "test-target-uuid-1234"
+        assert data["targetClassName"] == "TestTarget"
+        assert data["targetClassId"] == 10
+        assert data["targetClassCode"] == 256
+        assert data["checksum"] == self.failedCloneSystem.checksum
+        assert "checksum" not in self.failedCloneSystem.to_dict(excludeChecksum=True).keys()
+
+    def test_from_dict(self):
+        target = FailedCloneSystem(readOnly=False)
+        assert target.from_dict(self.failedCloneSystem.to_dict()) == True
+        assert target == self.failedCloneSystem
+
+        checksum = target.checksum
+        assert target.from_dict({}) == False
+        assert target.from_dict("not_a_dict") == False
+        assert target.checksum == checksum
+
+        # the class was locked by the last value
+        assert target.from_dict(self.failedCloneSystem.to_dict() | {"readOnly": True}) == True
+        assert target.from_dict(self.failedCloneSystem.to_dict()) == False
+
+    """base methods tests"""
+    def test__str__(self):
+        text = str(self.failedCloneSystem)
+        assert "targetSystemName: office-computer" in text
+        assert "targetSystemMachine: AMD64" in text
+        assert "targetSystemComponentCount: 4" in text
+        assert "targetId: 42" in text
+        assert "targetClassUuid: test-target-uuid-1234" in text
+        assert "targetClassName: TestTarget" in text
+        assert "targetClassId: 10" in text
+        assert "targetClassCode: 256" in text
+
+    """identity tests"""
+    def test_restore_identity(self):
+        assert self.failedCloneSystem.restore_identity({
+            "uuid": "restored-uuid",
+            "instantiationDatetimeIsoFormat": "2020-01-02T03:04:05",
+            "lastModificationDatetimeIsoFormat": "2021-02-03T04:05:06"
+        }) == True
+        assert self.failedCloneSystem.uuid == "restored-uuid"
+        assert self.failedCloneSystem.instantiationDatetimeIsoFormat == "2020-01-02T03:04:05"
+        assert self.failedCloneSystem.lastModificationDatetimeIsoFormat == "2021-02-03T04:05:06"
+
+        checksum = self.failedCloneSystem.checksum
+        assert self.failedCloneSystem.restore_identity({}) == False
+        assert self.failedCloneSystem.checksum == checksum
+
+        with self.assertRaises(TypeError):
+            self.failedCloneSystem.restore_identity({"uuid": 42})
+        with self.assertRaises(ValueError):
+            self.failedCloneSystem.restore_identity({"instantiationDatetimeIsoFormat": "not a date"})
+
+    def test_clone_new_identity_same_content(self):
+        with freeze_time("2026-02-02 12:00:00"):
+            clone = self.failedCloneSystem.clone()
+            assert clone.uuid != self.failedCloneSystem.uuid
+            assert clone.instantiationDatetime == datetime.now()
+
+        original = self.failedCloneSystem.to_dict(excludeChecksum=True)
+        copied = clone.to_dict(excludeChecksum=True)
+
+        for key in original.keys():
+            if key != "uuid" and not key.startswith(("instantiation", "lastModification", "strInstantiation", "strLastModification")):
+                assert copied[key] == original[key], key
+
+    def test_unlock_updates_version_only_when_locked(self):
+        lockedFailedCloneSystem = self.build_failedCloneSystem(readOnly=True)
+        assert lockedFailedCloneSystem.unlock() == True
+        assert lockedFailedCloneSystem.instanceVersion == 2
+        assert lockedFailedCloneSystem.unlock() == False
+        assert lockedFailedCloneSystem.instanceVersion == 2

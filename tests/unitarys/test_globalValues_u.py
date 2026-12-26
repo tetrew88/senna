@@ -21,6 +21,7 @@ class Test_globalValues_u(unittest.TestCase):
                 file and folder values
                 log values
                 bytes file values
+                system values
                 values shared by the classes
     """
 
@@ -45,6 +46,7 @@ class Test_globalValues_u(unittest.TestCase):
         assert globalValues.CODE_NOT_CONFORM == 422
         assert globalValues.CODE_LOCKED == 423
         assert globalValues.CODE_FAILURE == 500
+        assert globalValues.CODE_INSUFFICIENT_STORAGE == 507
 
     def test_time_values(self):
         assert timedelta(minutes=1).total_seconds() == globalValues.SECONDS_PER_MINUTE
@@ -77,6 +79,20 @@ class Test_globalValues_u(unittest.TestCase):
             for position, awaitedBytes in signature:
                 assert position >= 0
                 assert isinstance(awaitedBytes, bytes)
+
+    def test_system_values(self):
+        assert globalValues.PROCESSOR_MEASURE_DURATION == 0.1
+        assert globalValues.MACOS_COMMAND_TIMEOUT == 5
+        assert globalValues.MEMORY_FACTOR == 1024
+        assert globalValues.MEMORY_UNITS == ["B", "KB", "MB", "GB", "TB", "PB"]
+        assert globalValues.NETWORK_TEST_ADDRESS == "192.0.2.1"
+        assert globalValues.NETWORK_TEST_PORT == 80
+        assert globalValues.EMPTY_MAC_ADDRESS == "00:00:00:00:00:00"
+        assert globalValues.PROCESSOR_SENSOR_NAMES == ["coretemp", "k10temp", "cpu_thermal", "cpu-thermal"]
+        assert globalValues.PROCESSOR_FILE_PATH == "/proc/cpuinfo"
+        assert globalValues.MODEL_FILE_PATH == "/proc/device-tree/model"
+        assert globalValues.COMPATIBLE_FILE_PATH == "/proc/device-tree/compatible"
+        assert globalValues.RASPBERRY_SYSTEM_FILE_PATH == "/etc/rpi-issue"
 
     def test_values_shared_by_the_classes(self):
         assert MainClass().sourceName == globalValues.BASIC_SOURCE_NAME

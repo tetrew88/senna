@@ -12,6 +12,7 @@ from globalValues import CODE_UNKNOWN_FORMAT
 from globalValues import CODE_NOT_CONFORM
 from globalValues import CODE_LOCKED
 from globalValues import CODE_FAILURE
+from globalValues import CODE_INSUFFICIENT_STORAGE
 from classes.events.event import *
 
 """basic values"""
