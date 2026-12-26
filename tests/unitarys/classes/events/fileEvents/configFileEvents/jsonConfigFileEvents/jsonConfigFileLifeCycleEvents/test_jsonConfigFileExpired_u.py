@@ -1,0 +1,617 @@
+"""extra import"""
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from freezegun import freeze_time
+
+"""core imports"""
+from classes.events.fileEvents.configFileEvents.jsonConfigFileEvents.jsonConfigFileLifeCycleEvents.jsonConfigFileExpired import *
+
+class Test_jsonConfigFileExpired_u(unittest.TestCase):
+    """
+        testing class of the JsonConfigFileExpired
+
+            attribute:
+                jsonConfigFileExpired: class to test
+
+            test list:
+                class conformity
+                creation
+
+                methods:
+                    static methods:
+                        __init_from_dict__
+                        __init_from_json__
+                        __init_from_bytes__
+
+                target file:
+                    set_target_from_file
+                    transfer (to_dict -> from_dict)
+                    update
+    """
+
+    @freeze_time("0001-01-01 01:01:01")
+    def setUp(self):
+        self.jsonConfigFileExpired = JsonConfigFileExpired(
+            id=1,
+            targetJsonIsValid=True,
+            targetJsonRootType="object",
+            targetJsonLength=2,
+            targetConfigIsValid=True,
+            targetConfigFormat="json",
+            targetConfigIsComplete=True,
+            targetFilePath="data/report.json",
+            targetFileName="report.json",
+            targetFileSize=100,
+            targetFileChecksum="845e91831319e89c4d656bdb80c278ac09a7230d61e5dfd2e1b1fbb436ac8917",
+            targetId=42,
+            targetClassUuid="test-target-uuid-1234",
+            targetClassName="TestTargetFile",
+            targetClassId=10,
+            targetClassCode=0x100,
+            eventId=20,
+            eventType="jsonConfigFileExpired",
+            event="json config file expired",
+            subEvent="ttlElapsed",
+            eventDatetime=datetime.now(),
+            eventCode=200,
+            eventLevel=1,
+            processed=False,
+            readOnly=False,
+            classType="JsonConfigFileExpired",
+            description="testDescription",
+            extraData={"key": "value"},
+            classId=5,
+            classLevel=1,
+            classCode=0x10,
+            className="JsonConfigFileExpired",
+            isActive=True,
+            instanceVersion=1,
+            classDescription="testClassDescription",
+            tags=["fileExpiredTag"],
+            sourceName="testSource",
+            timeToLive=60,
+            priority=2
+        )
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test_class_conformity(self):
+        assert isinstance(self.jsonConfigFileExpired, JsonConfigFileExpired)
+        assert isinstance(self.jsonConfigFileExpired, FileLifeCycleEvent)
+        assert isinstance(self.jsonConfigFileExpired, ClassLifeCycleEvent)
+        assert isinstance(self.jsonConfigFileExpired, JsonConfigFileEvent)
+        assert isinstance(self.jsonConfigFileExpired, ClassEvent)
+        assert isinstance(self.jsonConfigFileExpired, Event)
+        assert isinstance(self.jsonConfigFileExpired, MainClass)
+        assert isinstance(self.jsonConfigFileExpired, Exception)
+
+        assert self.jsonConfigFileExpired.id == 1
+        assert self.jsonConfigFileExpired.targetFilePath == "data/report.json"
+        assert self.jsonConfigFileExpired.targetFileName == "report.json"
+        assert self.jsonConfigFileExpired.targetFileSize == 100
+        assert self.jsonConfigFileExpired.targetFileChecksum == "845e91831319e89c4d656bdb80c278ac09a7230d61e5dfd2e1b1fbb436ac8917"
+        assert self.jsonConfigFileExpired.targetId == 42
+        assert self.jsonConfigFileExpired.targetClassUuid == "test-target-uuid-1234"
+        assert self.jsonConfigFileExpired.targetClassName == "TestTargetFile"
+        assert self.jsonConfigFileExpired.targetClassId == 10
+        assert self.jsonConfigFileExpired.targetClassCode == 0x100
+        assert self.jsonConfigFileExpired.eventType == "jsonConfigFileExpired"
+        assert self.jsonConfigFileExpired.event == "json config file expired"
+        assert self.jsonConfigFileExpired.classType == "JsonConfigFileExpired"
+        assert self.jsonConfigFileExpired.className == "JsonConfigFileExpired"
+        assert self.jsonConfigFileExpired.isConform == True
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test_creation(self):
+        defaultFileExpired = JsonConfigFileExpired(readOnly=False)
+        assert defaultFileExpired.id == 0
+        assert defaultFileExpired.targetId == 0
+        assert defaultFileExpired.targetClassUuid == ""
+        assert defaultFileExpired.eventType == "jsonConfigFileLifeCycleEvent"
+        assert defaultFileExpired.event == "json config file expired"
+        assert defaultFileExpired.classType == "JsonConfigFileExpired"
+        assert defaultFileExpired.className == "JsonConfigFileExpired"
+        assert defaultFileExpired.isConform == True
+
+        with self.assertRaises(JsonConfigFileExpired):
+            raise defaultFileExpired
+        with self.assertRaises(FileLifeCycleEvent):
+            raise defaultFileExpired
+        with self.assertRaises(ClassLifeCycleEvent):
+            raise defaultFileExpired
+        with self.assertRaises(JsonConfigFileEvent):
+            raise defaultFileExpired
+        with self.assertRaises(ClassEvent):
+            raise defaultFileExpired
+        with self.assertRaises(Event):
+            raise defaultFileExpired
+
+        with self.assertRaises(TypeError):
+            JsonConfigFileExpired(id="bad_int")
+        with self.assertRaises(TypeError):
+            JsonConfigFileExpired(targetId="bad_int")
+        with self.assertRaises(TypeError):
+            JsonConfigFileExpired(targetClassUuid=123)
+
+
+    ###static methods###
+    @freeze_time("0001-01-01 01:01:01")
+    def test__init_from_dict__(self):
+        validDict = self.jsonConfigFileExpired.to_dict()
+        createdEvent = JsonConfigFileExpired.__init_from_dict__(validDict)
+
+        assert isinstance(createdEvent, JsonConfigFileExpired)
+        assert isinstance(createdEvent, FileLifeCycleEvent)
+        assert isinstance(createdEvent, ClassLifeCycleEvent)
+        assert isinstance(createdEvent, JsonConfigFileEvent)
+        assert isinstance(createdEvent, ClassEvent)
+        assert isinstance(createdEvent, Event)
+        assert createdEvent.id == validDict["id"]
+        assert createdEvent.targetId == validDict["targetId"]
+        assert createdEvent.targetClassUuid == validDict["targetClassUuid"]
+        assert createdEvent.eventType == "jsonConfigFileExpired"
+        assert createdEvent.isConform == True
+
+        with self.assertRaises(TypeError):
+            JsonConfigFileExpired.__init_from_dict__(False)
+        with self.assertRaises(KeyError):
+            JsonConfigFileExpired.__init_from_dict__({"targetId": 1})
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test__init_from_json__(self):
+        validJson = self.jsonConfigFileExpired.to_json()
+        createdEvent = JsonConfigFileExpired.__init_from_json__(validJson)
+
+        assert isinstance(createdEvent, JsonConfigFileExpired)
+        assert isinstance(createdEvent, FileLifeCycleEvent)
+        assert createdEvent.id == self.jsonConfigFileExpired.id
+        assert createdEvent.targetId == self.jsonConfigFileExpired.targetId
+        assert createdEvent.isConform == True
+
+        with self.assertRaises(TypeError):
+            JsonConfigFileExpired.__init_from_json__(False)
+        with self.assertRaises(KeyError):
+            JsonConfigFileExpired.__init_from_json__(json.dumps({"targetId": 1}))
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test__init_from_bytes__(self):
+        validBytes = self.jsonConfigFileExpired.to_bytes()
+        createdEvent = JsonConfigFileExpired.__init_from_bytes__(validBytes)
+
+        assert isinstance(createdEvent, JsonConfigFileExpired)
+        assert isinstance(createdEvent, FileLifeCycleEvent)
+        assert createdEvent.id == self.jsonConfigFileExpired.id
+        assert createdEvent.targetId == self.jsonConfigFileExpired.targetId
+        assert createdEvent.isConform == True
+
+        with self.assertRaises(TypeError):
+            JsonConfigFileExpired.__init_from_bytes__(False)
+        with self.assertRaises(KeyError):
+            JsonConfigFileExpired.__init_from_bytes__(json.dumps({"targetId": 1}).encode(BYTES_ENCODING))
+
+
+    """target file tests"""
+    def test_set_target_from_file(self):
+        sourceFile = JsonConfigFile(
+            id=55,
+            className="CustomFile",
+            classId=12,
+            classCode=0x120,
+            filePath=__file__
+        )
+        assert sourceFile.fileExists == True
+
+        for setTarget in (self.jsonConfigFileExpired.set_target_from_file, self.jsonConfigFileExpired.set_target_from_instance):
+            self.jsonConfigFileExpired.update({"targetId": 0, "targetClassUuid": "", "targetFileSize": 0, "targetFileName": ""})
+
+            assert setTarget(sourceFile) == True
+            assert self.jsonConfigFileExpired.targetId == 55
+            assert self.jsonConfigFileExpired.targetClassUuid == sourceFile.uuid
+            assert self.jsonConfigFileExpired.targetClassName == "CustomFile"
+            assert self.jsonConfigFileExpired.targetClassId == 12
+            assert self.jsonConfigFileExpired.targetClassCode == 0x120
+            assert self.jsonConfigFileExpired.targetFilePath == sourceFile.filePath
+            assert self.jsonConfigFileExpired.targetFileName == sourceFile.fileName
+            assert self.jsonConfigFileExpired.targetFileSize == sourceFile.fileSize
+            assert self.jsonConfigFileExpired.targetFileChecksum == sourceFile.fileChecksum
+
+            assert setTarget(MainClass(id=9)) == False
+            assert setTarget("not_a_file") == False
+            assert self.jsonConfigFileExpired.targetId == 55
+            assert self.jsonConfigFileExpired.targetFileSize == sourceFile.fileSize
+
+        self.jsonConfigFileExpired.lock()
+        assert self.jsonConfigFileExpired.set_target_from_file(sourceFile) == False
+        assert self.jsonConfigFileExpired.set_target_from_instance(sourceFile) == False
+
+
+    def test_target_file_transfer(self):
+        data = self.jsonConfigFileExpired.to_dict()
+        assert data["targetFilePath"] == "data/report.json"
+        assert data["targetFileName"] == "report.json"
+        assert data["targetFileSize"] == 100
+        assert data["targetFileChecksum"] == "845e91831319e89c4d656bdb80c278ac09a7230d61e5dfd2e1b1fbb436ac8917"
+
+        data["readOnly"] = True
+        rebuilt = JsonConfigFileExpired(readOnly=False)
+        assert rebuilt.from_dict(data) == True
+        assert rebuilt.readOnly == True
+        assert rebuilt.targetFilePath == "data/report.json"
+        assert rebuilt.targetFileName == "report.json"
+        assert rebuilt.targetFileSize == 100
+        assert rebuilt.targetFileChecksum == "845e91831319e89c4d656bdb80c278ac09a7230d61e5dfd2e1b1fbb436ac8917"
+        assert rebuilt.to_dict(excludeChecksum=True) == {key: value for key, value in data.items() if key != "checksum"}
+
+
+    def test_target_file_update(self):
+        assert self.jsonConfigFileExpired.update({
+            "targetJsonIsValid": True,
+            "targetJsonRootType": "object",
+            "targetJsonLength": 2,
+            "targetConfigIsValid": True,
+            "targetConfigFormat": "json",
+            "targetConfigIsComplete": True,
+            "targetFilePath": "data/updated.json",
+            "targetFileName": "updated.json",
+            "targetFileSize": 88,
+            "targetFileChecksum": "27eb5e51506c911f6fc4bb345c0d9db6f60415fceab7c18e1e9b862637415777",
+            "targetId": 43,
+            "readOnly": True
+        }) == True
+        assert self.jsonConfigFileExpired.targetFilePath == "data/updated.json"
+        assert self.jsonConfigFileExpired.targetFileName == "updated.json"
+        assert self.jsonConfigFileExpired.targetFileSize == 88
+        assert self.jsonConfigFileExpired.targetFileChecksum == "27eb5e51506c911f6fc4bb345c0d9db6f60415fceab7c18e1e9b862637415777"
+        assert self.jsonConfigFileExpired.targetId == 43
+        assert self.jsonConfigFileExpired.readOnly == True
+
+
+    """identity & readOnly tests"""
+    def build_identity_instance(self, readOnly: bool = False):
+        return JsonConfigFileExpired(
+            targetJsonIsValid=True,
+            targetJsonRootType="_identity",
+            targetJsonLength=1,
+            targetConfigIsValid=True,
+            targetConfigFormat="_identity",
+            targetConfigIsComplete=True,
+            targetFilePath="_identity",
+            targetFileName="_identity",
+            targetFileSize=1,
+            targetFileChecksum="_identity",
+            targetId=1,
+            targetClassUuid="_identity",
+            targetClassName="_identity",
+            targetClassId=1,
+            targetClassCode=1,
+            eventId=1,
+            eventType="fileLifeCycleEvent_identity",
+            event="json config file expired_identity",
+            subEvent="_identity",
+            eventDatetime=datetime(2025, 6, 15, 8, 30),
+            eventCode=1,
+            eventLevel=1,
+            processed=True,
+            id=1,
+            classType="FileExpired_identity",
+            description="instance of json config file expired event_identity",
+            extraData={'audit': {'history': [1, 2]}},
+            classId=1,
+            classLevel=1,
+            classCode=1,
+            className="FileExpired_identity",
+            isActive=False,
+            instanceVersion=2,
+            classDescription="class contained all basic information/functinality of a json config file expired event_identity",
+            tags=['identity', 'nested'],
+            sourceName="senna core_identity",
+            timeToLive=1,
+            priority=1,
+            readOnly=readOnly
+        )
+
+
+    def test_restore_identity_all_values(self):
+        instance = self.build_identity_instance()
+        data = {
+            "uuid": "restored-uuid",
+            "instantiationDatetimeIsoFormat": "2020-01-02T03:04:05",
+            "lastModificationDatetimeIsoFormat": "2021-02-03T04:05:06"
+        }
+
+        assert instance.restore_identity(data) == True
+        assert instance.uuid == "restored-uuid"
+        assert instance.instantiationDatetimeIsoFormat == "2020-01-02T03:04:05"
+        assert instance.lastModificationDatetimeIsoFormat == "2021-02-03T04:05:06"
+
+
+    def test_restore_identity_empty_dict(self):
+        instance = self.build_identity_instance()
+        checksum = instance.checksum
+
+        assert instance.restore_identity({}) == False
+        assert instance.checksum == checksum
+
+
+    def test_restore_identity_invalid_values(self):
+        instance = self.build_identity_instance()
+
+        with self.assertRaises(TypeError):
+            instance.restore_identity({"uuid": 42})
+
+        with self.assertRaises(ValueError):
+            instance.restore_identity({"instantiationDatetimeIsoFormat": "not a date"})
+
+
+    def test_init_from_dict_json_bytes_keep_identity(self):
+        with freeze_time("2026-01-01 10:00:00"):
+            instance = self.build_identity_instance()
+
+        with freeze_time("2026-02-02 12:00:00"):
+            rebuiltInstances = [
+                JsonConfigFileExpired.__init_from_dict__(instance.to_dict()),
+                JsonConfigFileExpired.__init_from_json__(instance.to_json()),
+                JsonConfigFileExpired.__init_from_bytes__(instance.to_bytes())
+            ]
+
+        for rebuilt in rebuiltInstances:
+            assert rebuilt.uuid == instance.uuid
+            assert rebuilt.instantiationDatetime == instance.instantiationDatetime
+            assert rebuilt.lastModificationDatetime == instance.lastModificationDatetime
+            assert rebuilt.checksum == instance.checksum
+            assert rebuilt == instance
+
+
+    def test_clone_new_identity_same_content(self):
+        with freeze_time("2026-01-01 10:00:00"):
+            instance = self.build_identity_instance()
+            checksum = instance.checksum
+
+        with freeze_time("2026-02-02 12:00:00"):
+            clone = instance.clone()
+
+            assert clone.uuid != instance.uuid
+            assert clone.instantiationDatetime == datetime.now()
+            assert clone.lastModificationDatetime == datetime.now()
+
+        assert instance.checksum == checksum
+        original = instance.to_dict(excludeChecksum=True)
+        copied = clone.to_dict(excludeChecksum=True)
+
+        for key in original:
+            if key != "uuid" and not key.startswith(("instantiation", "lastModification", "strInstantiation", "strLastModification")):
+                assert copied[key] == original[key], key
+
+
+    def test_unlock_updates_version_only_when_locked(self):
+        instance = self.build_identity_instance(readOnly=True)
+        version = instance.instanceVersion
+
+        assert instance.unlock() == True
+        assert instance.instanceVersion == version + 1
+        assert instance.unlock() == False
+        assert instance.instanceVersion == version + 1
+
+
+    def test_containers_are_same_object_when_writable(self):
+        instance = self.build_identity_instance()
+
+        assert instance.extraData is instance.extraData
+        assert instance.tags is instance.tags
+
+
+    """target json tests"""
+    def test_file_heritage(self):
+        assert isinstance(self.jsonConfigFileExpired, FileEvent)
+        assert isinstance(self.jsonConfigFileExpired, FileLifeCycleEvent)
+        assert isinstance(self.jsonConfigFileExpired, FileExpired)
+        assert isinstance(self.jsonConfigFileExpired, JsonFileEvent)
+        assert isinstance(self.jsonConfigFileExpired, JsonFileLifeCycleEvent)
+        assert isinstance(self.jsonConfigFileExpired, JsonFileExpired)
+        assert isinstance(self.jsonConfigFileExpired, ConfigFileEvent)
+        assert isinstance(self.jsonConfigFileExpired, ConfigFileLifeCycleEvent)
+        assert isinstance(self.jsonConfigFileExpired, ConfigFileExpired)
+        assert isinstance(self.jsonConfigFileExpired, JsonConfigFileEvent)
+        assert isinstance(self.jsonConfigFileExpired, JsonConfigFileLifeCycleEvent)
+
+
+    def test_set_target_from_json_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            filePath = str(Path(directory) / "sample.json")
+            FileTool.write_file(filePath, '{"name": "senna", "level": 3}')
+            sourceFile = JsonConfigFile(filePath=filePath)
+            basicFile = JsonFile(filePath=filePath)
+
+        for setTarget in (self.jsonConfigFileExpired.set_target_from_file, self.jsonConfigFileExpired.set_target_from_instance):
+            self.jsonConfigFileExpired.update({"targetJsonIsValid": False, "targetJsonRootType": "", "targetJsonLength": -1})
+
+            assert setTarget(sourceFile) == True
+            assert self.jsonConfigFileExpired.targetClassUuid == sourceFile.uuid
+            assert self.jsonConfigFileExpired.targetFilePath == sourceFile.filePath
+            assert self.jsonConfigFileExpired.targetJsonIsValid == True
+            assert self.jsonConfigFileExpired.targetJsonRootType == "object"
+            assert self.jsonConfigFileExpired.targetJsonLength == 2
+
+            checksum = self.jsonConfigFileExpired.checksum
+            assert setTarget(basicFile) == False
+            assert self.jsonConfigFileExpired.checksum == checksum
+
+
+    def test_target_json_creation(self):
+        defaultInstance = JsonConfigFileExpired()
+        assert defaultInstance.targetJsonIsValid == False
+        assert defaultInstance.targetJsonRootType == ""
+        assert defaultInstance.targetJsonLength == -1
+
+        with self.assertRaises(TypeError):
+            JsonConfigFileExpired(targetJsonIsValid="bad_bool")
+        with self.assertRaises(TypeError):
+            JsonConfigFileExpired(targetJsonRootType=123)
+        with self.assertRaises(TypeError):
+            JsonConfigFileExpired(targetJsonLength="bad_int")
+
+
+    def test_target_json_properties(self):
+        for attrName, newValue, badValue in [
+            ("targetJsonIsValid", False, "bad_bool"),
+            ("targetJsonRootType", "array", 123),
+            ("targetJsonLength", 5, "bad_int"),
+        ]:
+            setattr(self.jsonConfigFileExpired, attrName, newValue)
+            assert getattr(self.jsonConfigFileExpired, attrName) == newValue
+
+            with self.assertRaises(TypeError):
+                setattr(self.jsonConfigFileExpired, attrName, badValue)
+
+            assert getattr(self.jsonConfigFileExpired, attrName) == newValue
+
+
+    def test_target_json_conformity(self):
+        for attrName, badValue in [
+            ("targetJsonIsValid", "bad_bool"),
+            ("targetJsonRootType", 123),
+            ("targetJsonLength", "bad_int"),
+        ]:
+            goodValue = getattr(self.jsonConfigFileExpired, attrName)
+            assert getattr(self.jsonConfigFileExpired, f"check_{attrName}_conformity")() == True
+
+            setattr(self.jsonConfigFileExpired, f"_{attrName}", badValue)
+            assert getattr(self.jsonConfigFileExpired, f"check_{attrName}_conformity")() == False
+            assert self.jsonConfigFileExpired.check_attributes_conformity() == False
+            assert self.jsonConfigFileExpired.to_dict() == {}
+            assert str(self.jsonConfigFileExpired) == "class not conform"
+
+            setattr(self.jsonConfigFileExpired, f"_{attrName}", goodValue)
+            assert self.jsonConfigFileExpired.check_attributes_conformity() == True
+
+
+    def test_target_json_transfer_and_update(self):
+        assert self.jsonConfigFileExpired.update({"targetJsonIsValid": True, "targetJsonRootType": "array", "targetJsonLength": 7}) == True
+
+        data = self.jsonConfigFileExpired.to_dict()
+        assert data["targetJsonIsValid"] == True
+        assert data["targetJsonRootType"] == "array"
+        assert data["targetJsonLength"] == 7
+
+        rebuilt = JsonConfigFileExpired(readOnly=False)
+        assert rebuilt.from_dict(data) == True
+        assert rebuilt == self.jsonConfigFileExpired
+        assert rebuilt.targetJsonRootType == "array"
+
+        assert "targetJsonIsValid: True" in str(rebuilt)
+        assert "targetJsonRootType: array" in str(rebuilt)
+        assert "targetJsonLength: 7" in str(rebuilt)
+
+
+    """target config tests"""
+    def test_set_target_from_config_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            filePath = str(Path(directory) / "sample.json")
+            FileTool.write_file(filePath, '{"name": "senna", "level": 3}')
+            sourceFile = JsonConfigFile(filePath=filePath)
+            basicFile = ConfigFile(filePath=filePath)
+
+        for setTarget in (self.jsonConfigFileExpired.set_target_from_file, self.jsonConfigFileExpired.set_target_from_instance):
+            self.jsonConfigFileExpired.update({"targetConfigIsValid": False, "targetConfigFormat": "", "targetConfigIsComplete": False})
+
+            assert setTarget(sourceFile) == True
+            assert self.jsonConfigFileExpired.targetClassUuid == sourceFile.uuid
+            assert self.jsonConfigFileExpired.targetFilePath == sourceFile.filePath
+            assert self.jsonConfigFileExpired.targetConfigIsValid == True
+            assert self.jsonConfigFileExpired.targetConfigFormat == "json"
+            assert self.jsonConfigFileExpired.targetConfigIsComplete == True
+
+            checksum = self.jsonConfigFileExpired.checksum
+            assert setTarget(basicFile) == False
+            assert self.jsonConfigFileExpired.checksum == checksum
+
+
+    def test_target_config_creation(self):
+        defaultInstance = JsonConfigFileExpired()
+        assert defaultInstance.targetConfigIsValid == False
+        assert defaultInstance.targetConfigFormat == ""
+        assert defaultInstance.targetConfigIsComplete == False
+
+        with self.assertRaises(TypeError):
+            JsonConfigFileExpired(targetConfigIsValid="bad_bool")
+        with self.assertRaises(TypeError):
+            JsonConfigFileExpired(targetConfigFormat=123)
+        with self.assertRaises(TypeError):
+            JsonConfigFileExpired(targetConfigIsComplete="bad_bool")
+
+
+    def test_target_config_properties(self):
+        for attrName, newValue, badValue in [
+            ("targetConfigIsValid", False, "bad_bool"),
+            ("targetConfigFormat", "ini", 123),
+            ("targetConfigIsComplete", False, "bad_bool"),
+        ]:
+            setattr(self.jsonConfigFileExpired, attrName, newValue)
+            assert getattr(self.jsonConfigFileExpired, attrName) == newValue
+
+            with self.assertRaises(TypeError):
+                setattr(self.jsonConfigFileExpired, attrName, badValue)
+
+            assert getattr(self.jsonConfigFileExpired, attrName) == newValue
+
+
+    def test_target_config_conformity(self):
+        for attrName, badValue in [
+            ("targetConfigIsValid", "bad_bool"),
+            ("targetConfigFormat", 123),
+            ("targetConfigIsComplete", "bad_bool"),
+        ]:
+            goodValue = getattr(self.jsonConfigFileExpired, attrName)
+            assert getattr(self.jsonConfigFileExpired, f"check_{attrName}_conformity")() == True
+
+            setattr(self.jsonConfigFileExpired, f"_{attrName}", badValue)
+            assert getattr(self.jsonConfigFileExpired, f"check_{attrName}_conformity")() == False
+            assert self.jsonConfigFileExpired.check_attributes_conformity() == False
+            assert self.jsonConfigFileExpired.to_dict() == {}
+            assert str(self.jsonConfigFileExpired) == "class not conform"
+
+            setattr(self.jsonConfigFileExpired, f"_{attrName}", goodValue)
+            assert self.jsonConfigFileExpired.check_attributes_conformity() == True
+
+
+    def test_target_config_transfer_and_update(self):
+        assert self.jsonConfigFileExpired.update({"targetConfigIsValid": True, "targetConfigFormat": "ini", "targetConfigIsComplete": True}) == True
+
+        data = self.jsonConfigFileExpired.to_dict()
+        assert data["targetConfigIsValid"] == True
+        assert data["targetConfigFormat"] == "ini"
+        assert data["targetConfigIsComplete"] == True
+
+        rebuilt = JsonConfigFileExpired(readOnly=False)
+        assert rebuilt.from_dict(data) == True
+        assert rebuilt == self.jsonConfigFileExpired
+        assert rebuilt.targetConfigFormat == "ini"
+
+        assert "targetConfigIsValid: True" in str(rebuilt)
+        assert "targetConfigFormat: ini" in str(rebuilt)
+        assert "targetConfigIsComplete: True" in str(rebuilt)
+
+
+    def test_target_config_refusals(self):
+        data = self.jsonConfigFileExpired.to_dict()
+        checksum = self.jsonConfigFileExpired.checksum
+
+        assert self.jsonConfigFileExpired.update("not_a_dict") == False
+        assert self.jsonConfigFileExpired.update({"unknownKey": 1}) == False
+        assert self.jsonConfigFileExpired.from_dict("not_a_dict") == False
+        assert self.jsonConfigFileExpired.from_dict({"targetConfigIsValid": False}) == False
+        assert self.jsonConfigFileExpired.checksum == checksum
+
+        with mock.patch.object(JsonFileExpired, "to_dict", return_value=False):
+            assert self.jsonConfigFileExpired.to_dict() == {}
+        with mock.patch.object(JsonFileExpired, "from_dict", return_value=False):
+            assert self.jsonConfigFileExpired.from_dict(data) == False
+        with mock.patch.object(JsonFileExpired, "check_attributes_conformity", return_value=False):
+            assert self.jsonConfigFileExpired.check_attributes_conformity() == False
+
+        self.jsonConfigFileExpired.lock()
+        assert self.jsonConfigFileExpired.update({"targetConfigIsValid": False}) == False
+        assert self.jsonConfigFileExpired.from_dict(data) == False

@@ -1,0 +1,526 @@
+"""extra import"""
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from freezegun import freeze_time
+
+"""core imports"""
+from classes.events.errors.fileErrors.configFileErrors.configFileMetadataErrors.failedUpdateConfigFileSourceName import *
+
+class Test_failedUpdateConfigFileSourceName_u(unittest.TestCase):
+    """
+        testing class of the FailedUpdateConfigFileSourceName
+
+            attribute:
+                failedUpdateConfigFileSourceName: class to test
+
+            test list:
+                class conformity
+                creation
+
+                methods:
+                    static methods:
+                        __init_from_dict__
+                        __init_from_json__
+                        __init_from_bytes__
+
+                target file:
+                    set_target_from_file
+                    transfer (to_dict -> from_dict)
+                    update
+    """
+
+    @freeze_time("0001-01-01 01:01:01")
+    def setUp(self):
+        self.failedUpdateConfigFileSourceName = FailedUpdateConfigFileSourceName(
+            id=1,
+            metadataField="sourceName",
+            modifiedKeys=["sourceName"],
+            targetConfigIsValid=True,
+            targetConfigFormat="toml",
+            targetConfigIsComplete=True,
+            targetFilePath="data/report.toml",
+            targetFileName="report.toml",
+            targetFileSize=100,
+            targetFileChecksum="845e91831319e89c4d656bdb80c278ac09a7230d61e5dfd2e1b1fbb436ac8917",
+            targetId=42,
+            targetClassUuid="test-target-uuid-1234",
+            targetClassName="TestTargetFile",
+            targetClassId=10,
+            targetClassCode=0x100,
+            eventId=20,
+            eventType="configFileMetadataError",
+            event="failed update config file source name",
+            subEvent="testSubEvent",
+            eventDatetime=datetime.now(),
+            eventCode=500,
+            eventLevel=2,
+            processed=False,
+            readOnly=False,
+            classType="FailedUpdateConfigFileSourceName",
+            description="testDescription",
+            extraData={"key": "value"},
+            classId=5,
+            classLevel=1,
+            classCode=0x10,
+            className="FailedUpdateConfigFileSourceName",
+            isActive=True,
+            instanceVersion=1,
+            classDescription="testClassDescription",
+            tags=["failedUpdateFileSourceNameTag"],
+            sourceName="testSource",
+            timeToLive=60,
+            priority=2
+        )
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test_class_conformity(self):
+        assert isinstance(self.failedUpdateConfigFileSourceName, FailedUpdateConfigFileSourceName)
+        assert isinstance(self.failedUpdateConfigFileSourceName, FileMetadataError)
+        assert isinstance(self.failedUpdateConfigFileSourceName, ClassMetadataError)
+        assert isinstance(self.failedUpdateConfigFileSourceName, ClassMetadataEvent)
+        assert isinstance(self.failedUpdateConfigFileSourceName, ClassError)
+        assert isinstance(self.failedUpdateConfigFileSourceName, ConfigFileError)
+        assert isinstance(self.failedUpdateConfigFileSourceName, ConfigFileEvent)
+        assert isinstance(self.failedUpdateConfigFileSourceName, ClassEvent)
+        assert isinstance(self.failedUpdateConfigFileSourceName, Error)
+        assert isinstance(self.failedUpdateConfigFileSourceName, Event)
+        assert isinstance(self.failedUpdateConfigFileSourceName, MainClass)
+        assert isinstance(self.failedUpdateConfigFileSourceName, Exception)
+
+        assert self.failedUpdateConfigFileSourceName.id == 1
+        assert self.failedUpdateConfigFileSourceName.metadataField == "sourceName"
+        assert self.failedUpdateConfigFileSourceName.modifiedKeys == ["sourceName"]
+        assert self.failedUpdateConfigFileSourceName.targetId == 42
+        assert self.failedUpdateConfigFileSourceName.eventType == "configFileMetadataError"
+        assert self.failedUpdateConfigFileSourceName.event == "failed update config file source name"
+        assert self.failedUpdateConfigFileSourceName.eventCode == 500
+        assert self.failedUpdateConfigFileSourceName.classType == "FailedUpdateConfigFileSourceName"
+        assert self.failedUpdateConfigFileSourceName.className == "FailedUpdateConfigFileSourceName"
+        assert self.failedUpdateConfigFileSourceName.isConform == True
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test_creation(self):
+        defaultErr = FailedUpdateConfigFileSourceName(readOnly=False)
+        assert defaultErr.id == 0
+        assert defaultErr.metadataField == "sourceName"
+        assert defaultErr.modifiedKeys == ["sourceName"]
+        assert defaultErr.targetId == 0
+        assert defaultErr.eventType == "configFileMetadataError"
+        assert defaultErr.event == "failed update config file source name"
+        assert defaultErr.eventCode == 500
+        assert defaultErr.eventLevel == 2
+        assert defaultErr.classType == "FailedUpdateConfigFileSourceName"
+        assert defaultErr.isConform == True
+
+        with self.assertRaises(FailedUpdateConfigFileSourceName):
+            raise defaultErr
+        with self.assertRaises(FileMetadataError):
+            raise defaultErr
+        with self.assertRaises(ClassMetadataError):
+            raise defaultErr
+        with self.assertRaises(ClassMetadataEvent):
+            raise defaultErr
+        with self.assertRaises(ClassError):
+            raise defaultErr
+        with self.assertRaises(ConfigFileError):
+            raise defaultErr
+        with self.assertRaises(ConfigFileEvent):
+            raise defaultErr
+        with self.assertRaises(ClassEvent):
+            raise defaultErr
+        with self.assertRaises(Error):
+            raise defaultErr
+        with self.assertRaises(Event):
+            raise defaultErr
+
+        with self.assertRaises(TypeError):
+            FailedUpdateConfigFileSourceName(metadataField=123)
+        with self.assertRaises(TypeError):
+            FailedUpdateConfigFileSourceName(modifiedKeys="not_a_list")
+        with self.assertRaises(TypeError):
+            FailedUpdateConfigFileSourceName(targetId="bad_int")
+            
+    ###static methods###
+    @freeze_time("0001-01-01 01:01:01")
+    def test__init_from_dict__(self):
+        validDict = self.failedUpdateConfigFileSourceName.to_dict()
+        createdError = FailedUpdateConfigFileSourceName.__init_from_dict__(validDict)
+
+        assert isinstance(createdError, FailedUpdateConfigFileSourceName)
+        assert isinstance(createdError, FileMetadataError)
+        assert isinstance(createdError, ConfigFileError)
+        assert isinstance(createdError, Error)
+        assert createdError.id == validDict["id"]
+        assert createdError.metadataField == "sourceName"
+        assert createdError.modifiedKeys == ["sourceName"]
+        assert createdError.eventType == "configFileMetadataError"
+        assert createdError.isConform == True
+
+        with self.assertRaises(TypeError):
+            FailedUpdateConfigFileSourceName.__init_from_dict__(False)
+        with self.assertRaises(KeyError):
+            FailedUpdateConfigFileSourceName.__init_from_dict__({"metadataField": "sourceName"})
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test__init_from_json__(self):
+        validJson = self.failedUpdateConfigFileSourceName.to_json()
+        createdError = FailedUpdateConfigFileSourceName.__init_from_json__(validJson)
+
+        assert isinstance(createdError, FailedUpdateConfigFileSourceName)
+        assert isinstance(createdError, FileMetadataError)
+        assert createdError.metadataField == "sourceName"
+        assert createdError.eventType == "configFileMetadataError"
+        assert createdError.isConform == True
+
+        with self.assertRaises(TypeError):
+            FailedUpdateConfigFileSourceName.__init_from_json__(False)
+        with self.assertRaises(KeyError):
+            FailedUpdateConfigFileSourceName.__init_from_json__(json.dumps({"metadataField": "sourceName"}))
+
+    @freeze_time("0001-01-01 01:01:01")
+    def test__init_from_bytes__(self):
+        validBytes = self.failedUpdateConfigFileSourceName.to_bytes()
+        createdError = FailedUpdateConfigFileSourceName.__init_from_bytes__(validBytes)
+
+        assert isinstance(createdError, FailedUpdateConfigFileSourceName)
+        assert isinstance(createdError, FileMetadataError)
+        assert createdError.metadataField == "sourceName"
+        assert createdError.eventType == "configFileMetadataError"
+        assert createdError.isConform == True
+
+        with self.assertRaises(TypeError):
+            FailedUpdateConfigFileSourceName.__init_from_bytes__(False)
+        with self.assertRaises(KeyError):
+            FailedUpdateConfigFileSourceName.__init_from_bytes__(json.dumps({"metadataField": "sourceName"}).encode(BYTES_ENCODING))
+
+
+    """target file tests"""
+    def test_set_target_from_file(self):
+        sourceFile = ConfigFile(
+            id=55,
+            className="CustomFile",
+            classId=12,
+            classCode=0x120,
+            filePath=__file__
+        )
+        assert sourceFile.fileExists == True
+
+        for setTarget in (self.failedUpdateConfigFileSourceName.set_target_from_file, self.failedUpdateConfigFileSourceName.set_target_from_instance):
+            self.failedUpdateConfigFileSourceName.update({"targetId": 0, "targetClassUuid": "", "targetFileSize": 0, "targetFileName": ""})
+
+            assert setTarget(sourceFile) == True
+            assert self.failedUpdateConfigFileSourceName.targetId == 55
+            assert self.failedUpdateConfigFileSourceName.targetClassUuid == sourceFile.uuid
+            assert self.failedUpdateConfigFileSourceName.targetClassName == "CustomFile"
+            assert self.failedUpdateConfigFileSourceName.targetClassId == 12
+            assert self.failedUpdateConfigFileSourceName.targetClassCode == 0x120
+            assert self.failedUpdateConfigFileSourceName.targetFilePath == sourceFile.filePath
+            assert self.failedUpdateConfigFileSourceName.targetFileName == sourceFile.fileName
+            assert self.failedUpdateConfigFileSourceName.targetFileSize == sourceFile.fileSize
+            assert self.failedUpdateConfigFileSourceName.targetFileChecksum == sourceFile.fileChecksum
+
+            assert setTarget(MainClass(id=9)) == False
+            assert setTarget("not_a_file") == False
+            assert self.failedUpdateConfigFileSourceName.targetId == 55
+            assert self.failedUpdateConfigFileSourceName.targetFileSize == sourceFile.fileSize
+
+        self.failedUpdateConfigFileSourceName.lock()
+        assert self.failedUpdateConfigFileSourceName.set_target_from_file(sourceFile) == False
+        assert self.failedUpdateConfigFileSourceName.set_target_from_instance(sourceFile) == False
+
+
+    def test_target_file_transfer(self):
+        data = self.failedUpdateConfigFileSourceName.to_dict()
+        assert data["targetFilePath"] == "data/report.toml"
+        assert data["targetFileName"] == "report.toml"
+        assert data["targetFileSize"] == 100
+        assert data["targetFileChecksum"] == "845e91831319e89c4d656bdb80c278ac09a7230d61e5dfd2e1b1fbb436ac8917"
+
+        data["readOnly"] = True
+        rebuilt = FailedUpdateConfigFileSourceName(readOnly=False)
+        assert rebuilt.from_dict(data) == True
+        assert rebuilt.readOnly == True
+        assert rebuilt.targetFilePath == "data/report.toml"
+        assert rebuilt.targetFileName == "report.toml"
+        assert rebuilt.targetFileSize == 100
+        assert rebuilt.targetFileChecksum == "845e91831319e89c4d656bdb80c278ac09a7230d61e5dfd2e1b1fbb436ac8917"
+        assert rebuilt.to_dict(excludeChecksum=True) == {key: value for key, value in data.items() if key != "checksum"}
+
+
+    def test_target_file_update(self):
+        assert self.failedUpdateConfigFileSourceName.update({
+            "targetConfigIsValid": True,
+            "targetConfigFormat": "toml",
+            "targetConfigIsComplete": True,
+            "targetFilePath": "data/updated.toml",
+            "targetFileName": "updated.toml",
+            "targetFileSize": 88,
+            "targetFileChecksum": "27eb5e51506c911f6fc4bb345c0d9db6f60415fceab7c18e1e9b862637415777",
+            "targetId": 43,
+            "readOnly": True
+        }) == True
+        assert self.failedUpdateConfigFileSourceName.targetFilePath == "data/updated.toml"
+        assert self.failedUpdateConfigFileSourceName.targetFileName == "updated.toml"
+        assert self.failedUpdateConfigFileSourceName.targetFileSize == 88
+        assert self.failedUpdateConfigFileSourceName.targetFileChecksum == "27eb5e51506c911f6fc4bb345c0d9db6f60415fceab7c18e1e9b862637415777"
+        assert self.failedUpdateConfigFileSourceName.targetId == 43
+        assert self.failedUpdateConfigFileSourceName.readOnly == True
+
+
+    """identity & readOnly tests"""
+    def build_identity_instance(self, readOnly: bool = False):
+        return FailedUpdateConfigFileSourceName(
+            metadataField="sourceName_identity",
+            modifiedKeys=['description', 'tags'],
+            targetConfigIsValid=True,
+            targetConfigFormat="_identity",
+            targetConfigIsComplete=True,
+            targetFilePath="_identity",
+            targetFileName="_identity",
+            targetFileSize=1,
+            targetFileChecksum="_identity",
+            targetId=1,
+            targetClassUuid="_identity",
+            targetClassName="_identity",
+            targetClassId=1,
+            targetClassCode=1,
+            eventId=1,
+            eventType="fileMetadataError_identity",
+            event="failed update config file source name_identity",
+            subEvent="_identity",
+            eventDatetime=datetime(2025, 6, 15, 8, 30),
+            eventCode=501,
+            eventLevel=3,
+            processed=True,
+            id=1,
+            classType="FailedUpdateFileSourceName_identity",
+            description="instance of failed update config file source name error_identity",
+            extraData={'audit': {'history': [1, 2]}},
+            classId=1,
+            classLevel=1,
+            classCode=1,
+            className="FailedUpdateFileSourceName_identity",
+            isActive=False,
+            instanceVersion=2,
+            classDescription="class contained all basic information/functinality of a failed update config file source name error_identity",
+            tags=['identity', 'nested'],
+            sourceName="senna core_identity",
+            timeToLive=1,
+            priority=1,
+            readOnly=readOnly
+        )
+
+
+    def test_restore_identity_all_values(self):
+        instance = self.build_identity_instance()
+        data = {
+            "uuid": "restored-uuid",
+            "instantiationDatetimeIsoFormat": "2020-01-02T03:04:05",
+            "lastModificationDatetimeIsoFormat": "2021-02-03T04:05:06"
+        }
+
+        assert instance.restore_identity(data) == True
+        assert instance.uuid == "restored-uuid"
+        assert instance.instantiationDatetimeIsoFormat == "2020-01-02T03:04:05"
+        assert instance.lastModificationDatetimeIsoFormat == "2021-02-03T04:05:06"
+
+
+    def test_restore_identity_empty_dict(self):
+        instance = self.build_identity_instance()
+        checksum = instance.checksum
+
+        assert instance.restore_identity({}) == False
+        assert instance.checksum == checksum
+
+
+    def test_restore_identity_invalid_values(self):
+        instance = self.build_identity_instance()
+
+        with self.assertRaises(TypeError):
+            instance.restore_identity({"uuid": 42})
+
+        with self.assertRaises(ValueError):
+            instance.restore_identity({"instantiationDatetimeIsoFormat": "not a date"})
+
+
+    def test_init_from_dict_json_bytes_keep_identity(self):
+        with freeze_time("2026-01-01 10:00:00"):
+            instance = self.build_identity_instance()
+
+        with freeze_time("2026-02-02 12:00:00"):
+            rebuiltInstances = [
+                FailedUpdateConfigFileSourceName.__init_from_dict__(instance.to_dict()),
+                FailedUpdateConfigFileSourceName.__init_from_json__(instance.to_json()),
+                FailedUpdateConfigFileSourceName.__init_from_bytes__(instance.to_bytes())
+            ]
+
+        for rebuilt in rebuiltInstances:
+            assert rebuilt.uuid == instance.uuid
+            assert rebuilt.instantiationDatetime == instance.instantiationDatetime
+            assert rebuilt.lastModificationDatetime == instance.lastModificationDatetime
+            assert rebuilt.checksum == instance.checksum
+            assert rebuilt == instance
+
+
+    def test_clone_new_identity_same_content(self):
+        with freeze_time("2026-01-01 10:00:00"):
+            instance = self.build_identity_instance()
+            checksum = instance.checksum
+
+        with freeze_time("2026-02-02 12:00:00"):
+            clone = instance.clone()
+
+            assert clone.uuid != instance.uuid
+            assert clone.instantiationDatetime == datetime.now()
+            assert clone.lastModificationDatetime == datetime.now()
+
+        assert instance.checksum == checksum
+        original = instance.to_dict(excludeChecksum=True)
+        copied = clone.to_dict(excludeChecksum=True)
+
+        for key in original:
+            if key != "uuid" and not key.startswith(("instantiation", "lastModification", "strInstantiation", "strLastModification")):
+                assert copied[key] == original[key], key
+
+
+    def test_unlock_updates_version_only_when_locked(self):
+        instance = self.build_identity_instance(readOnly=True)
+        version = instance.instanceVersion
+
+        assert instance.unlock() == True
+        assert instance.instanceVersion == version + 1
+        assert instance.unlock() == False
+        assert instance.instanceVersion == version + 1
+
+
+    def test_containers_are_same_object_when_writable(self):
+        instance = self.build_identity_instance()
+
+        assert instance.modifiedKeys is instance.modifiedKeys
+        assert instance.extraData is instance.extraData
+        assert instance.tags is instance.tags
+
+
+    """target config tests"""
+    def test_file_heritage(self):
+        assert isinstance(self.failedUpdateConfigFileSourceName, FileEvent)
+        assert isinstance(self.failedUpdateConfigFileSourceName, FileError)
+        assert isinstance(self.failedUpdateConfigFileSourceName, FileMetadataError)
+        assert isinstance(self.failedUpdateConfigFileSourceName, FailedUpdateFileSourceName)
+        assert isinstance(self.failedUpdateConfigFileSourceName, ConfigFileEvent)
+        assert isinstance(self.failedUpdateConfigFileSourceName, ConfigFileError)
+        assert isinstance(self.failedUpdateConfigFileSourceName, ConfigFileMetadataError)
+
+
+    def test_set_target_from_config_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            filePath = str(Path(directory) / "sample.toml")
+            FileTool.write_file(filePath, 'name = "senna"\nlevel = 3\n')
+            sourceFile = ConfigFile(filePath=filePath)
+            basicFile = File(filePath=filePath)
+
+        for setTarget in (self.failedUpdateConfigFileSourceName.set_target_from_file, self.failedUpdateConfigFileSourceName.set_target_from_instance):
+            self.failedUpdateConfigFileSourceName.update({"targetConfigIsValid": False, "targetConfigFormat": "", "targetConfigIsComplete": False})
+
+            assert setTarget(sourceFile) == True
+            assert self.failedUpdateConfigFileSourceName.targetClassUuid == sourceFile.uuid
+            assert self.failedUpdateConfigFileSourceName.targetFilePath == sourceFile.filePath
+            assert self.failedUpdateConfigFileSourceName.targetConfigIsValid == True
+            assert self.failedUpdateConfigFileSourceName.targetConfigFormat == "toml"
+            assert self.failedUpdateConfigFileSourceName.targetConfigIsComplete == True
+
+            checksum = self.failedUpdateConfigFileSourceName.checksum
+            assert setTarget(basicFile) == False
+            assert self.failedUpdateConfigFileSourceName.checksum == checksum
+
+
+    def test_target_config_creation(self):
+        defaultInstance = FailedUpdateConfigFileSourceName()
+        assert defaultInstance.targetConfigIsValid == False
+        assert defaultInstance.targetConfigFormat == ""
+        assert defaultInstance.targetConfigIsComplete == False
+
+        with self.assertRaises(TypeError):
+            FailedUpdateConfigFileSourceName(targetConfigIsValid="bad_bool")
+        with self.assertRaises(TypeError):
+            FailedUpdateConfigFileSourceName(targetConfigFormat=123)
+        with self.assertRaises(TypeError):
+            FailedUpdateConfigFileSourceName(targetConfigIsComplete="bad_bool")
+
+
+    def test_target_config_properties(self):
+        for attrName, newValue, badValue in [
+            ("targetConfigIsValid", False, "bad_bool"),
+            ("targetConfigFormat", "ini", 123),
+            ("targetConfigIsComplete", False, "bad_bool"),
+        ]:
+            setattr(self.failedUpdateConfigFileSourceName, attrName, newValue)
+            assert getattr(self.failedUpdateConfigFileSourceName, attrName) == newValue
+
+            with self.assertRaises(TypeError):
+                setattr(self.failedUpdateConfigFileSourceName, attrName, badValue)
+
+            assert getattr(self.failedUpdateConfigFileSourceName, attrName) == newValue
+
+
+    def test_target_config_conformity(self):
+        for attrName, badValue in [
+            ("targetConfigIsValid", "bad_bool"),
+            ("targetConfigFormat", 123),
+            ("targetConfigIsComplete", "bad_bool"),
+        ]:
+            goodValue = getattr(self.failedUpdateConfigFileSourceName, attrName)
+            assert getattr(self.failedUpdateConfigFileSourceName, f"check_{attrName}_conformity")() == True
+
+            setattr(self.failedUpdateConfigFileSourceName, f"_{attrName}", badValue)
+            assert getattr(self.failedUpdateConfigFileSourceName, f"check_{attrName}_conformity")() == False
+            assert self.failedUpdateConfigFileSourceName.check_attributes_conformity() == False
+            assert self.failedUpdateConfigFileSourceName.to_dict() == {}
+            assert str(self.failedUpdateConfigFileSourceName) == "class not conform"
+
+            setattr(self.failedUpdateConfigFileSourceName, f"_{attrName}", goodValue)
+            assert self.failedUpdateConfigFileSourceName.check_attributes_conformity() == True
+
+
+    def test_target_config_transfer_and_update(self):
+        assert self.failedUpdateConfigFileSourceName.update({"targetConfigIsValid": True, "targetConfigFormat": "ini", "targetConfigIsComplete": True}) == True
+
+        data = self.failedUpdateConfigFileSourceName.to_dict()
+        assert data["targetConfigIsValid"] == True
+        assert data["targetConfigFormat"] == "ini"
+        assert data["targetConfigIsComplete"] == True
+
+        rebuilt = FailedUpdateConfigFileSourceName(readOnly=False)
+        assert rebuilt.from_dict(data) == True
+        assert rebuilt == self.failedUpdateConfigFileSourceName
+        assert rebuilt.targetConfigFormat == "ini"
+
+        assert "targetConfigIsValid: True" in str(rebuilt)
+        assert "targetConfigFormat: ini" in str(rebuilt)
+        assert "targetConfigIsComplete: True" in str(rebuilt)
+
+
+    def test_target_config_refusals(self):
+        data = self.failedUpdateConfigFileSourceName.to_dict()
+        checksum = self.failedUpdateConfigFileSourceName.checksum
+
+        assert self.failedUpdateConfigFileSourceName.update("not_a_dict") == False
+        assert self.failedUpdateConfigFileSourceName.update({"unknownKey": 1}) == False
+        assert self.failedUpdateConfigFileSourceName.from_dict("not_a_dict") == False
+        assert self.failedUpdateConfigFileSourceName.from_dict({"targetConfigIsValid": False}) == False
+        assert self.failedUpdateConfigFileSourceName.checksum == checksum
+
+        with mock.patch.object(FailedUpdateFileSourceName, "to_dict", return_value=False):
+            assert self.failedUpdateConfigFileSourceName.to_dict() == {}
+        with mock.patch.object(FailedUpdateFileSourceName, "from_dict", return_value=False):
+            assert self.failedUpdateConfigFileSourceName.from_dict(data) == False
+        with mock.patch.object(FailedUpdateFileSourceName, "check_attributes_conformity", return_value=False):
+            assert self.failedUpdateConfigFileSourceName.check_attributes_conformity() == False
+
+        self.failedUpdateConfigFileSourceName.lock()
+        assert self.failedUpdateConfigFileSourceName.update({"targetConfigIsValid": False}) == False
+        assert self.failedUpdateConfigFileSourceName.from_dict(data) == False
