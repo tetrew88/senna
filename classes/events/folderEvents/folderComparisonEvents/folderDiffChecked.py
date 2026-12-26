@@ -1,0 +1,501 @@
+"""extra import"""
+import json
+from datetime import datetime
+
+"""core imports"""
+from classes.events.folderEvents.folderComparisonEvents.folderComparisonEvent import *
+
+"""basic values"""
+BASIC_DESCRIPTION = "instance of folder diff checked event"
+BASIC_CLASS_DESCRIPTION = "class contained all basic information/functinality of a folder diff checked event"
+
+BASIC_DIFFERENCES = {}#!dict!
+
+class FolderDiffChecked(FolderComparisonEvent):
+    """
+        class contained all basic information/functinality of a folder diff checked event:
+            heritage:
+                MainClass
+                Exception
+                Event
+                ClassEvent
+                ClassComparisonEvent
+                FolderEvent
+                FolderComparisonEvent
+
+            parameters:
+                id: int
+                readOnly: bool
+                isActive: bool
+                instanceVersion: int
+                classId: int
+                classCode: int
+                classLevel: int
+                className: str
+                classDescription: str
+                classType: str
+                description: str
+                extraData: dict
+                tags: list
+                sourceName: str
+                timeToLive: int
+                priority: int
+
+                eventId: int
+                eventType: str
+                event: str
+                subEvent: str
+                eventDatetime: datetime
+                eventCode: int
+                eventLevel: int (0: default, 1: low, 2: medium, 3: high)
+                processed: bool
+
+                targetId: int
+                targetClassUuid: str
+                targetClassName: str
+                targetClassId: int
+                targetClassCode: int
+
+                targetFolderPath: str
+                targetFolderName: str
+                targetFolderSize: int
+                targetFolderFileCount: int
+
+                comparedId: int
+                comparedClassUuid: str
+                comparedClassName: str
+                comparedClassId: int
+                comparedClassCode: int
+
+                differences: dict
+                isEqual: bool
+                
+            properties:
+                readOnly: allow to know is the class was lock (bool)
+
+                identifications informations:
+                    id: id of the element (int)
+                    uuid: uuid of the element (str) (readonly)
+                    sourceName: identification of the source of the class (str)
+
+                life cycle of the class:
+                    timeToLive: time validity of the element (int(0: immortal))
+                    instantiationDatetime: datetime creation of the class (datetime) (readonly)
+                    strInstantiationDatetime (str) (readonly)
+                    instantiationDatetimeIsoFormat (str) (readonly)
+
+                    update informations:
+                        instanceVersion: instanceVersion of the class (int)
+                        lastModificationDatetime: datetime of the last modification of the class (datetime)
+                        strLastModificationDatetime (str) (readonly)
+                        lastModificationDatetimeIsoFormat (str) (readonly)
+
+                main class informations:
+                    classType: type of class (str)
+                    classId: id of the class (int)
+                    classCode: code of the class (int(hexa))
+                    classLevel: level of the class (int (0: default 1: low, 2: medium, 3: high))
+                    className: name of the class (str)
+                    classDescription: description of the class (str)
+
+                event informations:
+                    eventId: id of the event (int)
+                    eventType: type of the event (str)
+                    event: event (str)
+                    subEvent: sub event (str)
+                    eventDatetime: datetime of the event (datetime) (readonly)
+                    strEventDatetime (str) (readonly)
+                    eventDatetimeIsoFormat (str) (readonly)
+                    eventCode: code of the event (int)
+                    eventLevel: level of the event (int (0: default: 1: low, 2: medium, 3: high))
+                    processed: allow to know if the event was processed (bool)
+
+                target information:
+                    targetId: id of the primary target folder compared (int)
+                    targetClassUuid: uuid of the primary target folder compared (str)
+                    targetClassName: class name of the primary target folder compared (str)
+                    targetClassId: class id of the primary target folder compared (int)
+                    targetClassCode: class code of the primary target folder compared (int)
+
+                target folder information:
+                    targetFolderPath: folderPath of the target folder (str)
+                    targetFolderName: folderName of the target folder (str)
+                    targetFolderSize: folderSize of the target folder (int(-1: content of the folder not analyzed))
+                    targetFolderFileCount: folderFileCount of the target folder (int(-1: content of the folder not analyzed))
+
+                compared information:
+                    comparedId: id of the second folder compared (int)
+                    comparedClassUuid: uuid of the second folder compared (str)
+                    comparedClassName: class name of the second folder compared (str)
+                    comparedClassId: class id of the second folder compared (int)
+                    comparedClassCode: class code of the second folder compared (int)
+
+                diff information:
+                    differences: dictionary of detected differences between both instances (dict)
+                    isEqual: allow to know if both instances were equal (bool)
+
+                extra:
+                    description: description element (str)
+                    extraData: used for stock extra data of the element(dict)
+                    tags: list of tag (list(str))
+                    checksum: checksum of the class (str)
+                    priority: priority of the element (int (0: default 1: low, 2: medium, 3: high))
+
+                status informations:
+                    isActive: allow to know if the element is active (bool)
+                    isConform: allow to know if the class is conform (bool) (readOnly)
+                    isExpired: allow to know if the class is expired (bool) (readOnly)
+
+            methods:
+                __init__: init of the class
+
+                static methods:
+                    check_attribute_type_conformity: method used for check the conformity of an attribute (return: bool)
+                    __init_from_dict__: method used for initialize the class from a dict (return: FolderDiffChecked)
+                    __init_from_json__: method used for initialize the class from json value (return: FolderDiffChecked)
+                    __init_from_bytes__: method used for initialize the class from bytes value (return: FolderDiffChecked)
+
+                check methods:
+                    check_differences_conformity: method used for check the conformity of the differences attribute (return: bool)
+                    check_isEqual_conformity: method used for check the conformity of the isEqual attribute (return: bool)
+                    check_attributes_conformity: method used for check the conformity of all attributes of the class (return: bool)
+
+                compare methods:
+                    compare_instances: method used for compare two Folder instances and populate diff data (return: bool)
+
+                update methods:
+                    update: used for update the class (return: bool)
+
+                trans type methods:
+                    to_dict: used for trans type the class in dict (return: dict)
+                    from_dict: used for set the class from dict (return: bool)
+
+                base methods:
+                    __str__
+    """
+
+    def __init__(self, differences: dict = None, isEqual: bool = True, comparedId: int = 0, comparedClassUuid: str = "", comparedClassName: str = "", comparedClassId: int = 0, comparedClassCode: int = 0, targetFolderPath: str = "", targetFolderName: str = "", targetFolderSize: int = -1, targetFolderFileCount: int = -1, targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "folderComparisonEvent", event: str = "folder diff checked", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 0, eventLevel: int = 0, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "FolderDiffChecked", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "FolderDiffChecked", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
+        try:
+            FolderComparisonEvent.__init__(self,
+                                           comparedId=comparedId,
+                                           comparedClassUuid=comparedClassUuid,
+                                           comparedClassName=comparedClassName,
+                                           comparedClassId=comparedClassId,
+                                           comparedClassCode=comparedClassCode,
+                                           targetFolderPath=targetFolderPath,
+                                           targetFolderName=targetFolderName,
+                                           targetFolderSize=targetFolderSize,
+                                           targetFolderFileCount=targetFolderFileCount,
+                                           targetId=targetId,
+                                           targetClassUuid=targetClassUuid,
+                                           targetClassName=targetClassName,
+                                           targetClassId=targetClassId,
+                                           targetClassCode=targetClassCode,
+                                           eventId=eventId,
+                                           eventType=eventType,
+                                           event=event,
+                                           subEvent=subEvent,
+                                           eventDatetime=eventDatetime,
+                                           eventCode=eventCode,
+                                           eventLevel=eventLevel,
+                                           processed=processed,
+                                           id=id,
+                                           readOnly=readOnly,
+                                           classType=classType,
+                                           description=description,
+                                           extraData=extraData,
+                                           classId=classId,
+                                           classLevel=classLevel,
+                                           classCode=classCode,
+                                           className=className,
+                                           isActive=isActive,
+                                           instanceVersion=instanceVersion,
+                                           classDescription=classDescription,
+                                           tags=tags,
+                                           sourceName=sourceName,
+                                           timeToLive=timeToLive,
+                                           priority=priority
+                                           )
+
+            if differences is None or self.check_attribute_type_conformity(differences, dict):
+                if self.check_attribute_type_conformity(isEqual, bool):
+                    if differences is None:
+                        self._differences = copy.deepcopy(BASIC_DIFFERENCES)
+                    else:
+                        self._differences = copy.deepcopy(BASIC_DIFFERENCES | differences)
+
+                    self._isEqual = isEqual
+                else:
+                    raise TypeError("isEqual must be bool")
+            else:
+                raise TypeError("differences must be dict")
+
+        except Exception as error:
+            raise error
+
+
+    ###static methods###
+    @staticmethod
+    def __init_from_dict__(data: dict):
+        """
+            method used for init the class from a dict
+
+                return:
+                    FolderDiffChecked
+        """
+        self = False
+
+        try:
+            if FolderDiffChecked.check_attribute_type_conformity(data, dict):
+                try:
+                    self = FolderDiffChecked(
+                        id=data["id"],
+                        differences=data["differences"],
+                        isEqual=data["isEqual"],
+                        comparedId=data["comparedId"],
+                        comparedClassUuid=data["comparedClassUuid"],
+                        comparedClassName=data["comparedClassName"],
+                        comparedClassId=data["comparedClassId"],
+                        comparedClassCode=data["comparedClassCode"],
+                        targetFolderPath=data["targetFolderPath"],
+                        targetFolderName=data["targetFolderName"],
+                        targetFolderSize=data["targetFolderSize"],
+                        targetFolderFileCount=data["targetFolderFileCount"],
+                        targetId=data["targetId"],
+                        targetClassUuid=data["targetClassUuid"],
+                        targetClassName=data["targetClassName"],
+                        targetClassId=data["targetClassId"],
+                        targetClassCode=data["targetClassCode"],
+                        eventId=data["eventId"],
+                        eventType=data["eventType"],
+                        event=data["event"],
+                        subEvent=data["subEvent"],
+                        eventDatetime=datetime.fromisoformat(data["eventDatetimeIsoFormat"]),
+                        eventCode=data["eventCode"],
+                        eventLevel=data["eventLevel"],
+                        processed=data["processed"],
+                        readOnly=data["readOnly"],
+                        classType=data["classType"],
+                        classId=data["classId"],
+                        classCode=data["classCode"],
+                        classLevel=data["classLevel"],
+                        className=data["className"],
+                        classDescription=data["classDescription"],
+                        description=data["description"],
+                        extraData=data["extraData"],
+                        isActive=data["isActive"],
+                        instanceVersion=data["instanceVersion"],
+                        tags=data["tags"],
+                        sourceName=data["sourceName"],
+                        timeToLive=data["timeToLive"],
+                        priority=data["priority"]
+                    )
+                    self.restore_identity(data)
+                except Exception as error:
+                    raise error
+            else:
+                raise TypeError("data must be dict")
+
+        except Exception as error:
+            raise error
+
+        return self
+
+    @staticmethod
+    def __init_from_json__(data):
+        """
+            method used for init the class from a json value
+
+                return:
+                    FolderDiffChecked
+        """
+        self = dictData = False
+
+        try:
+            dictData = json.loads(data)
+
+            self = FolderDiffChecked.__init_from_dict__(dictData)
+
+        except Exception as error:
+            raise error
+
+        return self
+
+    @staticmethod
+    def __init_from_bytes__(data):
+        """
+            method used for init the class from a bytes value
+
+                return:
+                    FolderDiffChecked
+        """
+        self = dictData = False
+
+        try:
+            if FolderDiffChecked.check_attribute_type_conformity(data, bytes):
+                self = FolderDiffChecked.__init_from_json__(data.decode(BYTES_ENCODING))
+            else:
+                raise TypeError("data must be bytes")
+
+        except Exception as error:
+            raise error
+
+        return self
+
+    ###Properties###
+    @property
+    def differences(self):
+        if self.readOnly:
+            return copy.deepcopy(self._differences)
+
+        return self._differences
+
+    @differences.setter
+    def differences(self, value):
+        if self.readOnly == False:
+            if self.check_attribute_type_conformity(value, dict):
+                self._differences = copy.deepcopy(value)
+                self.update_update_informations()
+            else:
+                raise TypeError("differences must be dict")
+        else:
+            raise PermissionError("readOnly class")
+
+    @property
+    def isEqual(self):
+        return self._isEqual
+
+    @isEqual.setter
+    def isEqual(self, value):
+        if self.readOnly == False:
+            if self.check_attribute_type_conformity(value, bool):
+                self._isEqual = value
+                self.update_update_informations()
+            else:
+                raise TypeError("isEqual must be bool")
+        else:
+            raise PermissionError("readOnly class")
+
+
+    ###methods###
+    """check methods"""
+    def check_differences_conformity(self):
+        differencesIsConform = False
+
+        if self.check_attribute_type_conformity(self.differences, dict):
+            differencesIsConform = True
+
+        return differencesIsConform
+
+    def check_isEqual_conformity(self):
+        isEqualIsConform = False
+
+        if self.check_attribute_type_conformity(self.isEqual, bool):
+            isEqualIsConform = True
+
+        return isEqualIsConform
+
+    def check_attributes_conformity(self):
+        attributesAreConform = False
+
+        if FolderComparisonEvent.check_attributes_conformity(self):
+            if self.check_differences_conformity() and self.check_isEqual_conformity():
+                attributesAreConform = True
+
+        return attributesAreConform
+
+
+    """compare methods"""
+    def compare_instances(self, primaryInstance: Folder, comparedInstance: Folder):
+        """
+            method used for compare two Folder instances and populate diff data
+
+                return:
+                    bool
+        """
+        success = False
+
+        if self.readOnly == False:
+            if isinstance(primaryInstance, Folder) and isinstance(comparedInstance, Folder):
+                if primaryInstance.check_conformity() and comparedInstance.check_conformity():
+                    if self.set_target_from_instance(primaryInstance) and self.set_compared_from_instance(comparedInstance):
+                        self.differences = primaryInstance.diff(comparedInstance)
+                        self.isEqual = (primaryInstance == comparedInstance)
+                        success = True
+
+        return success
+
+    """update methods"""
+    def update(self, updateData: dict):
+        success = False
+
+        if self.readOnly == False:
+            if self.check_attribute_type_conformity(updateData, dict):
+                for key in updateData.keys():
+                    if key == "differences":
+                        self.differences = updateData[key]
+                        success = True
+
+                    elif key == "isEqual":
+                        self.isEqual = updateData[key]
+                        success = True
+
+                    else:
+                        pass
+
+                if FolderComparisonEvent.update(self, updateData):
+                    success = True
+
+        return success
+
+
+    """trans type methods"""
+    def to_dict(self, excludeChecksum: bool = False):
+        superData = False
+        data = {}
+
+        if self.check_conformity():
+            superData = FolderComparisonEvent.to_dict(self, excludeChecksum)
+
+            if self.check_attribute_type_conformity(superData, dict):
+                data = {
+                    'differences': self.differences,
+                    'isEqual': self.isEqual
+                }
+
+                data.update(superData)
+
+        return data
+
+    def from_dict(self, data: dict):
+        success = False
+
+        if self.check_attribute_type_conformity(data, dict):
+            if self.readOnly == False:
+                backup = self.__dict__.copy()
+
+                try:
+                    self.differences = data['differences']
+                    self.isEqual = data['isEqual']
+
+                    if FolderComparisonEvent.from_dict(self, data):
+                        success = True
+
+                except Exception as error:
+                    success = False
+
+
+                if not success:
+                    self.__dict__.update(backup)
+
+        return success
+
+
+    """base methods"""
+    def __str__(self):
+        if self.check_conformity():
+            return (f"{FolderComparisonEvent.__str__(self)}\
+                differences: {self.differences}\n\
+                isEqual: {self.isEqual}\n")
+        else:
+            return "class not conform"
