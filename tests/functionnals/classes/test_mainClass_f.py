@@ -182,3 +182,63 @@ class Test_mainClass_f(unittest.TestCase):
             assert "tags" in differences
             assert differences["tags"]["new"] == ["salon", "temperature", "nouveau_tag"]
             assert "instanceVersion" in differences
+
+
+    """identity scenarios"""
+    def build_identity_instance(self, readOnly: bool = False):
+        return MainClass(
+            id=1,
+            classType="mainClass_identity",
+            description="instance of main class_identity",
+            extraData={'audit': {'history': [1, 2]}},
+            classId=1,
+            classLevel=1,
+            classCode=1,
+            className="mainClass_identity",
+            isActive=False,
+            instanceVersion=2,
+            classDescription="class contained all basic information/functinality of all class of the core_identity",
+            tags=['identity', 'nested'],
+            sourceName="senna core_identity",
+            timeToLive=1,
+            priority=1,
+            readOnly=readOnly
+        )
+
+
+    def test_scenario_transmission_then_clone(self):
+        with freeze_time("2026-01-01 10:00:00"):
+            source = self.build_identity_instance()
+
+        received = source
+
+        for day in range(2, 7):
+            with freeze_time(f"2026-01-0{day} 10:00:00"):
+                received = MainClass.__init_from_bytes__(received.to_bytes())
+
+        assert received == source
+        assert received.checksum == source.checksum
+
+        with freeze_time("2026-01-08 10:00:00"):
+            clone = received.clone(readOnly=False)
+            restoredClone = MainClass.__init_from_json__(clone.to_json())
+
+        assert clone != source
+        assert restoredClone == clone
+        assert restoredClone.uuid != source.uuid
+
+
+    def test_scenario_failed_loading_then_successful_loading(self):
+        with freeze_time("2026-01-01 10:00:00"):
+            source = self.build_identity_instance()
+            target = MainClass(readOnly=False)
+
+        checksum = target.checksum
+        corrupted = source.to_dict()
+        corrupted["lastModificationDatetimeIsoFormat"] = "corrupted"
+
+        assert target.from_dict(corrupted) == False
+        assert target.checksum == checksum
+        assert target.from_dict(source.to_dict()) == True
+        assert target.checksum == source.checksum
+        assert target == source

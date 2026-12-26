@@ -324,6 +324,9 @@ class ClassDiffChecked(ClassComparisonEvent):
     ###Properties###
     @property
     def differences(self):
+        if self.readOnly:
+            return copy.deepcopy(self._differences)
+
         return self._differences
 
     @differences.setter

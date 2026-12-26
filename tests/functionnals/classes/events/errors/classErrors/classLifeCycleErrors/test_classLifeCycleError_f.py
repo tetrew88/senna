@@ -164,3 +164,76 @@ class Test_classLifeCycleError_f(unittest.TestCase):
             cloneErr.subEvent = "resolvedLifeCycle"
             differences = original.diff(cloneErr)
             assert differences["subEvent"] == {"old": "lifeCycleAborted", "new": "resolvedLifeCycle"}
+
+
+    """identity scenarios"""
+    def build_identity_instance(self, readOnly: bool = False):
+        return ClassLifeCycleError(
+            targetId=1,
+            targetClassUuid="_identity",
+            targetClassName="_identity",
+            targetClassId=1,
+            targetClassCode=1,
+            eventId=1,
+            eventType="classLifeCycleError_identity",
+            event="class life cycle error_identity",
+            subEvent="_identity",
+            eventDatetime=datetime(2025, 6, 15, 8, 30),
+            eventCode=501,
+            eventLevel=3,
+            processed=True,
+            id=1,
+            classType="ClassLifeCycleError_identity",
+            description="instance of class life cycle error_identity",
+            extraData={'audit': {'history': [1, 2]}},
+            classId=1,
+            classLevel=1,
+            classCode=1,
+            className="ClassLifeCycleError_identity",
+            isActive=False,
+            instanceVersion=2,
+            classDescription="class contained all basic information/functinality of all class life cycle error of the core_identity",
+            tags=['identity', 'nested'],
+            sourceName="senna core_identity",
+            timeToLive=1,
+            priority=1,
+            readOnly=readOnly
+        )
+
+
+    def test_scenario_transmission_then_clone(self):
+        with freeze_time("2026-01-01 10:00:00"):
+            source = self.build_identity_instance()
+
+        received = source
+
+        for day in range(2, 7):
+            with freeze_time(f"2026-01-0{day} 10:00:00"):
+                received = ClassLifeCycleError.__init_from_bytes__(received.to_bytes())
+
+        assert received == source
+        assert received.checksum == source.checksum
+
+        with freeze_time("2026-01-08 10:00:00"):
+            clone = received.clone(readOnly=False)
+            restoredClone = ClassLifeCycleError.__init_from_json__(clone.to_json())
+
+        assert clone != source
+        assert restoredClone == clone
+        assert restoredClone.uuid != source.uuid
+
+
+    def test_scenario_failed_loading_then_successful_loading(self):
+        with freeze_time("2026-01-01 10:00:00"):
+            source = self.build_identity_instance()
+            target = ClassLifeCycleError(readOnly=False)
+
+        checksum = target.checksum
+        corrupted = source.to_dict()
+        corrupted["lastModificationDatetimeIsoFormat"] = "corrupted"
+
+        assert target.from_dict(corrupted) == False
+        assert target.checksum == checksum
+        assert target.from_dict(source.to_dict()) == True
+        assert target.checksum == source.checksum
+        assert target == source
