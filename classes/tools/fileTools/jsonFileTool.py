@@ -1,0 +1,332 @@
+"""extra import"""
+import json
+import tempfile
+from pathlib import Path
+
+"""core imports"""
+from classes.tools.fileTools.fileTool import *
+
+"""basic values"""
+BASIC_DESCRIPTION = "instance of json file tool"
+BASIC_CLASS_DESCRIPTION = "class contained all basic information/functinality of a json file tool"
+
+class JsonFileTool(FileTool):
+    """
+        class contained all basic information/functinality of a json file tool:
+            heritage:
+                MainClass
+                Tool
+                FileTool
+
+            parameters:
+                id: int
+                readOnly: bool
+                isActive: bool
+                instanceVersion: int
+                classId: int
+                classCode: int
+                classLevel: int
+                className: str
+                classDescription: str
+                classType: str
+                description: str
+                extraData: dict
+                tags: list
+                sourceName: str
+                timeToLive: int
+                priority: int
+
+                toolId: int
+                toolType: str
+                toolName: str
+                toolVersion: str
+                toolConfig: dict
+                
+            properties:
+                readOnly: allow to know is the class was lock (bool)
+
+                identifications informations:
+                    id: id of the element (int)
+                    uuid: uuid of the element (str) (readonly)
+                    sourceName: identification of the source of the class (str)
+
+                life cycle of the class:
+                    timeToLive: time validity of the element (int(0: immortal))
+                    instantiationDatetime: datetime creation of the class (datetime) (readonly)
+                    strInstantiationDatetime (str) (readonly)
+                    instantiationDatetimeIsoFormat (str) (readonly)
+
+                    update informations:
+                        instanceVersion: instanceVersion of the class (int)
+                        lastModificationDatetime: datetime of the last modification of the class (datetime)
+                        strLastModificationDatetime (str) (readonly)
+                        lastModificationDatetimeIsoFormat (str) (readonly)
+
+                main class informations:
+                    classType: type of class (str)
+                    classId: id of the class (int)
+                    classCode: code of the class (int(hexa))
+                    classLevel: level of the class (int (0: default 1: low, 2: medium, 3: high))
+                    className: name of the class (str)
+                    classDescription: description of the class (str)
+
+                tool informations:
+                    toolId: id of the tool (int)
+                    toolType: category/type of the tool (str: jsonFileTool)
+                    toolName: name of the tool (str: JsonFileTool)
+                    toolVersion: version of the tool (str)
+                    toolConfig: configuration dictionary of the tool (dict)
+
+                extra:
+                    description: description element (str)
+                    extraData: used for stock extra data of the element(dict)
+                    tags: list of tag (list(str))
+                    checksum: checksum of the class (str)
+                    priority: priority of the element (int (0: default 1: low, 2: medium, 3: high))
+
+                status informations:
+                    isActive: allow to know if the element is active (bool)
+                    isConform: allow to know if the class is conform (bool) (readOnly)
+                    isExpired: allow to know if the class is expired (bool) (readOnly)
+
+            methods:
+                __init__: init of the class
+
+                static methods:
+                    check methods:
+                        check_attribute_type_conformity: method used for check the conformity of an attribute (return: bool)
+
+                    init methods:
+                        __init_from_dict__: method used for initialize the class from a dict (return: JsonFileTool)
+                        __init_from_json__: method used for initialize the class from json value (return: JsonFileTool)
+                        __init_from_bytes__: method used for initialize the class from bytes value (return: JsonFileTool)
+
+                    is methods:
+                        is_json_file: method used for know if the content of the file is valid json (return: bool)
+
+                    json methods:
+                        refuse_json_constant: method used for refuse the constants who are not standard json (NaN, Infinity, -Infinity)
+
+                    read methods:
+                        read_json_file: method used for read the json data of the file (return: json data, defaultValue if the reading failed)
+
+                    write methods:
+                        write_json_file: method used for write data in json to the file (return: bool)
+                        update_json_file: method used for merge data into the json dict of the file, nested dict included (return: bool)
+    """
+
+    def __init__(self, toolId: int = 2, toolType: str = "jsonFileTool", toolName: str = "JsonFileTool", toolVersion: str = "1.0.0", toolConfig: dict = None, id: int = 0, readOnly: bool = True, classType: str = "JsonFileTool", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "JsonFileTool", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
+        try:
+            FileTool.__init__(self,
+                              toolId=toolId,
+                              toolType=toolType,
+                              toolName=toolName,
+                              toolVersion=toolVersion,
+                              toolConfig=toolConfig,
+                              id=id,
+                              readOnly=readOnly,
+                              classType=classType,
+                              description=description,
+                              extraData=extraData,
+                              classId=classId,
+                              classLevel=classLevel,
+                              classCode=classCode,
+                              className=className,
+                              isActive=isActive,
+                              instanceVersion=instanceVersion,
+                              classDescription=classDescription,
+                              tags=tags,
+                              sourceName=sourceName,
+                              timeToLive=timeToLive,
+                              priority=priority
+                              )
+        except Exception as error:
+            raise error
+
+    ###static methods###
+    """init methods"""
+    @staticmethod
+    def __init_from_dict__(data: dict):
+        """
+            method used for init the class from a dict
+
+                return:
+                    JsonFileTool
+        """
+        self = False
+
+        try:
+            if JsonFileTool.check_attribute_type_conformity(data, dict):
+                try:
+                    self = JsonFileTool(
+                        id=data["id"],
+                        toolId=data["toolId"],
+                        toolType=data["toolType"],
+                        toolName=data["toolName"],
+                        toolVersion=data["toolVersion"],
+                        toolConfig=data["toolConfig"],
+                        readOnly=data["readOnly"],
+                        classType=data["classType"],
+                        classId=data["classId"],
+                        classCode=data["classCode"],
+                        classLevel=data["classLevel"],
+                        className=data["className"],
+                        classDescription=data["classDescription"],
+                        description=data["description"],
+                        extraData=data["extraData"],
+                        isActive=data["isActive"],
+                        instanceVersion=data["instanceVersion"],
+                        tags=data["tags"],
+                        sourceName=data["sourceName"],
+                        timeToLive=data["timeToLive"],
+                        priority=data["priority"]
+                    )
+                    self.restore_identity(data)
+                except Exception as error:
+                    raise error
+            else:
+                raise TypeError("data must be dict")
+
+        except Exception as error:
+            raise error
+
+        return self
+
+    @staticmethod
+    def __init_from_json__(data):
+        """
+            method used for init the class from a json value
+
+                return:
+                    JsonFileTool
+        """
+        self = dictData = False
+
+        try:
+            dictData = json.loads(data)
+
+            self = JsonFileTool.__init_from_dict__(dictData)
+
+        except Exception as error:
+            raise error
+
+        return self
+
+    @staticmethod
+    def __init_from_bytes__(data):
+        """
+            method used for init the class from a bytes value
+
+                return:
+                    JsonFileTool
+        """
+        self = dictData = False
+
+        try:
+            if JsonFileTool.check_attribute_type_conformity(data, bytes):
+                self = JsonFileTool.__init_from_json__(data.decode(BYTES_ENCODING))
+            else:
+                raise TypeError("data must be bytes")
+
+        except Exception as error:
+            raise error
+
+        return self
+
+    """is methods"""
+    @staticmethod
+    def is_json_file(filePath: str, encoding: str = "utf-8"):
+        """
+            method used for know if the content of the file is valid json
+
+                return:
+                    bool
+        """
+        failedRead = object()
+
+        return JsonFileTool.read_json_file(filePath, encoding=encoding, defaultValue=failedRead) is not failedRead
+
+    """json methods"""
+    @staticmethod
+    def refuse_json_constant(constant: str):
+        """
+            method used for refuse the constants who are not standard json (NaN, Infinity, -Infinity)
+        """
+        raise ValueError(f"{constant} is not standard json")
+
+    """read methods"""
+    @staticmethod
+    def read_json_file(filePath: str, encoding: str = "utf-8", defaultValue=False):
+        """
+            method used for read the json data of the file
+            (false, null, {} and [] are valid json: use defaultValue or is_json_file for recognize a failure)
+
+                return:
+                    json data (defaultValue if the reading failed)
+        """
+        data = defaultValue
+
+        content = JsonFileTool.read_file(filePath, encoding=encoding)
+
+        if JsonFileTool.check_attribute_type_conformity(content, str):
+            try:
+                # some Windows editors add a BOM at the beginning of the file
+                data = json.loads(content.removeprefix("\ufeff"), parse_constant=JsonFileTool.refuse_json_constant)
+            except Exception:
+                data = defaultValue
+
+        return data
+
+    """write methods"""
+    @staticmethod
+    def write_json_file(filePath: str, data, encoding: str = "utf-8", overwrite: bool = True, indent: int = 4):
+        """
+            method used for write data in json to the file
+
+                return:
+                    bool
+        """
+        success = False
+
+        if (JsonFileTool.check_attribute_type_conformity(filePath, str) and filePath.strip() != ""
+                and JsonFileTool.check_attribute_type_conformity(encoding, str)
+                and JsonFileTool.check_attribute_type_conformity(overwrite, bool)
+                and JsonFileTool.check_attribute_type_conformity(indent, int)):
+            try:
+                content = json.dumps(data, ensure_ascii=False, allow_nan=False, indent=indent) + "\n"
+
+                # the link is followed: the target is replaced, not the link
+                target = Path(filePath).resolve(strict=False)
+
+                # complete file next to the destination before the replacement: a failure never damages the existing file
+                with tempfile.TemporaryDirectory(dir=target.parent) as tempDirectory:
+                    tempFile = str(Path(tempDirectory) / target.name)
+
+                    # the copy keeps the permissions of the existing file
+                    if not target.exists() or JsonFileTool.copy_file(str(target), tempFile):
+                        if JsonFileTool.write_file(tempFile, content, encoding=encoding):
+                            success = JsonFileTool.move_file(tempFile, str(target), overwrite=overwrite)
+            except Exception:
+                success = False
+
+        return success
+
+    @staticmethod
+    def update_json_file(filePath: str, updateData: dict, encoding: str = "utf-8", indent: int = 4):
+        """
+            method used for merge data into the json dict of the file, nested dict included
+
+                return:
+                    bool
+        """
+        success = False
+
+        if (JsonFileTool.check_attribute_type_conformity(updateData, dict)
+                and all(JsonFileTool.check_attribute_type_conformity(key, str) for key in updateData.keys())):
+            currentData = JsonFileTool.read_json_file(filePath, encoding=encoding)
+
+            if JsonFileTool.check_attribute_type_conformity(currentData, dict):
+                JsonFileTool.merge_config(currentData, updateData)
+                success = JsonFileTool.write_json_file(filePath, currentData, encoding=encoding, indent=indent)
+
+        return success
