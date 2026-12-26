@@ -169,7 +169,7 @@ class JsonFileAttributeNotConform(FileAttributeNotConform, JsonFileError):
                     __str__
     """
 
-    def __init__(self, attributeName: str = "", expectedType: str = "", targetJsonIsValid: bool = False, targetJsonRootType: str = "", targetJsonLength: int = -1, targetFilePath: str = "", targetFileName: str = "", targetFileSize: int = -1, targetFileChecksum: str = "", targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "jsonFileError", event: str = "json file attribute not conform", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 422, eventLevel: int = 2, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "JsonFileAttributeNotConform", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "JsonFileAttributeNotConform", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
+    def __init__(self, attributeName: str = "", expectedType: str = "", targetJsonIsValid: bool = False, targetJsonRootType: str = "", targetJsonLength: int = -1, targetFilePath: str = "", targetFileName: str = "", targetFileSize: int = -1, targetFileChecksum: str = "", targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "jsonFileError", event: str = "json file attribute not conform", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = CODE_NOT_CONFORM, eventLevel: int = LEVEL_MEDIUM, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "JsonFileAttributeNotConform", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "JsonFileAttributeNotConform", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             FileAttributeNotConform.__init__(self,
                                              attributeName=attributeName,
@@ -420,4 +420,4 @@ class JsonFileAttributeNotConform(FileAttributeNotConform, JsonFileError):
                 targetJsonRootType: {self.targetJsonRootType}\n\
                 targetJsonLength: {self.targetJsonLength}\n")
         else:
-            return "class not conform"
+            return NOT_CONFORM_TEXT

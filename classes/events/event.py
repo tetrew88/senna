@@ -1,7 +1,6 @@
 """extra import"""
 import json
 from datetime import datetime
-from babel.dates import format_datetime
 
 """core imports"""
 from classes.mainClass import *
@@ -192,7 +191,7 @@ class Event(MainClass, Exception):
                     clone: method used for clone the class (return: class instance)
     """
 
-    def __init__(self, eventId: int = 0, eventType: str = "event", event: str = "event", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 0, eventLevel: int = 0, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "Event", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "Event", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
+    def __init__(self, eventId: int = 0, eventType: str = "event", event: str = "event", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 0, eventLevel: int = 0, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "Event", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "Event", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             MainClass.__init__(self,
                                id=id,
@@ -219,7 +218,7 @@ class Event(MainClass, Exception):
                         if self.check_attribute_type_conformity(subEvent, str):
                             if eventDatetime is None or self.check_attribute_type_conformity(eventDatetime, datetime):
                                 if self.check_attribute_type_conformity(eventCode, int):
-                                    if self.check_attribute_type_conformity(eventLevel, int) and 0 <= eventLevel <= 3:
+                                    if self.check_attribute_type_conformity(eventLevel, int) and LEVEL_DEFAULT <= eventLevel <= LEVEL_HIGH:
                                         if self.check_attribute_type_conformity(processed, bool):
                                             self._eventId = eventId
                                             self._eventType = eventType
@@ -442,7 +441,7 @@ class Event(MainClass, Exception):
     @eventLevel.setter
     def eventLevel(self, value):
         if self.readOnly == False:
-            if self.check_attribute_type_conformity(value, int) and 0 <= value <= 3:
+            if self.check_attribute_type_conformity(value, int) and LEVEL_DEFAULT <= value <= LEVEL_HIGH:
                 self._eventLevel = value
                 self.update_update_informations()
             else:
@@ -467,7 +466,7 @@ class Event(MainClass, Exception):
 
     @property
     def strEventDatetime(self):
-        return format_datetime(self.eventDatetime, format='long', locale=LANGUAGE)
+        return MainClass.get_str_datetime(self.eventDatetime)
 
     @strEventDatetime.setter
     def strEventDatetime(self, value):
@@ -536,7 +535,7 @@ class Event(MainClass, Exception):
         eventLevelIsConform = False
 
         if self.check_attribute_type_conformity(self.eventLevel, int):
-            if 0 <= self.eventLevel <= 3:
+            if LEVEL_DEFAULT <= self.eventLevel <= LEVEL_HIGH:
                 eventLevelIsConform = True
 
         return eventLevelIsConform
@@ -712,4 +711,4 @@ class Event(MainClass, Exception):
                 strEventDatetime: {self.strEventDatetime}\n\
                 eventDatetimeIsoFormat: {self.eventDatetimeIsoFormat}\n")
         else:
-            return "class not conform"
+            return NOT_CONFORM_TEXT

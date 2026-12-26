@@ -186,7 +186,7 @@ class JsonConfigFileAccessError(JsonFileAccessError, ConfigFileAccessError, Json
                     __str__
     """
 
-    def __init__(self, accessorName: str = "", accessType: str = "read", targetJsonIsValid: bool = False, targetJsonRootType: str = "", targetJsonLength: int = -1, targetConfigIsValid: bool = False, targetConfigFormat: str = "", targetConfigIsComplete: bool = False, targetFilePath: str = "", targetFileName: str = "", targetFileSize: int = -1, targetFileChecksum: str = "", targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "jsonConfigFileAccessError", event: str = "json config file access error", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 403, eventLevel: int = 2, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "JsonConfigFileAccessError", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "JsonConfigFileAccessError", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
+    def __init__(self, accessorName: str = "", accessType: str = "read", targetJsonIsValid: bool = False, targetJsonRootType: str = "", targetJsonLength: int = -1, targetConfigIsValid: bool = False, targetConfigFormat: str = "", targetConfigIsComplete: bool = False, targetFilePath: str = "", targetFileName: str = "", targetFileSize: int = -1, targetFileChecksum: str = "", targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "jsonConfigFileAccessError", event: str = "json config file access error", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = CODE_ACCESS_DENIED, eventLevel: int = LEVEL_MEDIUM, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "JsonConfigFileAccessError", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "JsonConfigFileAccessError", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             JsonFileAccessError.__init__(self,
                                          accessorName=accessorName,
@@ -443,4 +443,4 @@ class JsonConfigFileAccessError(JsonFileAccessError, ConfigFileAccessError, Json
                 targetConfigFormat: {self.targetConfigFormat}\n\
                 targetConfigIsComplete: {self.targetConfigIsComplete}\n")
         else:
-            return "class not conform"
+            return NOT_CONFORM_TEXT

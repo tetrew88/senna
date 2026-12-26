@@ -172,7 +172,7 @@ class FailedUnregisterBytesFile(FailedUnregisterFile, BytesFileStorageError):
                     __str__
     """
 
-    def __init__(self, storageName: str = "", storageAction: str = "unregister", targetBytesIsAnalyzed: bool = False, targetBytesFormat: str = "", targetBytesIsBinary: bool = False, targetFilePath: str = "", targetFileName: str = "", targetFileSize: int = -1, targetFileChecksum: str = "", targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "bytesFileStorageError", event: str = "failed unregister bytes file", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 500, eventLevel: int = 2, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "FailedUnregisterBytesFile", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "FailedUnregisterBytesFile", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
+    def __init__(self, storageName: str = "", storageAction: str = "unregister", targetBytesIsAnalyzed: bool = False, targetBytesFormat: str = "", targetBytesIsBinary: bool = False, targetFilePath: str = "", targetFileName: str = "", targetFileSize: int = -1, targetFileChecksum: str = "", targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "bytesFileStorageError", event: str = "failed unregister bytes file", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = CODE_FAILURE, eventLevel: int = LEVEL_MEDIUM, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "FailedUnregisterBytesFile", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "FailedUnregisterBytesFile", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             FailedUnregisterFile.__init__(self,
                                           storageName=storageName,
@@ -423,4 +423,4 @@ class FailedUnregisterBytesFile(FailedUnregisterFile, BytesFileStorageError):
                 targetBytesFormat: {self.targetBytesFormat}\n\
                 targetBytesIsBinary: {self.targetBytesIsBinary}\n")
         else:
-            return "class not conform"
+            return NOT_CONFORM_TEXT

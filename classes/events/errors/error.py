@@ -3,6 +3,15 @@ import json
 from datetime import datetime
 
 """core imports"""
+from globalValues import CODE_BAD_REQUEST
+from globalValues import CODE_ACCESS_DENIED
+from globalValues import CODE_NOT_FOUND
+from globalValues import CODE_CONFLICT
+from globalValues import CODE_EXPIRED
+from globalValues import CODE_UNKNOWN_FORMAT
+from globalValues import CODE_NOT_CONFORM
+from globalValues import CODE_LOCKED
+from globalValues import CODE_FAILURE
 from classes.events.event import *
 
 """basic values"""
@@ -106,7 +115,7 @@ class Error(Event):
                     __init_from_bytes__: method used for initialize the class from bytes value (return: Error)
     """
 
-    def __init__(self, eventId: int = 0, eventType: str = "error", event: str = "error", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 0, eventLevel: int = 0, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "Error", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "Error", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
+    def __init__(self, eventId: int = 0, eventType: str = "error", event: str = "error", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 0, eventLevel: int = 0, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "Error", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "Error", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             Event.__init__(self,
                            eventId=eventId,

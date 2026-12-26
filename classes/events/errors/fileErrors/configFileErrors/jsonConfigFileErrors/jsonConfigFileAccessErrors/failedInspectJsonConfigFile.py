@@ -190,7 +190,7 @@ class FailedInspectJsonConfigFile(FailedInspectJsonFile, FailedInspectConfigFile
                     __str__
     """
 
-    def __init__(self, accessorName: str = "", accessType: str = "inspect", targetJsonIsValid: bool = False, targetJsonRootType: str = "", targetJsonLength: int = -1, targetConfigIsValid: bool = False, targetConfigFormat: str = "", targetConfigIsComplete: bool = False, targetFilePath: str = "", targetFileName: str = "", targetFileSize: int = -1, targetFileChecksum: str = "", targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "jsonConfigFileAccessError", event: str = "failed inspect json config file", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 500, eventLevel: int = 2, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "FailedInspectJsonConfigFile", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "FailedInspectJsonConfigFile", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
+    def __init__(self, accessorName: str = "", accessType: str = "inspect", targetJsonIsValid: bool = False, targetJsonRootType: str = "", targetJsonLength: int = -1, targetConfigIsValid: bool = False, targetConfigFormat: str = "", targetConfigIsComplete: bool = False, targetFilePath: str = "", targetFileName: str = "", targetFileSize: int = -1, targetFileChecksum: str = "", targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "jsonConfigFileAccessError", event: str = "failed inspect json config file", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = CODE_FAILURE, eventLevel: int = LEVEL_MEDIUM, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "FailedInspectJsonConfigFile", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "FailedInspectJsonConfigFile", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             FailedInspectJsonFile.__init__(self,
                                            accessorName=accessorName,
@@ -447,4 +447,4 @@ class FailedInspectJsonConfigFile(FailedInspectJsonFile, FailedInspectConfigFile
                 targetConfigFormat: {self.targetConfigFormat}\n\
                 targetConfigIsComplete: {self.targetConfigIsComplete}\n")
         else:
-            return "class not conform"
+            return NOT_CONFORM_TEXT

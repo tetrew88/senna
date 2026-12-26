@@ -154,7 +154,7 @@ class FileTimeToLiveUpdated(FileLifeCycleEvent):
                     __str__
     """
 
-    def __init__(self, oldTimeToLive: int = 0, newTimeToLive: int = 0, targetFilePath: str = "", targetFileName: str = "", targetFileSize: int = -1, targetFileChecksum: str = "", targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "fileLifeCycleEvent", event: str = "file time to live updated", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 0, eventLevel: int = 0, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "FileTimeToLiveUpdated", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "FileTimeToLiveUpdated", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
+    def __init__(self, oldTimeToLive: int = 0, newTimeToLive: int = 0, targetFilePath: str = "", targetFileName: str = "", targetFileSize: int = -1, targetFileChecksum: str = "", targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "fileLifeCycleEvent", event: str = "file time to live updated", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 0, eventLevel: int = 0, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "FileTimeToLiveUpdated", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "FileTimeToLiveUpdated", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             FileLifeCycleEvent.__init__(self,
                                         targetFilePath=targetFilePath,
@@ -433,4 +433,4 @@ class FileTimeToLiveUpdated(FileLifeCycleEvent):
                 oldTimeToLive: {self.oldTimeToLive}\n\
                 newTimeToLive: {self.newTimeToLive}\n")
         else:
-            return "class not conform"
+            return NOT_CONFORM_TEXT

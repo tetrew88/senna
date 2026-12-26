@@ -158,7 +158,7 @@ class LogFileLifeCycleEvent(FileLifeCycleEvent, LogFileEvent):
                     __str__
     """
 
-    def __init__(self, targetLogIsValid: bool = False, targetLogEntryCount: int = -1, targetLogDamagedLineCount: int = -1, targetFilePath: str = "", targetFileName: str = "", targetFileSize: int = -1, targetFileChecksum: str = "", targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "logFileLifeCycleEvent", event: str = "log file life cycle event", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 0, eventLevel: int = 0, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "LogFileLifeCycleEvent", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "LogFileLifeCycleEvent", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
+    def __init__(self, targetLogIsValid: bool = False, targetLogEntryCount: int = -1, targetLogDamagedLineCount: int = -1, targetFilePath: str = "", targetFileName: str = "", targetFileSize: int = -1, targetFileChecksum: str = "", targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "logFileLifeCycleEvent", event: str = "log file life cycle event", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 0, eventLevel: int = 0, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "LogFileLifeCycleEvent", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "LogFileLifeCycleEvent", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             FileLifeCycleEvent.__init__(self,
                                         targetFilePath=targetFilePath,
@@ -405,4 +405,4 @@ class LogFileLifeCycleEvent(FileLifeCycleEvent, LogFileEvent):
                 targetLogEntryCount: {self.targetLogEntryCount}\n\
                 targetLogDamagedLineCount: {self.targetLogDamagedLineCount}\n")
         else:
-            return "class not conform"
+            return NOT_CONFORM_TEXT

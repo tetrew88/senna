@@ -117,7 +117,7 @@ class JsonLogFileTool(JsonFileTool, LogFileTool):
                         append_log_entry: method used for append an entry at the end of the log, the file is created if it does not exist (return: bool)
     """
 
-    def __init__(self, toolId: int = 5, toolType: str = "jsonLogFileTool", toolName: str = "JsonLogFileTool", toolVersion: str = "1.0.0", toolConfig: dict = None, id: int = 0, readOnly: bool = True, classType: str = "JsonLogFileTool", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "JsonLogFileTool", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
+    def __init__(self, toolId: int = 5, toolType: str = "jsonLogFileTool", toolName: str = "JsonLogFileTool", toolVersion: str = "1.0.0", toolConfig: dict = None, id: int = 0, readOnly: bool = True, classType: str = "JsonLogFileTool", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "JsonLogFileTool", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             JsonFileTool.__init__(self,
                                   toolId=toolId,
@@ -237,7 +237,7 @@ class JsonLogFileTool(JsonFileTool, LogFileTool):
 
     """entry methods"""
     @staticmethod
-    def create_log_entry(message: str, level: str = "INFO", sourceName: str = "senna core", entryDatetime: datetime = None, extraData: dict = None):
+    def create_log_entry(message: str, level: str = BASIC_LOG_LEVEL, sourceName: str = BASIC_SOURCE_NAME, entryDatetime: datetime = None, extraData: dict = None):
         """
             method used for create a conform log entry, dated now if entryDatetime is None
 
@@ -312,7 +312,7 @@ class JsonLogFileTool(JsonFileTool, LogFileTool):
 
     """read methods"""
     @staticmethod
-    def read_log_entries(filePath: str, minimumLevel: str = "DEBUG", startDatetime: datetime = None, endDatetime: datetime = None, sourceName: str = None, searchedMessage: str = None, maxEntries: int = 0, defaultValue=False):
+    def read_log_entries(filePath: str, minimumLevel: str = MINIMUM_LOG_LEVEL, startDatetime: datetime = None, endDatetime: datetime = None, sourceName: str = None, searchedMessage: str = None, maxEntries: int = 0, defaultValue=False):
         """
             method used for read the entries of the log, with optional filters
             (startDatetime and endDatetime are included, maxEntries keeps only the last entries, 0: all the entries)
@@ -340,7 +340,7 @@ class JsonLogFileTool(JsonFileTool, LogFileTool):
 
     """write methods"""
     @staticmethod
-    def append_log_entry(filePath: str, message: str, level: str = "INFO", sourceName: str = "senna core", entryDatetime: datetime = None, extraData: dict = None):
+    def append_log_entry(filePath: str, message: str, level: str = BASIC_LOG_LEVEL, sourceName: str = BASIC_SOURCE_NAME, entryDatetime: datetime = None, extraData: dict = None):
         """
             method used for append an entry at the end of the log, dated now if entryDatetime is None
             (the file is created if it does not exist, but not its directory)

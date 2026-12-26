@@ -190,7 +190,7 @@ class BytesLogFileAccessDenied(BytesFileAccessDenied, LogFileAccessDenied, Bytes
                     __str__
     """
 
-    def __init__(self, accessorName: str = "", accessType: str = "read", targetBytesIsAnalyzed: bool = False, targetBytesFormat: str = "", targetBytesIsBinary: bool = False, targetLogIsValid: bool = False, targetLogEntryCount: int = -1, targetLogDamagedLineCount: int = -1, targetFilePath: str = "", targetFileName: str = "", targetFileSize: int = -1, targetFileChecksum: str = "", targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "bytesLogFileAccessError", event: str = "bytes log file access denied", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 403, eventLevel: int = 3, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "BytesLogFileAccessDenied", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "BytesLogFileAccessDenied", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
+    def __init__(self, accessorName: str = "", accessType: str = "read", targetBytesIsAnalyzed: bool = False, targetBytesFormat: str = "", targetBytesIsBinary: bool = False, targetLogIsValid: bool = False, targetLogEntryCount: int = -1, targetLogDamagedLineCount: int = -1, targetFilePath: str = "", targetFileName: str = "", targetFileSize: int = -1, targetFileChecksum: str = "", targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "bytesLogFileAccessError", event: str = "bytes log file access denied", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = CODE_ACCESS_DENIED, eventLevel: int = LEVEL_HIGH, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "BytesLogFileAccessDenied", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "BytesLogFileAccessDenied", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             BytesFileAccessDenied.__init__(self,
                                            accessorName=accessorName,
@@ -447,4 +447,4 @@ class BytesLogFileAccessDenied(BytesFileAccessDenied, LogFileAccessDenied, Bytes
                 targetLogEntryCount: {self.targetLogEntryCount}\n\
                 targetLogDamagedLineCount: {self.targetLogDamagedLineCount}\n")
         else:
-            return "class not conform"
+            return NOT_CONFORM_TEXT

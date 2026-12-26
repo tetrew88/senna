@@ -178,7 +178,7 @@ class JsonConfigFileNotConform(JsonFileNotConform, ConfigFileNotConform, JsonCon
                     __str__
     """
 
-    def __init__(self, targetJsonIsValid: bool = False, targetJsonRootType: str = "", targetJsonLength: int = -1, targetConfigIsValid: bool = False, targetConfigFormat: str = "", targetConfigIsComplete: bool = False, targetFilePath: str = "", targetFileName: str = "", targetFileSize: int = -1, targetFileChecksum: str = "", targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "jsonConfigFileError", event: str = "json config file not conform", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 422, eventLevel: int = 3, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "JsonConfigFileNotConform", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "JsonConfigFileNotConform", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
+    def __init__(self, targetJsonIsValid: bool = False, targetJsonRootType: str = "", targetJsonLength: int = -1, targetConfigIsValid: bool = False, targetConfigFormat: str = "", targetConfigIsComplete: bool = False, targetFilePath: str = "", targetFileName: str = "", targetFileSize: int = -1, targetFileChecksum: str = "", targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "jsonConfigFileError", event: str = "json config file not conform", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = CODE_NOT_CONFORM, eventLevel: int = LEVEL_HIGH, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "JsonConfigFileNotConform", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "JsonConfigFileNotConform", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             JsonFileNotConform.__init__(self,
                                         targetJsonIsValid=targetJsonIsValid,
@@ -431,4 +431,4 @@ class JsonConfigFileNotConform(JsonFileNotConform, ConfigFileNotConform, JsonCon
                 targetConfigFormat: {self.targetConfigFormat}\n\
                 targetConfigIsComplete: {self.targetConfigIsComplete}\n")
         else:
-            return "class not conform"
+            return NOT_CONFORM_TEXT

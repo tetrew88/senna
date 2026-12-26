@@ -9,15 +9,13 @@ from datetime import datetime
 from pathlib import Path
 
 """core imports"""
+from globalValues import PERMISSIONS_MASK
+from globalValues import WINDOWS_JUNCTION_TAG
 from classes.tools.tool import *
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of folder tool"
 BASIC_CLASS_DESCRIPTION = "class contained all basic information/functinality of a folder tool"
-
-"""windows values"""
-# value of a junction in the st_reparse_tag given by Windows: a junction is a link between two folders
-WINDOWS_JUNCTION_TAG = 0xA0000003
 
 class FolderTool(Tool):
     """
@@ -161,7 +159,7 @@ class FolderTool(Tool):
                         retry_read_only_deletion: method used by delete_folder for retry the deletion of an element refused by Windows because it is read-only (return: None)
     """
 
-    def __init__(self, toolId: int = 1, toolType: str = "folderTool", toolName: str = "FolderTool", toolVersion: str = "1.0.0", toolConfig: dict = None, id: int = 0, readOnly: bool = True, classType: str = "FolderTool", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "FolderTool", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
+    def __init__(self, toolId: int = 1, toolType: str = "folderTool", toolName: str = "FolderTool", toolVersion: str = "1.0.0", toolConfig: dict = None, id: int = 0, readOnly: bool = True, classType: str = "FolderTool", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "FolderTool", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             Tool.__init__(self,
                           toolId=toolId,
@@ -415,7 +413,7 @@ class FolderTool(Tool):
 
         if FolderTool.folder_exists(folderPath):
             try:
-                perms = oct(Path(FolderTool.normalize_path(folderPath)).stat().st_mode & 0o777)
+                perms = oct(Path(FolderTool.normalize_path(folderPath)).stat().st_mode & PERMISSIONS_MASK)
             except Exception:
                 perms = ""
 

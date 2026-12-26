@@ -4,6 +4,8 @@ import tempfile
 from pathlib import Path
 
 """core imports"""
+from globalValues import JSON_INDENT
+from globalValues import TEXT_BOM
 from classes.tools.fileTools.fileTool import *
 
 """basic values"""
@@ -115,7 +117,7 @@ class JsonFileTool(FileTool):
                         update_json_file: method used for merge data into the json dict of the file, nested dict included (return: bool)
     """
 
-    def __init__(self, toolId: int = 2, toolType: str = "jsonFileTool", toolName: str = "JsonFileTool", toolVersion: str = "1.0.0", toolConfig: dict = None, id: int = 0, readOnly: bool = True, classType: str = "JsonFileTool", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "JsonFileTool", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
+    def __init__(self, toolId: int = 2, toolType: str = "jsonFileTool", toolName: str = "JsonFileTool", toolVersion: str = "1.0.0", toolConfig: dict = None, id: int = 0, readOnly: bool = True, classType: str = "JsonFileTool", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "JsonFileTool", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             FileTool.__init__(self,
                               toolId=toolId,
@@ -235,7 +237,7 @@ class JsonFileTool(FileTool):
 
     """is methods"""
     @staticmethod
-    def is_json_file(filePath: str, encoding: str = "utf-8"):
+    def is_json_file(filePath: str, encoding: str = BYTES_ENCODING):
         """
             method used for know if the content of the file is valid json
 
@@ -256,7 +258,7 @@ class JsonFileTool(FileTool):
 
     """read methods"""
     @staticmethod
-    def read_json_file(filePath: str, encoding: str = "utf-8", defaultValue=False):
+    def read_json_file(filePath: str, encoding: str = BYTES_ENCODING, defaultValue=False):
         """
             method used for read the json data of the file
             (false, null, {} and [] are valid json: use defaultValue or is_json_file for recognize a failure)
@@ -271,7 +273,7 @@ class JsonFileTool(FileTool):
         if JsonFileTool.check_attribute_type_conformity(content, str):
             try:
                 # some Windows editors add a BOM at the beginning of the file
-                data = json.loads(content.removeprefix("\ufeff"), parse_constant=JsonFileTool.refuse_json_constant)
+                data = json.loads(content.removeprefix(TEXT_BOM), parse_constant=JsonFileTool.refuse_json_constant)
             except Exception:
                 data = defaultValue
 
@@ -279,7 +281,7 @@ class JsonFileTool(FileTool):
 
     """write methods"""
     @staticmethod
-    def write_json_file(filePath: str, data, encoding: str = "utf-8", overwrite: bool = True, indent: int = 4):
+    def write_json_file(filePath: str, data, encoding: str = BYTES_ENCODING, overwrite: bool = True, indent: int = JSON_INDENT):
         """
             method used for write data in json to the file
 
@@ -312,7 +314,7 @@ class JsonFileTool(FileTool):
         return success
 
     @staticmethod
-    def update_json_file(filePath: str, updateData: dict, encoding: str = "utf-8", indent: int = 4):
+    def update_json_file(filePath: str, updateData: dict, encoding: str = BYTES_ENCODING, indent: int = JSON_INDENT):
         """
             method used for merge data into the json dict of the file, nested dict included
 

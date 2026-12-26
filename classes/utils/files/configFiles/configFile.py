@@ -6,6 +6,7 @@ import re
 import tomllib
 
 """core imports"""
+from globalValues import TEXT_BOM
 from classes.utils.files.file import *
 from classes.tools.fileTools.jsonFileTool import JsonFileTool
 
@@ -151,7 +152,7 @@ class ConfigFile(File):
                     __str__
     """
 
-    def __init__(self, filePath: str = "", includeChecksum: bool = True, configRequiredKeys: list = None, id: int = 0, readOnly: bool = True, classType: str = "ConfigFile", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "ConfigFile", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
+    def __init__(self, filePath: str = "", includeChecksum: bool = True, configRequiredKeys: list = None, id: int = 0, readOnly: bool = True, classType: str = "ConfigFile", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "ConfigFile", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             File.__init__(self,
                           filePath=filePath,
@@ -362,7 +363,7 @@ class ConfigFile(File):
 
             if ConfigFile.check_attribute_type_conformity(content, str):
                 # some Windows editors add a BOM at the beginning of the file
-                content = content.removeprefix("\ufeff")
+                content = content.removeprefix(TEXT_BOM)
 
                 try:
                     if configFormat == "ini":
@@ -626,4 +627,4 @@ class ConfigFile(File):
                 configMissingKeys: {self.configMissingKeys}\n\
                 configIsComplete: {self.configIsComplete}\n")
         else:
-            return "class not conform"
+            return NOT_CONFORM_TEXT
