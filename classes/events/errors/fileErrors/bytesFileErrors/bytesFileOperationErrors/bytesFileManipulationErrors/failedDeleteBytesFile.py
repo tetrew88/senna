@@ -174,7 +174,7 @@ class FailedDeleteBytesFile(FailedDeleteFile, BytesFileManipulationError):
                     __str__
     """
 
-    def __init__(self, destinationPath: str = "", fileAction: str = "delete", targetBytesIsAnalyzed: bool = False, targetBytesFormat: str = "", targetBytesIsBinary: bool = False, targetFilePath: str = "", targetFileName: str = "", targetFileSize: int = -1, targetFileChecksum: str = "", targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "bytesFileManipulationError", event: str = "failed delete bytes file", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 500, eventLevel: int = 2, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "FailedDeleteBytesFile", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "FailedDeleteBytesFile", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
+    def __init__(self, destinationPath: str = "", fileAction: str = "delete", targetBytesIsAnalyzed: bool = False, targetBytesFormat: str = "", targetBytesIsBinary: bool = False, targetFilePath: str = "", targetFileName: str = "", targetFileSize: int = -1, targetFileChecksum: str = "", targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "bytesFileManipulationError", event: str = "failed delete bytes file", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = CODE_FAILURE, eventLevel: int = LEVEL_MEDIUM, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "FailedDeleteBytesFile", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "FailedDeleteBytesFile", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             FailedDeleteFile.__init__(self,
                                       destinationPath=destinationPath,
@@ -425,4 +425,4 @@ class FailedDeleteBytesFile(FailedDeleteFile, BytesFileManipulationError):
                 targetBytesFormat: {self.targetBytesFormat}\n\
                 targetBytesIsBinary: {self.targetBytesIsBinary}\n")
         else:
-            return "class not conform"
+            return NOT_CONFORM_TEXT

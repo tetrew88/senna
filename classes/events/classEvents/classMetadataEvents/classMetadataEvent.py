@@ -144,7 +144,7 @@ class ClassMetadataEvent(ClassEvent):
                     __str__
     """
 
-    def __init__(self, metadataField: str = "", modifiedKeys: list = None, targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "classMetadataEvent", event: str = "class metadata event", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 0, eventLevel: int = 0, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "ClassMetadataEvent", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "ClassMetadataEvent", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
+    def __init__(self, metadataField: str = "", modifiedKeys: list = None, targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "classMetadataEvent", event: str = "class metadata event", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 0, eventLevel: int = 0, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "ClassMetadataEvent", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "ClassMetadataEvent", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             ClassEvent.__init__(self,
                                 targetId=targetId,
@@ -431,4 +431,4 @@ class ClassMetadataEvent(ClassEvent):
                 metadataField: {self.metadataField}\n\
                 modifiedKeys: {self.modifiedKeys}\n")
         else:
-            return "class not conform"
+            return NOT_CONFORM_TEXT

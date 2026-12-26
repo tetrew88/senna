@@ -153,7 +153,7 @@ class Folder(MainClass):
                     __str__
     """
 
-    def __init__(self, folderPath: str = "", includeContent: bool = True, id: int = 0, readOnly: bool = True, classType: str = "Folder", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "Folder", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
+    def __init__(self, folderPath: str = "", includeContent: bool = True, id: int = 0, readOnly: bool = True, classType: str = "Folder", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "Folder", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             MainClass.__init__(self,
                                id=id,
@@ -873,4 +873,4 @@ class Folder(MainClass):
                 folderModificationDatetimeIsoFormat: {self.folderModificationDatetimeIsoFormat}\n\
                 folderAccessDatetimeIsoFormat: {self.folderAccessDatetimeIsoFormat}\n")
         else:
-            return "class not conform"
+            return NOT_CONFORM_TEXT

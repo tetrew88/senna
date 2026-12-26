@@ -120,7 +120,7 @@ class Tool(MainClass):
                     __str__
     """
 
-    def __init__(self, toolId: int = 0, toolType: str = "tool", toolName: str = "tool", toolVersion: str = "1.0.0", toolConfig: dict = None, id: int = 0, readOnly: bool = True, classType: str = "Tool", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "Tool", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
+    def __init__(self, toolId: int = 0, toolType: str = "tool", toolName: str = "tool", toolVersion: str = "1.0.0", toolConfig: dict = None, id: int = 0, readOnly: bool = True, classType: str = "Tool", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "Tool", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             MainClass.__init__(self,
                                id=id,
@@ -515,4 +515,4 @@ class Tool(MainClass):
                 toolName: {self.toolName}\n\
                 toolVersion: {self.toolVersion}\n")
         else:
-            return "class not conform"
+            return NOT_CONFORM_TEXT

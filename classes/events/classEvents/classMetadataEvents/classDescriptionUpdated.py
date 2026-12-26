@@ -136,7 +136,7 @@ class ClassDescriptionUpdated(ClassMetadataEvent):
                  classType: str = "ClassDescriptionUpdated", description: str = BASIC_DESCRIPTION,
                  extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0,
                  className: str = "ClassDescriptionUpdated", isActive: bool = True, instanceVersion: int = 1,
-                 classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core",
+                 classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME,
                  timeToLive: int = 0, priority: int = 0):
         try:
             ClassMetadataEvent.__init__(self,

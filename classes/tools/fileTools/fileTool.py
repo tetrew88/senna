@@ -9,6 +9,8 @@ from datetime import datetime
 from pathlib import Path
 
 """core imports"""
+from globalValues import FILE_CHUNK_SIZE
+from globalValues import PERMISSIONS_MASK
 from classes.tools.tool import *
 
 """basic values"""
@@ -142,7 +144,7 @@ class FileTool(Tool):
                         delete_file: method used for delete the file from disk (return: bool)
     """
 
-    def __init__(self, toolId: int = 1, toolType: str = "fileTool", toolName: str = "FileTool", toolVersion: str = "1.0.0", toolConfig: dict = None, id: int = 0, readOnly: bool = True, classType: str = "FileTool", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "FileTool", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
+    def __init__(self, toolId: int = 1, toolType: str = "fileTool", toolName: str = "FileTool", toolVersion: str = "1.0.0", toolConfig: dict = None, id: int = 0, readOnly: bool = True, classType: str = "FileTool", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "FileTool", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             Tool.__init__(self,
                           toolId=toolId,
@@ -372,7 +374,7 @@ class FileTool(Tool):
 
         if FileTool.file_exists(filePath):
             try:
-                perms = oct(Path(filePath).stat().st_mode & 0o777)
+                perms = oct(Path(filePath).stat().st_mode & PERMISSIONS_MASK)
             except Exception:
                 perms = ""
 
@@ -448,7 +450,7 @@ class FileTool(Tool):
             try:
                 hasher = hashlib.sha256()
                 with Path(filePath).open("rb") as fileHandle:
-                    for chunk in iter(lambda: fileHandle.read(8192), b""):
+                    for chunk in iter(lambda: fileHandle.read(FILE_CHUNK_SIZE), b""):
                         hasher.update(chunk)
                 digest = hasher.hexdigest()
             except Exception:
@@ -586,7 +588,7 @@ class FileTool(Tool):
 
     """read methods"""
     @staticmethod
-    def read_file(filePath: str, encoding: str = "utf-8"):
+    def read_file(filePath: str, encoding: str = BYTES_ENCODING):
         """
             method used for read text content from the file
 
@@ -605,7 +607,7 @@ class FileTool(Tool):
 
     """write methods"""
     @staticmethod
-    def write_file(filePath: str, content: str, encoding: str = "utf-8", overwrite: bool = True):
+    def write_file(filePath: str, content: str, encoding: str = BYTES_ENCODING, overwrite: bool = True):
         """
             method used for write text content to the file
 
@@ -633,7 +635,7 @@ class FileTool(Tool):
         return success
 
     @staticmethod
-    def append_file(filePath: str, content: str, encoding: str = "utf-8"):
+    def append_file(filePath: str, content: str, encoding: str = BYTES_ENCODING):
         """
             method used for append text content to the file
 

@@ -174,7 +174,7 @@ class FailedGetConfigFileBaseName(FailedGetFileBaseName, ConfigFileInformationEr
                     __str__
     """
 
-    def __init__(self, accessorName: str = "", accessType: str = "get", targetConfigIsValid: bool = False, targetConfigFormat: str = "", targetConfigIsComplete: bool = False, targetFilePath: str = "", targetFileName: str = "", targetFileSize: int = -1, targetFileChecksum: str = "", targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "configFileInformationError", event: str = "failed get config file base name", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 500, eventLevel: int = 2, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "FailedGetConfigFileBaseName", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "FailedGetConfigFileBaseName", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
+    def __init__(self, accessorName: str = "", accessType: str = "get", targetConfigIsValid: bool = False, targetConfigFormat: str = "", targetConfigIsComplete: bool = False, targetFilePath: str = "", targetFileName: str = "", targetFileSize: int = -1, targetFileChecksum: str = "", targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "configFileInformationError", event: str = "failed get config file base name", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = CODE_FAILURE, eventLevel: int = LEVEL_MEDIUM, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "FailedGetConfigFileBaseName", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "FailedGetConfigFileBaseName", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             FailedGetFileBaseName.__init__(self,
                                            accessorName=accessorName,
@@ -425,4 +425,4 @@ class FailedGetConfigFileBaseName(FailedGetFileBaseName, ConfigFileInformationEr
                 targetConfigFormat: {self.targetConfigFormat}\n\
                 targetConfigIsComplete: {self.targetConfigIsComplete}\n")
         else:
-            return "class not conform"
+            return NOT_CONFORM_TEXT

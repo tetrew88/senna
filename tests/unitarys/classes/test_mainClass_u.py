@@ -1,6 +1,7 @@
 """extra import"""
 import json
 import unittest
+from datetime import datetime, timedelta, timezone
 from unittest import mock
 from unittest.mock import patch
 
@@ -52,6 +53,7 @@ class Test_mainClass(unittest.TestCase):
                 methods:
                     static methods:
                         check_attribute_type_conformity
+                        get_str_datetime
                         __init_from_dict__
                         __init_from_json__
                         __init_from_bytes__
@@ -574,12 +576,31 @@ class Test_mainClass(unittest.TestCase):
     def test_strInstantiationDatetime(self):
         assert isinstance(self.mainClass.strInstantiationDatetime, str)
 
+        # local hour: it must not be written as a UTC hour ("TU" in french)
+        with mock.patch.object(self.mainClass, "_instantiationDatetime", new=datetime(2026, 12, 26, 14, 30)):
+            assert self.mainClass.strInstantiationDatetime == "26 décembre 2026, 14:30:00"
+
     def test_strInstantiationDatetime_setter(self):
         with self.assertRaises(PermissionError):
             self.mainClass.strInstantiationDatetime = "abc"
 
     def test_strLastModificationDatetime(self):
         assert isinstance(self.mainClass.strLastModificationDatetime, str)
+
+        # local hour: it must not be written as a UTC hour ("TU" in french)
+        with mock.patch.object(self.mainClass, "_lastModificationDatetime", new=datetime(2026, 12, 26, 14, 30)):
+            assert self.mainClass.strLastModificationDatetime == "26 décembre 2026, 14:30:00"
+
+    def test_get_str_datetime(self):
+        assert MainClass.get_str_datetime(datetime(2026, 12, 26, 14, 30)) == "26 décembre 2026, 14:30:00"
+
+        # the timezone is only written when the datetime really contains it
+        tokyoDatetime = datetime(2026, 12, 26, 14, 30, tzinfo=timezone(timedelta(hours=9)))
+        assert MainClass.get_str_datetime(tokyoDatetime) == "26 décembre 2026, 14:30:00 +0900"
+
+        with patch("classes.mainClass.LANGUAGE", "en"):
+            assert "December 26, 2026" in MainClass.get_str_datetime(datetime(2026, 12, 26, 14, 30))
+            assert "UTC" not in MainClass.get_str_datetime(datetime(2026, 12, 26, 14, 30))
 
     def test_strLastModificationDatetime_setter(self):
         with self.assertRaises(PermissionError):

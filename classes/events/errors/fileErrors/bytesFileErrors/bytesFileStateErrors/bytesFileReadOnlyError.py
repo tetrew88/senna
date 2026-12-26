@@ -174,7 +174,7 @@ class BytesFileReadOnlyError(FileReadOnlyError, BytesFileStateError):
                     __str__
     """
 
-    def __init__(self, stateName: str = "readOnly", oldState: str = "True", newState: str = "False", targetBytesIsAnalyzed: bool = False, targetBytesFormat: str = "", targetBytesIsBinary: bool = False, targetFilePath: str = "", targetFileName: str = "", targetFileSize: int = -1, targetFileChecksum: str = "", targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "bytesFileStateError", event: str = "bytes file read only error", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 403, eventLevel: int = 2, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "BytesFileReadOnlyError", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "BytesFileReadOnlyError", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
+    def __init__(self, stateName: str = "readOnly", oldState: str = "True", newState: str = "False", targetBytesIsAnalyzed: bool = False, targetBytesFormat: str = "", targetBytesIsBinary: bool = False, targetFilePath: str = "", targetFileName: str = "", targetFileSize: int = -1, targetFileChecksum: str = "", targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "bytesFileStateError", event: str = "bytes file read only error", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = CODE_ACCESS_DENIED, eventLevel: int = LEVEL_MEDIUM, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "BytesFileReadOnlyError", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "BytesFileReadOnlyError", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             FileReadOnlyError.__init__(self,
                                        stateName=stateName,
@@ -427,4 +427,4 @@ class BytesFileReadOnlyError(FileReadOnlyError, BytesFileStateError):
                 targetBytesFormat: {self.targetBytesFormat}\n\
                 targetBytesIsBinary: {self.targetBytesIsBinary}\n")
         else:
-            return "class not conform"
+            return NOT_CONFORM_TEXT

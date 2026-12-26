@@ -7,13 +7,15 @@ from datetime import datetime
 from pathlib import Path
 
 """core imports"""
+from globalValues import LOG_LEVELS
+from globalValues import BASIC_LOG_LEVEL
+from globalValues import MINIMUM_LOG_LEVEL
+from globalValues import MAX_LOG_ARCHIVES
 from classes.tools.fileTools.fileTool import *
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of log file tool"
 BASIC_CLASS_DESCRIPTION = "class contained all basic information/functinality of a log file tool"
-# levels of the entries of a log, from the least important to the most important
-LOG_LEVELS = ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 
 class LogFileTool(FileTool):
     """
@@ -136,7 +138,7 @@ class LogFileTool(FileTool):
                         rotate_log_file: method used for transform the log into an archive (return: bool)
     """
 
-    def __init__(self, toolId: int = 4, toolType: str = "logFileTool", toolName: str = "LogFileTool", toolVersion: str = "1.0.0", toolConfig: dict = None, id: int = 0, readOnly: bool = True, classType: str = "LogFileTool", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "LogFileTool", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
+    def __init__(self, toolId: int = 4, toolType: str = "logFileTool", toolName: str = "LogFileTool", toolVersion: str = "1.0.0", toolConfig: dict = None, id: int = 0, readOnly: bool = True, classType: str = "LogFileTool", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "LogFileTool", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             FileTool.__init__(self,
                               toolId=toolId,
@@ -331,7 +333,7 @@ class LogFileTool(FileTool):
         return "\\".join(pieces)
 
     @staticmethod
-    def create_log_entry(message: str, level: str = "INFO", sourceName: str = "senna core", entryDatetime: datetime = None):
+    def create_log_entry(message: str, level: str = BASIC_LOG_LEVEL, sourceName: str = BASIC_SOURCE_NAME, entryDatetime: datetime = None):
         """
             method used for create a conform log entry, dated now if entryDatetime is None
 
@@ -424,7 +426,7 @@ class LogFileTool(FileTool):
         return cleanedLine
 
     @staticmethod
-    def is_log_entry_wanted(entry: dict, minimumLevel: str = "DEBUG", startDatetime: datetime = None, endDatetime: datetime = None, sourceName: str = None, searchedMessage=None):
+    def is_log_entry_wanted(entry: dict, minimumLevel: str = MINIMUM_LOG_LEVEL, startDatetime: datetime = None, endDatetime: datetime = None, sourceName: str = None, searchedMessage=None):
         """
             method used for know if a log entry respects all the filters (a filter with the value None is not used)
 
@@ -452,7 +454,7 @@ class LogFileTool(FileTool):
 
     """read methods"""
     @staticmethod
-    def search_log_entries(filePath: str, lineConverter, minimumLevel: str = "DEBUG", startDatetime: datetime = None, endDatetime: datetime = None, sourceName: str = None, searchedMessage=None, maxEntries: int = 0, defaultValue=False):
+    def search_log_entries(filePath: str, lineConverter, minimumLevel: str = MINIMUM_LOG_LEVEL, startDatetime: datetime = None, endDatetime: datetime = None, sourceName: str = None, searchedMessage=None, maxEntries: int = 0, defaultValue=False):
         """
             method used for read the entries of a log line by line, with the converter of its format (lineConverter: the method convert_line_to_log_entry of the tool)
             (a damaged line is ignored and never prevents the reading of the others, only the wanted entries are kept in memory)
@@ -548,7 +550,7 @@ class LogFileTool(FileTool):
         return summary
 
     @staticmethod
-    def read_log_entries(filePath: str, minimumLevel: str = "DEBUG", startDatetime: datetime = None, endDatetime: datetime = None, sourceName: str = None, searchedMessage: str = None, maxEntries: int = 0, defaultValue=False):
+    def read_log_entries(filePath: str, minimumLevel: str = MINIMUM_LOG_LEVEL, startDatetime: datetime = None, endDatetime: datetime = None, sourceName: str = None, searchedMessage: str = None, maxEntries: int = 0, defaultValue=False):
         """
             method used for read the entries of the log, with optional filters
             (startDatetime and endDatetime are included, maxEntries keeps only the last entries, 0: all the entries)
@@ -616,7 +618,7 @@ class LogFileTool(FileTool):
         return success
 
     @staticmethod
-    def append_log_entry(filePath: str, message: str, level: str = "INFO", sourceName: str = "senna core", entryDatetime: datetime = None):
+    def append_log_entry(filePath: str, message: str, level: str = BASIC_LOG_LEVEL, sourceName: str = BASIC_SOURCE_NAME, entryDatetime: datetime = None):
         """
             method used for append an entry at the end of the log, dated now if entryDatetime is None
             (the file is created if it does not exist, but not its directory)
@@ -705,7 +707,7 @@ class LogFileTool(FileTool):
         return archives
 
     @staticmethod
-    def rotate_log_file(filePath: str, maxArchives: int = 5):
+    def rotate_log_file(filePath: str, maxArchives: int = MAX_LOG_ARCHIVES):
         """
             method used for transform the log into an archive: app.log becomes app.1.log, app.1.log becomes app.2.log...
             (the oldest archive is deleted only when maxArchives is reached, the next entry creates a new log)

@@ -10,22 +10,16 @@ from babel.dates import format_datetime, format_timedelta
 from babel.units import format_unit
 
 """core imports"""
+from globalValues import SECONDS_PER_MINUTE
+from globalValues import SECONDS_PER_HOUR
+from globalValues import SECONDS_PER_DAY
+from globalValues import UTC_EPOCH
+from globalValues import TEXT_FORMATS
 from classes.tools.tool import *
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of time tool"
 BASIC_CLASS_DESCRIPTION = "class contained all basic information/functinality of a time tool"
-
-"""time values"""
-SECONDS_PER_MINUTE = 60
-SECONDS_PER_HOUR = 3600
-SECONDS_PER_DAY = 86400
-
-# origin of the timestamps
-UTC_EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
-
-# from the shortest to the longest text
-TEXT_FORMATS = ["short", "medium", "long", "full"]
 
 class TimeTool(Tool):
     """
@@ -177,7 +171,7 @@ class TimeTool(Tool):
                         wait: method used for wait a number of seconds (the program is stopped during this time) (return: bool (False if the value is not usable: nothing was waited))
     """
 
-    def __init__(self, toolId: int = 1, toolType: str = "timeTool", toolName: str = "TimeTool", toolVersion: str = "1.0.0", toolConfig: dict = None, id: int = 0, readOnly: bool = True, classType: str = "TimeTool", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "TimeTool", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
+    def __init__(self, toolId: int = 1, toolType: str = "timeTool", toolName: str = "TimeTool", toolVersion: str = "1.0.0", toolConfig: dict = None, id: int = 0, readOnly: bool = True, classType: str = "TimeTool", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "TimeTool", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             Tool.__init__(self,
                           toolId=toolId,

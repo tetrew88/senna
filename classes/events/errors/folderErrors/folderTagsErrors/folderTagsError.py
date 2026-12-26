@@ -156,7 +156,7 @@ class FolderTagsError(ClassTagsError, FolderError):
                     __str__
     """
 
-    def __init__(self, tagAction: str = "", targetTag: str = "", targetFolderPath: str = "", targetFolderName: str = "", targetFolderSize: int = -1, targetFolderFileCount: int = -1, targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "folderTagsError", event: str = "folder tags error", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 500, eventLevel: int = 2, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "FolderTagsError", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "FolderTagsError", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
+    def __init__(self, tagAction: str = "", targetTag: str = "", targetFolderPath: str = "", targetFolderName: str = "", targetFolderSize: int = -1, targetFolderFileCount: int = -1, targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "folderTagsError", event: str = "folder tags error", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = CODE_FAILURE, eventLevel: int = LEVEL_MEDIUM, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "FolderTagsError", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "FolderTagsError", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             ClassTagsError.__init__(self,
                                     tagAction=tagAction,
@@ -412,4 +412,4 @@ class FolderTagsError(ClassTagsError, FolderError):
                 targetFolderSize: {self.targetFolderSize}\n\
                 targetFolderFileCount: {self.targetFolderFileCount}\n")
         else:
-            return "class not conform"
+            return NOT_CONFORM_TEXT

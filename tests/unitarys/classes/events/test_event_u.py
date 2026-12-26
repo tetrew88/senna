@@ -316,6 +316,10 @@ class Test_event_u(unittest.TestCase):
     def test_strEventDatetime(self):
         assert isinstance(self.event.strEventDatetime, str)
 
+        # local hour: it must not be written as a UTC hour ("TU" in french)
+        with mock.patch.object(self.event, "_eventDatetime", new=datetime(2026, 12, 26, 14, 30)):
+            assert self.event.strEventDatetime == "26 décembre 2026, 14:30:00"
+
     def test_strEventDatetime_setter(self):
         with self.assertRaises(PermissionError):
             self.event.strEventDatetime = "abc"

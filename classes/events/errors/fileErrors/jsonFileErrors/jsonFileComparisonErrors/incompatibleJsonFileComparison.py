@@ -178,7 +178,7 @@ class IncompatibleJsonFileComparison(IncompatibleFileComparison, JsonFileCompari
                     __str__
     """
 
-    def __init__(self, comparedId: int = 0, comparedClassUuid: str = "", comparedClassName: str = "", comparedClassId: int = 0, comparedClassCode: int = 0, targetJsonIsValid: bool = False, targetJsonRootType: str = "", targetJsonLength: int = -1, targetFilePath: str = "", targetFileName: str = "", targetFileSize: int = -1, targetFileChecksum: str = "", targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "jsonFileComparisonError", event: str = "incompatible json file comparison", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 422, eventLevel: int = 2, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "IncompatibleJsonFileComparison", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "IncompatibleJsonFileComparison", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
+    def __init__(self, comparedId: int = 0, comparedClassUuid: str = "", comparedClassName: str = "", comparedClassId: int = 0, comparedClassCode: int = 0, targetJsonIsValid: bool = False, targetJsonRootType: str = "", targetJsonLength: int = -1, targetFilePath: str = "", targetFileName: str = "", targetFileSize: int = -1, targetFileChecksum: str = "", targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "jsonFileComparisonError", event: str = "incompatible json file comparison", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = CODE_NOT_CONFORM, eventLevel: int = LEVEL_MEDIUM, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "IncompatibleJsonFileComparison", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "IncompatibleJsonFileComparison", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             IncompatibleFileComparison.__init__(self,
                                                 comparedId=comparedId,
@@ -435,4 +435,4 @@ class IncompatibleJsonFileComparison(IncompatibleFileComparison, JsonFileCompari
                 targetJsonRootType: {self.targetJsonRootType}\n\
                 targetJsonLength: {self.targetJsonLength}\n")
         else:
-            return "class not conform"
+            return NOT_CONFORM_TEXT

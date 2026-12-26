@@ -5,11 +5,17 @@ import json
 import copy
 
 from datetime import datetime, timedelta
-from babel.dates import format_datetime
+from babel.dates import format_date, format_datetime, format_time, get_datetime_format
 
 """core imports"""
 from globalValues import LANGUAGE
 from globalValues import BYTES_ENCODING
+from globalValues import BASIC_SOURCE_NAME
+from globalValues import NOT_CONFORM_TEXT
+from globalValues import LEVEL_DEFAULT
+from globalValues import LEVEL_LOW
+from globalValues import LEVEL_MEDIUM
+from globalValues import LEVEL_HIGH
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of main class"
@@ -88,6 +94,7 @@ class MainClass:
 
                 static methods:
                     check_attribute_conformity: method used for check the conformity of an attribute (return: bool)
+                    get_str_datetime: method used for get the text of a datetime, in the language of the core (return: str)
                     __init_from_dict__: method used for initialize the class form an dict (dict)
                     __init_from_json__: method used for initialize the class from json value(dict)
                     __init_from_bytes__: method used for initialize the class from an byte value (dict)
@@ -165,7 +172,7 @@ class MainClass:
                     clone: method used for clone the class (return: class instance)
     """
 
-    def __init__(self, id: int = 0, readOnly: bool = True, classType: str = "mainClass", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "mainClass", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = "senna core", timeToLive: int = 0, priority: int = 0):
+    def __init__(self, id: int = 0, readOnly: bool = True, classType: str = "mainClass", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "mainClass", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             if self.check_attribute_type_conformity(id, int):
                 if self.check_attribute_type_conformity(readOnly, bool):
@@ -174,7 +181,7 @@ class MainClass:
                             if extraData is None or (self.check_attribute_type_conformity(extraData, dict) and all(
                                     self.check_attribute_type_conformity(k, str) for k in extraData.keys())):
                                 if self.check_attribute_type_conformity(classId, int):
-                                    if self.check_attribute_type_conformity(classLevel, int) and 0 <= classLevel <= 3:
+                                    if self.check_attribute_type_conformity(classLevel, int) and LEVEL_DEFAULT <= classLevel <= LEVEL_HIGH:
                                         if self.check_attribute_type_conformity(classCode, int):
                                             if self.check_attribute_type_conformity(className, str):
                                                 if self.check_attribute_type_conformity(isActive, bool):
@@ -183,7 +190,7 @@ class MainClass:
                                                             if tags is None or (self.check_attribute_type_conformity(tags, list) and all(self.check_attribute_type_conformity(tag, str) for tag in tags)):
                                                                 if self.check_attribute_type_conformity(sourceName, str):
                                                                     if self.check_attribute_type_conformity(timeToLive, int):
-                                                                        if self.check_attribute_type_conformity(priority, int) and 0 <= priority <= 3:
+                                                                        if self.check_attribute_type_conformity(priority, int) and LEVEL_DEFAULT <= priority <= LEVEL_HIGH:
                                                                             self._id = id
                                                                             self._readOnly = readOnly
                                                                             self._classType = classType
@@ -267,6 +274,29 @@ class MainClass:
             attributeTypeIsConform = True
 
         return attributeTypeIsConform
+
+
+    @staticmethod
+    def get_str_datetime(value: datetime):
+        """
+            method used for get the text of a datetime, in the language of the core: "26 décembre 2026, 14:30:00"
+            (a datetime without timezone is a local hour: no timezone is written after it, because babel would write that it is a UTC hour)
+
+                return:
+                    str
+        """
+        strDatetime = ""
+
+        if value.tzinfo is None:
+            strDate = format_date(value, format='long', locale=LANGUAGE)
+            strTime = format_time(value, format='medium', locale=LANGUAGE)
+
+            # babel gives the order of the date and the time in the language: "{1}, {0}" ({1}: date, {0}: time)
+            strDatetime = get_datetime_format('long', locale=LANGUAGE).replace("'", "").replace("{0}", strTime).replace("{1}", strDate)
+        else:
+            strDatetime = format_datetime(value, format='long', locale=LANGUAGE)
+
+        return strDatetime
 
 
     @staticmethod
@@ -452,7 +482,7 @@ class MainClass:
     @classLevel.setter
     def classLevel(self, value):
         if self.readOnly == False:
-            if self.check_attribute_type_conformity(value, int) and 0 <= value <= 3:
+            if self.check_attribute_type_conformity(value, int) and LEVEL_DEFAULT <= value <= LEVEL_HIGH:
                 self._classLevel = value
                 self.update_update_informations()
             else:
@@ -618,7 +648,7 @@ class MainClass:
     @priority.setter
     def priority(self, value):
         if self.readOnly == False:
-            if self.check_attribute_type_conformity(value, int) and 0 <= value <= 3:
+            if self.check_attribute_type_conformity(value, int) and LEVEL_DEFAULT <= value <= LEVEL_HIGH:
                 self._priority = value
                 self.update_update_informations()
             else:
@@ -689,7 +719,7 @@ class MainClass:
 
     @property
     def strInstantiationDatetime(self):
-        return format_datetime(self.instantiationDatetime, format='long', locale=LANGUAGE)
+        return MainClass.get_str_datetime(self.instantiationDatetime)
 
     @strInstantiationDatetime.setter
     def strInstantiationDatetime(self, value):
@@ -698,7 +728,7 @@ class MainClass:
 
     @property
     def strLastModificationDatetime(self):
-        return format_datetime(self.lastModificationDatetime, format='long', locale=LANGUAGE)
+        return MainClass.get_str_datetime(self.lastModificationDatetime)
 
     @strLastModificationDatetime.setter
     def strLastModificationDatetime(self, value):
@@ -825,7 +855,7 @@ class MainClass:
         classLevelIsConform = False
 
         if self.check_attribute_type_conformity(self.classLevel, int):
-            if 0 <= self.classLevel <= 3:
+            if LEVEL_DEFAULT <= self.classLevel <= LEVEL_HIGH:
                 classLevelIsConform = True
 
         return classLevelIsConform
@@ -978,7 +1008,7 @@ class MainClass:
         priorityIsConform = False
 
         if self.check_attribute_type_conformity(self.priority, int):
-            if 0 <= self.priority <= 3:
+            if LEVEL_DEFAULT <= self.priority <= LEVEL_HIGH:
                 priorityIsConform = True
 
         return priorityIsConform
@@ -1642,7 +1672,7 @@ class MainClass:
                 instantiationDatetimeIsoFormat: {self.instantiationDatetimeIsoFormat}\n\
                 lastModificationDatetimeIsoFormat: {self.lastModificationDatetimeIsoFormat}\n")
         else:
-            return "class not conform"
+            return NOT_CONFORM_TEXT
 
 
     def __repr__(self):
