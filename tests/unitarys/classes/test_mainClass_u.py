@@ -934,6 +934,16 @@ class Test_mainClass(unittest.TestCase):
         assert self.mainClass.from_dict(False) == False
         assert self.mainClass.from_dict({"bad": "dict"}) == False
 
+        # a bad value is refused and the class does not change
+        checksum = self.mainClass.checksum
+
+        for key, badValue in [("uuid", 42), ("uuid", None), ("instanceVersion", "1"), ("instanceVersion", None)]:
+            badData = data.copy()
+            badData[key] = badValue
+            assert self.mainClass.from_dict(badData) == False
+            assert self.mainClass.isConform == True
+            assert self.mainClass.checksum == checksum
+
         self.mainClass._readOnly = True
         assert self.mainClass.from_dict(data) == False
         self.mainClass._readOnly = False

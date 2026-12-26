@@ -1542,6 +1542,12 @@ class MainClass:
 
                     self.readOnly = data["readOnly"]
 
+                    if self.check_attribute_type_conformity(data['uuid'], str) == False:
+                        raise TypeError("uuid must be str")
+
+                    if self.check_attribute_type_conformity(data['instanceVersion'], int) == False:
+                        raise TypeError("instanceVersion must be int")
+
                     self._uuid = data['uuid']
                     self._instantiationDatetime = datetime.fromisoformat(data['instantiationDatetimeIsoFormat'])
                     self._instanceVersion = data['instanceVersion']

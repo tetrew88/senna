@@ -213,10 +213,8 @@ class Test_ramError_s(unittest.TestCase):
             assert target.from_dict(truncated) == False, key
             assert target.checksum == checksum, key
 
-            # a bad uuid or a bad instanceVersion is not refused by from_dict but by the conformity
-            if key not in ["uuid", "instanceVersion"]:
-                assert target.from_dict(data | {key: object()}) == False, key
-                assert target.checksum == checksum, key
+            assert target.from_dict(data | {key: object()}) == False, key
+            assert target.checksum == checksum, key
 
     def test_security_forged_identity_is_rejected(self):
         with self.assertRaises(TypeError):
