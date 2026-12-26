@@ -374,3 +374,24 @@ class Test_mainClass_s(unittest.TestCase):
 
         with self.assertRaises(PermissionError):
             rebuilt.description = "intrus"
+
+
+    def test_security_external_reference_cannot_modify_extraData(self):
+        data = {"audit": {"history": [1]}}
+        instance = MainClass(extraData=data, readOnly=True)
+        checksum = instance.checksum
+
+        data["audit"]["history"].append(2)
+
+        assert instance.checksum == checksum
+        assert instance.extraData["audit"]["history"] == [1]
+
+        data = {"audit": {"history": [1]}}
+        instance = MainClass(readOnly=False)
+        instance.extraData = data
+        instance.lock()
+        checksum = instance.checksum
+
+        data["audit"]["history"].append(2)
+
+        assert instance.checksum == checksum

@@ -455,3 +455,16 @@ class Test_classDiffChecked_u(unittest.TestCase):
         assert instance.differences is instance.differences
         assert instance.extraData is instance.extraData
         assert instance.tags is instance.tags
+
+
+    def test_constructor_and_setter_copy_differences(self):
+        data = {"audit": {"history": [1]}}
+        instance = ClassDiffChecked(differences=data, readOnly=False)
+
+        data["audit"]["history"].append(2)
+        assert instance.differences["audit"]["history"] == [1]
+
+        data = {"audit": {"history": [1]}}
+        instance.differences = data
+        data["audit"]["history"].append(2)
+        assert instance.differences["audit"]["history"] == [1]

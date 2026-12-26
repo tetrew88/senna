@@ -238,3 +238,12 @@ class Test_classMetadataEvent_f(unittest.TestCase):
         assert target.from_dict(source.to_dict()) == True
         assert target.checksum == source.checksum
         assert target == source
+
+
+    def test_scenario_source_data_reused_after_modifiedKeys(self):
+        data = ["description"]
+        first = ClassMetadataEvent(modifiedKeys=data, readOnly=False)
+        data.append("intrus")
+        second = ClassMetadataEvent(modifiedKeys=data, readOnly=False)
+
+        assert first.modifiedKeys != second.modifiedKeys

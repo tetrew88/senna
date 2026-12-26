@@ -242,3 +242,12 @@ class Test_mainClass_f(unittest.TestCase):
         assert target.from_dict(source.to_dict()) == True
         assert target.checksum == source.checksum
         assert target == source
+
+
+    def test_scenario_source_data_reused_after_extraData(self):
+        data = {"audit": {"history": [1]}}
+        first = MainClass(extraData=data, readOnly=False)
+        data["audit"]["history"].append(2)
+        second = MainClass(extraData=data, readOnly=False)
+
+        assert first.extraData != second.extraData

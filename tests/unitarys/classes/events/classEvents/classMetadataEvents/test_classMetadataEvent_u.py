@@ -422,3 +422,16 @@ class Test_classMetadataEvent_u(unittest.TestCase):
         assert instance.modifiedKeys is instance.modifiedKeys
         assert instance.extraData is instance.extraData
         assert instance.tags is instance.tags
+
+
+    def test_constructor_and_setter_copy_modifiedKeys(self):
+        data = ["description"]
+        instance = ClassMetadataEvent(modifiedKeys=data, readOnly=False)
+
+        data.append("intrus")
+        assert "intrus" not in instance.modifiedKeys
+
+        data = ["description"]
+        instance.modifiedKeys = data
+        data.append("intrus")
+        assert "intrus" not in instance.modifiedKeys

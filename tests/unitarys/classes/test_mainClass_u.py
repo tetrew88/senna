@@ -1135,3 +1135,16 @@ class Test_mainClass(unittest.TestCase):
 
         assert instance.extraData is instance.extraData
         assert instance.tags is instance.tags
+
+
+    def test_constructor_and_setter_copy_extraData(self):
+        data = {"audit": {"history": [1]}}
+        instance = MainClass(extraData=data, readOnly=False)
+
+        data["audit"]["history"].append(2)
+        assert instance.extraData["audit"]["history"] == [1]
+
+        data = {"audit": {"history": [1]}}
+        instance.extraData = data
+        data["audit"]["history"].append(2)
+        assert instance.extraData["audit"]["history"] == [1]

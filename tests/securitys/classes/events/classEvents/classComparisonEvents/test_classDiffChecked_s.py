@@ -396,3 +396,24 @@ class Test_classDiffChecked_s(unittest.TestCase):
 
         with self.assertRaises(PermissionError):
             rebuilt.description = "intrus"
+
+
+    def test_security_external_reference_cannot_modify_differences(self):
+        data = {"audit": {"history": [1]}}
+        instance = ClassDiffChecked(differences=data, readOnly=True)
+        checksum = instance.checksum
+
+        data["audit"]["history"].append(2)
+
+        assert instance.checksum == checksum
+        assert instance.differences["audit"]["history"] == [1]
+
+        data = {"audit": {"history": [1]}}
+        instance = ClassDiffChecked(readOnly=False)
+        instance.differences = data
+        instance.lock()
+        checksum = instance.checksum
+
+        data["audit"]["history"].append(2)
+
+        assert instance.checksum == checksum

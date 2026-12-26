@@ -190,9 +190,9 @@ class MainClass:
                                                                             self._description = description
 
                                                                             if extraData == None:
-                                                                                self._extraData = BASIC_EXTRA_DATA.copy()
+                                                                                self._extraData = copy.deepcopy(BASIC_EXTRA_DATA)
                                                                             else:
-                                                                                self._extraData = BASIC_EXTRA_DATA | extraData
+                                                                                self._extraData = copy.deepcopy(BASIC_EXTRA_DATA | extraData)
 
                                                                             self._classId = classId
                                                                             self._classCode = classCode
@@ -551,7 +551,7 @@ class MainClass:
         if self.readOnly == False:
             if self.check_attribute_type_conformity(value, dict) and all(
                     self.check_attribute_type_conformity(k, str) for k in value.keys()):
-                self._extraData = value
+                self._extraData = copy.deepcopy(value)
                 self.update_update_informations()
             else:
                 raise TypeError("extraData must be dict with str keys")
@@ -571,7 +571,7 @@ class MainClass:
         if self.readOnly == False:
             if self.check_attribute_type_conformity(value, list) and all(
                     self.check_attribute_type_conformity(tag, str) for tag in value):
-                self._tags = value
+                self._tags = value.copy()
                 self.update_update_informations()
             else:
                 raise TypeError("tags must be list of str")

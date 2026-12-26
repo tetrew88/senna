@@ -366,3 +366,24 @@ class Test_classMetadataEvent_s(unittest.TestCase):
 
         with self.assertRaises(PermissionError):
             rebuilt.description = "intrus"
+
+
+    def test_security_external_reference_cannot_modify_modifiedKeys(self):
+        data = ["description"]
+        instance = ClassMetadataEvent(modifiedKeys=data, readOnly=True)
+        checksum = instance.checksum
+
+        data.append("intrus")
+
+        assert instance.checksum == checksum
+        assert "intrus" not in instance.modifiedKeys
+
+        data = ["description"]
+        instance = ClassMetadataEvent(readOnly=False)
+        instance.modifiedKeys = data
+        instance.lock()
+        checksum = instance.checksum
+
+        data.append("intrus")
+
+        assert instance.checksum == checksum

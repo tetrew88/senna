@@ -203,9 +203,9 @@ class ClassDiffChecked(ClassComparisonEvent):
             if differences is None or self.check_attribute_type_conformity(differences, dict):
                 if self.check_attribute_type_conformity(isEqual, bool):
                     if differences is None:
-                        self._differences = BASIC_DIFFERENCES.copy()
+                        self._differences = copy.deepcopy(BASIC_DIFFERENCES)
                     else:
-                        self._differences = BASIC_DIFFERENCES | differences
+                        self._differences = copy.deepcopy(BASIC_DIFFERENCES | differences)
 
                     self._isEqual = isEqual
                 else:
@@ -333,7 +333,7 @@ class ClassDiffChecked(ClassComparisonEvent):
     def differences(self, value):
         if self.readOnly == False:
             if self.check_attribute_type_conformity(value, dict):
-                self._differences = value
+                self._differences = copy.deepcopy(value)
                 self.update_update_informations()
             else:
                 raise TypeError("differences must be dict")

@@ -322,7 +322,7 @@ class ClassMetadataEvent(ClassEvent):
     def modifiedKeys(self, value):
         if self.readOnly == False:
             if self.check_attribute_type_conformity(value, list):
-                self._modifiedKeys = value
+                self._modifiedKeys = copy.deepcopy(value)
                 self.update_update_informations()
             else:
                 raise TypeError("modifiedKeys must be list")
