@@ -244,6 +244,7 @@ class ClassStateEvent(ClassEvent):
                         timeToLive=data["timeToLive"],
                         priority=data["priority"]
                     )
+                    self.restore_identity(data)
                 except Exception as error:
                     raise error
             else:
@@ -432,6 +433,8 @@ class ClassStateEvent(ClassEvent):
 
         if self.check_attribute_type_conformity(data, dict):
             if self.readOnly == False:
+                backup = self.__dict__.copy()
+
                 try:
                     self.stateName = data['stateName']
                     self.oldState = data['oldState']
@@ -442,6 +445,10 @@ class ClassStateEvent(ClassEvent):
 
                 except Exception as error:
                     success = False
+
+
+                if not success:
+                    self.__dict__.update(backup)
 
         return success
 

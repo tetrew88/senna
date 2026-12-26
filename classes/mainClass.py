@@ -300,6 +300,7 @@ class MainClass:
                         timeToLive=data["timeToLive"],
                         priority=data["priority"]
                     )
+                    self.restore_identity(data)
                 except Exception as error:
                     raise error
             else:
@@ -540,6 +541,9 @@ class MainClass:
 
     @property
     def extraData(self):
+        if self.readOnly:
+            return copy.deepcopy(self._extraData)
+
         return self._extraData
 
     @extraData.setter
@@ -557,6 +561,9 @@ class MainClass:
 
     @property
     def tags(self):
+        if self.readOnly:
+            return copy.deepcopy(self._tags)
+
         return self._tags
 
     @tags.setter
@@ -1255,9 +1262,8 @@ class MainClass:
 
         if self.readOnly:
             self._readOnly = False
+            self.update_update_informations()
             success = True
-
-        self.update_update_informations()
 
         return success
 
@@ -1450,6 +1456,31 @@ class MainClass:
         return data
 
 
+    def restore_identity(self, data: dict):
+        """
+            method used for restore the uuid and the datetimes of the class from a dict
+
+                return:
+                    bool
+        """
+        success = False
+
+        if "uuid" in data:
+            if self.check_attribute_type_conformity(data["uuid"], str):
+                self._uuid = data["uuid"]
+                success = True
+            else:
+                raise TypeError("uuid must be str")
+
+        if "instantiationDatetimeIsoFormat" in data:
+            self._instantiationDatetime = datetime.fromisoformat(data["instantiationDatetimeIsoFormat"])
+
+        if "lastModificationDatetimeIsoFormat" in data:
+            self._lastModificationDatetime = datetime.fromisoformat(data["lastModificationDatetimeIsoFormat"])
+
+        return success
+
+
     def from_dict(self, data: dict):
         """
             method used for set the class from dict
@@ -1461,6 +1492,8 @@ class MainClass:
 
         if self.check_attribute_type_conformity(data, dict):
             if self.readOnly == False:
+                backup = self.__dict__.copy()
+
                 try:
                     self.id = data['id']
                     self.classId = data['classId']
@@ -1488,6 +1521,10 @@ class MainClass:
 
                 except Exception as error:
                     success = False
+
+
+                if not success:
+                    self.__dict__.update(backup)
 
         return success
 
@@ -1669,6 +1706,10 @@ class MainClass:
                     data["readOnly"] = readOnly
                 else:
                     raise TypeError("readOnly must be bool")
+
+            del data["uuid"]
+            del data["instantiationDatetimeIsoFormat"]
+            del data["lastModificationDatetimeIsoFormat"]
 
             clone = self.__init_from_dict__(data)
 
