@@ -1,0 +1,561 @@
+"""extra import"""
+import json
+import os
+import subprocess
+import tempfile
+import unittest
+from datetime import datetime, timezone
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
+
+import psutil
+from freezegun import freeze_time
+
+"""core imports"""
+from classes.tools.processTools import processTool as processToolModule
+from classes.tools.processTools.processTool import *
+from tests.commons.testPrograms import *
+
+class Test_processTool_u(unittest.TestCase):
+    """
+        testing class of the ProcessTool
+
+            attribute:
+                processTool: class to test
+                pid: number of a real program started by the test (started only by the tests which need it)
+
+            test list:
+                class conformity
+                creation
+
+                methods:
+                    static methods:
+                        init methods
+                        check methods
+                        find methods
+                        get methods
+                        is methods
+                        process manipulation methods
+                        process manipulation protection methods
+                        started processes methods
+
+                portability cases (the other systems are simulated):
+                    identity of a program on Windows and macOS
+                    protected programs of each system
+                    scripts of Windows
+                    stop request of Windows
+    """
+
+    @freeze_time("0001-01-01 01:01:01")
+    def setUp(self):
+        self.processTool = ProcessTool(
+            id=1,
+            toolId=10,
+            toolConfig={"timeout": 5},
+            readOnly=False,
+            description="testDescription",
+            extraData={"key": "value"},
+            tags=["processToolTag"],
+            sourceName="testSource",
+            timeToLive=60,
+            priority=2
+        )
+
+    def start_program(self, command: list = WAITING_COMMAND):
+        """
+            method used for start a real program, it is always killed at the end of the test
+        """
+        pid = ProcessTool.start_process(command)
+        assert pid > 0
+        self.addCleanup(ProcessTool.kill_process, pid, ProcessTool.get_started_process_identity(pid))
+
+        return pid
+
+    def test_class_conformity(self):
+        assert isinstance(self.processTool, ProcessTool)
+        assert isinstance(self.processTool, Tool)
+        assert self.processTool.isConform == True
+
+    def test_creation(self):
+        assert self.processTool.toolId == 10
+        assert self.processTool.toolType == "processTool"
+        assert self.processTool.toolName == "ProcessTool"
+        assert self.processTool.toolVersion == "1.0.0"
+        assert self.processTool.toolConfig == {"timeout": 5}
+        assert self.processTool.classType == "ProcessTool"
+        assert self.processTool.className == "ProcessTool"
+        assert ProcessTool().readOnly == True
+
+        with self.assertRaises(TypeError):
+            ProcessTool(toolId="bad")
+
+    ###static methods###
+    """init methods"""
+    def test__init_from_dict__(self):
+        created = ProcessTool.__init_from_dict__(self.processTool.to_dict())
+        assert isinstance(created, ProcessTool)
+        assert created == self.processTool
+
+        with self.assertRaises(TypeError):
+            ProcessTool.__init_from_dict__(False)
+        with self.assertRaises(KeyError):
+            ProcessTool.__init_from_dict__({"id": 1})
+
+    def test__init_from_json__(self):
+        assert ProcessTool.__init_from_json__(self.processTool.to_json()) == self.processTool
+        with self.assertRaises(json.JSONDecodeError):
+            ProcessTool.__init_from_json__("bad")
+
+    def test__init_from_bytes__(self):
+        assert ProcessTool.__init_from_bytes__(self.processTool.to_bytes()) == self.processTool
+        with self.assertRaises(TypeError):
+            ProcessTool.__init_from_bytes__("bad")
+
+    """check methods"""
+    def test_check_pid_conformity(self):
+        for pid in [0, 1, 4242]:
+            assert ProcessTool.check_pid_conformity(pid) == True
+        for pid in [-1, True, False, "1", 1.0, None]:
+            assert ProcessTool.check_pid_conformity(pid) == False, pid
+
+    def test_check_timeout_conformity(self):
+        for timeout in [0, 1, 2.5]:
+            assert ProcessTool.check_timeout_conformity(timeout) == True
+        for timeout in [-1, -0.5, float("nan"), True, "1", None]:
+            assert ProcessTool.check_timeout_conformity(timeout) == False, timeout
+
+    def test_check_command_conformity(self):
+        for command in [["python"], ["python", "main.py", ""]]:
+            assert ProcessTool.check_command_conformity(command) == True
+        for command in ["python main.py", [], [""], [" "], ["python", 12], ("python",), None]:
+            assert ProcessTool.check_command_conformity(command) == False, command
+
+    def test_process_exists(self):
+        assert ProcessTool.process_exists(ProcessTool.get_current_process_pid()) == True
+
+        pid = self.start_program()
+        assert ProcessTool.process_exists(pid) == True
+        assert ProcessTool.process_exists(pid, ProcessTool.get_process_identity(pid)) == True
+        assert ProcessTool.process_exists(pid, "other identity") == False
+        assert ProcessTool.process_exists("bad") == False
+
+        for status, exists in [("running", True), ("stopped", True), ("zombie", False), ("dead", False)]:
+            with mock.patch.object(ProcessTool, "find_process", return_value=mock.Mock(status=mock.Mock(return_value=status))):
+                assert ProcessTool.process_exists(pid) == exists, status
+
+        for error, exists in [(psutil.NoSuchProcess(pid), False), (psutil.AccessDenied(pid), True)]:
+            with mock.patch.object(ProcessTool, "find_process", return_value=mock.Mock(status=mock.Mock(side_effect=error))):
+                assert ProcessTool.process_exists(pid) == exists, error
+
+    """find methods"""
+    def test_find_process(self):
+        pid = self.start_program()
+        identity = ProcessTool.get_process_identity(pid)
+
+        assert ProcessTool.find_process(pid).pid == pid
+        assert ProcessTool.find_process(pid, identity).pid == pid
+        for badPid, badIdentity in [(pid, "other"), (pid, 123), (-1, ""), ("bad", "")]:
+            assert ProcessTool.find_process(badPid, badIdentity) is None
+
+        assert ProcessTool.kill_process(pid) == True
+        assert ProcessTool.find_process(pid, identity) is None
+
+        with mock.patch.object(psutil, "Process", side_effect=psutil.NoSuchProcess(pid)):
+            assert ProcessTool.find_process(pid) is None
+
+    def test_find_processes_by_name(self):
+        pid = self.start_program()
+        name = ProcessTool.get_process_name(pid)
+
+        assert pid in ProcessTool.find_processes_by_name(name)
+        assert pid in ProcessTool.find_processes_by_name(f" {name.upper()} ")
+
+        # the name of the programs of Windows can be written without its extension
+        with (mock.patch.object(ProcessTool, "get_processes", return_value=[11, 12]),
+              mock.patch.object(ProcessTool, "get_process_name", side_effect=lambda pid: {11: "Python.exe", 12: "pythonw.exe"}[pid])):
+            assert ProcessTool.find_processes_by_name("python") == [11]
+            assert ProcessTool.find_processes_by_name("python.exe") == [11]
+
+        for badName in ["programme-absent", "", " ", 123]:
+            assert ProcessTool.find_processes_by_name(badName) == []
+
+    def test_find_program(self):
+        pythonPath = Path(ProcessTool.get_python_path())
+        assert ProcessTool.find_program(str(pythonPath)) != ""
+        assert ProcessTool.find_program(os.path.join(".", pythonPath.name), str(pythonPath.parent)) == os.path.join(str(pythonPath.parent), pythonPath.name)
+
+        with mock.patch.object(shutil, "which", return_value=str(pythonPath)):
+            assert ProcessTool.find_program("python") == str(pythonPath)
+
+        # result of Windows for a program of the current folder
+        with mock.patch.object(shutil, "which", return_value=os.path.join(".", "python.exe")):
+            assert ProcessTool.find_program("python") == ""
+
+        with mock.patch.object(shutil, "which", side_effect=OSError):
+            assert ProcessTool.find_program("python") == ""
+
+        for badName, badDirectory in [("programme-absent", ""), ("", ""), (" ", ""), (12, ""), ("python", 12)]:
+            assert ProcessTool.find_program(badName, badDirectory) == ""
+
+    """get methods"""
+    def test_get_processes(self):
+        processes = ProcessTool.get_processes()
+        assert ProcessTool.get_current_process_pid() in processes
+        assert processes == sorted(processes)
+
+        with mock.patch.object(psutil, "pids", side_effect=psutil.AccessDenied(1)):
+            assert ProcessTool.get_processes() == []
+
+    def test_get_python_path(self):
+        assert Path(ProcessTool.get_python_path()).is_file()
+        with mock.patch.object(sys, "executable", None):
+            assert ProcessTool.get_python_path() == ""
+
+    def test_get_process_identity(self):
+        pid = self.start_program()
+        otherPid = self.start_program()
+        identity = ProcessTool.get_process_identity(pid)
+
+        assert identity != ""
+        assert identity == ProcessTool.get_process_identity(pid)
+        assert ProcessTool.get_process_identity("bad") == ""
+
+        assert ProcessTool.kill_process(otherPid) == True
+        assert ProcessTool.get_process_identity(otherPid) == ""
+
+    def test_get_process_identity_of_each_system(self):
+        # Linux: the name of the program can contain brackets and spaces
+        informations = " ".join(str(number) for number in range(3, 53))
+        systemFiles = {"/proc/42/stat": f"42 (bad) name) {informations}", BOOT_ID_FILE_PATH: "boot-id"}
+
+        with (mock.patch.object(platform, "system", return_value="Linux"),
+              mock.patch.object(OperatingSystemTool, "read_system_file", side_effect=lambda filePath: systemFiles.get(filePath, ""))):
+            assert ProcessTool.get_process_identity(42) == "boot-id:22"
+            assert ProcessTool.get_process_identity(43) == ""
+
+        for systemName in ["Windows", "Darwin"]:
+            with (mock.patch.object(platform, "system", return_value=systemName),
+                  mock.patch.object(psutil, "Process", return_value=mock.Mock(create_time=mock.Mock(return_value=1766700000.12345)))):
+                assert ProcessTool.get_process_identity(42) == "1766700000.123"
+
+    def test_read_process_value(self):
+        pid = ProcessTool.get_current_process_pid()
+
+        for result, awaitedValue in [({"return_value": "value"}, "value"), ({"return_value": None}, "default"), ({"side_effect": psutil.AccessDenied(pid)}, "default")]:
+            with mock.patch.object(ProcessTool, "find_process", return_value=mock.Mock(cwd=mock.Mock(**result))):
+                assert ProcessTool.read_process_value(pid, "", "cwd", "default") == awaitedValue
+
+        assert ProcessTool.read_process_value(-1, "", "cwd", "default") == "default"
+
+    def test_get_methods(self):
+        with tempfile.TemporaryDirectory() as directory:
+            directory = FolderTool.get_folder_path(directory)
+            pid = ProcessTool.start_process(WAITING_COMMAND, directory)
+            identity = ProcessTool.get_process_identity(pid)
+
+            try:
+                assert ProcessTool.get_process_name(pid, identity).lower().startswith("python")
+                assert ProcessTool.get_process_status(pid, identity) != ""
+                assert ProcessTool.get_process_user(pid, identity) == ProcessTool.get_process_user(ProcessTool.get_current_process_pid())
+                assert Path(ProcessTool.get_process_program_path(pid, identity)).is_file()
+                assert FolderTool.is_same_folder(ProcessTool.get_process_directory(pid, identity), directory)
+                assert ProcessTool.get_process_command(pid, identity)[1:] == WAITING_COMMAND[1:]
+                assert ProcessTool.get_process_memory_usage(pid, identity) > 0
+                assert ProcessTool.get_process_processor_usage(pid, identity) >= 0.0
+                assert ProcessTool.get_process_parent(pid, identity) == ProcessTool.get_current_process_pid()
+                assert pid in ProcessTool.get_process_children(ProcessTool.get_current_process_pid())
+                assert ProcessTool.get_process_exit_code(pid, identity) is None
+
+                startDatetime = ProcessTool.get_process_start_datetime(pid, identity)
+                assert startDatetime.tzinfo == timezone.utc
+                assert abs((datetime.now(timezone.utc) - startDatetime).total_seconds()) < 60
+            finally:
+                assert ProcessTool.kill_process(pid) == True
+
+    def test_get_methods_without_process(self):
+        for pid, identity in [(-1, ""), ("bad", ""), (ProcessTool.get_current_process_pid(), "other identity")]:
+            assert ProcessTool.get_process_name(pid, identity) == ""
+            assert ProcessTool.get_process_status(pid, identity) == ""
+            assert ProcessTool.get_process_user(pid, identity) == ""
+            assert ProcessTool.get_process_program_path(pid, identity) == ""
+            assert ProcessTool.get_process_directory(pid, identity) == ""
+            assert ProcessTool.get_process_command(pid, identity) == []
+            assert ProcessTool.get_process_start_datetime(pid, identity) is None
+            assert ProcessTool.get_process_memory_usage(pid, identity) == -1
+            assert ProcessTool.get_process_processor_usage(pid, identity) == -1.0
+            assert ProcessTool.get_process_parent(pid, identity) == -1
+            assert ProcessTool.get_process_children(pid, identity) == []
+            assert ProcessTool.get_process_exit_code(pid, identity) is None
+            assert ProcessTool.get_process_informations(pid, identity) == {}
+
+        with mock.patch.object(ProcessTool, "find_process", return_value=mock.Mock(cpu_percent=mock.Mock(side_effect=psutil.AccessDenied(1)))):
+            assert ProcessTool.get_process_processor_usage(42) == -1.0
+
+    def test_get_process_exit_code(self):
+        pid = ProcessTool.start_process(FAILING_COMMAND)
+        assert ProcessTool.wait_process(pid, timeout=30) == True
+
+        assert ProcessTool.get_process_exit_code(pid) == 3
+        assert ProcessTool.get_process_exit_code(pid, ProcessTool.get_started_process_identity(pid)) == 3
+        assert ProcessTool.get_process_exit_code(pid, "other identity") is None
+
+    def test_get_process_informations(self):
+        pid = self.start_program()
+        informations = ProcessTool.get_process_informations(pid)
+
+        assert informations["pid"] == pid
+        assert informations["identity"] == ProcessTool.get_process_identity(pid)
+        assert informations["name"] == ProcessTool.get_process_name(pid)
+        assert informations["processorUsage"] == -1.0
+        assert informations["isProtected"] == False
+        assert "command" not in informations
+
+        assert ProcessTool.get_process_informations(pid, informations["identity"], includeProcessorUsage=True)["processorUsage"] >= 0.0
+
+    """is methods"""
+    def test_is_process_protected(self):
+        pid = self.start_program()
+        assert ProcessTool.is_process_protected(pid) == False
+        assert ProcessTool.is_process_protected(ProcessTool.get_current_process_pid()) == True
+        assert ProcessTool.is_process_protected(-1) == False
+
+        # (system, number, name, number of the parent, awaited result)
+        for systemName, processPid, name, parentPid, isProtected in [
+            ("Windows", 0, "System Idle Process", -1, True),
+            ("Windows", 4, "System", 0, True),
+            ("Windows", 900, "lsass.exe", 800, True),
+            ("Windows", 901, "CSRSS.exe", 800, True),
+            ("Windows", 902, "python.exe", 2, False),
+            ("Linux", 1, "init", -1, True),
+            ("Linux", 903, "systemd-logind", 1, True),
+            ("Linux", 904, "kworker/0:1", 2, True),
+            ("Linux", 905, "python3", 1, False),
+            ("Darwin", 1, "launchd", 0, True),
+            ("Darwin", 906, "WindowServer", 1, True),
+            ("Darwin", 907, "Python", 1, False),
+            ("FreeBSD", 1, "init", 0, True),
+            ("FreeBSD", 908, "python3", 1, False),
+            ("Linux", 909, "", 1, True)
+        ]:
+            with (mock.patch.object(platform, "system", return_value=systemName),
+                  mock.patch.object(ProcessTool, "find_process", return_value=mock.Mock()),
+                  mock.patch.object(ProcessTool, "get_process_name", return_value=name),
+                  mock.patch.object(ProcessTool, "get_process_parent", return_value=parentPid)):
+                assert ProcessTool.is_process_protected(processPid) == isProtected, (systemName, name)
+
+    def test_is_windows_script(self):
+        with mock.patch.object(platform, "system", return_value="Windows"):
+            for scriptPath in ["C:\\tools\\start.bat", "start.CMD", "start.bat. ", "start.cmd..."]:
+                assert ProcessTool.is_windows_script(scriptPath) == True, scriptPath
+            for programPath in ["python.exe", "bat", "start.bat.exe", 123]:
+                assert ProcessTool.is_windows_script(programPath) == False, programPath
+
+        with mock.patch.object(platform, "system", return_value="Linux"):
+            assert ProcessTool.is_windows_script("start.bat") == False
+
+    """process manipulation methods"""
+    def test_start_process(self):
+        pid = self.start_program()
+        assert ProcessTool.process_exists(pid) == True
+
+        with tempfile.TemporaryDirectory() as directory:
+            missingDirectory = str(Path(directory) / "missing")
+            for command, workingDirectory in [
+                ("python", ""), ([], ""), (["programme-absent"], ""), (WAITING_COMMAND, missingDirectory), (WAITING_COMMAND, 123), ([*WAITING_COMMAND, "null \0 character"], "")
+            ]:
+                assert ProcessTool.start_process(command, workingDirectory) == -1, command
+
+        with mock.patch.object(subprocess, "Popen", side_effect=PermissionError):
+            assert ProcessTool.start_process(WAITING_COMMAND) == -1
+
+    def test_stop_process(self):
+        pid = self.start_program()
+        identity = ProcessTool.get_process_identity(pid)
+
+        for badTimeout in [-1, "bad", None]:
+            assert ProcessTool.stop_process(pid, timeout=badTimeout, forceStop=True) == False
+        assert ProcessTool.stop_process(pid, "other identity", forceStop=True) == False
+        assert ProcessTool.process_exists(pid, identity) == True
+
+        assert ProcessTool.stop_process(pid, forceStop=True) == True
+        assert ProcessTool.process_exists(pid, identity) == False
+        assert ProcessTool.stop_process(pid, identity) == False
+        assert ProcessTool.stop_process("bad") == False
+
+    def test_stop_process_choices(self):
+        # (request sent, program ended after the wait, program still there, forceStop, awaited kill, awaited result)
+        for isSent, isEnded, stillExists, forceStop, isKilled, success in [
+            (True, True, False, False, False, True),
+            (True, False, True, False, False, False),
+            (True, False, True, True, True, True),
+            (False, False, True, False, False, False),
+            (False, False, True, True, True, True),
+            (False, False, False, False, False, True)
+        ]:
+            with (mock.patch.object(ProcessTool, "can_process_be_stopped", return_value=True),
+                  mock.patch.object(ProcessTool, "ask_process_to_stop", return_value=isSent),
+                  mock.patch.object(ProcessTool, "wait_process", return_value=isEnded),
+                  mock.patch.object(ProcessTool, "process_exists", return_value=stillExists),
+                  mock.patch.object(ProcessTool, "kill_process", return_value=True) as kill):
+                assert ProcessTool.stop_process(4242, "identity", 0.1, forceStop) == success
+                assert kill.called == isKilled
+
+    def test_kill_process(self):
+        pid = self.start_program()
+        identity = ProcessTool.get_process_identity(pid)
+
+        assert ProcessTool.kill_process(pid, timeout=-1) == False
+        assert ProcessTool.kill_process(pid, "other identity") == False
+        assert ProcessTool.process_exists(pid) == True
+
+        assert ProcessTool.kill_process(pid) == True
+        assert ProcessTool.process_exists(pid, identity) == False
+        assert ProcessTool.kill_process(pid, identity) == False
+
+        # the program ends by itself just before, or the computer refuses
+        for stillExists in [False, True]:
+            with (mock.patch.object(ProcessTool, "can_process_be_stopped", return_value=True),
+                  mock.patch.object(ProcessTool, "find_process", return_value=mock.Mock(kill=mock.Mock(side_effect=psutil.AccessDenied(1)))),
+                  mock.patch.object(ProcessTool, "process_exists", return_value=stillExists)):
+                assert ProcessTool.kill_process(4242, "identity") == (not stillExists)
+
+        with (mock.patch.object(ProcessTool, "can_process_be_stopped", return_value=True), mock.patch.object(ProcessTool, "find_process", return_value=None)):
+            assert ProcessTool.kill_process(4242, "identity") == False
+
+    def test_restart_process(self):
+        pid = self.start_program()
+        identity = ProcessTool.get_process_identity(pid)
+        newPid = ProcessTool.restart_process(pid, forceStop=True)
+        self.addCleanup(ProcessTool.kill_process, newPid)
+
+        assert newPid > 0
+        assert ProcessTool.process_exists(pid, identity) == False
+        assert ProcessTool.get_process_command(newPid)[1:] == WAITING_COMMAND[1:]
+
+    def test_restart_process_refusals(self):
+        pid = self.start_program()
+
+        assert ProcessTool.restart_process(-1) == -1
+        assert ProcessTool.restart_process(pid, "other identity") == -1
+
+        # command unknown, folder unknown, program not found, refused stop
+        with mock.patch.object(ProcessTool, "get_process_command", return_value=[]):
+            assert ProcessTool.restart_process(pid) == -1
+        with mock.patch.object(ProcessTool, "get_process_directory", return_value=""):
+            assert ProcessTool.restart_process(pid) == -1
+        with mock.patch.object(ProcessTool, "find_program", return_value=""):
+            assert ProcessTool.restart_process(pid) == -1
+        with mock.patch.object(ProcessTool, "stop_process", return_value=False):
+            assert ProcessTool.restart_process(pid) == -1
+
+        # the program was never stopped
+        assert ProcessTool.process_exists(pid) == True
+
+    def test_suspend_and_resume_process(self):
+        pid = self.start_program()
+
+        assert ProcessTool.is_process_suspended(pid) == False
+        assert ProcessTool.resume_process(pid) == False
+        assert ProcessTool.suspend_process(pid) == True
+        assert ProcessTool.is_process_suspended(pid) == True
+        assert ProcessTool.resume_process(pid) == True
+        assert ProcessTool.is_process_suspended(pid) == False
+        assert ProcessTool.suspend_process(-1) == False
+
+    def test_wait_process(self):
+        pid = self.start_program()
+
+        assert ProcessTool.wait_process(pid, timeout=0) == False
+        assert ProcessTool.wait_process(pid, timeout=0.1) == False
+        assert ProcessTool.wait_process(pid, timeout=-1) == False
+        assert ProcessTool.wait_process("bad") == False
+        assert ProcessTool.wait_process(pid, 123) == False
+
+        # without limit
+        assert ProcessTool.wait_process(ProcessTool.start_process(FAILING_COMMAND)) == True
+
+    """process manipulation protection methods"""
+    def test_can_process_be_stopped(self):
+        pid = self.start_program()
+        assert ProcessTool.can_process_be_stopped(pid) == True
+        assert ProcessTool.can_process_be_stopped(pid, "other identity") == False
+        assert ProcessTool.can_process_be_stopped(ProcessTool.get_current_process_pid()) == False
+        assert ProcessTool.can_process_be_stopped(-1) == False
+
+    def test_can_command_be_started(self):
+        assert ProcessTool.can_command_be_started(WAITING_COMMAND) == True
+        assert ProcessTool.can_command_be_started(["programme-absent"]) == False
+        assert ProcessTool.can_command_be_started("python") == False
+        assert ProcessTool.can_command_be_started(WAITING_COMMAND, 123) == False
+        assert ProcessTool.can_command_be_started(WAITING_COMMAND, "dossier-absent") == False
+
+        with mock.patch.object(ProcessTool, "is_windows_script", return_value=True):
+            assert ProcessTool.can_command_be_started(WAITING_COMMAND) == False
+
+    def test_ask_process_to_stop_on_linux_and_macos(self):
+        for systemName in ["Linux", "Darwin"]:
+            for isSuspended in [False, True]:
+                process = mock.Mock()
+                with (mock.patch.object(platform, "system", return_value=systemName),
+                      mock.patch.object(ProcessTool, "find_process", return_value=process),
+                      mock.patch.object(ProcessTool, "is_process_suspended", return_value=isSuspended)):
+                    assert ProcessTool.ask_process_to_stop(4242) == True
+                    assert process.terminate.called == True
+                    assert process.resume.called == isSuspended
+
+        process.terminate.side_effect = psutil.AccessDenied(1)
+        with mock.patch.object(platform, "system", return_value="Linux"), mock.patch.object(ProcessTool, "find_process", return_value=process):
+            assert ProcessTool.ask_process_to_stop(4242) == False
+
+        assert ProcessTool.ask_process_to_stop(-1) == False
+
+    def test_ask_process_to_stop_on_windows(self):
+        process = mock.Mock()
+
+        for returnCode, isSent in [(0, True), (1, False)]:
+            with (mock.patch.object(platform, "system", return_value="Windows"),
+                  mock.patch.object(ProcessTool, "find_process", return_value=process),
+                  mock.patch.object(subprocess, "run", return_value=SimpleNamespace(returncode=returnCode)) as run):
+                assert ProcessTool.ask_process_to_stop(4242) == isSent
+                command = run.call_args[0][0]
+                assert command[0].endswith("taskkill.exe")
+                assert command[1:] == ["/PID", "4242"]
+
+        # psutil would kill the program
+        assert process.terminate.called == False
+
+    def test_change_process_suspension(self):
+        assert ProcessTool.change_process_suspension(-1, "", True) == False
+
+        process = mock.Mock()
+        with (mock.patch.object(ProcessTool, "find_process", return_value=process), mock.patch.object(processToolModule, "PROCESS_SUSPENSION_TIMEOUT", 0.1)):
+            # the computer needs a little time
+            with mock.patch.object(ProcessTool, "is_process_suspended", side_effect=[False, True]):
+                assert ProcessTool.change_process_suspension(4242, "", True) == True
+            with mock.patch.object(ProcessTool, "is_process_suspended", return_value=False):
+                assert ProcessTool.change_process_suspension(4242, "", True) == False
+
+            process.suspend.side_effect = psutil.AccessDenied(1)
+            assert ProcessTool.change_process_suspension(4242, "", True) == False
+
+    """started processes methods"""
+    def test_remember_started_process(self):
+        with (mock.patch.object(ProcessTool, "startedProcesses", {}),
+              mock.patch.object(ProcessTool, "get_process_identity", return_value="identity"),
+              mock.patch.object(processToolModule, "MAX_ENDED_PROCESSES", 2)):
+            # 1: in progress, 2 to 5: ended
+            for pid, exitCode in [(1, None), (2, 0), (3, 0), (4, 0), (5, 0)]:
+                ProcessTool.remember_started_process(mock.Mock(pid=pid, poll=mock.Mock(return_value=exitCode)))
+
+            assert list(ProcessTool.startedProcesses) == [1, 4, 5]
+            assert ProcessTool.startedProcesses[1]["identity"] == "identity"
+
+    def test_started_process_methods(self):
+        pid = self.start_program()
+        assert ProcessTool.get_started_process_identity(pid) == ProcessTool.get_process_identity(pid)
+        assert ProcessTool.update_started_process(pid) == True
+
+        for otherPid in [ProcessTool.get_current_process_pid(), -1]:
+            assert ProcessTool.get_started_process_identity(otherPid) == ""
+            assert ProcessTool.update_started_process(otherPid) == False

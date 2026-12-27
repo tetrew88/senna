@@ -22,6 +22,7 @@ class Test_globalValues_u(unittest.TestCase):
                 log values
                 bytes file values
                 system values
+                process values
                 values shared by the classes
     """
 
@@ -40,6 +41,7 @@ class Test_globalValues_u(unittest.TestCase):
         assert globalValues.CODE_BAD_REQUEST == 400
         assert globalValues.CODE_ACCESS_DENIED == 403
         assert globalValues.CODE_NOT_FOUND == 404
+        assert globalValues.CODE_TIMEOUT == 408
         assert globalValues.CODE_CONFLICT == 409
         assert globalValues.CODE_EXPIRED == 410
         assert globalValues.CODE_UNKNOWN_FORMAT == 415
@@ -98,6 +100,25 @@ class Test_globalValues_u(unittest.TestCase):
         assert globalValues.MODEL_FILE_PATH == "/proc/device-tree/model"
         assert globalValues.COMPATIBLE_FILE_PATH == "/proc/device-tree/compatible"
         assert globalValues.RASPBERRY_SYSTEM_FILE_PATH == "/etc/rpi-issue"
+
+    def test_process_values(self):
+        assert globalValues.UNKNOWN_PROCESS_PID == -1
+        assert globalValues.PROCESS_STOP_TIMEOUT == 10
+        assert globalValues.PROCESS_SUSPENSION_TIMEOUT == 1
+        assert globalValues.PROCESS_CHECK_INTERVAL == 0.05
+        assert globalValues.WINDOWS_COMMAND_TIMEOUT == 5
+        assert globalValues.MAX_ENDED_PROCESSES == 100
+        assert globalValues.SUSPENDED_PROCESS_STATUS == ["stopped", "suspended", "tracing-stop"]
+        assert globalValues.ENDED_PROCESS_STATUS == ["zombie", "dead"]
+        assert globalValues.WINDOWS_SCRIPT_EXTENSIONS == (".bat", ".cmd")
+        assert globalValues.PROTECTED_PROCESS_PIDS == {"Windows": 4, "Linux": 2, "Darwin": 1}
+        assert globalValues.LINUX_KERNEL_PID == 2
+        assert globalValues.BOOT_ID_FILE_PATH == "/proc/sys/kernel/random/boot_id"
+
+        # the names are compared in lower case
+        for systemName in globalValues.PROTECTED_PROCESS_PIDS:
+            for processName in globalValues.PROTECTED_PROCESS_NAMES[systemName]:
+                assert processName == processName.lower()
 
     def test_values_shared_by_the_classes(self):
         assert MainClass().sourceName == globalValues.BASIC_SOURCE_NAME

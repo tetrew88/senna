@@ -6,6 +6,7 @@ from datetime import datetime
 from globalValues import CODE_BAD_REQUEST
 from globalValues import CODE_ACCESS_DENIED
 from globalValues import CODE_NOT_FOUND
+from globalValues import CODE_TIMEOUT
 from globalValues import CODE_CONFLICT
 from globalValues import CODE_EXPIRED
 from globalValues import CODE_UNKNOWN_FORMAT

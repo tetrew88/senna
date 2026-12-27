@@ -1,0 +1,26 @@
+"""extra import"""
+import unittest
+
+"""core imports"""
+from classes.events.errors.processErrors.processLifeCycleErrors.failedUpdateProcessTimeToLive import *
+from tests.commons.commonTargetEventTests_u import *
+
+class Test_failedUpdateProcessTimeToLive_u(CommonTargetEventTests_u, unittest.TestCase):
+    """
+        testing class of the FailedUpdateProcessTimeToLive
+
+            heritage:
+                CommonTargetEventTests_u
+    """
+
+    eventClass = FailedUpdateProcessTimeToLive
+    target = ProcessTarget()
+    mothers = (ProcessLifeCycleError,)
+    defaultValues = {
+        "eventType": "processLifeCycleError",
+        "event": "failed update process time to live",
+        "eventCode": 500,
+        "eventLevel": 2,
+        "description": "instance of failed update process time to live error",
+        "classDescription": "class contained all basic information/functinality of a failed update process time to live error"
+    }

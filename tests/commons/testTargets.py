@@ -43,6 +43,8 @@ from classes.utils.files.logFiles.logFile import LogFile
 from classes.utils.files.logFiles.jsonLogFile import JsonLogFile
 from classes.utils.files.logFiles.bytesLogFile import BytesLogFile
 from classes.utils.folders.folder import Folder
+from classes.utils.processes.process import Process
+from tests.commons.testPrograms import *
 
 # values written in the targets by the tests, they must never be in an event
 SECRETS = ["valeur-secrete", "jeton-secret", "compte-secret", "198.51.100.7", "02:00:00:aa:bb:01"]
@@ -207,6 +209,62 @@ class FolderTarget(MainClassTarget):
         assert BytesFileTool.write_bytes_file(str(Path(folderPath) / "rapport.txt"), b"12345") == True
         assert folder.refresh() == True
         yield "folder with a file", folder, {"targetFolderSize": 5, "targetFolderFileCount": 1}
+
+
+class ProcessTarget(MainClassTarget):
+    """
+        target: a program of the computer
+    """
+    targetClass = Process
+    setTargetMethods = ["set_target_from_instance", "set_target_from_process"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetProcessPid": "processPid",
+        "targetProcessName": "processName",
+        "targetProcessStatus": "processStatus",
+        "targetProcessStartDatetimeIsoFormat": "processStartDatetimeIsoFormat"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetProcessPid": -1,
+        "targetProcessName": "",
+        "targetProcessStatus": "",
+        "targetProcessStartDatetimeIsoFormat": ""
+    }
+    corruptedAttributes = ["_id", "_processName"]
+
+    def build_source(self):
+        # program which executes the tests: it is always in progress
+        return Process(**SOURCE_VALUES, processPid=ProcessTool.get_current_process_pid())
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), Folder(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        process = Process(processCommand=WAITING_COMMAND, processDirectory=directory, readOnly=False)
+        yield "program not started", process, {"targetProcessPid": -1, "targetProcessStatus": "", "targetProcessStartDatetimeIsoFormat": ""}
+
+        try:
+            assert process.start() == True
+            startedValues = {"targetProcessPid": process.processPid, "targetProcessName": process.processName, "targetProcessStartDatetimeIsoFormat": process.processStartDatetimeIsoFormat}
+            assert process.processStartDatetimeIsoFormat != ""
+            yield "program in progress", process, startedValues
+        finally:
+            assert process.kill() == True
+
+        # the event still tells which program it was
+        yield "program ended", process, {**startedValues, "targetProcessStatus": ""}
+
+    def get_secret_sources(self, directory: str):
+        process = Process(processCommand=[*WAITING_COMMAND, "valeur-secrete", "--token=jeton-secret"], readOnly=False)
+        yield process
+
+        try:
+            assert process.start() == True
+            yield process
+            yield Process(processPid=process.processPid)
+        finally:
+            assert process.kill() == True
 
 
 """files"""

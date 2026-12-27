@@ -82,6 +82,12 @@ TEST_VALUES = {
     "targetOperatingSystemRelease": ("testTargetOperatingSystemRelease", "otherTargetOperatingSystemRelease"),
     "targetOperatingSystemVersion": ("testTargetOperatingSystemVersion", "otherTargetOperatingSystemVersion"),
 
+    # target values: process
+    "targetProcessPid": (4242, 4343),
+    "targetProcessName": ("testTargetProcessName", "otherTargetProcessName"),
+    "targetProcessStatus": ("testTargetProcessStatus", "otherTargetProcessStatus"),
+    "targetProcessStartDatetimeIsoFormat": ("2026-12-26T10:00:00+00:00", "2026-12-27T11:30:00+00:00"),
+
     # target values: processor
     "targetProcessorCurrentFrequency": (1500.5, 1800.5),
     "targetProcessorUsagePercentage": (12.5, 80.5),
@@ -150,6 +156,11 @@ TEST_VALUES = {
     "folderPath": ("testFolderPath", "otherFolderPath"),
     "operatingSystemValue": ("testOperatingSystemValue", "otherOperatingSystemValue"),
     "operatingSystemAction": ("testOperatingSystemAction", "otherOperatingSystemAction"),
+    "processPid": (4444, 4545),
+    "processAction": ("testProcessAction", "otherProcessAction"),
+    "oldProcessPid": (4646, 4747),
+    "exitCode": (3, -9),
+    "waitedSeconds": (2.5, 10.5),
     "processorValue": ("testProcessorValue", "otherProcessorValue"),
     "processorAction": ("testProcessorAction", "otherProcessorAction"),
     "ramValue": ("testRamValue", "otherRamValue"),
