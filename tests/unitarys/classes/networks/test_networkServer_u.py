@@ -17,6 +17,8 @@ from classes.events.errors.networkServerErrors.networkServerOperationErrors.fail
 from classes.events.errors.networkServerErrors.networkServerOperationErrors.failedStartNetworkServer import FailedStartNetworkServer
 from classes.events.errors.networkServerErrors.networkServerOperationErrors.failedStopNetworkServer import FailedStopNetworkServer
 from classes.events.errors.networkServerErrors.networkServerOperationErrors.networkServerClientRefused import NetworkServerClientRefused
+from classes.events.errors.serverClientErrors.serverClientLifeCycleErrors.failedCreateServerClient import FailedCreateServerClient
+from classes.events.errors.serverClientErrors.serverClientLifeCycleErrors.failedUpdateServerClient import FailedUpdateServerClient
 from classes.events.messageEvents.messageOperationEvents.messageReceived import MessageReceived
 from classes.events.messageEvents.messageOperationEvents.messageSent import MessageSent
 from classes.events.networkServerEvents.networkServerOperationEvents.networkServerClientConnected import NetworkServerClientConnected
@@ -55,6 +57,12 @@ class Test_networkServer_u(NetworkServerTests, CommonClassTests_u, unittest.Test
                 wait
                 basic methods of the mods
                 identification of a client
+                known clients
+                forgotten client
+                client created by a mod
+                failed creation of a client
+                failed update of a client
+                connection replaced before its registration
                 replaced client
                 end of a client
                 too many clients
@@ -313,7 +321,7 @@ class Test_networkServer_u(NetworkServerTests, CommonClassTests_u, unittest.Test
         assert self.server.is_client_connected("kitchen") == True
         assert self.server.is_client_connected("bedroom") == False
         assert self.server.is_client_connected("") == False
-        assert self.server.get_client("") is None
+        assert self.server.get_client_connection("") is None
 
         # the identification is not a message for the program
         assert self.server.messages == []
@@ -331,10 +339,104 @@ class Test_networkServer_u(NetworkServerTests, CommonClassTests_u, unittest.Test
         client.send(client.create_message())
         assert self.wait_until(lambda: len(self.server.messages) == 2) == True
 
+    def test_known_clients(self):
+        assert self.server.get_clients() == []
+        assert self.server.start(self.secretKey) == True
+        client = self.create_client(self.server, "kitchen")
+        self.create_client(self.server, "garage")
+
+        assert [knownClient.serverClientName for knownClient in self.server.get_clients()] == ["garage", "kitchen"]
+        for clientName in ("bedroom", "", 1, None, []):
+            assert self.server.get_client(clientName) is None, clientName
+
+        knownClient = self.server.get_client("kitchen")
+        assert (knownClient.serverClientAddress, knownClient.serverClientIsConnected) == ("127.0.0.1", True)
+
+        client.close()
+        self.wait_event(self.server, NetworkServerClientDisconnected)
+        assert knownClient.serverClientIsConnected == False
+        assert self.server.networkServerClientsNames == ["garage"]
+        assert len(self.server.get_clients()) == 2
+
+        # the stop disconnects the others, they stay known
+        assert self.server.stop() == True
+        assert self.server.get_client("garage").serverClientIsConnected == False
+        assert "kitchen" not in self.server.to_json()
+
+    def test_forgotten_client(self):
+        assert self.server.start(self.secretKey) == True
+        client = self.create_client(self.server)
+        assert self.server.forget_client("kitchen") == False
+        assert self.server.forget_client("bedroom") == False
+        assert self.server.forget_client(None) == False
+
+        client.close()
+        self.wait_event(self.server, NetworkServerClientDisconnected)
+        self.server.lock()
+        assert self.server.forget_client("kitchen") == False
+        self.server.unlock()
+        assert self.server.forget_client("kitchen") == True
+        assert self.server.get_clients() == []
+        assert self.server.update_client("kitchen", "disconnected") == False
+
+        # it is not a ban
+        self.create_client(self.server)
+        assert self.server.get_client("kitchen").serverClientIsConnected == True
+
+    def test_client_created_by_a_mod(self):
+        class ModClient(ServerClient):
+            pass
+
+        with mock.patch.object(self.server, "create_client", side_effect=lambda clientName: ModClient(serverClientName=clientName, readOnly=False)):
+            assert self.server.start(self.secretKey) == True
+            self.create_client(self.server)
+
+        assert type(self.server.get_client("kitchen")) is ModClient
+        assert self.server.get_client("kitchen").serverClientIsConnected == True
+
+    def test_failed_creation_of_a_client(self):
+        assert self.server.start(self.secretKey) == True
+
+        for clientName, answer, subEvent in (("kitchen", {"side_effect": ValueError("secret")}, "ValueError"), ("garage", {"return_value": None}, "client created not conform"), ("bedroom", {"return_value": ServerClient(serverClientName="other")}, "client created not conform")):
+            with mock.patch.object(self.server, "create_client", **answer):
+                self.create_client(self.server, clientName)
+
+            event = self.wait_event(self.server, FailedCreateServerClient)
+            assert (event.targetServerClientName, event.subEvent) == (clientName, subEvent)
+            assert self.server.get_event_text(event) == f"failed create server client: {clientName}: {subEvent}"
+            assert type(self.server.get_client(clientName)) is ServerClient
+            assert self.server.get_client(clientName).serverClientIsConnected == True
+
+    def test_failed_update_of_a_client(self):
+        assert self.server.start(self.secretKey) == True
+
+        with mock.patch.object(ServerClient, "set_message_received", side_effect=ValueError("secret")):
+            with mock.patch.object(ServerClient, "set_disconnected", side_effect=KeyError("secret")):
+                client = self.create_client(self.server)
+                client.send(client.create_message())
+                assert self.wait_until(lambda: len(self.server.messages) == 1) == True
+                client.close()
+                self.wait_event(self.server, NetworkServerClientDisconnected)
+
+        events = self.get_events(self.server, FailedUpdateServerClient)
+        assert [event.subEvent for event in events] == ["ValueError", "ValueError", "KeyError"]
+        assert [event.targetServerClientIsConnected for event in events] == [True, True, False]
+
+    def test_connection_replaced_before_its_registration(self):
+        assert self.server.start(self.secretKey) == True
+        self.create_client(self.server)
+        connectionDatetime = self.server.get_client("kitchen").serverClientLastConnectionDatetime
+
+        # the old connection does not write on the informations of the new one
+        assert self.server.register_client({"name": "kitchen", "connection": None}) == False
+        assert self.server.update_client("kitchen", "disconnected") == False
+        assert self.server.get_client("kitchen").serverClientLastConnectionDatetime == connectionDatetime
+        assert self.server.get_client("kitchen").serverClientIsConnected == True
+
     def test_replaced_client(self):
         assert self.server.start(self.secretKey) == True
         oldClient = self.create_client(self.server)
-        oldConnection = self.server.get_client("kitchen")
+        oldConnection = self.server.get_client_connection("kitchen")
         newClient = self.create_client(self.server)
 
         assert self.server.networkServerClientsNames == ["kitchen"]
@@ -594,7 +696,7 @@ class Test_networkServer_u(NetworkServerTests, CommonClassTests_u, unittest.Test
             assert [message.messageSubject for message in messages] == ["hello", "event"]
 
         realSendData = NetworkTool.send_data
-        lostConnection = self.server.get_client("garage")["connection"]
+        lostConnection = self.server.get_client_connection("garage")["connection"]
         with mock.patch.object(NetworkTool, "send_data", side_effect=lambda connection, data: connection is not lostConnection and realSendData(connection, data)):
             assert self.server.send_message_to_all(Message()) == ["kitchen"]
 

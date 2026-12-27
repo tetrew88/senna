@@ -426,7 +426,7 @@ class Test_networkClient_u(NetworkClientTests, CommonClassTests_u, unittest.Test
     def test_lost_connection(self):
         assert self.server.start(self.secretKey) == True
         client = self.connect_network_client(self.server)
-        NetworkTool.close_connection(self.server.get_client("kitchen")["connection"])
+        NetworkTool.close_connection(self.server.get_client_connection("kitchen")["connection"])
 
         event = self.wait_event(client, NetworkClientDisconnected)
         assert (event.subEvent, event.targetNetworkClientIsConnected, event.targetNetworkClientIsRunning) == ("connection lost", False, True)
@@ -458,7 +458,7 @@ class Test_networkClient_u(NetworkClientTests, CommonClassTests_u, unittest.Test
         client = self.connect_network_client(self.server)
 
         # an empty data only says that the server is still there
-        assert NetworkTool.send_data(self.server.get_client("kitchen")["connection"], b"") == True
+        assert NetworkTool.send_data(self.server.get_client_connection("kitchen")["connection"], b"") == True
         assert self.server.send_message("kitchen", Message(messageSubject="setLight", messageContent={"light": "on"})) == True
         assert self.wait_until(lambda: len(client.messages) == 1) == True
 

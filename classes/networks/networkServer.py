@@ -28,6 +28,7 @@ from classes.mainClass import *
 from classes.events.event import Event
 from classes.events.errors.error import Error
 from classes.messages.message import Message
+from classes.networks.serverClient import ServerClient
 from classes.registries.classRegistry import ClassRegistry
 from classes.tools.networkTools.networkTool import NetworkTool
 from classes.tools.fileTools.logFileTools.logFileTool import LogFileTool
@@ -178,11 +179,20 @@ class NetworkServer(MainClass):
                     send_event_to_all: method used for send an event or an error to all the connected clients (return: list(str) (names of the clients to which it is sent))
                     create_event_message: method used by send_event and send_event_to_all for put an event in a message (return: Message (None if it is refused))
                     is_client_connected: method used for know if a client is connected (return: bool)
-                    get_client: method used by send_message for get the connection of a client from its name (return: dict (None if the client is not connected))
+                    get_client_connection: method used by send_message for get the connection of a client from its name (return: dict (None if the client is not connected))
+
+                known clients methods (a client stays known after its disconnection, until the end of the program):
+                    get_client: method used for get the informations of a known client from its name (return: ServerClient (None if the client is not known))
+                    get_clients: method used for get the informations of all the known clients (return: list(ServerClient) (in alphabetical order))
+                    forget_client: method used for forget a disconnected client (return: bool (False if the client is connected or not known))
+                    register_client: method used by identify_client for note the connection of a client (return: bool (False if the connection is already ended))
+                    update_client: method used for write in a known client what happened to its connection (return: bool)
+                    build_client: method used by register_client for get the ServerClient of a new client, even if create_client fails (return: ServerClient)
 
                 methods written again by the daughters and the mods:
                     on_message: method called for each accepted message (return: None)
                     on_event: method called for each event of the server (return: None)
+                    create_client: method used for create the informations of a new client (return: ServerClient)
                     is_event_logged: method used for know if an event must be written in the log (return: bool)
                     get_event_classes: method used for get the classes of the events of the server (return: dict)
                     get_event_text: method used for get the text of an event written in the log (return: str)
@@ -206,6 +216,7 @@ class NetworkServer(MainClass):
                 event methods:
                     emit_event: method used for write an event in the log, then give it to on_event (return: bool (False if on_event is not called or failed))
                     emit_network_server_event: method used for create an event about the server and emit it (return: bool)
+                    emit_client_event: method used for create an event about a known client and emit it (return: bool)
                     emit_message_event: method used for create an event about a message and emit it (return: bool)
 
                 log methods:
@@ -267,6 +278,12 @@ class NetworkServer(MainClass):
 
                                 # connections: a dict for each client, see accept_client
                                 self._clients = []
+
+                                # informations of the clients already seen, connected or not: {name: ServerClient}
+                                self._knownClients = {}
+
+                                # lock of the known clients: _clientsLock can be taken inside it, never the opposite
+                                self._knownClientsLock = threading.RLock()
 
                                 # messages accepted a short time ago: {uuid: datetime of the message}
                                 self._receivedMessages = {}
@@ -740,7 +757,7 @@ class NetworkServer(MainClass):
                 else:
                     sentMessage.messageSender = self.networkServerName
                     sentMessage.messageRecipient = clientName
-                    client = self.get_client(clientName)
+                    client = self.get_client_connection(clientName)
 
                     if client is None:
                         failure = "client not connected"
@@ -854,7 +871,7 @@ class NetworkServer(MainClass):
         """
         return clientName in self.networkServerClientsNames
 
-    def get_client(self, clientName: str):
+    def get_client_connection(self, clientName: str):
         """
             method used by send_message for get the connection of a client from its name
 
@@ -871,7 +888,154 @@ class NetworkServer(MainClass):
 
         return foundClient
 
+    """known clients methods"""
+    def get_client(self, clientName: str):
+        """
+            method used for get the informations of a known client from its name, even if it is disconnected
+            (it is the class kept by the server, not a copy: the program can complete its description, its tags, its extraData...)
+
+                example:
+                    client = server.get_client("kitchen")
+
+                return:
+                    ServerClient (None if the client never came since the creation of the server)
+        """
+        foundClient = None
+
+        if self.check_attribute_type_conformity(clientName, str):
+            with self._knownClientsLock:
+                foundClient = self._knownClients.get(clientName)
+
+        return foundClient
+
+    def get_clients(self):
+        """
+            method used for get the informations of all the known clients, connected or not
+
+                return:
+                    list(ServerClient) (in alphabetical order)
+        """
+        with self._knownClientsLock:
+            clients = [self._knownClients[clientName] for clientName in sorted(self._knownClients.keys())]
+
+        return clients
+
+    def forget_client(self, clientName: str):
+        """
+            method used for forget a disconnected client (example: a Raspberry Pi which is not used anymore)
+            (it is not a ban: if the client comes back, it is known again)
+
+                return:
+                    bool (False if the server is locked, if the client is connected or not known)
+        """
+        success = False
+
+        if self.readOnly == False:
+            with self._knownClientsLock:
+                if self.get_client(clientName) is not None and self.is_client_connected(clientName) == False:
+                    del self._knownClients[clientName]
+                    success = True
+
+        return success
+
+    def register_client(self, client: dict):
+        """
+            method used by identify_client for note the connection of a client, it becomes known if it is its first one
+
+                return:
+                    bool (False if the connection is already ended or replaced)
+        """
+        success = False
+        serverClient = self.get_client(client["name"])
+
+        # built before the lock: create_client can be written by a mod, it can use the server
+        if serverClient is None:
+            serverClient = self.build_client(client["name"])
+
+        with self._knownClientsLock:
+            serverClient = self._knownClients.setdefault(client["name"], serverClient)
+
+            # a newer connection writes its own informations
+            if self.get_client_connection(client["name"]) is client:
+                success = self.update_client(client["name"], "connected", NetworkTool.get_remote_address(client["connection"]))
+
+        return success
+
+    def update_client(self, clientName: str, operation: str, address: str = ""):
+        """
+            method used for write in a known client what happened to its connection
+            (operation: "connected", "disconnected" or "messageReceived". An error in the ServerClient of a mod never stops the server)
+
+                return:
+                    bool (False if the client is not known, if it is locked, or if its class failed)
+        """
+        success = False
+        failure = ""
+        serverClient = self.get_client(clientName)
+
+        if serverClient is not None:
+            with self._knownClientsLock:
+                try:
+                    if operation == "connected":
+                        success = serverClient.set_connected(address)
+
+                    elif operation == "messageReceived":
+                        success = serverClient.set_message_received()
+
+                    # the client can already be connected again
+                    elif self.is_client_connected(clientName) == False:
+                        success = serverClient.set_disconnected()
+
+                except Exception as error:
+                    failure = type(error).__name__
+
+            if failure != "":
+                self.emit_client_event("failedUpdateClient", clientName, failure)
+
+        return success
+
+    def build_client(self, clientName: str):
+        """
+            method used by register_client for get the ServerClient of a new client
+            (an error in the create_client of a mod never refuses a client: it receives a basic ServerClient)
+
+                return:
+                    ServerClient
+        """
+        serverClient = None
+        failure = ""
+
+        try:
+            serverClient = self.create_client(clientName)
+
+            if self.check_attribute_type_conformity(serverClient, ServerClient) == False or serverClient.serverClientName != clientName:
+                serverClient = None
+                failure = "client created not conform"
+        except Exception as error:
+            failure = type(error).__name__
+
+        if serverClient is None:
+            serverClient = ServerClient(serverClientName=clientName, readOnly=False)
+            self.emit_client_event("failedCreateClient", clientName, failure)
+
+        return serverClient
+
     """methods written again by the daughters and the mods"""
+    def create_client(self, clientName: str):
+        """
+            method used for create the informations of a new client: written again for use a daughter of ServerClient
+            (the class must not be locked: the server writes in it the connections and the messages of the client)
+
+                example:
+                    class HomeServer(NetworkServer):
+                        def create_client(self, clientName):
+                            return RoomClient(serverClientName=clientName, readOnly=False)
+
+                return:
+                    ServerClient
+        """
+        return ServerClient(serverClientName=clientName, readOnly=False)
+
     def on_message(self, message: Message):
         """
             method called for each accepted message: written again for react to them (answer, send the message to another client...)
@@ -936,6 +1100,8 @@ class NetworkServer(MainClass):
         from classes.events.errors.networkServerErrors.networkServerOperationErrors.failedAcceptNetworkServerClient import FailedAcceptNetworkServerClient
         from classes.events.errors.networkServerErrors.networkServerOperationErrors.failedProcessNetworkServerMessage import FailedProcessNetworkServerMessage
         from classes.events.errors.networkServerErrors.networkServerOperationErrors.networkServerClientRefused import NetworkServerClientRefused
+        from classes.events.errors.serverClientErrors.serverClientLifeCycleErrors.failedCreateServerClient import FailedCreateServerClient
+        from classes.events.errors.serverClientErrors.serverClientLifeCycleErrors.failedUpdateServerClient import FailedUpdateServerClient
         from classes.events.messageEvents.messageOperationEvents.messageSent import MessageSent
         from classes.events.messageEvents.messageOperationEvents.messageReceived import MessageReceived
         from classes.events.errors.messageErrors.messageOperationErrors.failedSendMessage import FailedSendMessage
@@ -955,6 +1121,8 @@ class NetworkServer(MainClass):
             "failedAccept": FailedAcceptNetworkServerClient,
             "failedProcess": FailedProcessNetworkServerMessage,
             "clientRefused": NetworkServerClientRefused,
+            "failedCreateClient": FailedCreateServerClient,
+            "failedUpdateClient": FailedUpdateServerClient,
             "sent": MessageSent,
             "received": MessageReceived,
             "failedSend": FailedSendMessage,
@@ -976,7 +1144,7 @@ class NetworkServer(MainClass):
                     str
         """
         text = event.event
-        clientName = getattr(event, "networkServerClientName", "")
+        clientName = getattr(event, "networkServerClientName", getattr(event, "targetServerClientName", ""))
 
         if clientName != "":
             text = f"{text}: {clientName}"
@@ -1136,6 +1304,7 @@ class NetworkServer(MainClass):
         NetworkTool.close_connection(client["connection"])
 
         if success and client["name"] != "":
+            self.update_client(client["name"], "disconnected")
             self.emit_network_server_event("disconnected", clientName=client["name"])
 
         return success
@@ -1155,6 +1324,7 @@ class NetworkServer(MainClass):
         if refusal["operation"] == "":
             if self.identify_client(client, message.messageSender):
                 success = True
+                self.update_client(message.messageSender, "messageReceived")
                 self.emit_message_event("received", message)
 
                 if message.messageSubject == CLIENT_IDENTIFICATION_SUBJECT:
@@ -1297,6 +1467,10 @@ class NetworkServer(MainClass):
 
                     client["name"] = clientName
 
+        # before the events: on_event can already use get_client
+        if isNewClient:
+            self.register_client(client)
+
         if oldClient is not None:
             NetworkTool.close_connection(oldClient["connection"])
             self.emit_network_server_event("disconnected", "replaced by a new connection", clientName)
@@ -1373,6 +1547,18 @@ class NetworkServer(MainClass):
         """
         event = self.get_event_classes()[operation](networkServerClientName=clientName, subEvent=subEvent, sourceName=self.sourceName, readOnly=False)
         event.set_target_from_networkServer(self)
+
+        return self.emit_event(event)
+
+    def emit_client_event(self, operation: str, clientName: str, subEvent: str = ""):
+        """
+            method used for create an event about a known client and emit it
+            (operation: key of get_event_classes, example: "failedCreateClient")
+
+                return:
+                    bool
+        """
+        event = self.get_event_classes()[operation](targetServerClientName=clientName, targetServerClientIsConnected=self.is_client_connected(clientName), subEvent=subEvent, sourceName=self.sourceName, readOnly=False)
 
         return self.emit_event(event)
 

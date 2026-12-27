@@ -130,7 +130,7 @@ class Test_networkClient_f(NetworkClientTests, unittest.TestCase):
         assert self.wait_until(lambda: len(client.receivedEvents) == 1) == True
         assert type(client.receivedEvents[0]) == ModRoutineEvent
         assert client.send_event(ModRoutineEvent(subEvent="done")) == True
-        assert self.wait_until(lambda: self.server.messages[-1].messageContentName != "") == True
+        assert self.wait_until(lambda: len(self.server.messages) >= 1 and self.server.messages[-1].messageContentName != "") == True
         assert type(self.server.messages[-1].create_content_instance(serverRegistry, Event)) == ModRoutineEvent
 
     def test_functional_client_before_the_server(self):

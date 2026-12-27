@@ -27,6 +27,7 @@ from classes.monitors.processMonitor import ProcessMonitor
 from classes.monitors.systemMonitor import SystemMonitor
 from classes.networks.networkClient import NetworkClient
 from classes.networks.networkServer import NetworkServer
+from classes.networks.serverClient import ServerClient
 from classes.registries.classRegistry import ClassRegistry
 from classes.systems.system import System
 from classes.systems.systemComponents.systemComponent import SystemComponent
@@ -453,6 +454,52 @@ class NetworkServerTarget(MainClassTarget):
 
     def get_secret_sources(self, directory: str):
         yield NetworkServer(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, networkServerAddress="198.51.100.7", logFilePath="compte-secret")
+
+
+"""server client"""
+class ServerClientTarget(MainClassTarget):
+    """
+        target: a client known by a server
+    """
+    targetClass = ServerClient
+    setTargetMethods = ["set_target_from_instance", "set_target_from_serverClient"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetServerClientName": "serverClientName",
+        "targetServerClientIsConnected": "serverClientIsConnected"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetServerClientName": "",
+        "targetServerClientIsConnected": False
+    }
+    corruptedAttributes = ["_id", "_serverClientName", "_serverClientAddress"]
+
+    def build_source(self):
+        return ServerClient(**SOURCE_VALUES, serverClientName="kitchen", serverClientIsConnected=True)
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), NetworkServer(id=666), NetworkClient(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        secretKey = Message.create_secret_key()
+        server = NetworkServer(networkServerName="homeAutomationSystem", networkServerPort=0, readOnly=False)
+        client = NetworkClient(networkClientName="kitchen", networkClientServerName="homeAutomationSystem", readOnly=False)
+
+        try:
+            assert server.start(secretKey) == True
+            client.networkClientServerPort = server.networkServerListenedPort
+            assert client.start(secretKey) == True
+            assert client.wait_connection(10) == True
+            yield "client connected", server.get_client("kitchen"), {"targetServerClientName": "kitchen", "targetServerClientIsConnected": True}
+        finally:
+            assert client.stop() == True
+            assert server.stop() == True
+
+        yield "client disconnected", server.get_client("kitchen"), {"targetServerClientName": "kitchen", "targetServerClientIsConnected": False}
+
+    def get_secret_sources(self, directory: str):
+        yield ServerClient(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, serverClientAddress="198.51.100.7")
 
 
 """monitors"""
