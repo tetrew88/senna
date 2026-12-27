@@ -1,4 +1,5 @@
 """extra import"""
+import inspect
 import json
 from datetime import datetime, timezone
 
@@ -260,45 +261,54 @@ class Event(MainClass, Exception):
 
 
     ###static methods###
-    @staticmethod
-    def __init_from_dict__(data: dict):
+    @classmethod
+    def get_attributes_names(cls):
         """
-            method used for init the class from a dict
+            method used for get the names of the attributes that the __init__ of the class need
+            (if the __init__ have a **parameter, the attributes of its mother are added)
 
                 return:
-                    Event
+                    list
+        """
+        attributesNames = []
+
+        for currentClass in cls.__mro__:
+            if "__init__" in vars(currentClass):
+                receiveOthers = False
+
+                for name, parameter in inspect.signature(currentClass.__init__).parameters.items():
+                    if parameter.kind == parameter.VAR_KEYWORD:
+                        receiveOthers = True
+                    elif name != "self" and name not in attributesNames:
+                        attributesNames.append(name)
+
+                if not receiveOthers:
+                    break
+
+        return attributesNames
+
+    @classmethod
+    def __init_from_dict__(cls, data: dict):
+        """
+            method used for init the class from a dict, shared by all the events and errors: cls is the class which call the method
+
+                return:
+                    instance of the class which call the method
         """
         self = False
 
         try:
-            if Event.check_attribute_type_conformity(data, dict):
+            if cls.check_attribute_type_conformity(data, dict):
                 try:
-                    self = Event(
-                        id=data["id"],
-                        eventId=data["eventId"],
-                        eventType=data["eventType"],
-                        event=data["event"],
-                        subEvent=data["subEvent"],
-                        eventDatetime=Event.get_utc_datetime_from_iso_format(data["eventDatetimeIsoFormat"]),
-                        eventCode=data["eventCode"],
-                        eventLevel=data["eventLevel"],
-                        processed=data["processed"],
-                        readOnly=data["readOnly"],
-                        classType=data["classType"],
-                        classId=data["classId"],
-                        classCode=data["classCode"],
-                        classLevel=data["classLevel"],
-                        className=data["className"],
-                        classDescription=data["classDescription"],
-                        description=data["description"],
-                        extraData=data["extraData"],
-                        isActive=data["isActive"],
-                        instanceVersion=data["instanceVersion"],
-                        tags=data["tags"],
-                        sourceName=data["sourceName"],
-                        timeToLive=data["timeToLive"],
-                        priority=data["priority"]
-                    )
+                    attributes = {}
+
+                    for name in cls.get_attributes_names():
+                        if name == "eventDatetime":
+                            attributes[name] = cls.get_utc_datetime_from_iso_format(data["eventDatetimeIsoFormat"])
+                        else:
+                            attributes[name] = data[name]
+
+                    self = cls(**attributes)
                     self.restore_identity(data)
                 except Exception as error:
                     raise error
@@ -310,39 +320,39 @@ class Event(MainClass, Exception):
 
         return self
 
-    @staticmethod
-    def __init_from_json__(data):
+    @classmethod
+    def __init_from_json__(cls, data):
         """
-            method used for init the class from a json value
+            method used for init the class from a json value, shared by all the events and errors
 
                 return:
-                    Event
+                    instance of the class which call the method
         """
         self = dictData = False
 
         try:
             dictData = json.loads(data)
 
-            self = Event.__init_from_dict__(dictData)
+            self = cls.__init_from_dict__(dictData)
 
         except Exception as error:
             raise error
 
         return self
 
-    @staticmethod
-    def __init_from_bytes__(data):
+    @classmethod
+    def __init_from_bytes__(cls, data):
         """
-            method used for init the class from a bytes value
+            method used for init the class from a bytes value, shared by all the events and errors
 
                 return:
-                    Event
+                    instance of the class which call the method
         """
         self = dictData = False
 
         try:
-            if Event.check_attribute_type_conformity(data, bytes):
-                self = Event.__init_from_json__(data.decode(BYTES_ENCODING))
+            if cls.check_attribute_type_conformity(data, bytes):
+                self = cls.__init_from_json__(data.decode(BYTES_ENCODING))
             else:
                 raise TypeError("data must be bytes")
 

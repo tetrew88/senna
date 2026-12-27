@@ -1,0 +1,698 @@
+"""
+    targets used by the tests of the events and errors
+
+        an event with a target copy some attributes of an instance (its target): the tests need to know for each kind of target:
+            targetClass: class of the target
+            setTargetMethods: names of the methods of the event used for set the target
+            targetAttributes: name of the attribute of the event: name of the copied attribute of the target
+            defaultValues: default values in the event of the attributes of the target
+            corruptedAttributes: private attributes of the target, a target with a corrupted attribute must be refused
+
+            build_source: return an instance which can be the target
+            get_refused_sources: return the instances which can never be the target
+            get_real_sources: return the steps of a real use, each step give (name of the step, instance, awaited values in the event)
+            get_secret_sources: return instances which contain some SECRETS, the event must never contain them
+"""
+
+"""extra import"""
+from pathlib import Path
+
+"""core imports"""
+from globalValues import *
+from classes.mainClass import MainClass
+from classes.events.event import Event
+from classes.systems.system import System
+from classes.systems.systemComponents.systemComponent import SystemComponent
+from classes.systems.systemComponents.operatingSystems.operatingSystem import OperatingSystem
+from classes.systems.systemComponents.processors.processor import Processor
+from classes.systems.systemComponents.systemStockages.systemStockage import SystemStockage
+from classes.systems.systemComponents.systemStockages.ram import Ram
+from classes.tools.tool import Tool
+from classes.tools.fileTools.fileTool import FileTool
+from classes.tools.fileTools.bytesFileTool import BytesFileTool
+from classes.tools.fileTools.logFileTools.logFileTool import LogFileTool
+from classes.tools.fileTools.logFileTools.jsonLogFileTool import JsonLogFileTool
+from classes.tools.fileTools.logFileTools.bytesLogFileTool import BytesLogFileTool
+from classes.utils.files.file import File
+from classes.utils.files.jsonFile import JsonFile
+from classes.utils.files.bytesFile import BytesFile
+from classes.utils.files.configFiles.configFile import ConfigFile
+from classes.utils.files.configFiles.jsonConfigFile import JsonConfigFile
+from classes.utils.files.configFiles.bytesConfigFile import BytesConfigFile
+from classes.utils.files.logFiles.logFile import LogFile
+from classes.utils.files.logFiles.jsonLogFile import JsonLogFile
+from classes.utils.files.logFiles.bytesLogFile import BytesLogFile
+from classes.utils.folders.folder import Folder
+
+# values written in the targets by the tests, they must never be in an event
+SECRETS = ["valeur-secrete", "jeton-secret", "compte-secret", "198.51.100.7", "02:00:00:aa:bb:01"]
+
+# first bytes of a png file
+PNG_CONTENT = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
+
+# values shared by all the sources, different from the default values
+SOURCE_VALUES = {"id": 55, "className": "CustomTarget", "classId": 12, "classCode": 0x120, "timeToLive": 3600, "readOnly": False}
+
+class MainClassTarget:
+    """
+        target: any class of the core
+    """
+    targetClass = MainClass
+    setTargetMethods = ["set_target_from_instance"]
+    targetAttributes = {
+        "targetId": "id",
+        "targetClassUuid": "uuid",
+        "targetClassName": "className",
+        "targetClassId": "classId",
+        "targetClassCode": "classCode"
+    }
+    defaultValues = {
+        "targetId": 0,
+        "targetClassUuid": "",
+        "targetClassName": "",
+        "targetClassId": 0,
+        "targetClassCode": 0
+    }
+    corruptedAttributes = ["_id"]
+
+    def build_source(self):
+        return self.targetClass(**SOURCE_VALUES)
+
+    def get_refused_sources(self):
+        return ["not_an_instance", {"id": 666}, None]
+
+    def get_awaited_values(self, source):
+        """
+            method used for get the values that the event must have after the copy of the source
+
+                return:
+                    dict
+        """
+        return {name: getattr(source, sourceName) for name, sourceName in self.targetAttributes.items()}
+
+    def get_real_sources(self, directory: str):
+        yield "source", self.build_source(), {"targetId": 55}
+
+    def get_secret_sources(self, directory: str):
+        yield self.targetClass(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"})
+
+
+class EventTarget(MainClassTarget):
+    """
+        target: an event
+    """
+    targetClass = Event
+    setTargetMethods = ["set_target_from_instance", "set_target_from_event"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetEventId": "eventId",
+        "targetEventType": "eventType",
+        "targetEventName": "event",
+        "targetEventCode": "eventCode"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetEventId": 0,
+        "targetEventType": "",
+        "targetEventName": "",
+        "targetEventCode": 0
+    }
+    corruptedAttributes = ["_id", "_eventId"]
+
+    def build_source(self):
+        return Event(**SOURCE_VALUES, eventId=77, eventType="customEvent", event="custom triggered", eventCode=202)
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), *MainClassTarget.get_refused_sources(self)]
+
+
+class ToolTarget(MainClassTarget):
+    """
+        target: a tool (targetClass is replaced in the tests of the events of a specific tool)
+    """
+    targetClass = Tool
+    setTargetMethods = ["set_target_from_instance", "set_target_from_tool"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetToolId": "toolId",
+        "targetToolType": "toolType",
+        "targetToolName": "toolName",
+        "targetToolVersion": "toolVersion"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetToolId": 0,
+        "targetToolType": "",
+        "targetToolName": "",
+        "targetToolVersion": ""
+    }
+    corruptedAttributes = ["_id", "_toolName"]
+
+    def __init__(self, targetClass=Tool):
+        self.targetClass = targetClass
+
+    def build_source(self):
+        return self.targetClass(**SOURCE_VALUES, toolId=77, toolType="customTool", toolName="custom scanner", toolVersion="2.0.2")
+
+    def get_refused_sources(self):
+        refusedSources = [MainClass(id=666), *MainClassTarget.get_refused_sources(self)]
+
+        # an event of a specific tool refuse the other tools
+        if self.targetClass != Tool:
+            refusedSources.append(Tool(id=666))
+
+        return refusedSources
+
+    def get_secret_sources(self, directory: str):
+        yield self.targetClass(**SOURCE_VALUES, toolConfig={"password": "valeur-secrete"}, extraData={"token": "jeton-secret"})
+
+
+class FolderTarget(MainClassTarget):
+    """
+        target: a folder
+    """
+    targetClass = Folder
+    setTargetMethods = ["set_target_from_instance", "set_target_from_folder"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetFolderPath": "folderPath",
+        "targetFolderName": "folderName",
+        "targetFolderSize": "folderSize",
+        "targetFolderFileCount": "folderFileCount"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetFolderPath": "",
+        "targetFolderName": "",
+        "targetFolderSize": -1,
+        "targetFolderFileCount": -1
+    }
+    corruptedAttributes = ["_id", "_folderName"]
+
+    def build_source(self):
+        return Folder(**SOURCE_VALUES, folderPath=str(Path(__file__).parent), includeContent=True)
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), File(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        folderPath = str(Path(directory) / "rapports été")
+        folder = Folder(folderPath=folderPath, includeContent=True, readOnly=False)
+        yield "folder not found", folder, {"targetFolderSize": -1, "targetFolderFileCount": -1}
+
+        Path(folderPath).mkdir()
+        assert folder.refresh() == True
+        yield "empty folder", folder, {"targetFolderSize": 0, "targetFolderFileCount": 0}
+
+        assert BytesFileTool.write_bytes_file(str(Path(folderPath) / "rapport.txt"), b"12345") == True
+        assert folder.refresh() == True
+        yield "folder with a file", folder, {"targetFolderSize": 5, "targetFolderFileCount": 1}
+
+
+"""files"""
+class FileTarget(MainClassTarget):
+    """
+        target: a file, mother of all the targets which are files
+
+            fileName: name of the file created by the tests
+            content: content of the file created by the tests
+    """
+    targetClass = File
+    setTargetMethods = ["set_target_from_instance", "set_target_from_file"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetFilePath": "filePath",
+        "targetFileName": "fileName",
+        "targetFileSize": "fileSize",
+        "targetFileChecksum": "fileChecksum"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetFilePath": "",
+        "targetFileName": "",
+        "targetFileSize": -1,
+        "targetFileChecksum": ""
+    }
+    corruptedAttributes = ["_id", "_fileName"]
+    fileName = "données été.txt"
+
+    def build_source(self):
+        return self.targetClass(**SOURCE_VALUES, filePath=__file__)
+
+    def get_refused_sources(self):
+        refusedSources = [MainClass(id=666), *MainClassTarget.get_refused_sources(self)]
+
+        # an event of a specific kind of file refuse the more simple files
+        for mother in self.targetClass.__mro__[1:]:
+            if issubclass(mother, File):
+                refusedSources.append(mother(id=666, filePath=__file__))
+
+        return refusedSources
+
+    def write_steps(self, directory: str, steps: list, **fileValues):
+        """
+            method used for write several contents in the same file, the instance is refreshed at each step
+
+                return:
+                    generator of (content, instance, awaited values)
+        """
+        filePath = str(Path(directory) / self.fileName)
+        targetFile = self.targetClass(filePath=filePath, readOnly=False, **fileValues)
+
+        for content, awaitedValues in steps:
+            assert BytesFileTool.write_bytes_file(filePath, content) == True
+            assert targetFile.refresh() == True
+            yield content, targetFile, {**awaitedValues, "targetFilePath": filePath, "targetFileSize": len(content)}
+
+    def get_real_sources(self, directory: str):
+        notFoundFile = self.targetClass(filePath=str(Path(directory) / f"absent-{self.fileName}"))
+        yield "file not found", notFoundFile, {"targetFileSize": -1, "targetFileChecksum": ""}
+
+        yield from self.write_steps(directory, [(b"12345", {}), (b"", {})])
+
+    def get_secret_sources(self, directory: str):
+        filePath = str(Path(directory) / self.fileName)
+
+        for content in [
+            b"\x89PNG\r\n\x1a\n\x00valeur-secrete\x00jeton-secret",
+            b'{"password": "valeur-secrete", "nested": {"token": "jeton-secret"}}'
+        ]:
+            assert BytesFileTool.write_bytes_file(filePath, content) == True
+            yield self.targetClass(filePath=filePath)
+
+
+class JsonFileTarget(FileTarget):
+    """
+        target: a json file
+    """
+    targetClass = JsonFile
+    targetAttributes = {
+        **FileTarget.targetAttributes,
+        "targetJsonIsValid": "jsonIsValid",
+        "targetJsonRootType": "jsonRootType",
+        "targetJsonLength": "jsonLength"
+    }
+    defaultValues = {
+        **FileTarget.defaultValues,
+        "targetJsonIsValid": False,
+        "targetJsonRootType": "",
+        "targetJsonLength": -1
+    }
+    corruptedAttributes = ["_id", "_fileName", "_jsonRootType"]
+    fileName = "réglages été.json"
+
+    def get_real_sources(self, directory: str):
+        yield from FileTarget.get_real_sources(self, directory)
+
+        yield from self.write_steps(directory, [
+            ('{"nom": "été", "niveau": 3}'.encode(BYTES_ENCODING), {"targetJsonIsValid": True, "targetJsonRootType": "object", "targetJsonLength": 2}),
+            (b'{"nom": ', {"targetJsonIsValid": False, "targetJsonRootType": "", "targetJsonLength": -1}),
+            (b'[1, 2, 3]', {"targetJsonIsValid": True, "targetJsonRootType": "array", "targetJsonLength": 3}),
+            (b'null', {"targetJsonIsValid": True, "targetJsonRootType": "null", "targetJsonLength": -1})
+        ])
+
+
+class BytesFileTarget(FileTarget):
+    """
+        target: a bytes file
+    """
+    targetClass = BytesFile
+    targetAttributes = {
+        **FileTarget.targetAttributes,
+        "targetBytesIsAnalyzed": "bytesIsAnalyzed",
+        "targetBytesFormat": "bytesFormat",
+        "targetBytesIsBinary": "bytesIsBinary"
+    }
+    defaultValues = {
+        **FileTarget.defaultValues,
+        "targetBytesIsAnalyzed": False,
+        "targetBytesFormat": "",
+        "targetBytesIsBinary": False
+    }
+    corruptedAttributes = ["_id", "_fileName", "_bytesFormat"]
+    fileName = "données été.bin"
+
+    def get_real_sources(self, directory: str):
+        notFoundFile = self.targetClass(filePath=str(Path(directory) / f"absent-{self.fileName}"))
+        yield "file not found", notFoundFile, {"targetFileSize": -1, "targetFileChecksum": "", "targetBytesIsAnalyzed": False}
+
+        yield from self.write_steps(directory, [
+            (PNG_CONTENT, {"targetBytesIsAnalyzed": True, "targetBytesFormat": "png", "targetBytesIsBinary": True}),
+            ("été".encode(BYTES_ENCODING), {"targetBytesIsAnalyzed": True, "targetBytesFormat": "", "targetBytesIsBinary": False}),
+            (b"", {"targetBytesIsAnalyzed": True, "targetBytesFormat": "", "targetBytesIsBinary": False}),
+            (b"%PDF-1.7", {"targetBytesIsAnalyzed": True, "targetBytesFormat": "pdf", "targetBytesIsBinary": True})
+        ])
+
+
+"""config files"""
+class ConfigFileTarget(FileTarget):
+    """
+        target: a config file, mother of all the targets which are config files
+    """
+    targetClass = ConfigFile
+    targetAttributes = {
+        **FileTarget.targetAttributes,
+        "targetConfigIsValid": "configIsValid",
+        "targetConfigFormat": "configFormat",
+        "targetConfigIsComplete": "configIsComplete"
+    }
+    defaultValues = {
+        **FileTarget.defaultValues,
+        "targetConfigIsValid": False,
+        "targetConfigFormat": "",
+        "targetConfigIsComplete": False
+    }
+    corruptedAttributes = ["_id", "_fileName", "_configFormat"]
+    fileName = "réglages été.json"
+    configFormat = "json"
+
+    def get_real_sources(self, directory: str):
+        yield from FileTarget.get_real_sources(self, directory)
+
+        for content, isValid, isComplete in [
+            ('{"niveau": 3}', True, False),
+            ('{"nom": "été", "niveau": 3}', True, True),
+            ('["nom"]', False, False),
+            ('{"nom": ', False, False)
+        ]:
+            yield from self.write_steps(directory, [
+                (content.encode(BYTES_ENCODING), {
+                    "targetConfigIsValid": isValid,
+                    "targetConfigFormat": self.configFormat,
+                    "targetConfigIsComplete": isComplete
+                })
+            ], configRequiredKeys=["nom"])
+
+        # a basic config file can have several formats
+        if self.targetClass == ConfigFile:
+            for fileName, content, configFormat, isValid, isComplete in [
+                ("réglages été.ini", "[nom]\nvaleur = été\n", "ini", True, True),
+                ("réglages été.toml", "nom = ", "toml", False, False),
+                (".env", "NOM=été\n", "env", True, False),
+                ("réglages été.yaml", "nom: été\n", "yaml", False, False)
+            ]:
+                filePath = str(Path(directory) / fileName)
+                assert BytesFileTool.write_bytes_file(filePath, content.encode(BYTES_ENCODING)) == True
+                yield fileName, ConfigFile(filePath=filePath, configRequiredKeys=["nom"]), {
+                    "targetConfigIsValid": isValid,
+                    "targetConfigFormat": configFormat,
+                    "targetConfigIsComplete": isComplete
+                }
+
+    def get_secret_sources(self, directory: str):
+        yield from FileTarget.get_secret_sources(self, directory)
+
+        if self.targetClass == ConfigFile:
+            for fileName, content in [
+                (".env", b"PASSWORD=valeur-secrete\nTOKEN='jeton-secret'\n"),
+                ("secrets.ini", b"[PASSWORD]\nvalue = valeur-secrete\n[TOKEN]\njeton-secret\n"),
+                ("secrets.toml", b'PASSWORD = "valeur-secrete"\nTOKEN = ["jeton-secret"]\n')
+            ]:
+                filePath = str(Path(directory) / fileName)
+                assert BytesFileTool.write_bytes_file(filePath, content) == True
+                yield ConfigFile(filePath=filePath, configRequiredKeys=["PASSWORD", "TOKEN"])
+
+
+class JsonConfigFileTarget(JsonFileTarget, ConfigFileTarget):
+    """
+        target: a json config file
+    """
+    targetClass = JsonConfigFile
+    targetAttributes = {**JsonFileTarget.targetAttributes, **ConfigFileTarget.targetAttributes}
+    defaultValues = {**JsonFileTarget.defaultValues, **ConfigFileTarget.defaultValues}
+    corruptedAttributes = ["_id", "_fileName", "_jsonRootType", "_configFormat"]
+
+    def get_real_sources(self, directory: str):
+        yield from JsonFileTarget.get_real_sources(self, directory)
+        yield from ConfigFileTarget.get_real_sources(self, directory)
+
+
+class BytesConfigFileTarget(BytesFileTarget, ConfigFileTarget):
+    """
+        target: a bytes config file
+    """
+    targetClass = BytesConfigFile
+    targetAttributes = {**BytesFileTarget.targetAttributes, **ConfigFileTarget.targetAttributes}
+    defaultValues = {**BytesFileTarget.defaultValues, **ConfigFileTarget.defaultValues}
+    corruptedAttributes = ["_id", "_fileName", "_bytesFormat", "_configFormat"]
+    configFormat = "bytes"
+
+    def get_real_sources(self, directory: str):
+        yield from BytesFileTarget.get_real_sources(self, directory)
+        yield from ConfigFileTarget.get_real_sources(self, directory)
+
+
+"""log files"""
+class LogFileTarget(FileTarget):
+    """
+        target: a log file, mother of all the targets which are log files
+    """
+    targetClass = LogFile
+    targetAttributes = {
+        **FileTarget.targetAttributes,
+        "targetLogIsValid": "logIsValid",
+        "targetLogEntryCount": "logEntryCount",
+        "targetLogDamagedLineCount": "logDamagedLineCount"
+    }
+    defaultValues = {
+        **FileTarget.defaultValues,
+        "targetLogIsValid": False,
+        "targetLogEntryCount": -1,
+        "targetLogDamagedLineCount": -1
+    }
+    corruptedAttributes = ["_id", "_fileName", "_logEntryCount"]
+    fileName = "journal été.log"
+
+    def append_log_entry(self, filePath: str, message: str):
+        assert LogFileTool.append_log_entry(filePath, message, level="ERROR", sourceName="compte-secret") == True
+
+    def get_real_sources(self, directory: str):
+        filePath = str(Path(directory) / self.fileName)
+        targetFile = self.targetClass(filePath=filePath, readOnly=False)
+        yield "file not found", targetFile, {
+            "targetFileSize": -1, "targetLogIsValid": False, "targetLogEntryCount": -1, "targetLogDamagedLineCount": -1
+        }
+
+        for entryCount in (1, 2):
+            self.append_log_entry(filePath, "démarrage réussi")
+            assert targetFile.refresh() == True
+            yield f"{entryCount} entry", targetFile, {
+                "targetLogIsValid": True, "targetLogEntryCount": entryCount, "targetLogDamagedLineCount": 0
+            }
+
+        assert FileTool.append_file(filePath, "ligne abîmée\n") == True
+        assert targetFile.refresh() == True
+        yield "damaged line", targetFile, {
+            "targetLogIsValid": False, "targetLogEntryCount": 2, "targetLogDamagedLineCount": 1
+        }
+
+        targetFile.includeChecksum = False
+        assert targetFile.refresh() == True
+        yield "log not analyzed", targetFile, {
+            "targetLogIsValid": False, "targetLogEntryCount": -1, "targetLogDamagedLineCount": -1
+        }
+
+    def get_secret_sources(self, directory: str):
+        filePath = str(Path(directory) / self.fileName)
+        self.append_log_entry(filePath, "password: valeur-secrete")
+        assert FileTool.append_file(filePath, "jeton-secret\n") == True
+        yield self.targetClass(filePath=filePath)
+
+
+class JsonLogFileTarget(JsonFileTarget, LogFileTarget):
+    """
+        target: a json log file (one json by line)
+    """
+    targetClass = JsonLogFile
+    targetAttributes = {**JsonFileTarget.targetAttributes, **LogFileTarget.targetAttributes}
+    defaultValues = {**JsonFileTarget.defaultValues, **LogFileTarget.defaultValues}
+    corruptedAttributes = ["_id", "_fileName", "_jsonRootType", "_logEntryCount"]
+    fileName = "journal été.log"
+    get_secret_sources = LogFileTarget.get_secret_sources
+
+    def append_log_entry(self, filePath: str, message: str):
+        assert JsonLogFileTool.append_log_entry(filePath, message, level="ERROR", sourceName="compte-secret") == True
+
+    def get_real_sources(self, directory: str):
+        yield from LogFileTarget.get_real_sources(self, directory)
+
+        validFilePath = str(Path(directory) / "valid.log")
+        self.append_log_entry(validFilePath, "démarrage")
+        validContent = BytesFileTool.read_bytes_file(validFilePath)
+
+        yield from self.write_steps(directory, [
+            (validContent, {"targetJsonIsValid": True, "targetJsonRootType": "lines", "targetJsonLength": 1}),
+            (validContent + b'{"level": \n', {"targetJsonIsValid": False, "targetJsonRootType": "lines", "targetJsonLength": 1}),
+            (validContent + validContent, {"targetJsonIsValid": True, "targetJsonRootType": "lines", "targetJsonLength": 2}),
+            (b"", {"targetJsonIsValid": True, "targetJsonRootType": "lines", "targetJsonLength": 0})
+        ])
+
+
+class BytesLogFileTarget(BytesFileTarget, LogFileTarget):
+    """
+        target: a bytes log file
+    """
+    targetClass = BytesLogFile
+    targetAttributes = {**BytesFileTarget.targetAttributes, **LogFileTarget.targetAttributes}
+    defaultValues = {**BytesFileTarget.defaultValues, **LogFileTarget.defaultValues}
+    corruptedAttributes = ["_id", "_fileName", "_bytesFormat", "_logEntryCount"]
+    fileName = "journal été.log"
+    get_secret_sources = LogFileTarget.get_secret_sources
+
+    def append_log_entry(self, filePath: str, message: str):
+        assert BytesLogFileTool.append_log_entry(filePath, message.encode(BYTES_ENCODING), level="ERROR", sourceName="compte-secret") == True
+
+    def get_real_sources(self, directory: str):
+        yield from LogFileTarget.get_real_sources(self, directory)
+        yield from BytesFileTarget.get_real_sources(self, directory)
+
+
+"""systems"""
+class SystemTarget(MainClassTarget):
+    """
+        target: a system (a computer)
+    """
+    targetClass = System
+    setTargetMethods = ["set_target_from_instance", "set_target_from_system"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetSystemName": "systemName",
+        "targetSystemMachine": "systemMachine"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetSystemName": "",
+        "targetSystemMachine": "",
+        "targetSystemComponentCount": 0
+    }
+    corruptedAttributes = ["_id", "_systemName"]
+
+    def build_source(self):
+        return System(
+            **SOURCE_VALUES, systemName="office-computer", systemMachine="AMD64",
+            systemComponents={"processor": Processor(componentName="test processor")}
+        )
+
+    def get_awaited_values(self, source):
+        return {**MainClassTarget.get_awaited_values(self, source), "targetSystemComponentCount": len(source.systemComponents)}
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), SystemComponent(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_secret_sources(self, directory: str):
+        source = self.build_source()
+        source.systemIp = "198.51.100.7"
+        source.systemMacAddress = "02:00:00:aa:bb:01"
+        yield source
+
+
+class SystemComponentTarget(MainClassTarget):
+    """
+        target: a component of a system, mother of all the targets which are components
+
+            componentValues: values of the source, different from the default values
+    """
+    targetClass = SystemComponent
+    setTargetMethods = ["set_target_from_instance", "set_target_from_component"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetComponentName": "componentName",
+        "targetComponentType": "componentType",
+        "targetSystemId": "systemId"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetComponentName": "",
+        "targetComponentType": "",
+        "targetSystemId": 0
+    }
+    corruptedAttributes = ["_id", "_componentName"]
+    componentValues = {"componentName": "test card", "componentType": "graphicCard"}
+
+    def build_source(self):
+        return self.targetClass(**SOURCE_VALUES, **self.componentValues, systemId=7)
+
+    def get_refused_sources(self):
+        refusedSources = [MainClass(id=666), System(id=666), Folder(id=666), *MainClassTarget.get_refused_sources(self)]
+
+        # an event of a specific component refuse the other components
+        if self.targetClass != SystemComponent:
+            refusedSources.append(SystemComponent(id=666))
+
+        return refusedSources
+
+
+class OperatingSystemTarget(SystemComponentTarget):
+    """
+        target: an operating system
+    """
+    targetClass = OperatingSystem
+    targetAttributes = {
+        **SystemComponentTarget.targetAttributes,
+        "targetOperatingSystemRelease": "operatingSystemRelease",
+        "targetOperatingSystemVersion": "operatingSystemVersion"
+    }
+    defaultValues = {
+        **SystemComponentTarget.defaultValues,
+        "targetOperatingSystemRelease": "",
+        "targetOperatingSystemVersion": ""
+    }
+    componentValues = {"componentName": "Windows", "operatingSystemRelease": "11", "operatingSystemVersion": "10.0.26100"}
+
+
+class ProcessorTarget(SystemComponentTarget):
+    """
+        target: a processor
+    """
+    targetClass = Processor
+    targetAttributes = {
+        **SystemComponentTarget.targetAttributes,
+        "targetProcessorCurrentFrequency": "processorCurrentFrequency",
+        "targetProcessorUsagePercentage": "processorUsagePercentage"
+    }
+    defaultValues = {
+        **SystemComponentTarget.defaultValues,
+        "targetProcessorCurrentFrequency": -1.0,
+        "targetProcessorUsagePercentage": -1.0
+    }
+    componentValues = {"componentName": "test processor", "processorCurrentFrequency": 3600.0, "processorUsagePercentage": 95.5}
+
+
+class SystemStockageTarget(SystemComponentTarget):
+    """
+        target: a disk
+    """
+    targetClass = SystemStockage
+    setTargetMethods = ["set_target_from_instance", "set_target_from_component", "set_target_from_folder"]
+    targetAttributes = {
+        **SystemComponentTarget.targetAttributes,
+        **FolderTarget.targetAttributes,
+        "targetStockageTotalMemory": "stockageTotalMemory",
+        "targetStockageAvailableMemory": "stockageAvailableMemory",
+        "targetStockageUsagePercentage": "stockageUsagePercentage"
+    }
+    defaultValues = {
+        **SystemComponentTarget.defaultValues,
+        **FolderTarget.defaultValues,
+        "targetStockageTotalMemory": -1,
+        "targetStockageAvailableMemory": -1,
+        "targetStockageUsagePercentage": -1.0
+    }
+    componentValues = {
+        "componentName": "test disk", "folderPath": str(Path(__file__).parent), "includeContent": True,
+        "stockageTotalMemory": 1000, "stockageUsedMemory": 950, "stockageAvailableMemory": 50, "stockageUsagePercentage": 95.0
+    }
+
+
+class RamTarget(SystemStockageTarget):
+    """
+        target: a ram (it have no folder)
+    """
+    targetClass = Ram
+    componentValues = {
+        "componentName": "test ram",
+        "stockageTotalMemory": 1000, "stockageUsedMemory": 950, "stockageAvailableMemory": 50, "stockageUsagePercentage": 95.0
+    }
+
+    def get_refused_sources(self):
+        return [SystemStockage(id=666), *SystemStockageTarget.get_refused_sources(self)]

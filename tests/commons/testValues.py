@@ -1,0 +1,191 @@
+"""
+    values used by the common tests of the events and errors
+
+        TEST_VALUES: for each attribute, two good values different from the default values: (first value, second value)
+        DEFAULT_VALUES: default values shared by all the events and errors
+        BAD_VALUES: for each type, a value of a bad type
+"""
+
+TEST_VALUES = {
+    # base values: class (MainClass)
+    "id": (1, 2),
+    "classType": ("testClassType", "otherClassType"),
+    "classId": (5, 6),
+    "classCode": (16, 32),
+    "classLevel": (1, 3),
+    "className": ("testClassName", "otherClassName"),
+    "classDescription": ("testClassDescription", "otherClassDescription"),
+    "description": ("testDescription", "otherDescription"),
+    "extraData": ({"zone": {"name": "garage"}}, {"zone": {"name": "garden"}}),
+    "tags": (["testTag", "sensor"], ["otherTag"]),
+    "sourceName": ("testSource", "otherSource"),
+    "timeToLive": (60, 300),
+    "priority": (2, 3),
+    "isActive": (False, True),
+    "instanceVersion": (4, 7),
+
+    # event values
+    "eventId": (20, 21),
+    "eventType": ("testEventType", "otherEventType"),
+    "event": ("test event", "other event"),
+    "subEvent": ("testSubEvent", "otherSubEvent"),
+    "eventCode": (299, 298),
+    "eventLevel": (1, 3),
+    "processed": (True, False),
+
+    # target values: class aimed by the event
+    "targetId": (42, 43),
+    "targetClassUuid": ("target-uuid-1234", "other-target-uuid-5678"),
+    "targetClassName": ("TestTarget", "OtherTarget"),
+    "targetClassId": (10, 11),
+    "targetClassCode": (256, 257),
+
+    # target values: bytes file
+    "targetBytesIsAnalyzed": (True, False),
+    "targetBytesFormat": ("testTargetBytesFormat", "otherTargetBytesFormat"),
+    "targetBytesIsBinary": (True, False),
+
+    # target values: config file
+    "targetConfigIsValid": (True, False),
+    "targetConfigFormat": ("testTargetConfigFormat", "otherTargetConfigFormat"),
+    "targetConfigIsComplete": (True, False),
+
+    # target values: event
+    "targetEventId": (501, 701),
+    "targetEventType": ("testTargetEventType", "otherTargetEventType"),
+    "targetEventName": ("testTargetEventName", "otherTargetEventName"),
+    "targetEventCode": (504, 704),
+
+    # target values: file
+    "targetFilePath": ("data/report.json", "data/image.png"),
+    "targetFileName": ("report.json", "image.png"),
+    "targetFileSize": (100, 101),
+    "targetFileChecksum": ("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"),
+
+    # target values: folder
+    "targetFolderPath": ("testTargetFolderPath", "otherTargetFolderPath"),
+    "targetFolderName": ("testTargetFolderName", "otherTargetFolderName"),
+    "targetFolderSize": (526, 726),
+    "targetFolderFileCount": (527, 727),
+
+    # target values: json file
+    "targetJsonIsValid": (True, False),
+    "targetJsonRootType": ("testTargetJsonRootType", "otherTargetJsonRootType"),
+    "targetJsonLength": (519, 719),
+
+    # target values: log file
+    "targetLogIsValid": (True, False),
+    "targetLogEntryCount": (522, 722),
+    "targetLogDamagedLineCount": (523, 723),
+
+    # target values: operating system
+    "targetOperatingSystemRelease": ("testTargetOperatingSystemRelease", "otherTargetOperatingSystemRelease"),
+    "targetOperatingSystemVersion": ("testTargetOperatingSystemVersion", "otherTargetOperatingSystemVersion"),
+
+    # target values: processor
+    "targetProcessorCurrentFrequency": (1500.5, 1800.5),
+    "targetProcessorUsagePercentage": (12.5, 80.5),
+
+    # target values: stockage and ram
+    "targetStockageTotalMemory": (1000, 2000),
+    "targetStockageAvailableMemory": (600, 100),
+    "targetStockageUsagePercentage": (40.5, 95.5),
+
+    # target values: system
+    "targetSystemName": ("testTargetSystemName", "otherTargetSystemName"),
+    "targetSystemMachine": ("testTargetSystemMachine", "otherTargetSystemMachine"),
+    "targetSystemComponentCount": (530, 730),
+    "targetSystemId": (535, 735),
+
+    # target values: system component
+    "targetComponentName": ("testTargetComponentName", "otherTargetComponentName"),
+    "targetComponentType": ("testTargetComponentType", "otherTargetComponentType"),
+
+    # target values: tool
+    "targetToolId": (537, 737),
+    "targetToolType": ("testTargetToolType", "otherTargetToolType"),
+    "targetToolName": ("testTargetToolName", "otherTargetToolName"),
+    "targetToolVersion": ("testTargetToolVersion", "otherTargetToolVersion"),
+
+    # values of the branches (access, state, tags, storage, comparison...)
+    "accessorName": ("testAccessor", "otherAccessor"),
+    "accessType": ("testAccess", "otherAccess"),
+    "isValid": (False, True),
+    "comparedId": (50, 51),
+    "comparedClassUuid": ("compared-uuid-1234", "other-compared-uuid-5678"),
+    "comparedClassName": ("TestCompared", "OtherCompared"),
+    "comparedClassId": (18, 19),
+    "comparedClassCode": (352, 353),
+    "differences": ({"priority": {"old": 1, "new": 3}}, {"classLevel": {"old": 0, "new": 2}}),
+    "isEqual": (False, True),
+    "cloneId": (99, 98),
+    "cloneUuid": ("clone-uuid-1234", "other-clone-uuid-5678"),
+    "oldTimeToLive": (61, 62),
+    "newTimeToLive": (301, 302),
+    "modifiedKeys": (["zone", "level"], ["otherKey"]),
+    "metadataField": ("testField", "otherField"),
+    "serializationFormat": ("bytes", "dict"),
+    "stateName": ("testState", "otherState"),
+    "oldState": ("before", "otherBefore"),
+    "newState": ("after", "otherAfter"),
+    "storageName": ("testStorage", "otherStorage"),
+    "storageAction": ("testStorageAction", "otherStorageAction"),
+    "targetTag": ("production", "temporary"),
+    "tagAction": ("testTagAction", "otherTagAction"),
+    "expectedChecksum": ("cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"),
+    "actualChecksum": ("eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee", "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"),
+    "attributeName": ("testAttribute", "otherAttribute"),
+    "expectedType": ("int", "list"),
+    "busName": ("testBusName", "otherBusName"),
+    "handlerName": ("testHandlerName", "otherHandlerName"),
+    "routingAction": ("testRoutingAction", "otherRoutingAction"),
+    "routingReason": ("testRoutingReason", "otherRoutingReason"),
+    "expectedFormat": ("testExpectedFormat", "otherExpectedFormat"),
+    "fileAction": ("testFileAction", "otherFileAction"),
+    "destinationPath": ("data/archive/report.json", "data/archive/image.png"),
+    "missingKeys": (["first"], ["second"]),
+    "expectedRootType": ("testExpectedRootType", "otherExpectedRootType"),
+    "folderAction": ("testFolderAction", "otherFolderAction"),
+    "filePath": ("testFilePath", "otherFilePath"),
+    "folderPath": ("testFolderPath", "otherFolderPath"),
+    "operatingSystemValue": ("testOperatingSystemValue", "otherOperatingSystemValue"),
+    "operatingSystemAction": ("testOperatingSystemAction", "otherOperatingSystemAction"),
+    "processorValue": ("testProcessorValue", "otherProcessorValue"),
+    "processorAction": ("testProcessorAction", "otherProcessorAction"),
+    "ramValue": ("testRamValue", "otherRamValue"),
+    "ramAction": ("testRamAction", "otherRamAction"),
+    "stockagePath": ("testStockagePath", "otherStockagePath"),
+    "stockageAction": ("testStockageAction", "otherStockageAction"),
+    "systemValue": ("testSystemValue", "otherSystemValue"),
+    "systemAction": ("testSystemAction", "otherSystemAction"),
+    "timeValue": ("testTimeValue", "otherTimeValue"),
+    "timeAction": ("testTimeAction", "otherTimeAction")
+}
+
+# extraData and tags have None in the signature and give an empty dict and an empty list
+DEFAULT_VALUES = {
+    "id": 0,
+    "readOnly": True,
+    "classId": 0,
+    "classCode": 0,
+    "classLevel": 0,
+    "sourceName": "senna core",
+    "timeToLive": 0,
+    "priority": 0,
+    "isActive": True,
+    "instanceVersion": 1,
+    "eventId": 0,
+    "subEvent": "",
+    "processed": False,
+    "extraData": {},
+    "tags": []
+}
+
+BAD_VALUES = {
+    str: 123,
+    int: "bad_int",
+    float: "bad_float",
+    bool: "bad_bool",
+    dict: "bad_dict",
+    list: "bad_list"
+}

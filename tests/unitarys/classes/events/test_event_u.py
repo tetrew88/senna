@@ -146,6 +146,34 @@ class Test_event_u(unittest.TestCase):
             Event(processed="bad_bool")
 
 
+    def test_get_attributes_names(self):
+        class CustomEvent(Event):
+            def __init__(self, zoneName: str = "", **attributes):
+                self.zoneName = zoneName
+                Event.__init__(self, **attributes)
+
+        names = Event.get_attributes_names()
+        assert "self" not in names
+        assert "id" in names
+        assert "eventDatetime" in names
+        assert len(names) == len(set(names))
+        assert CustomEvent.get_attributes_names() == ["zoneName", *names]
+
+    def test__init_from_dict__of_a_class_which_only_inherit(self):
+        # a class which inherit of an event can be rebuilt without writing the static methods again
+        class CustomEvent(Event):
+            pass
+
+        source = CustomEvent(id=7, event="custom", readOnly=False)
+
+        for rebuilt in (
+            CustomEvent.__init_from_dict__(source.to_dict()),
+            CustomEvent.__init_from_json__(source.to_json()),
+            CustomEvent.__init_from_bytes__(source.to_bytes())
+        ):
+            assert type(rebuilt) == CustomEvent
+            assert rebuilt == source
+
     ###static methods###
     @freeze_time("0001-01-01 01:01:01")
     def test__init_from_dict__(self):
