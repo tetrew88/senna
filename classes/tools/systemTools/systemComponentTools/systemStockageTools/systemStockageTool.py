@@ -106,6 +106,7 @@ class SystemStockageTool(Tool):
                         get_stockage_paths: method used for get the paths of all the stockages of the computer: "C:\\" on Windows, "/" on Linux and macOS (return: list of str)
                         get_stockage_name: method used for get the name given by the system to a stockage (return: str ("" if the stockage is unknown))
                         get_stockage_format: method used for get the format of a stockage: "NTFS", "ext4", "apfs" (return: str ("" if the stockage is unknown))
+                        is_stockage_read_only: method used for know if nothing can be written on a stockage: cd, system image (return: bool (False if the stockage is unknown))
 
                     memory methods:
                         get_stockage_memory: method used for get the memory of a stockage, in bytes (return: dict (total, used, available, usagePercentage), the values are -1 if the stockage is unknown or not readable (cd reader without cd))
@@ -218,6 +219,25 @@ class SystemStockageTool(Tool):
                 break
 
         return value
+
+    @staticmethod
+    def is_stockage_read_only(stockagePath: str):
+        """
+            method used for know if nothing can be written on a stockage: cd, system image
+            (such a stockage is often full at 100 %, it is normal)
+
+                return:
+                    bool (False if the stockage is unknown)
+        """
+        isReadOnly = False
+
+        for partition in SystemStockageTool.read_partitions():
+            if partition.mountpoint == stockagePath:
+                # options given by the system, example: "rw,relatime"
+                isReadOnly = "ro" in partition.opts.split(",")
+                break
+
+        return isReadOnly
 
     """memory methods"""
     @staticmethod

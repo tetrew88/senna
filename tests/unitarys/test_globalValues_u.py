@@ -129,6 +129,12 @@ class Test_globalValues_u(unittest.TestCase):
         assert globalValues.MAX_PROCESS_RESTARTS == 5
         assert timedelta(minutes=10).total_seconds() == globalValues.PROCESS_RESTART_PERIOD
         assert [globalValues.PROCESS_WAITING, globalValues.PROCESS_RUNNING, globalValues.PROCESS_CRASHED, globalValues.PROCESS_STOPPED, globalValues.PROCESS_ABANDONED] == ["waiting", "running", "crashed", "stopped", "abandoned"]
+        assert [globalValues.PROCESSOR_USAGE_LIMIT, globalValues.RAM_USAGE_LIMIT, globalValues.STOCKAGE_USAGE_LIMIT, globalValues.PROCESSOR_TEMPERATURE_LIMIT] == [90.0, 90.0, 90.0, 75.0]
+        assert [globalValues.PROCESSOR_USAGE_NORMAL_LIMIT, globalValues.RAM_USAGE_NORMAL_LIMIT, globalValues.STOCKAGE_USAGE_NORMAL_LIMIT, globalValues.PROCESSOR_TEMPERATURE_NORMAL_LIMIT] == [80.0, 85.0, 85.0, 70.0]
+        assert [globalValues.RAM_FULL_LIMIT, globalValues.STOCKAGE_FULL_LIMIT] == [99.0, 99.0]
+        assert timedelta(minutes=1).total_seconds() == globalValues.PROCESSOR_OVERLOAD_DURATION
+        assert [globalValues.ALERT_STARTED, globalValues.ALERT_ENDED, globalValues.ALERT_UNCHANGED] == ["started", "ended", "unchanged"]
+        assert len({globalValues.PROCESSOR_USAGE_ALERT, globalValues.PROCESSOR_TEMPERATURE_ALERT, globalValues.RAM_USAGE_ALERT, globalValues.RAM_FULL_ALERT, globalValues.STOCKAGE_USAGE_ALERT, globalValues.STOCKAGE_FULL_ALERT}) == 6
 
     def test_values_shared_by_the_classes(self):
         assert MainClass().sourceName == globalValues.BASIC_SOURCE_NAME

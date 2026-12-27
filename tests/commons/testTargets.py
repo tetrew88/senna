@@ -23,6 +23,7 @@ from classes.mainClass import MainClass
 from classes.events.event import Event
 from classes.monitors.monitor import Monitor
 from classes.monitors.processMonitor import ProcessMonitor
+from classes.monitors.systemMonitor import SystemMonitor
 from classes.systems.system import System
 from classes.systems.systemComponents.systemComponent import SystemComponent
 from classes.systems.systemComponents.operatingSystems.operatingSystem import OperatingSystem
@@ -347,6 +348,37 @@ class ProcessMonitorTarget(MonitorTarget):
         monitor = MonitorTarget.build_source(self)
         monitor.add_process("secret", Process(processCommand=[*WAITING_COMMAND, "valeur-secrete", "--token=jeton-secret"], readOnly=False))
         yield monitor
+
+
+class SystemMonitorTarget(MonitorTarget):
+    """
+        target: a monitor which watches the computer
+    """
+    targetClass = SystemMonitor
+    targetAttributes = {
+        **MonitorTarget.targetAttributes,
+        "targetMonitorAlertCount": "monitorAlertCount"
+    }
+    defaultValues = {
+        **MonitorTarget.defaultValues,
+        "targetMonitorAlertCount": 0
+    }
+
+    def build_source(self):
+        monitor = MonitorTarget.build_source(self)
+
+        # alert of a mod: the state of the computer which executes the tests does not change it
+        monitor.start_alert("test alert", Event(event="test alert"))
+
+        return monitor
+
+    def get_secret_sources(self, directory: str):
+        # the alerts can contain some secrets of a mod
+        monitor = MonitorTarget.build_source(self)
+        monitor.start_alert("valeur-secrete", Event(event="jeton-secret", readOnly=False))
+        yield monitor
+
+        yield from MonitorTarget.get_secret_sources(self, directory)
 
 
 """files"""

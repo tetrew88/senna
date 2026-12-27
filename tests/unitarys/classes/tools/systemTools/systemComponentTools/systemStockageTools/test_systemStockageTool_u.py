@@ -25,6 +25,7 @@ class Test_systemStockageTool_u(CommonClassTests_u, unittest.TestCase):
                 get_stockage_paths
                 get_stockage_name
                 get_stockage_format
+                is_stockage_read_only
                 get_stockage_memory
                 have_enough_memory
                 format_memory
@@ -98,6 +99,17 @@ class Test_systemStockageTool_u(CommonClassTests_u, unittest.TestCase):
         with mock.patch.object(psutil, "disk_partitions", return_value=self.build_partitions()):
             assert SystemStockageTool.get_stockage_format("first/disk") == "NTFS"
             assert SystemStockageTool.get_stockage_format("unknown/disk") == ""
+
+    def test_is_stockage_read_only(self):
+        partitions = [
+            SimpleNamespace(device="cd", mountpoint="cd/path", fstype="iso9660", opts="ro,relatime"),
+            SimpleNamespace(device="disk", mountpoint="disk/path", fstype="ext4", opts="rw,errors=remount-ro"),
+            SimpleNamespace(device="old disk", mountpoint="old/path", fstype="ext4", opts="")
+        ]
+
+        with mock.patch.object(psutil, "disk_partitions", return_value=partitions):
+            for stockagePath, awaited in [("cd/path", True), ("disk/path", False), ("old/path", False), ("unknown/path", False), (None, False)]:
+                assert SystemStockageTool.is_stockage_read_only(stockagePath) == awaited, stockagePath
 
     """memory methods tests"""
     def test_get_stockage_memory(self):

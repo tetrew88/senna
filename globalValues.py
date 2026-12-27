@@ -155,6 +155,35 @@ PROCESS_CRASHED = "crashed"
 PROCESS_STOPPED = "stopped"
 PROCESS_ABANDONED = "abandoned"
 
+# limits of the alerts of a system monitor: an alert starts over the limit and ends under the normal limit
+# usage in %, temperature in degrees Celsius (a Raspberry Pi slows down by itself from 80)
+PROCESSOR_USAGE_LIMIT = 90.0
+PROCESSOR_USAGE_NORMAL_LIMIT = 80.0
+PROCESSOR_TEMPERATURE_LIMIT = 75.0
+PROCESSOR_TEMPERATURE_NORMAL_LIMIT = 70.0
+RAM_USAGE_LIMIT = 90.0
+RAM_USAGE_NORMAL_LIMIT = 85.0
+RAM_FULL_LIMIT = 99.0
+STOCKAGE_USAGE_LIMIT = 90.0
+STOCKAGE_USAGE_NORMAL_LIMIT = 85.0
+STOCKAGE_FULL_LIMIT = 99.0
+
+# duration (in seconds) of the overload of the processor before the alert: a short peak is normal
+PROCESSOR_OVERLOAD_DURATION = 60.0
+
+# names of the alerts of a system monitor, the path of the stockage is added after the two last ones
+PROCESSOR_USAGE_ALERT = "processorUsage"
+PROCESSOR_TEMPERATURE_ALERT = "processorTemperature"
+RAM_USAGE_ALERT = "ramUsage"
+RAM_FULL_ALERT = "ramFull"
+STOCKAGE_USAGE_ALERT = "stockageUsage"
+STOCKAGE_FULL_ALERT = "stockageFull"
+
+# effect of a value on its alert
+ALERT_STARTED = "started"
+ALERT_ENDED = "ended"
+ALERT_UNCHANGED = "unchanged"
+
 """json values"""
 # number of spaces at the beginning of the lines of a json file
 JSON_INDENT = 4

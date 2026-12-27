@@ -84,6 +84,7 @@ TEST_VALUES = {
     "targetMonitorIsRunning": (True, False),
     "targetMonitorProcessCount": (3, 4),
     "targetMonitorRunningProcessCount": (1, 2),
+    "targetMonitorAlertCount": (5, 6),
 
     # target values: operating system
     "targetOperatingSystemRelease": ("testTargetOperatingSystemRelease", "otherTargetOperatingSystemRelease"),
