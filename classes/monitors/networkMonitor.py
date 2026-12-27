@@ -1,4 +1,5 @@
 """extra import"""
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 """core imports"""
@@ -15,9 +16,19 @@ from globalValues import HOST_UNKNOWN
 from globalValues import HOST_REACHABLE
 from globalValues import HOST_SLOW
 from globalValues import HOST_UNREACHABLE
+from globalValues import SENNA_HOST_LOST_DELAY
+from globalValues import EXTERNAL_HOST_LOST_DELAY
+from globalValues import EXTERNAL_HOST_SEARCH_INTERVAL
+from globalValues import NETWORK_SERVER_LISTEN_INTERVAL
 from classes.monitors.monitor import *
+from classes.networks.externalHost import ExternalHost
 from classes.networks.host import Host
+from classes.networks.sennaHost import SennaHost
+from classes.tools.encryptionTools.encryptionTool import EncryptionTool
+from classes.tools.networkTools.networkDiscoveryTool import NetworkDiscoveryTool
 from classes.tools.networkTools.networkTool import NetworkTool
+from classes.events.hostEvents.hostStateEvents.hostDiscovered import HostDiscovered
+from classes.events.hostEvents.hostStateEvents.hostLost import HostLost
 from classes.events.hostEvents.hostStateEvents.hostReachable import HostReachable
 from classes.events.hostEvents.hostStateEvents.hostResponseNormalized import HostResponseNormalized
 from classes.events.hostEvents.hostStateEvents.hostSlow import HostSlow
@@ -43,6 +54,15 @@ class NetworkMonitor(Monitor):
                 monitor.add_host("box", "192.168.1.1", 80)
                 monitor.add_host("nas", "nas.local", 445)
                 monitor.start()
+
+            example, the list of the computers of the network, always up to date:
+                monitor.start_discovery(secretKey)
+
+                for host in monitor.get_discovered_hosts():
+                    print(host.className, host.hostName, host.hostAddress)
+
+                (the event HostDiscovered tells that a computer appears, HostLost that it is gone)
+                (a discovered computer is not watched like the ones of add_host: only its presence is known)
 
             example of mod, a message when a computer is lost:
                 class MessageMonitor(NetworkMonitor):
@@ -122,6 +142,7 @@ class NetworkMonitor(Monitor):
                     monitorLastCheckDatetime: datetime of the last check, in UTC (datetime (None: no check done)) (readonly)
                     monitorHostCount: number of watched computers (int) (readonly)
                     monitorReachableHostCount: number of watched computers which answer, the slow ones are counted too (int) (readonly)
+                    monitorDiscoveryIsRunning: allow to know if the search of the computers of the network is started (bool) (readonly)
 
                 extra:
                     states of a watched computer:
@@ -167,6 +188,20 @@ class NetworkMonitor(Monitor):
                     add_host: method used for give a computer to watch (return: bool)
                     remove_host: method used for stop watching a computer (return: bool)
                     create_host: method used for create the Host of a computer, written again by a mod which has its own Host (return: Host)
+
+                discovery methods:
+                    start_discovery: method used for start the search of the computers of the network in the background (return: bool (False if it is not started))
+                    stop_discovery: method used for stop the search (return: bool (False if it is locked or not started))
+                    stop: method used for stop the monitor and its discovery (return: bool)
+                    get_discovered_hosts: method used for get the computers present on the network (return: list of Host (SennaHost and ExternalHost))
+                    listen_senna_hosts: method executed in the background, it receives the announcements of the programs which use senna (return: None)
+                    search_external_hosts: method executed in the background, it searches the other computers again and again (return: None)
+                    handle_senna_host: method used when a program announces itself (return: None)
+                    handle_external_hosts: method used after a search of the other computers (return: None)
+                    register_discovered_host: method used for add a new computer to the list, or note that it is still there (return: None)
+                    forget_lost_hosts: method used for remove the computers without sign since a long time (return: None)
+                    get_discovered_host_name: method used for get the name of a computer written in its events (return: str)
+                    get_senna_addresses: method used for get the addresses of the programs which use senna (return: list of str)
 
                 host check methods:
                     run_checks: method executed in the background, it does the checks until the stop (return: None)
@@ -240,6 +275,13 @@ class NetworkMonitor(Monitor):
 
             # {name chosen for the computer: {"host": Host, "state": str, "failureCount": int, "slowCount": int}}
             self._watchedHosts = {}
+
+            # computers found by the discovery: {key: {"host": Host, "addresses": {address: time of its last sign}, "lastTime": time of the last sign}}
+            # key: ("sennaHost", name of the program) or ("externalHost", mac address)
+            self._discoveredHosts = {}
+
+            # request read by the threads of the discovery: they end when it is set (None: never started)
+            self._discoveryStopRequest = None
 
         except Exception as error:
             raise error
@@ -338,6 +380,14 @@ class NetworkMonitor(Monitor):
 
     @monitorReachableHostCount.setter
     def monitorReachableHostCount(self, value):
+        raise PermissionError("readOnly attribute")
+
+    @property
+    def monitorDiscoveryIsRunning(self):
+        return self._discoveryStopRequest is not None and self._discoveryStopRequest.is_set() == False
+
+    @monitorDiscoveryIsRunning.setter
+    def monitorDiscoveryIsRunning(self, value):
         raise PermissionError("readOnly attribute")
 
     ###methods###
@@ -536,6 +586,268 @@ class NetworkMonitor(Monitor):
                     Host (not locked: the monitor updates it at each check)
         """
         return Host(hostName=name, hostAddress=address, hostPort=port, sourceName=self.sourceName, readOnly=False)
+
+    """discovery methods"""
+    def start_discovery(self, secretKey: str = "", findExternalHosts: bool = True):
+        """
+            method used for start the search of the computers of the network in the background, the monitor does not need to be started
+                - secretKey: key shared by the programs, "" for not recognize them. It is never saved with the monitor
+                - findExternalHosts: True for also search the computers which do not use senna
+                - each new computer gives the event HostDiscovered: at the start, there is one for each computer present
+                - the list of the previous discovery is forgotten
+
+                return:
+                    bool (False if a value is not conform, if there is nothing to search, if the monitor is locked or if the discovery is already started)
+        """
+        success = False
+
+        with self._monitorLock:
+            if self.readOnly == False and self.monitorDiscoveryIsRunning == False and self.check_attribute_type_conformity(findExternalHosts, bool):
+                keyIsConform = EncryptionTool.check_secret_key_conformity(secretKey)
+
+                if keyIsConform or (secretKey == "" and findExternalHosts):
+                    # a new request for each start: the old one asked the end
+                    stopRequest = threading.Event()
+
+                    try:
+                        # daemon: the program can end without waiting for the discovery
+                        if keyIsConform:
+                            threading.Thread(target=self.listen_senna_hosts, args=(secretKey, stopRequest), daemon=True).start()
+
+                        if findExternalHosts:
+                            threading.Thread(target=self.search_external_hosts, args=(stopRequest,), daemon=True).start()
+
+                        self._discoveredHosts = {}
+                        self._discoveryStopRequest = stopRequest
+                        success = True
+                    except Exception as error:
+                        stopRequest.set()
+                        self.emit_monitor_event("failedStart", f"discovery: {type(error).__name__}")
+
+        return success
+
+    def stop_discovery(self):
+        """
+            method used for stop the search of the computers of the network, the list stays as it is
+            (the search in progress is not waited: it ends by itself and its result is ignored)
+
+                return:
+                    bool (False if the monitor is locked or if the discovery is not started)
+        """
+        success = False
+
+        with self._monitorLock:
+            if self.readOnly == False and self.monitorDiscoveryIsRunning:
+                self._discoveryStopRequest.set()
+                success = True
+
+        return success
+
+    def stop(self, timeout: float = MONITOR_STOP_TIMEOUT):
+        """
+            method used for stop the monitor and its discovery: the check in progress is finished before
+            (timeout: maximum duration in seconds given to the check in progress)
+
+                return:
+                    bool (True if the monitor is stopped, False if it is locked, not started, or if the check in progress is too long)
+        """
+        # without the lock: a check in progress would keep it
+        if self.readOnly == False and self.monitorDiscoveryIsRunning:
+            self._discoveryStopRequest.set()
+
+        return Monitor.stop(self, timeout)
+
+    def get_discovered_hosts(self):
+        """
+            method used for get the computers present on the network: the programs which use senna, then the other computers
+            (these instances are the ones used by the monitor, it updates them at each sign of the computer)
+
+                return:
+                    list of Host (SennaHost and ExternalHost)
+        """
+        # copy: the monitor can discover another computer at the same time
+        hosts = [discovered["host"] for discovered in self._discoveredHosts.copy().values()]
+        sennaHosts = [host for host in hosts if self.check_attribute_type_conformity(host, SennaHost)]
+        externalHosts = [host for host in hosts if self.check_attribute_type_conformity(host, ExternalHost)]
+
+        return sennaHosts + externalHosts
+
+    def listen_senna_hosts(self, secretKey: str, stopRequest: threading.Event):
+        """
+            method executed in the background by start_discovery: it receives the announcements of the programs which use senna, until the stop
+            (an error never stops it: it is given to on_event and the listening continues)
+
+                return:
+                    None
+        """
+        listener = None
+
+        while stopRequest.is_set() == False:
+            try:
+                if listener is None:
+                    listener = NetworkDiscoveryTool.start_listening_announcements()
+
+                if listener is None:
+                    # another program uses the port: it is tried again later
+                    self.emit_monitor_event("failedCheck", "discovery port not opened")
+                    stopRequest.wait(EXTERNAL_HOST_SEARCH_INTERVAL)
+                else:
+                    host = NetworkDiscoveryTool.receive_announcement(listener, secretKey, NETWORK_SERVER_LISTEN_INTERVAL)
+
+                    with self._monitorLock:
+                        if stopRequest.is_set() == False:
+                            if host is not None:
+                                self.handle_senna_host(host)
+
+                            self.forget_lost_hosts("sennaHost", SENNA_HOST_LOST_DELAY)
+
+            except Exception as error:
+                self.emit_monitor_event("failedCheck", f"discovery: {type(error).__name__}")
+                stopRequest.wait(NETWORK_SERVER_LISTEN_INTERVAL)
+
+        NetworkDiscoveryTool.close_connection(listener)
+
+    def search_external_hosts(self, stopRequest: threading.Event):
+        """
+            method executed in the background by start_discovery: it searches the computers which do not use senna, again and again until the stop
+            (an error never stops it: it is given to on_event and the next search is done)
+
+                return:
+                    None
+        """
+        while stopRequest.is_set() == False:
+            try:
+                hosts = NetworkDiscoveryTool.find_external_hosts()
+
+                with self._monitorLock:
+                    if stopRequest.is_set() == False:
+                        self.handle_external_hosts(hosts)
+                        self.forget_lost_hosts("externalHost", EXTERNAL_HOST_LOST_DELAY)
+
+            except Exception as error:
+                self.emit_monitor_event("failedCheck", f"discovery: {type(error).__name__}")
+
+            stopRequest.wait(EXTERNAL_HOST_SEARCH_INTERVAL)
+
+    def handle_senna_host(self, host: SennaHost):
+        """
+            method used when a program which uses senna announces itself
+
+                return:
+                    None
+        """
+        # its computer could be found before its first announcement: it is not an external computer anymore
+        for key in list(self._discoveredHosts.keys()):
+            if key[0] == "externalHost" and self._discoveredHosts[key]["host"].hostAddress == host.hostAddress:
+                del self._discoveredHosts[key]
+
+        self.register_discovered_host(("sennaHost", host.hostName), host)
+
+    def handle_external_hosts(self, hosts: list):
+        """
+            method used after a search of the computers which do not use senna
+            (the computers of the programs which use senna are ignored: they are already in the list)
+
+                return:
+                    None
+        """
+        sennaAddresses = self.get_senna_addresses()
+
+        for host in hosts:
+            if host.hostAddress not in sennaAddresses:
+                self.register_discovered_host(("externalHost", host.externalHostMacAddress), host)
+
+    def register_discovered_host(self, key: tuple, host: Host):
+        """
+            method used for add a new computer to the list, or note that it is still there
+            (a computer with a cable and the wifi has two addresses: the first one is kept while it gives signs)
+
+                return:
+                    None
+        """
+        now = time.monotonic()
+        discovered = self._discoveredHosts.get(key)
+
+        if discovered is None:
+            self._discoveredHosts[key] = {"host": host, "addresses": {host.hostAddress: now}, "lastTime": now}
+            self.emit_host_event(HostDiscovered, self.get_discovered_host_name(host), host, oldState=HOST_UNKNOWN, newState=HOST_REACHABLE)
+        else:
+            knownHost = discovered["host"]
+            discovered["lastTime"] = now
+            discovered["addresses"][host.hostAddress] = now
+
+            # a host locked by the program does not change
+            if knownHost.readOnly == False:
+                lastAddressTime = discovered["addresses"].get(knownHost.hostAddress, 0)
+
+                # an external computer has only one mac address: its new address replaces the old one immediately
+                if key[0] == "externalHost" or now - lastAddressTime > SENNA_HOST_LOST_DELAY:
+                    knownHost.hostAddress = host.hostAddress
+
+                if host.hostName != "":
+                    knownHost.hostName = host.hostName
+
+                # a program which starts again can use another port
+                knownHost.hostPort = host.hostPort
+                knownHost.hostLastResponseDatetime = host.hostLastResponseDatetime
+
+    def forget_lost_hosts(self, family: str, delay: float):
+        """
+            method used for remove from the list the computers which give no sign anymore
+                - family: "sennaHost" or "externalHost"
+                - delay: duration without sign, in seconds
+
+                return:
+                    None
+        """
+        now = time.monotonic()
+
+        for key in list(self._discoveredHosts.keys()):
+            discovered = self._discoveredHosts.get(key)
+
+            # None: on_event has just started a new discovery
+            if discovered is not None and key[0] == family and now - discovered["lastTime"] > delay:
+                host = discovered["host"]
+                del self._discoveredHosts[key]
+
+                if host.readOnly == False:
+                    host.hostState = HOST_UNREACHABLE
+
+                self.emit_host_event(HostLost, self.get_discovered_host_name(host), host, oldState=HOST_REACHABLE, newState=HOST_UNREACHABLE)
+
+    def get_discovered_host_name(self, host: Host):
+        """
+            method used for get the name of a discovered computer written in its events and in the log
+            (the network does not know the names of all the computers, and the address is never written)
+
+                return:
+                    str
+        """
+        name = host.hostName
+
+        if name == "":
+            name = "unknown computer"
+
+        return name
+
+    def get_senna_addresses(self):
+        """
+            method used for get the addresses of the computers which execute the programs which use senna, with all their network cards
+
+                return:
+                    list of str
+        """
+        addresses = []
+        now = time.monotonic()
+
+        for key in self._discoveredHosts.keys():
+            if key[0] == "sennaHost":
+                for address in self._discoveredHosts[key]["addresses"].keys():
+                    # an old address can be given to another computer by the internet box
+                    if now - self._discoveredHosts[key]["addresses"][address] <= EXTERNAL_HOST_LOST_DELAY:
+                        addresses.append(address)
+
+        return addresses
 
     """host check methods"""
     def run_checks(self, stopRequest: threading.Event):

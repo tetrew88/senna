@@ -27,12 +27,14 @@ from classes.events.networkServerEvents.networkServerOperationEvents.networkServ
 from classes.events.networkServerEvents.networkServerOperationEvents.networkServerStopped import NetworkServerStopped
 from tests.commons.commonClassTests_u import *
 from tests.commons.testClients import *
+from tests.commons.testDiscoveries import *
 
-class Test_networkServer_u(NetworkServerTests, CommonClassTests_u, unittest.TestCase):
+class Test_networkServer_u(DiscoveryTests, NetworkServerTests, CommonClassTests_u, unittest.TestCase):
     """
         testing class of the NetworkServer
 
             heritage:
+                DiscoveryTests
                 NetworkServerTests
                 CommonClassTests_u
 
@@ -86,6 +88,8 @@ class Test_networkServer_u(NetworkServerTests, CommonClassTests_u, unittest.Test
                 update
                 to_dict and from_dict
                 refusal of the mother
+                announcements
+                failed announcements
                 __str__
     """
 
@@ -546,6 +550,9 @@ class Test_networkServer_u(NetworkServerTests, CommonClassTests_u, unittest.Test
     def test_refused_messages(self):
         assert self.server.start(self.secretKey) == True
         client = self.create_client(self.server)
+
+        # the event of the answer can come just after the answer itself
+        self.wait_event(self.server, MessageSent)
         otherKeyMessage = client.create_message()
         otherKeyMessage.unlock()
         otherKeyMessage.sign(Message.create_secret_key())
@@ -773,6 +780,38 @@ class Test_networkServer_u(NetworkServerTests, CommonClassTests_u, unittest.Test
             logFile = self.server.get_log_file()
             assert isinstance(logFile, LogFile)
             assert logFile.logEntryCount == 1
+
+    def test_announcements(self):
+        self.isolate_discovery()
+        assert self.create_server().is_announced() == False
+        server = self.create_server(networkServerAddress="0.0.0.0")
+        assert server.is_announced() == True
+        assert server.start(self.secretKey) == True
+
+        host = NetworkDiscoveryTool.find_senna_host("homeAutomationSystem", self.secretKey, 10)
+        assert (host.sennaHostRole, host.hostPort) == ("server", server.networkServerListenedPort)
+        assert server.stop() == True
+
+        # the last announcement can still be waiting
+        time.sleep(0.1)
+        assert NetworkDiscoveryTool.find_senna_host("homeAutomationSystem", self.secretKey, 0.3) is None
+
+    def test_failed_announcements(self):
+        self.isolate_discovery()
+
+        with tempfile.TemporaryDirectory() as directory:
+            server = self.create_server(networkServerAddress="0.0.0.0", logFilePath=os.path.join(directory, "server.log"))
+            server.is_announced = mock.Mock(side_effect=ValueError("secret text"))
+
+            # the server works without its announcements
+            assert server.start(self.secretKey) == True
+            assert server.start_announcements(threading.Event()) == False
+
+            with open(server.logFilePath, "r", encoding="utf-8") as file:
+                text = file.read()
+            assert "network server not announced: ValueError" in text
+            assert "secret text" not in text
+            assert server.stop() == True
 
     def test_update(self):
         values = {"networkServerName": "updated", "networkServerAddress": "::1", "networkServerPort": 7070, "networkServerMaxClients": 3, "logFilePath": "updated.log", "description": "updated"}

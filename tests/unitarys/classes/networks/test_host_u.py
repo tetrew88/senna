@@ -73,6 +73,8 @@ class Test_host_u(CommonClassTests_u, unittest.TestCase):
         for responseTime in (-0.5, -2, True, "1", None, float("nan"), float("inf")):
             assert Host.check_response_time_conformity(responseTime) == False, responseTime
 
+        assert Host.get_hidden_attributes_names() == ["hostAddress"]
+
         localDatetime = datetime(2026, 12, 26, 14, 30)
         assert Host.convert_host_datetime(None) is None
         assert Host.convert_host_datetime(localDatetime) == localDatetime.astimezone(timezone.utc)

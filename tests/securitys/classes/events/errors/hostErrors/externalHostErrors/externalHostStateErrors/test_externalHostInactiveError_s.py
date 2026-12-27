@@ -1,0 +1,17 @@
+"""extra import"""
+import unittest
+
+"""core imports"""
+from classes.events.errors.hostErrors.externalHostErrors.externalHostStateErrors.externalHostInactiveError import *
+from tests.commons.commonTargetEventTests_s import *
+
+class Test_externalHostInactiveError_s(CommonTargetEventTests_s, unittest.TestCase):
+    """
+        security testing class of the ExternalHostInactiveError
+
+            heritage:
+                CommonTargetEventTests_s
+    """
+
+    eventClass = ExternalHostInactiveError
+    target = ExternalHostTarget()

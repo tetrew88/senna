@@ -26,9 +26,11 @@ from classes.monitors.monitor import Monitor
 from classes.monitors.networkMonitor import NetworkMonitor
 from classes.monitors.processMonitor import ProcessMonitor
 from classes.monitors.systemMonitor import SystemMonitor
+from classes.networks.externalHost import ExternalHost
 from classes.networks.host import Host
 from classes.networks.networkClient import NetworkClient
 from classes.networks.networkServer import NetworkServer
+from classes.networks.sennaHost import SennaHost
 from classes.networks.serverClient import ServerClient
 from classes.registries.classRegistry import ClassRegistry
 from classes.systems.system import System
@@ -39,6 +41,7 @@ from classes.systems.systemComponents.systemStockages.systemStockage import Syst
 from classes.systems.systemComponents.systemStockages.ram import Ram
 from classes.tools.tool import Tool
 from classes.tools.fileTools.fileTool import FileTool
+from classes.tools.networkTools.networkDiscoveryTool import NetworkDiscoveryTool
 from classes.tools.networkTools.networkTool import NetworkTool
 from classes.tools.encryptionTools.encryptionTool import EncryptionTool
 from classes.tools.fileTools.bytesFileTool import BytesFileTool
@@ -558,6 +561,48 @@ class HostTarget(MainClassTarget):
 
     def get_secret_sources(self, directory: str):
         yield Host(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, hostAddress="198.51.100.7")
+
+
+class SennaHostTarget(HostTarget):
+    """
+        target: a program which uses senna, found on the network
+    """
+    targetClass = SennaHost
+    corruptedAttributes = [*HostTarget.corruptedAttributes, "_sennaHostRole"]
+
+    def build_source(self):
+        return SennaHost(**SOURCE_VALUES, hostName="homeServer", hostState="reachable", sennaHostRole="server", sennaHostComputerName="raspberrypi")
+
+    def get_refused_sources(self):
+        return [Host(id=666), ExternalHost(id=666), *HostTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        secretKey = "k" * 64
+        announcement = NetworkDiscoveryTool.create_announcement("homeServer", "server", 25050, secretKey, "192.0.2.1")
+        yield "host announced", NetworkDiscoveryTool.read_announcement(announcement, "192.0.2.1", secretKey), {"targetHostName": "homeServer", "targetHostState": "reachable"}
+
+    def get_secret_sources(self, directory: str):
+        yield SennaHost(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, hostAddress="198.51.100.7")
+
+
+class ExternalHostTarget(HostTarget):
+    """
+        target: a computer which does not use senna, found on the network
+    """
+    targetClass = ExternalHost
+    corruptedAttributes = [*HostTarget.corruptedAttributes, "_externalHostMacAddress"]
+
+    def build_source(self):
+        return ExternalHost(**SOURCE_VALUES, hostName="box", hostState="reachable", externalHostMacAddress="a4:2b:b0:01:02:03")
+
+    def get_refused_sources(self):
+        return [Host(id=666), SennaHost(id=666), *HostTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        yield "host found", self.build_source(), {"targetHostName": "box", "targetHostState": "reachable"}
+
+    def get_secret_sources(self, directory: str):
+        yield ExternalHost(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, hostAddress="198.51.100.7", externalHostMacAddress="a4:2b:b0:01:02:03")
 
 
 """monitors"""

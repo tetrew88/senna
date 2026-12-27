@@ -22,14 +22,18 @@ from classes.events.networkClientEvents.networkClientOperationEvents.networkClie
 from classes.events.networkClientEvents.networkClientOperationEvents.networkClientDisconnected import NetworkClientDisconnected
 from classes.events.networkClientEvents.networkClientOperationEvents.networkClientStarted import NetworkClientStarted
 from classes.events.networkClientEvents.networkClientOperationEvents.networkClientStopped import NetworkClientStopped
+from classes.networks import networkClient as networkClientModule
+from classes.networks.sennaHost import SennaHost
 from tests.commons.commonClassTests_u import *
 from tests.commons.testClients import *
+from tests.commons.testDiscoveries import *
 
-class Test_networkClient_u(NetworkClientTests, CommonClassTests_u, unittest.TestCase):
+class Test_networkClient_u(DiscoveryTests, NetworkClientTests, CommonClassTests_u, unittest.TestCase):
     """
         testing class of the NetworkClient
 
             heritage:
+                DiscoveryTests
                 NetworkClientTests
                 CommonClassTests_u
 
@@ -77,6 +81,10 @@ class Test_networkClient_u(NetworkClientTests, CommonClassTests_u, unittest.Test
                 update
                 to_dict and from_dict
                 refusal of the mother
+                client without address
+                server not found
+                announcements
+                failed announcements
                 __str__
     """
 
@@ -108,12 +116,12 @@ class Test_networkClient_u(NetworkClientTests, CommonClassTests_u, unittest.Test
         assert (client.networkClientName, client.networkClientServerName, client.networkClientServerAddress, client.networkClientServerPort, client.logFilePath) == ("", "", "127.0.0.1", 25050, "")
 
     def test_creation_with_bad_values(self):
-        for values in ({"networkClientName": 1}, {"networkClientName": "a\nb"}, {"networkClientServerName": " a"}, {"networkClientServerAddress": ""}, {"networkClientServerAddress": "a b"}, {"networkClientServerPort": 0}, {"networkClientServerPort": "5050"}, {"logFilePath": None}, {"id": "bad"}):
+        for values in ({"networkClientName": 1}, {"networkClientName": "a\nb"}, {"networkClientServerName": " a"}, {"networkClientServerAddress": "a b"}, {"networkClientServerPort": 0}, {"networkClientServerPort": "5050"}, {"logFilePath": None}, {"id": "bad"}):
             with self.assertRaises(TypeError):
                 NetworkClient(**values)
 
     def test_properties(self):
-        values = [("networkClientName", "other", 1), ("networkClientServerName", "otherServer", "a\nb"), ("networkClientServerAddress", "::1", ""), ("networkClientServerPort", 1, 0), ("logFilePath", "other.log", 1)]
+        values = [("networkClientName", "other", 1), ("networkClientServerName", "otherServer", "a\nb"), ("networkClientServerAddress", "::1", "a b"), ("networkClientServerPort", 1, 0), ("logFilePath", "other.log", 1)]
 
         for name, value, badValue in values:
             setattr(self.instance, name, value)
@@ -138,7 +146,7 @@ class Test_networkClient_u(NetworkClientTests, CommonClassTests_u, unittest.Test
                 setattr(self.instance, name, 1)
 
     def test_check_methods(self):
-        for name, badValue in [("networkClientName", 1), ("networkClientServerName", 1), ("networkClientServerAddress", ""), ("networkClientServerPort", 0), ("logFilePath", None)]:
+        for name, badValue in [("networkClientName", 1), ("networkClientServerName", 1), ("networkClientServerAddress", "a b"), ("networkClientServerPort", 0), ("logFilePath", None)]:
             client = NetworkClient()
             assert getattr(client, f"check_{name}_conformity")() == True
             setattr(client, f"_{name}", badValue)
@@ -699,6 +707,60 @@ class Test_networkClient_u(NetworkClientTests, CommonClassTests_u, unittest.Test
             logFile = client.get_log_file()
             assert isinstance(logFile, LogFile)
             assert logFile.logEntryCount == 1
+
+    def test_client_without_address(self):
+        self.isolate_discovery()
+        client = self.create_network_client(networkClientServerAddress="")
+        assert client.isConform == True
+        client.networkClientServerAddress = "127.0.0.1"
+        client.networkClientServerAddress = ""
+        assert client.networkClientServerAddress == ""
+        assert NetworkClient.__init_from_dict__(client.to_dict()).networkClientServerAddress == ""
+
+        # refused: another program, and a client which has the name of the server
+        client._secretKey = self.secretKey
+        hosts = [None, SennaHost(hostName="other", sennaHostRole="server"), SennaHost(hostName="homeAutomationSystem", sennaHostRole="client"), SennaHost(hostName="homeAutomationSystem", sennaHostRole="server")]
+
+        with mock.patch.object(NetworkDiscoveryTool, "receive_announcement", side_effect=hosts):
+            assert client.find_server(threading.Event()) is hosts[3]
+
+    def test_server_not_found(self):
+        self.isolate_discovery()
+        self.replace(networkClientModule, "NETWORK_DISCOVERY_DURATION", 0.05)
+        client = self.create_network_client(networkClientServerAddress="")
+        assert client.start(self.secretKey) == True
+        event = self.wait_event(client, FailedConnectNetworkClient)
+        assert event.subEvent == "server not found on the network"
+        assert client.stop() == True
+
+        # stop already asked, then port of the announcements not opened
+        stopRequest = threading.Event()
+        stopRequest.set()
+        assert client.find_server(stopRequest) is None
+        self.replace(NetworkDiscoveryTool, "start_listening_announcements", lambda: None)
+        assert client.find_server(threading.Event()) is None
+
+    def test_announcements(self):
+        self.isolate_discovery()
+        self.replace(networkClientModule, "NETWORK_DISCOVERY_DURATION", 0.05)
+        assert self.create_network_client().is_announced() == False
+        client = self.create_network_client(networkClientServerAddress="")
+        assert client.is_announced() == True
+        assert client.start(self.secretKey) == True
+
+        host = NetworkDiscoveryTool.find_senna_host("kitchen", self.secretKey, 10)
+        assert (host.sennaHostRole, host.hostPort) == ("client", -1)
+
+    def test_failed_announcements(self):
+        with tempfile.TemporaryDirectory() as directory:
+            client = self.create_network_client(logFilePath=os.path.join(directory, "client.log"))
+            client.is_announced = mock.Mock(side_effect=ValueError("secret text"))
+            assert client.start_announcements(threading.Event()) == False
+
+            with open(client.logFilePath, "r", encoding="utf-8") as file:
+                text = file.read()
+            assert "network client not announced: ValueError" in text
+            assert "secret text" not in text
 
     def test_update(self):
         values = {"networkClientName": "updated", "networkClientServerName": "updatedServer", "networkClientServerAddress": "::1", "networkClientServerPort": 7070, "logFilePath": "updated.log", "description": "updated"}

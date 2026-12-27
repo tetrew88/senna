@@ -16,6 +16,7 @@ from globalValues import NETWORK_SERVER_START_MARGIN
 from globalValues import CLIENT_IDENTIFICATION_SUBJECT
 from globalValues import CLIENT_ACCEPTED_SUBJECT
 from globalValues import NETWORK_EVENT_SUBJECT
+from globalValues import SENNA_HOST_SERVER
 from globalValues import LOCAL_NETWORK_ADDRESS
 from globalValues import NETWORK_WAIT_TIMEOUT
 from globalValues import MAX_NETWORK_DATA_SIZE
@@ -31,6 +32,7 @@ from classes.messages.message import Message
 from classes.networks.serverClient import ServerClient
 from classes.registries.classRegistry import ClassRegistry
 from classes.tools.encryptionTools.encryptionTool import EncryptionTool
+from classes.tools.networkTools.networkDiscoveryTool import NetworkDiscoveryTool
 from classes.tools.networkTools.networkTool import NetworkTool
 from classes.tools.fileTools.logFileTools.logFileTool import LogFileTool
 from classes.tools.folderTools.folderTool import FolderTool
@@ -49,6 +51,9 @@ class NetworkServer(MainClass):
                 it connects, then it has a few seconds for send a first message: this message gives its name to the server
                 the server keeps the connection open: each side can send a message at any time
                 the server can then send it a message (send_message) or an event (send_event), without waiting for a request
+
+            a server visible from the network announces itself every few seconds: the clients can find it with its name only
+            (see NetworkDiscoveryTool. A server on "127.0.0.1" is only for the programs of its computer: it is never announced)
 
             a received message is refused if:
                 it is not encrypted and signed with the secret key of the server
@@ -194,12 +199,14 @@ class NetworkServer(MainClass):
                     on_message: method called for each accepted message (return: None)
                     on_event: method called for each event of the server (return: None)
                     create_client: method used for create the informations of a new client (return: ServerClient)
+                    is_announced: method used for know if the server must be announced on the network (return: bool)
                     is_event_logged: method used for know if an event must be written in the log (return: bool)
                     get_event_classes: method used for get the classes of the events of the server (return: dict)
                     get_event_text: method used for get the text of an event written in the log (return: str)
                     get_event_log_level: method used for get the level of an event in the log (return: str)
 
                 background methods:
+                    start_announcements: method used by start for announce the server on the network in the background (return: bool (False if it is not announced))
                     listen_connections: method executed in the background, it waits for the new clients until the stop (return: None)
                     accept_client: method used for keep a new connection and listen to it in the background (return: bool (False if it is refused))
                     listen_client: method executed in the background for each client, it receives its messages until the end of its connection (return: None)
@@ -648,6 +655,7 @@ class NetworkServer(MainClass):
 
                 if failure == "":
                     success = True
+                    self.start_announcements(self._stopRequest)
                     self.emit_network_server_event("started")
                 else:
                     self.emit_network_server_event("failedStart", failure)
@@ -1076,6 +1084,16 @@ class NetworkServer(MainClass):
         """
         pass
 
+    def is_announced(self):
+        """
+            method used for know if the server must be announced on the network
+            (written again by a mod which wants a discreet server: its clients then need its address)
+
+                return:
+                    bool (False if the server only listens to its own computer)
+        """
+        return NetworkDiscoveryTool.is_local_address(self.networkServerAddress) == False
+
     def is_event_logged(self, event: Event):
         """
             method used for know if an event must be written in the log
@@ -1174,6 +1192,31 @@ class NetworkServer(MainClass):
         return level
 
     """background methods"""
+    def start_announcements(self, stopRequest: threading.Event):
+        """
+            method used by start for announce the server on the network in the background, until its stop
+            (a server which can not be announced works normally: only its clients without address can not find it)
+
+                return:
+                    bool (False if the server is not announced)
+        """
+        success = False
+
+        try:
+            if self.is_announced():
+                announcement = (self.networkServerName, SENNA_HOST_SERVER, self._networkServerListenedPort, self._secretKey, self.networkServerAddress, stopRequest)
+                announcementThread = threading.Thread(target=NetworkDiscoveryTool.repeat_announcements, args=announcement, daemon=True)
+
+                with self._clientsLock:
+                    announcementThread.start()
+                    self._threads.append(announcementThread)
+
+                success = True
+        except Exception as error:
+            self.write_log(f"network server not announced: {type(error).__name__}", "ERROR")
+
+        return success
+
     def listen_connections(self, listener: socket.socket, stopRequest: threading.Event):
         """
             method executed in the background by start: it waits for the new clients until the stop, then it closes the port and all the connections

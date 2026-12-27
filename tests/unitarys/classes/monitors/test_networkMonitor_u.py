@@ -6,18 +6,21 @@ from unittest import mock
 from classes.events.errors.monitorErrors.networkMonitorErrors.networkMonitorOperationErrors.failedCheckHosts import FailedCheckHosts
 from classes.events.monitorEvents.networkMonitorEvents.networkMonitorOperationEvents.networkMonitorStarted import NetworkMonitorStarted
 from classes.events.monitorEvents.networkMonitorEvents.networkMonitorOperationEvents.networkMonitorStopped import NetworkMonitorStopped
+from classes.monitors import networkMonitor as networkMonitorModule
 from classes.monitors.networkMonitor import *
 from tests.commons.commonClassTests_u import *
 from tests.commons.testHosts import *
+from tests.commons.testDiscoveries import *
 
 DURATION_NAMES = ["hostTimeout", "hostSlowLimit", "hostSlowNormalLimit"]
 SETTING_NAMES = ["hostFailureLimit", *DURATION_NAMES]
 
-class Test_networkMonitor_u(CommonClassTests_u, unittest.TestCase):
+class Test_networkMonitor_u(DiscoveryTests, CommonClassTests_u, unittest.TestCase):
     """
         testing class of the NetworkMonitor
 
             heritage:
+                DiscoveryTests
                 CommonClassTests_u
 
             attributes:
@@ -58,6 +61,17 @@ class Test_networkMonitor_u(CommonClassTests_u, unittest.TestCase):
                 update
                 to_dict and from_dict
                 refusal of the mother
+                start_discovery and stop_discovery
+                failed start_discovery
+                discovered programs
+                discovered computers
+                computer which begins to use senna
+                program with two addresses
+                lost computers
+                locked discovered host
+                error during the discovery
+                discovery port not opened
+                end of the discovery
                 __str__
     """
 
@@ -389,6 +403,198 @@ class Test_networkMonitor_u(CommonClassTests_u, unittest.TestCase):
         ]:
             assert self.monitor.get_event_text(event) == awaitedText
             assert self.monitor.get_event_log_level(event) == awaitedLevel
+
+    """discovery"""
+    def discover(self, *hosts):
+        """
+            method used for simulate the announcement of programs
+        """
+        for host in hosts:
+            self.monitor.handle_senna_host(host)
+
+    def get_event_names(self):
+        return [(event.className, event.subEvent) for event in self.events]
+
+    def test_start_and_stop_discovery(self):
+        self.isolate_discovery()
+        self.replace(NetworkDiscoveryTool, "find_external_hosts", lambda: [self.create_external_host("192.0.2.1", "box")])
+        assert self.monitor.monitorDiscoveryIsRunning == False
+        assert self.monitor.stop_discovery() == False
+
+        for secretKey, findExternalHosts in (("short", True), (None, True), ("", False), (self.secretKey, "yes")):
+            assert self.monitor.start_discovery(secretKey, findExternalHosts) == False
+
+        assert self.monitor.start_discovery(self.secretKey) == True
+        assert self.monitor.monitorDiscoveryIsRunning == True
+        assert self.monitor.start_discovery(self.secretKey) == False
+        assert NetworkDiscoveryTool.send_announcement("kitchen", "client", -1, self.secretKey) == True
+
+        def is_discovered():
+            NetworkDiscoveryTool.send_announcement("kitchen", "client", -1, self.secretKey)
+            return len(self.monitor.get_discovered_hosts()) == 2
+
+        assert self.wait_until(is_discovered) == True
+        assert [host.hostName for host in self.monitor.get_discovered_hosts()] == ["kitchen", "box"]
+        assert sorted(self.get_event_names()) == [("HostDiscovered", "box"), ("HostDiscovered", "kitchen")]
+
+        # they are not watched like the computers of add_host
+        assert self.monitor.get_host_names() == ["nas", "box"]
+
+        self.monitor.lock()
+        assert self.monitor.stop_discovery() == False
+        self.monitor.unlock()
+        assert self.monitor.stop_discovery() == True
+        assert self.monitor.monitorDiscoveryIsRunning == False
+        assert len(self.monitor.get_discovered_hosts()) == 2
+
+        # without key: only the other computers, and the old list is forgotten
+        self.replace(NetworkDiscoveryTool, "find_external_hosts", lambda: [])
+        assert self.monitor.start_discovery() == True
+        assert self.monitor.get_discovered_hosts() == []
+
+        # the stop of the monitor also stops its discovery
+        assert self.monitor.stop() == False
+        assert self.monitor.monitorDiscoveryIsRunning == False
+
+        with self.assertRaises(PermissionError):
+            self.monitor.monitorDiscoveryIsRunning = True
+
+    def test_failed_start_discovery(self):
+        with mock.patch.object(threading.Thread, "start", side_effect=RuntimeError("secret text")):
+            assert self.monitor.start_discovery() == False
+        assert self.monitor.monitorDiscoveryIsRunning == False
+        assert self.events[-1].className == "FailedStartNetworkMonitor"
+        assert self.events[-1].subEvent == "discovery: RuntimeError"
+
+    def test_discovered_programs(self):
+        self.discover(SennaHost(hostName="server", hostAddress="192.0.2.3", hostPort=25050, readOnly=False))
+        event = self.events[-1]
+        assert (event.className, event.targetHostName, event.oldState, event.newState) == ("HostDiscovered", "server", "unknown", "reachable")
+
+        # the program has started again on another port
+        newHost = SennaHost(hostName="server", hostAddress="192.0.2.3", hostPort=25060, readOnly=False)
+        newHost.set_response("")
+        self.discover(newHost)
+        host = self.monitor.get_discovered_hosts()[0]
+        assert (host.hostPort, host.hostLastResponseDatetime) == (25060, newHost.hostLastResponseDatetime)
+        assert len(self.events) == 1
+
+    def test_discovered_computers(self):
+        self.monitor.handle_external_hosts([self.create_external_host("192.0.2.1"), self.create_external_host("192.0.2.2", "tv", "a4:2b:b0:01:02:04")])
+        assert self.get_event_names() == [("HostDiscovered", "unknown computer"), ("HostDiscovered", "tv")]
+
+        # new address and name of the first one, name of the second one not found this time
+        self.monitor.handle_external_hosts([self.create_external_host("192.0.2.5", "phone"), self.create_external_host("192.0.2.2", "", "a4:2b:b0:01:02:04")])
+        assert [(host.hostAddress, host.hostName) for host in self.monitor.get_discovered_hosts()] == [("192.0.2.5", "phone"), ("192.0.2.2", "tv")]
+        assert len(self.events) == 2
+
+    def test_computer_which_begins_to_use_senna(self):
+        self.monitor.handle_external_hosts([self.create_external_host("192.0.2.1"), self.create_external_host("192.0.2.2", "tv", "a4:2b:b0:01:02:04")])
+        self.discover(SennaHost(hostName="kitchen", hostAddress="192.0.2.1", readOnly=False))
+        assert [host.hostName for host in self.monitor.get_discovered_hosts()] == ["kitchen", "tv"]
+
+        # the next search does not add it again
+        self.monitor.handle_external_hosts([self.create_external_host("192.0.2.1")])
+        assert [host.hostName for host in self.monitor.get_discovered_hosts()] == ["kitchen", "tv"]
+
+    def test_program_with_two_addresses(self):
+        def announce(address):
+            self.discover(SennaHost(hostName="server", hostAddress=address, readOnly=False))
+            return self.monitor.get_discovered_hosts()[0].hostAddress
+
+        with mock.patch.object(time, "monotonic", return_value=1000.0) as clock:
+            assert [announce("192.0.2.3"), announce("192.0.2.4"), announce("192.0.2.3")] == ["192.0.2.3"] * 3
+            assert self.monitor.get_senna_addresses() == ["192.0.2.3", "192.0.2.4"]
+
+            # the cable of the first address is unplugged
+            clock.return_value = 1010.0
+            assert announce("192.0.2.4") == "192.0.2.3"
+            clock.return_value = 1016.0
+            assert announce("192.0.2.4") == "192.0.2.4"
+            clock.return_value = 1301.0
+            assert self.monitor.get_senna_addresses() == ["192.0.2.4"]
+        assert len(self.events) == 1
+
+    def test_lost_computers(self):
+        with mock.patch.object(time, "monotonic", return_value=1000.0) as clock:
+            self.monitor.handle_external_hosts([self.create_external_host("192.0.2.1")])
+            self.discover(SennaHost(hostName="server", hostAddress="192.0.2.3", readOnly=False))
+            host = self.monitor.get_discovered_hosts()[0]
+
+            clock.return_value = 1015.0
+            self.monitor.forget_lost_hosts("sennaHost", 15.0)
+            assert len(self.events) == 2
+            clock.return_value = 1016.0
+            self.monitor.forget_lost_hosts("sennaHost", 15.0)
+            event = self.events[-1]
+            assert (event.className, event.subEvent, event.oldState, event.newState, event.targetHostState) == ("HostLost", "server", "reachable", "unreachable", "unreachable")
+            assert host.hostState == "unreachable"
+
+            self.monitor.forget_lost_hosts("externalHost", 15.0)
+            assert self.get_event_names()[-1] == ("HostLost", "unknown computer")
+            assert self.monitor.get_discovered_hosts() == []
+
+            # on_event forgets the second computer during the loss of the first one
+            self.discover(SennaHost(hostName="a", readOnly=False), SennaHost(hostName="b", readOnly=False))
+            self.monitor.on_event = lambda event: self.monitor._discoveredHosts.clear()
+            clock.return_value = 1100.0
+            self.monitor.forget_lost_hosts("sennaHost", 15.0)
+            assert self.monitor.get_discovered_hosts() == []
+
+    def test_locked_discovered_host(self):
+        with mock.patch.object(time, "monotonic", return_value=1000.0) as clock:
+            host = SennaHost(hostName="server", hostAddress="192.0.2.3", hostState="reachable")
+            self.discover(host, SennaHost(hostName="server", hostAddress="192.0.2.4", hostPort=80))
+            assert (host.hostAddress, host.hostPort) == ("192.0.2.3", -1)
+
+            clock.return_value = 1016.0
+            self.monitor.forget_lost_hosts("sennaHost", 15.0)
+            assert host.hostState == "reachable"
+            assert self.get_event_names()[-1] == ("HostLost", "server")
+
+    def test_error_during_the_discovery(self):
+        self.isolate_discovery()
+        self.replace(networkMonitorModule, "EXTERNAL_HOST_SEARCH_INTERVAL", 0.01)
+        self.replace(networkMonitorModule, "NETWORK_SERVER_LISTEN_INTERVAL", 0.01)
+
+        # the two works continue after an error
+        with mock.patch.object(NetworkDiscoveryTool, "find_external_hosts", side_effect=ValueError("secret text")) as search:
+            with mock.patch.object(NetworkDiscoveryTool, "receive_announcement", side_effect=KeyError("secret text")) as reception:
+                assert self.monitor.start_discovery(self.secretKey) == True
+                assert self.wait_until(lambda: search.call_count > 2 and reception.call_count > 2) == True
+                assert self.monitor.stop_discovery() == True
+                time.sleep(0.1)
+
+        assert set(event.subEvent for event in self.events) == {"discovery: ValueError", "discovery: KeyError"}
+        assert set(type(event) for event in self.events) == {FailedCheckHosts}
+
+    def test_discovery_port_not_opened(self):
+        self.replace(NetworkDiscoveryTool, "start_listening_announcements", lambda: None)
+        assert self.monitor.start_discovery(self.secretKey, findExternalHosts=False) == True
+        assert self.wait_until(lambda: len(self.events) == 1) == True
+        assert self.events[0].subEvent == "discovery port not opened"
+        assert self.monitor.stop_discovery() == True
+
+    def test_end_of_the_discovery(self):
+        self.isolate_discovery()
+        stopRequest = threading.Event()
+
+        # the stop is asked during the search: its result is ignored
+        def find_external_hosts():
+            stopRequest.set()
+            return [self.create_external_host("192.0.2.1")]
+
+        def receive_announcement(listener, secretKey, timeout):
+            stopRequest.set()
+            return SennaHost(hostName="server", readOnly=False)
+
+        self.replace(NetworkDiscoveryTool, "find_external_hosts", find_external_hosts)
+        self.replace(NetworkDiscoveryTool, "receive_announcement", receive_announcement)
+        self.monitor.search_external_hosts(stopRequest)
+        stopRequest.clear()
+        self.monitor.listen_senna_hosts(self.secretKey, stopRequest)
+        assert self.monitor.get_discovered_hosts() == []
+        assert self.events == []
 
     def test_update(self):
         values = {"hostFailureLimit": 5, "hostTimeout": 1.5, "hostSlowLimit": 2.5, "hostSlowNormalLimit": 1.0, "monitorName": "updated"}

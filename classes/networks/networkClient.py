@@ -14,6 +14,12 @@ from globalValues import NETWORK_CLIENT_START_MARGIN
 from globalValues import CLIENT_IDENTIFICATION_SUBJECT
 from globalValues import CLIENT_ACCEPTED_SUBJECT
 from globalValues import NETWORK_EVENT_SUBJECT
+from globalValues import UNKNOWN_NETWORK_PORT
+from globalValues import NETWORK_DISCOVERY_DURATION
+from globalValues import NETWORK_SERVER_LISTEN_INTERVAL
+from globalValues import SENNA_HOST_CLIENT
+from globalValues import SENNA_HOST_SERVER
+from globalValues import ALL_NETWORK_ADDRESSES
 from globalValues import LOCAL_NETWORK_ADDRESS
 from globalValues import NETWORK_WAIT_TIMEOUT
 from globalValues import MAX_NETWORK_DATA_SIZE
@@ -28,6 +34,7 @@ from classes.messages.message import Message
 from classes.networks.networkServer import NetworkServer
 from classes.registries.classRegistry import ClassRegistry
 from classes.tools.encryptionTools.encryptionTool import EncryptionTool
+from classes.tools.networkTools.networkDiscoveryTool import NetworkDiscoveryTool
 from classes.tools.networkTools.networkTool import NetworkTool
 from classes.tools.fileTools.logFileTools.logFileTool import LogFileTool
 from classes.tools.folderTools.folderTool import FolderTool
@@ -47,6 +54,11 @@ class NetworkClient(MainClass):
                 the server answers: the client is connected, each side can send a message at any time
                 if the server does not answer or if the connection is lost, the client tries again by itself until its stop:
                     it waits 1 second before the first new try, then 2, 4, 8... up to 30 seconds
+
+            address of the server:
+                it can stay empty (networkClientServerAddress=""): the client then finds the server by itself on the local network, from its name
+                (the server must be visible from the network: see NetworkServer. Its port is found too, networkClientServerPort is not used)
+                the client also announces itself on the network, except if its server is on its own computer
 
             a received message is refused if:
                 it is not encrypted and signed with the secret key of the client
@@ -126,7 +138,7 @@ class NetworkClient(MainClass):
                 network client informations (they are used at the next connection if they change):
                     networkClientName: name of the client on the network, each client of a server has its own name (str)
                     networkClientServerName: name of the server: a message which comes from another program is refused (str)
-                    networkClientServerAddress: ip address of the server, or name of its computer (str ("127.0.0.1": the server is on this computer))
+                    networkClientServerAddress: ip address of the server, or name of its computer (str ("127.0.0.1": the server is on this computer, "": the client finds it by itself))
                     networkClientServerPort: port listened by the server (int)
                     logFilePath: path of the log where the events are written, "" for write nothing (str)
 
@@ -180,6 +192,7 @@ class NetworkClient(MainClass):
                 methods written again by the daughters and the mods:
                     on_message: method called for each accepted message (return: None)
                     on_event: method called for each event of the client (return: None)
+                    is_announced: method used for know if the client must be announced on the network (return: bool)
                     is_event_logged: method used for know if an event must be written in the log (return: bool)
                     get_event_classes: method used for get the classes of the events of the client (return: dict)
                     get_event_text: method used for get the text of an event written in the log (return: str)
@@ -187,6 +200,8 @@ class NetworkClient(MainClass):
 
                 background methods:
                     keep_connection: method executed in the background, it connects the client again and again until the stop (return: None)
+                    start_announcements: method used by start for announce the client on the network in the background (return: bool (False if it is not announced))
+                    find_server: method used by connect for find the server on the network from its name (return: SennaHost (None if it is not found))
                     connect: method used for open a connection and give the name of the client to the server (return: str (reason of the failure, "" if the client is connected))
                     identify: method used by connect for send the first message and wait for the answer (return: str (reason of the failure, "" if the client is connected))
                     listen_server: method used for receive the messages of the server until the end of the connection (return: None)
@@ -248,7 +263,7 @@ class NetworkClient(MainClass):
 
             if networkClientName == "" or NetworkServer.check_name_conformity(networkClientName):
                 if networkClientServerName == "" or NetworkServer.check_name_conformity(networkClientServerName):
-                    if NetworkTool.check_host_conformity(networkClientServerAddress):
+                    if networkClientServerAddress == "" or NetworkTool.check_host_conformity(networkClientServerAddress):
                         if NetworkTool.check_port_conformity(networkClientServerPort):
                             if self.check_attribute_type_conformity(logFilePath, str):
                                 self._networkClientName = networkClientName
@@ -286,7 +301,7 @@ class NetworkClient(MainClass):
                         else:
                             raise TypeError("networkClientServerPort must be a number from 1 to 65535")
                     else:
-                        raise TypeError("networkClientServerAddress must be an ip address or the name of a computer")
+                        raise TypeError("networkClientServerAddress must be an ip address, the name of a computer, or empty")
                 else:
                     raise TypeError("networkClientServerName must be a short text without invisible character")
             else:
@@ -333,11 +348,11 @@ class NetworkClient(MainClass):
     @networkClientServerAddress.setter
     def networkClientServerAddress(self, value):
         if self.readOnly == False:
-            if NetworkTool.check_host_conformity(value):
+            if value == "" or NetworkTool.check_host_conformity(value):
                 self._networkClientServerAddress = value
                 self.update_update_informations()
             else:
-                raise TypeError("networkClientServerAddress must be an ip address or the name of a computer")
+                raise TypeError("networkClientServerAddress must be an ip address, the name of a computer, or empty")
         else:
             raise PermissionError("readOnly class")
 
@@ -439,7 +454,7 @@ class NetworkClient(MainClass):
         """
         networkClientServerAddressIsConform = False
 
-        if NetworkTool.check_host_conformity(self.networkClientServerAddress):
+        if self.networkClientServerAddress == "" or NetworkTool.check_host_conformity(self.networkClientServerAddress):
             networkClientServerAddressIsConform = True
 
         return networkClientServerAddressIsConform
@@ -547,6 +562,7 @@ class NetworkClient(MainClass):
 
                 if failure == "":
                     success = True
+                    self.start_announcements(self._stopRequest)
                     self.emit_network_client_event("started")
                 else:
                     self.emit_network_client_event("failedStart", failure)
@@ -812,6 +828,16 @@ class NetworkClient(MainClass):
         """
         pass
 
+    def is_announced(self):
+        """
+            method used for know if the client must be announced on the network
+            (written again by a mod which wants a discreet client)
+
+                return:
+                    bool (False if the server is on the computer of the client: they do not use the network)
+        """
+        return NetworkDiscoveryTool.is_local_address(self.networkClientServerAddress) == False
+
     def is_event_logged(self, event: Event):
         """
             method used for know if an event must be written in the log
@@ -900,6 +926,26 @@ class NetworkClient(MainClass):
         return level
 
     """background methods"""
+    def start_announcements(self, stopRequest: threading.Event):
+        """
+            method used by start for announce the client on the network in the background, until its stop
+            (a client listens on no port: its port is unknown. A client which can not be announced works normally)
+
+                return:
+                    bool (False if the client is not announced)
+        """
+        success = False
+
+        try:
+            if self.is_announced():
+                announcement = (self.networkClientName, SENNA_HOST_CLIENT, UNKNOWN_NETWORK_PORT, self._secretKey, ALL_NETWORK_ADDRESSES, stopRequest)
+                threading.Thread(target=NetworkDiscoveryTool.repeat_announcements, args=announcement, daemon=True).start()
+                success = True
+        except Exception as error:
+            self.write_log(f"network client not announced: {type(error).__name__}", "ERROR")
+
+        return success
+
     def keep_connection(self, stopRequest: threading.Event):
         """
             method executed in the background by start: it connects the client, receives the messages, and connects again after each cut, until the stop
@@ -950,9 +996,23 @@ class NetworkClient(MainClass):
                 return:
                     str (reason of the failure, "" if the client is connected)
         """
-        result = NetworkTool.try_connection(self.networkClientServerAddress, self.networkClientServerPort)
+        address = self.networkClientServerAddress
+        port = self.networkClientServerPort
 
-        if result["connection"] is None:
+        if address == "":
+            host = self.find_server(stopRequest)
+
+            if host is not None:
+                address = host.hostAddress
+                port = host.hostPort
+
+        # an empty address is refused by the tool: there is no connection
+        result = NetworkTool.try_connection(address, port)
+
+        if address == "":
+            failure = "server not found on the network"
+
+        elif result["connection"] is None:
             failure = f"server not reachable: {result['state']}"
         else:
             server = {
@@ -969,6 +1029,31 @@ class NetworkClient(MainClass):
             failure = self.identify(server, stopRequest)
 
         return failure
+
+    def find_server(self, stopRequest: threading.Event):
+        """
+            method used by connect for find the server on the network from its name: it listens to the announcements during a few seconds
+            (only a program which knows the secret key can announce itself)
+
+                return:
+                    SennaHost (None if the server is not found, or if the stop is asked)
+        """
+        server = None
+        listener = NetworkDiscoveryTool.start_listening_announcements()
+
+        if listener is not None:
+            limit = time.monotonic() + NETWORK_DISCOVERY_DURATION
+
+            while server is None and stopRequest.is_set() == False and time.monotonic() < limit:
+                # short waits: the stop of the client is quickly seen
+                host = NetworkDiscoveryTool.receive_announcement(listener, self._secretKey, NETWORK_SERVER_LISTEN_INTERVAL)
+
+                if host is not None and host.hostName == self.networkClientServerName and host.sennaHostRole == SENNA_HOST_SERVER:
+                    server = host
+
+            NetworkDiscoveryTool.close_connection(listener)
+
+        return server
 
     def identify(self, server: dict, stopRequest: threading.Event):
         """

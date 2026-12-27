@@ -26,6 +26,10 @@ class Host(MainClass):
                 ServerClient: program which uses senna and connects itself to the server
                 Host: any computer, senna goes to see if it answers
 
+            daughters, created by NetworkDiscoveryTool when it finds the computers of the network:
+                SennaHost: a program which uses senna
+                ExternalHost: another computer (internet box, television, phone...)
+
             example:
                 host = monitor.get_host("nas")
 
@@ -119,6 +123,7 @@ class Host(MainClass):
                     check_name_conformity: method used for check if a value can be the name of a computer: a short text without invisible character (return: bool)
                     check_response_time_conformity: method used for check if a value can be a response time, in seconds (return: bool)
                     convert_host_datetime: method used for convert a datetime of the host in UTC (return: datetime (None if the datetime is unknown))
+                    get_hidden_attributes_names: method used for get the names of the attributes which are never written in an event (return: list(str))
                     get_restored_attributes_names: method used for get the names of the attributes which are not given to the __init__ by __init_from_dict__ (return: list(str))
                     __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: Host)
                     __init_from_json__: method used for initialize the class from json value, written in MainClass (return: Host)
@@ -260,6 +265,17 @@ class Host(MainClass):
                 raise ValueError("hostLastResponseDatetime is out of the dates known by python")
 
         return utcDatetime
+
+    @staticmethod
+    def get_hidden_attributes_names():
+        """
+            method used for get the names of the attributes which are never written in an event
+            (HostDiffChecked replaces their values. Written again by a daughter or a mod which has other private informations)
+
+                return:
+                    list(str)
+        """
+        return ["hostAddress"]
 
     @staticmethod
     def get_restored_attributes_names():

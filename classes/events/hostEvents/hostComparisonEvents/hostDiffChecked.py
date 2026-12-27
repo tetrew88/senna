@@ -158,7 +158,7 @@ class HostDiffChecked(HostComparisonEvent):
                     check_attributes_conformity: method used for check the conformity of all attributes of the class (return: bool)
 
                 compare methods:
-                    compare_instances: method used for compare two Host instances and populate diff data, the hostAddress is hidden (return: bool)
+                    compare_instances: method used for compare two Host instances and populate diff data, the addresses are hidden (return: bool)
 
                 update methods:
                     update: used for update the class from a dict, the unknown keys are ignored (return: bool)
@@ -304,7 +304,7 @@ class HostDiffChecked(HostComparisonEvent):
     """compare methods"""
     def compare_instances(self, primaryInstance: Host, comparedInstance: Host):
         """
-            method used for compare two Host instances and populate diff data, the hostAddress is hidden
+            method used for compare two Host instances and populate diff data, the addresses are hidden
 
                 return:
                     bool
@@ -317,8 +317,9 @@ class HostDiffChecked(HostComparisonEvent):
                     if self.set_target_from_instance(primaryInstance) and self.set_compared_from_instance(comparedInstance):
                         differences = primaryInstance.diff(comparedInstance)
 
-                        if "hostAddress" in differences.keys():
-                            differences["hostAddress"] = {"old": BASIC_HIDDEN_VALUE, "new": BASIC_HIDDEN_VALUE}
+                        for name in primaryInstance.get_hidden_attributes_names():
+                            if name in differences.keys():
+                                differences[name] = {"old": BASIC_HIDDEN_VALUE, "new": BASIC_HIDDEN_VALUE}
 
                         self.differences = differences
                         self.isEqual = (primaryInstance == comparedInstance)
