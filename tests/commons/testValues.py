@@ -92,6 +92,10 @@ TEST_VALUES = {
     "targetMessageRecipient": ("testTargetMessageRecipient", "otherTargetMessageRecipient"),
     "targetMessageSubject": ("testTargetMessageSubject", "otherTargetMessageSubject"),
     "targetMessageContentName": ("testTargetMessageContentName", "otherTargetMessageContentName"),
+    "targetNetworkServerName": ("testTargetNetworkServerName", "otherTargetNetworkServerName"),
+    "targetNetworkServerPort": (7070, 8080),
+    "targetNetworkServerClientsCount": (7, 8),
+    "targetNetworkServerIsRunning": (True, False),
 
     # target values: operating system
     "targetOperatingSystemRelease": ("testTargetOperatingSystemRelease", "otherTargetOperatingSystemRelease"),
@@ -172,6 +176,8 @@ TEST_VALUES = {
     "messageAction": ("testMessageAction", "otherMessageAction"),
     "monitorAction": ("testMonitorAction", "otherMonitorAction"),
     "networkPort": (5050, 6060),
+    "networkServerAction": ("testNetworkServerAction", "otherNetworkServerAction"),
+    "networkServerClientName": ("testNetworkServerClientName", "otherNetworkServerClientName"),
     "networkAction": ("testNetworkAction", "otherNetworkAction"),
     "operatingSystemValue": ("testOperatingSystemValue", "otherOperatingSystemValue"),
     "operatingSystemAction": ("testOperatingSystemAction", "otherOperatingSystemAction"),

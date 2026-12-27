@@ -26,6 +26,7 @@ class Test_globalValues_u(unittest.TestCase):
                 process values
                 network values
                 message values
+                network server values
                 monitor values
                 values shared by the classes
     """
@@ -146,6 +147,13 @@ class Test_globalValues_u(unittest.TestCase):
         assert globalValues.SECRET_KEY_SIZE * 2 >= globalValues.MIN_SECRET_KEY_LENGTH
         assert [globalValues.SECRET_KEY_SIZE, globalValues.MIN_SECRET_KEY_LENGTH] == [32, 32]
         assert timedelta(minutes=5).total_seconds() == globalValues.MAX_MESSAGE_AGE
+
+    def test_network_server_values(self):
+        assert 0 < globalValues.NETWORK_SERVER_PORT <= globalValues.MAX_NETWORK_PORT
+        assert [globalValues.NETWORK_SERVER_PORT, globalValues.MAX_NETWORK_SERVER_CLIENTS, globalValues.MAX_NETWORK_NAME_LENGTH] == [25050, 32, 100]
+        assert [globalValues.NETWORK_IDENTIFICATION_TIMEOUT, globalValues.NETWORK_SERVER_LISTEN_INTERVAL, globalValues.NETWORK_SERVER_PAUSE] == [10.0, 0.5, 0.05]
+        assert [globalValues.NETWORK_SERVER_STOP_TIMEOUT, globalValues.NETWORK_SERVER_START_MARGIN] == [15, 1.0]
+        assert len({globalValues.CLIENT_IDENTIFICATION_SUBJECT, globalValues.CLIENT_ACCEPTED_SUBJECT, globalValues.NETWORK_EVENT_SUBJECT}) == 3
 
     def test_monitor_values(self):
         assert globalValues.MONITOR_INTERVAL == 5.0
