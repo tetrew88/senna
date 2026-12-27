@@ -445,7 +445,7 @@ class Test_networkServer_u(NetworkServerTests, CommonClassTests_u, unittest.Test
         assert newClient.receive().messageSubject == "hello"
 
         # the old connection is forgotten: its last messages are not accepted, and its end is only told one time
-        assert self.server.receive_message(oldConnection, oldClient.create_message().to_bytes()) == False
+        assert self.server.receive_message(oldConnection, oldClient.encrypt(oldClient.create_message())) == False
         assert self.server.messages == []
         assert self.server.end_client(oldConnection) == False
         connections = [type(event) for event in self.server.events if type(event) in (NetworkServerClientConnected, NetworkServerClientDisconnected)]
@@ -550,17 +550,20 @@ class Test_networkServer_u(NetworkServerTests, CommonClassTests_u, unittest.Test
         otherKeyMessage.unlock()
         otherKeyMessage.sign(Message.create_secret_key())
         goodMessage = client.create_message()
+        otherKey = Message.create_secret_key()
 
         for data, eventClass, reason in [
-            (b"not a message", FailedReceiveMessage, "data not conform"),
-            (b"[]", FailedReceiveMessage, "data not conform"),
-            (otherKeyMessage.to_bytes(), InvalidMessageSignature, "kitchen"),
-            (client.create_message(messageRecipient="garage").to_bytes(), MessageRefused, "message for another program"),
-            (client.create_message(messageSender="garage").to_bytes(), MessageRefused, "message of another client"),
-            (client.create_message(messageSender="a\nb").to_bytes(), MessageRefused, "name of the sender not conform"),
-            (client.create_message(messageSender="homeAutomationSystem").to_bytes(), MessageRefused, "name of the sender not conform"),
-            (goodMessage.to_bytes(), MessageReceived, ""),
-            (goodMessage.to_bytes(), MessageAlreadyReceived, "")
+            (b"not a message", FailedReceiveMessage, "data not conform or other secret key"),
+            (goodMessage.to_bytes(), FailedReceiveMessage, "data not conform or other secret key"),
+            (EncryptionTool.encrypt_data(goodMessage.to_bytes(), otherKey), FailedReceiveMessage, "data not conform or other secret key"),
+            (EncryptionTool.encrypt_data(b"[]", self.secretKey), FailedReceiveMessage, "data not conform or other secret key"),
+            (client.encrypt(otherKeyMessage), InvalidMessageSignature, "kitchen"),
+            (client.encrypt(client.create_message(messageRecipient="garage")), MessageRefused, "message for another program"),
+            (client.encrypt(client.create_message(messageSender="garage")), MessageRefused, "message of another client"),
+            (client.encrypt(client.create_message(messageSender="a\nb")), MessageRefused, "name of the sender not conform"),
+            (client.encrypt(client.create_message(messageSender="homeAutomationSystem")), MessageRefused, "name of the sender not conform"),
+            (client.encrypt(goodMessage), MessageReceived, ""),
+            (client.encrypt(goodMessage), MessageAlreadyReceived, "")
         ]:
             count = len(self.server.events)
             assert NetworkTool.send_data(client.connection, data) == True
@@ -641,6 +644,10 @@ class Test_networkServer_u(NetworkServerTests, CommonClassTests_u, unittest.Test
             assert self.server.send_message("kitchen", Message()) == False
         assert self.server.events[-1].subEvent == "message not signed"
 
+        with mock.patch.object(EncryptionTool, "encrypt_data", return_value=b""):
+            assert self.server.send_message("kitchen", Message()) == False
+        assert self.server.events[-1].subEvent == "message not encrypted"
+
         with mock.patch.object(Message, "to_bytes", side_effect=ValueError("secret")):
             assert self.server.send_message("kitchen", Message()) == False
         assert self.server.events[-1].subEvent == "ValueError"
@@ -650,7 +657,7 @@ class Test_networkServer_u(NetworkServerTests, CommonClassTests_u, unittest.Test
         with mock.patch.object(NetworkTool, "send_data", return_value=False):
             assert self.server.send_message("kitchen", Message()) == False
         assert self.server.events[-1].subEvent == "connection lost"
-        assert len(self.get_events(self.server, FailedSendMessage)) == 6
+        assert len(self.get_events(self.server, FailedSendMessage)) == 7
 
     def test_send_event(self):
         assert self.server.start(self.secretKey) == True

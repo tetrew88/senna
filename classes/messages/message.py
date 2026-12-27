@@ -8,10 +8,10 @@ from datetime import datetime, timezone
 from globalValues import MAX_MESSAGE_AGE
 from globalValues import MESSAGE_SIGNATURE_ALGORITHM
 from globalValues import MESSAGE_SIGNATURE_LENGTH
-from globalValues import MIN_SECRET_KEY_LENGTH
 from globalValues import SECRET_KEY_SIZE
 from classes.mainClass import *
 from classes.registries.classRegistry import *
+from classes.tools.encryptionTools.encryptionTool import EncryptionTool
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of message"
@@ -29,7 +29,8 @@ class Message(MainClass):
                 a signed message is locked, like a closed envelope
                 to change it: unlock it, modify it, then sign it again
 
-            the signature does not hide the content: somebody who listens to the network can read it
+            the signature does not hide the content: NetworkServer and NetworkClient encrypt the whole message when they send it
+            (a message written in a file, or sent without them, can be read by anybody)
 
             heritage:
                 MainClass
@@ -277,17 +278,7 @@ class Message(MainClass):
                 return:
                     bool
         """
-        secretKeyIsConform = False
-
-        if MainClass.check_attribute_type_conformity(secretKey, str) and len(secretKey) >= MIN_SECRET_KEY_LENGTH:
-            try:
-                # the signature needs bytes: some damaged texts can not be converted
-                secretKey.encode(BYTES_ENCODING)
-                secretKeyIsConform = True
-            except Exception as error:
-                secretKeyIsConform = False
-
-        return secretKeyIsConform
+        return EncryptionTool.check_secret_key_conformity(secretKey)
 
     @staticmethod
     def create_secret_key():

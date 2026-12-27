@@ -490,15 +490,18 @@ class Test_networkClient_u(NetworkClientTests, CommonClassTests_u, unittest.Test
         otherKeyMessage.unlock()
         otherKeyMessage.sign(Message.create_secret_key())
         goodMessage = server.create_message()
+        otherKey = Message.create_secret_key()
 
         for data, eventClass, reason in [
-            (b"not a message", FailedReceiveMessage, "data not conform"),
-            (b"[]", FailedReceiveMessage, "data not conform"),
-            (otherKeyMessage.to_bytes(), InvalidMessageSignature, "homeAutomationSystem"),
-            (server.create_message(messageRecipient="garage").to_bytes(), MessageRefused, "message for another program"),
-            (server.create_message(messageSender="garage").to_bytes(), MessageRefused, "message of another program"),
-            (goodMessage.to_bytes(), MessageReceived, ""),
-            (goodMessage.to_bytes(), MessageAlreadyReceived, "")
+            (b"not a message", FailedReceiveMessage, "data not conform or other secret key"),
+            (goodMessage.to_bytes(), FailedReceiveMessage, "data not conform or other secret key"),
+            (EncryptionTool.encrypt_data(goodMessage.to_bytes(), otherKey), FailedReceiveMessage, "data not conform or other secret key"),
+            (EncryptionTool.encrypt_data(b"[]", self.secretKey), FailedReceiveMessage, "data not conform or other secret key"),
+            (server.encrypt(otherKeyMessage), InvalidMessageSignature, "homeAutomationSystem"),
+            (server.encrypt(server.create_message(messageRecipient="garage")), MessageRefused, "message for another program"),
+            (server.encrypt(server.create_message(messageSender="garage")), MessageRefused, "message of another program"),
+            (server.encrypt(goodMessage), MessageReceived, ""),
+            (server.encrypt(goodMessage), MessageAlreadyReceived, "")
         ]:
             count = len(client.events)
             assert NetworkTool.send_data(server.connection, data) == True
@@ -581,6 +584,10 @@ class Test_networkClient_u(NetworkClientTests, CommonClassTests_u, unittest.Test
             assert client.send_message(Message()) == False
         assert client.events[-1].subEvent == "message not signed"
 
+        with mock.patch.object(EncryptionTool, "encrypt_data", return_value=b""):
+            assert client.send_message(Message()) == False
+        assert client.events[-1].subEvent == "message not encrypted"
+
         with mock.patch.object(Message, "to_bytes", side_effect=ValueError("secret")):
             assert client.send_message(Message()) == False
         assert client.events[-1].subEvent == "ValueError"
@@ -589,7 +596,7 @@ class Test_networkClient_u(NetworkClientTests, CommonClassTests_u, unittest.Test
         with mock.patch.object(NetworkTool, "send_data", return_value=False):
             assert client.send_message(Message()) == False
         assert client.events[-1].subEvent == "connection lost"
-        assert len(self.get_events(client, FailedSendMessage)) == 5
+        assert len(self.get_events(client, FailedSendMessage)) == 6
 
     def test_send_event(self):
         assert self.server.start(self.secretKey) == True

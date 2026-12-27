@@ -187,6 +187,7 @@ TEST_VALUES = {
     "networkServerAction": ("testNetworkServerAction", "otherNetworkServerAction"),
     "networkServerClientName": ("testNetworkServerClientName", "otherNetworkServerClientName"),
     "networkAction": ("testNetworkAction", "otherNetworkAction"),
+    "encryptionAction": ("testEncryptionAction", "otherEncryptionAction"),
     "operatingSystemValue": ("testOperatingSystemValue", "otherOperatingSystemValue"),
     "operatingSystemAction": ("testOperatingSystemAction", "otherOperatingSystemAction"),
     "processPid": (4444, 4545),

@@ -3,7 +3,7 @@ import threading
 import unittest
 
 """core imports"""
-from classes.events.errors.messageErrors.messageOperationErrors.invalidMessageSignature import InvalidMessageSignature
+from classes.events.errors.messageErrors.messageOperationErrors.failedReceiveMessage import FailedReceiveMessage
 from classes.events.serverClientEvents.serverClientComparisonEvents.serverClientDiffChecked import ServerClientDiffChecked
 from classes.events.serverClientEvents.serverClientOperationEvents.serverClientConnected import ServerClientConnected
 from classes.networks.serverClient import *
@@ -34,7 +34,7 @@ class Test_serverClient_s(NetworkServerTests, unittest.TestCase):
         client = self.create_client(self.server, identify=False)
         client.secretKey = Message.create_secret_key()
         client.send(client.create_message(CLIENT_IDENTIFICATION_SUBJECT))
-        self.wait_event(self.server, InvalidMessageSignature)
+        self.wait_event(self.server, FailedReceiveMessage)
 
         assert self.server.get_client("kitchen") is None
         assert self.server.get_clients() == []

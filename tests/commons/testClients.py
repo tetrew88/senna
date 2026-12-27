@@ -6,6 +6,7 @@ from unittest import mock
 from classes.messages.message import Message
 from classes.networks.networkClient import *
 from classes.networks.networkServer import *
+from classes.tools.encryptionTools.encryptionTool import EncryptionTool
 from classes.tools.networkTools.networkTool import NetworkTool
 
 class RecordingServer(NetworkServer):
@@ -45,8 +46,14 @@ class SimulatedClient:
 
         return message
 
+    def encrypt(self, message: Message):
+        """
+            method used for get the data of a message, as it travels on the network (return: bytes)
+        """
+        return EncryptionTool.encrypt_data(message.to_bytes(), self.secretKey)
+
     def send(self, message: Message):
-        return NetworkTool.send_data(self.connection, message.to_bytes())
+        return NetworkTool.send_data(self.connection, self.encrypt(message))
 
     def receive(self, timeout: float = 10):
         """
@@ -56,7 +63,7 @@ class SimulatedClient:
         message = None
 
         if data is not None:
-            message = Message.__init_from_bytes__(data)
+            message = Message.__init_from_bytes__(EncryptionTool.decrypt_data(data, self.secretKey))
 
         return message
 
@@ -170,10 +177,16 @@ class SimulatedServer:
         self.connection = NetworkTool.accept_connection(self.listener)
         assert self.connection is not None
 
-        return Message.__init_from_bytes__(NetworkTool.receive_data(self.connection))
+        return Message.__init_from_bytes__(EncryptionTool.decrypt_data(NetworkTool.receive_data(self.connection), self.secretKey))
+
+    def encrypt(self, message: Message):
+        """
+            method used for get the data of a message, as it travels on the network (return: bytes)
+        """
+        return EncryptionTool.encrypt_data(message.to_bytes(), self.secretKey)
 
     def send(self, message: Message):
-        return NetworkTool.send_data(self.connection, message.to_bytes())
+        return NetworkTool.send_data(self.connection, self.encrypt(message))
 
     def close(self):
         NetworkTool.close_connection(self.connection)

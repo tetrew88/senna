@@ -30,6 +30,9 @@ class Test_networkServer_s(NetworkServerTests, unittest.TestCase):
                 8. An on_event which sends messages never calls itself without end
                 9. By default, the server is only visible from this computer
                 10. The informations of a message without good signature are not written in the event
+                11. A message is never readable on the network
+                12. A message which is signed but not encrypted is refused
+                13. An encrypted message modified on the network is refused
     """
 
     def setUp(self):
@@ -42,7 +45,7 @@ class Test_networkServer_s(NetworkServerTests, unittest.TestCase):
         client.secretKey = Message.create_secret_key()
         client.send(client.create_message(CLIENT_IDENTIFICATION_SUBJECT))
 
-        self.wait_event(self.server, InvalidMessageSignature)
+        assert self.wait_event(self.server, FailedReceiveMessage).subEvent == "data not conform or other secret key"
         assert self.server.send_event_to_all(Event()) == []
         assert client.receive() is None
         assert self.wait_until(lambda: NetworkTool.is_connection_alive(client.connection) == False) == True
@@ -168,3 +171,38 @@ class Test_networkServer_s(NetworkServerTests, unittest.TestCase):
         client.send(message)
         event = self.wait_event(self.server, InvalidMessageSignature)
         assert (event.targetMessageSender, event.targetMessageSubject, event.targetClassUuid) == ("", "", "")
+
+    def test_security_messages_hidden_on_the_network(self):
+        assert self.server.start(self.secretKey) == True
+        client = self.create_client(self.server)
+        travellingData = []
+        realSending = NetworkTool.send_data
+
+        with mock.patch.object(NetworkTool, "send_data", side_effect=lambda connection, data: travellingData.append(data) or realSending(connection, data)):
+            assert self.server.send_message("kitchen", Message(messageSubject="openDoor", messageContent={"doorCode": "1234-secret"})) == True
+
+        assert client.receive().messageContent == {"doorCode": "1234-secret"}
+        assert len(travellingData) == 1
+
+        for hiddenText in (b"openDoor", b"doorCode", b"1234-secret", b"kitchen", b"homeAutomationSystem", b"Message", self.secretKey.encode()):
+            assert hiddenText not in travellingData[0]
+
+    def test_security_message_not_encrypted(self):
+        assert self.server.start(self.secretKey) == True
+        client = self.create_client(self.server, identify=False)
+
+        # good key, good signature: the message must be hidden too
+        NetworkTool.send_data(client.connection, client.create_message(CLIENT_IDENTIFICATION_SUBJECT).to_bytes())
+        self.wait_event(self.server, FailedReceiveMessage)
+        assert client.receive() is None
+        assert self.server.networkServerClientsNames == []
+
+    def test_security_encrypted_message_modified(self):
+        assert self.server.start(self.secretKey) == True
+        client = self.create_client(self.server)
+        data = bytearray(client.encrypt(client.create_message("openDoor")))
+        data[len(data) // 2] ^= 1
+        NetworkTool.send_data(client.connection, bytes(data))
+        self.wait_event(self.server, FailedReceiveMessage)
+        assert self.server.messages == []
+        assert self.server.is_client_connected("kitchen") == True

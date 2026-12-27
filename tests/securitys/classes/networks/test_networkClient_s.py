@@ -32,6 +32,8 @@ class Test_networkClient_s(NetworkClientTests, unittest.TestCase):
                 9. An on_event which sends messages never calls itself without end
                 10. The informations of a message without good signature are not written in the event
                 11. A server which is off does not fill the log
+                12. A message is never readable on the network
+                13. A message which is signed but not encrypted is refused
     """
 
     def setUp(self):
@@ -58,7 +60,7 @@ class Test_networkClient_s(NetworkClientTests, unittest.TestCase):
         server.accept()
         server.secretKey = Message.create_secret_key()
         server.send(server.create_message(CLIENT_ACCEPTED_SUBJECT))
-        self.wait_event(client, InvalidMessageSignature)
+        assert self.wait_event(client, FailedReceiveMessage).subEvent == "data not conform or other secret key"
         assert self.wait_event(client, FailedConnectNetworkClient).subEvent == "answer of the server refused"
         assert client.send_message(Message(messageSubject="openDoor")) == False
         assert self.get_events(client, NetworkClientConnected) == []
@@ -197,3 +199,21 @@ class Test_networkClient_s(NetworkClientTests, unittest.TestCase):
 
             entries = [entry["message"] for entry in LogFileTool.read_log_entries(client.logFilePath)]
             assert entries == ["network client started", "failed connect network client: server not reachable: refused", "network client stopped"]
+
+    def test_security_messages_hidden_on_the_network(self):
+        client, server = self.connect_to_simulated_server()
+        assert client.send_message(Message(messageSubject="openDoor", messageContent={"doorCode": "1234-secret"})) == True
+        travellingData = NetworkTool.receive_data(server.connection)
+
+        for hiddenText in (b"openDoor", b"doorCode", b"1234-secret", b"kitchen", b"homeAutomationSystem", b"Message", self.secretKey.encode()):
+            assert hiddenText not in travellingData
+
+        # only the secret key allows to read it
+        assert EncryptionTool.decrypt_data(travellingData, Message.create_secret_key()) is None
+        assert Message.__init_from_bytes__(EncryptionTool.decrypt_data(travellingData, self.secretKey)).messageContent == {"doorCode": "1234-secret"}
+
+    def test_security_message_not_encrypted(self):
+        client, server = self.connect_to_simulated_server()
+        NetworkTool.send_data(server.connection, server.create_message("openDoor").to_bytes())
+        self.wait_event(client, FailedReceiveMessage)
+        assert client.messages == []

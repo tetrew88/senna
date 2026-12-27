@@ -27,6 +27,7 @@ from classes.events.errors.error import Error
 from classes.messages.message import Message
 from classes.networks.networkServer import NetworkServer
 from classes.registries.classRegistry import ClassRegistry
+from classes.tools.encryptionTools.encryptionTool import EncryptionTool
 from classes.tools.networkTools.networkTool import NetworkTool
 from classes.tools.fileTools.logFileTools.logFileTool import LogFileTool
 from classes.tools.folderTools.folderTool import FolderTool
@@ -48,7 +49,7 @@ class NetworkClient(MainClass):
                     it waits 1 second before the first new try, then 2, 4, 8... up to 30 seconds
 
             a received message is refused if:
-                it is not signed with the secret key of the client
+                it is not encrypted and signed with the secret key of the client
                 it is made for another program, or it does not come from the awaited server
                 it is too old, or it was signed before the start of the client
                 it was already received
@@ -193,7 +194,7 @@ class NetworkClient(MainClass):
 
                 message methods:
                     receive_message: method used for check a received data, then give its message to on_message (return: bool (True if the message is accepted))
-                    read_message: method used for build a message from the received data (return: Message (None if the data is not a message))
+                    read_message: method used for decrypt the received data and build its message (return: Message (None if the data is not a message))
                     check_message: method used for know if a message must be refused (return: dict ({"operation": str ("" if the message is accepted), "message": Message, "subEvent": str}))
                     is_message_too_old: method used for know if a message is too old, or signed before the start of the client (return: bool)
                     remember_message: method used for keep the uuid of an accepted message (return: bool (False if it was already received))
@@ -220,7 +221,8 @@ class NetworkClient(MainClass):
 
             (a locked client can not be started, stopped or modified, but if it is started it continues to receive, to send and to connect again)
             (a message sent when the client is not connected is not kept: send_message gives False)
-            (the messages are not encrypted: somebody who listens to the network can read them)
+            (the messages are encrypted with the secret key: somebody who listens to the network only sees which computers talk together, when, and the size of the messages)
+            (somebody who steals the secret key can read all the messages, also the old ones that he recorded: keep it in a protected file)
     """
 
     def __init__(self, networkClientName: str = "", networkClientServerName: str = "", networkClientServerAddress: str = LOCAL_NETWORK_ADDRESS, networkClientServerPort: int = NETWORK_SERVER_PORT, logFilePath: str = "", id: int = 0, readOnly: bool = True, classType: str = "NetworkClient", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "NetworkClient", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
@@ -755,9 +757,12 @@ class NetworkClient(MainClass):
                 if sentMessage.sign(self._secretKey) == False:
                     failure = "message not signed"
                 else:
-                    data = sentMessage.to_bytes()
+                    data = EncryptionTool.encrypt_data(sentMessage.to_bytes(), self._secretKey)
 
-                    if len(data) > MAX_NETWORK_DATA_SIZE:
+                    if data == b"":
+                        failure = "message not encrypted"
+
+                    elif len(data) > MAX_NETWORK_DATA_SIZE:
                         failure = "message too big"
                     else:
                         # only one sending at the same time on a connection: two mixed messages could not be read
@@ -1080,18 +1085,22 @@ class NetworkClient(MainClass):
 
     def read_message(self, data: bytes):
         """
-            method used for build a message from the received data
+            method used for decrypt the received data and build its message
 
                 return:
-                    Message (None if the data is not a message)
+                    Message (None if the data can not be decrypted or is not a message)
         """
         message = None
 
         try:
-            newMessage = Message.__init_from_bytes__(data)
+            decryptedData = EncryptionTool.decrypt_data(data, self._secretKey)
 
-            if self.check_attribute_type_conformity(newMessage, Message):
-                message = newMessage
+            # None: data not encrypted, encrypted with another secret key, or modified
+            if decryptedData is not None:
+                newMessage = Message.__init_from_bytes__(decryptedData)
+
+                if self.check_attribute_type_conformity(newMessage, Message):
+                    message = newMessage
         except Exception as error:
             message = None
 
@@ -1111,7 +1120,7 @@ class NetworkClient(MainClass):
 
         if message is None:
             refusal["operation"] = "failedReceive"
-            refusal["subEvent"] = "data not conform"
+            refusal["subEvent"] = "data not conform or other secret key"
 
         elif message.check_signature(self._secretKey) == False:
             # without a good signature, all the message can be false: its informations are not used
