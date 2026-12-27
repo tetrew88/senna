@@ -25,6 +25,7 @@ from globalValues import NETWORK_REFUSED
 from globalValues import NETWORK_TIMEOUT
 from globalValues import NETWORK_UNREACHABLE
 from globalValues import NETWORK_UNKNOWN_HOST
+from globalValues import UNKNOWN_RESPONSE_TIME
 from globalValues import FILE_CHUNK_SIZE
 from classes.tools.tool import *
 
@@ -138,6 +139,7 @@ class NetworkTool(Tool):
 
                     get methods:
                         get_host_state: method used for know what happens when senna tries to reach a program of a computer (return: str ("connected", "refused", "timeout", "unreachable", "unknownHost", "" if a value is not conform))
+                        get_host_response: method used for know what happens when senna tries to reach a program of a computer, and in how much time (return: dict ({"state": str, "responseTime": float}))
                         get_local_address: method used for get the ip address used by this computer for a connection (return: str ("" if the address is unknown))
                         get_local_port: method used for get the port used by this computer for a connection, or listened by start_listening (return: int (UNKNOWN_NETWORK_PORT if the port is unknown))
                         get_remote_address: method used for get the ip address of the other computer of a connection (return: str ("" if the address is unknown))
@@ -159,7 +161,7 @@ class NetworkTool(Tool):
                         receive_data: method used for wait for the bytes sent by send_data (return: bytes (None if nothing is received or if the data is refused))
 
                     connection protection methods:
-                        try_connection: method used by open_connection and get_host_state for try to connect senna to a program of a computer (return: dict ({"connection": socket.socket or None, "state": str}))
+                        try_connection: method used by open_connection and get_host_state for try to connect senna to a program of a computer (return: dict ({"connection": socket.socket or None, "state": str, "responseTime": float}))
                         configure_connection: method used for prepare a new connection: a dead computer is noticed, and the small data are sent immediately (return: bool (True if all the options are accepted by the computer))
                         send_bytes: method used by send_data for send bytes without their size (return: bool (True if all the bytes are sent))
                         receive_bytes: method used by receive_data for receive an exact number of bytes (return: bytes (shorter than asked if the timeout is reached or if the connection is lost))
@@ -350,6 +352,24 @@ class NetworkTool(Tool):
             NetworkTool.close_connection(result["connection"])
 
         return result["state"]
+
+    @staticmethod
+    def get_host_response(host: str, port: int, timeout: float = NETWORK_CONNECTION_TIMEOUT):
+        """
+            method used for know what happens when senna tries to reach a program of a computer, and in how much time
+                - state: see get_host_state
+                - responseTime: duration of the connection in seconds, without the search of the name of the computer
+                    (UNKNOWN_RESPONSE_TIME if the program does not accept the connection: Windows waits about 2 seconds before saying that a connection is refused)
+
+                return:
+                    dict ({"state": str ("" if a value is not conform), "responseTime": float})
+        """
+        result = NetworkTool.try_connection(host, port, timeout)
+
+        if result["connection"] is not None:
+            NetworkTool.close_connection(result["connection"])
+
+        return {"state": result["state"], "responseTime": result["responseTime"]}
 
     @staticmethod
     def get_local_address(connection: socket.socket):
@@ -654,10 +674,11 @@ class NetworkTool(Tool):
             (a computer can have several addresses: they are tried one after the other, and they share the timeout)
 
                 return:
-                    dict ({"connection": socket.socket (None if it is not opened), "state": str, see get_host_state})
+                    dict ({"connection": socket.socket (None if it is not opened), "state": str, see get_host_state, "responseTime": float, see get_host_response})
         """
         connection = None
         state = ""
+        responseTime = UNKNOWN_RESPONSE_TIME
 
         if NetworkTool.check_host_conformity(host) and NetworkTool.check_port_conformity(port) and NetworkTool.check_timeout_conformity(timeout):
             state = NETWORK_UNKNOWN_HOST
@@ -665,8 +686,12 @@ class NetworkTool(Tool):
 
             for address in addresses:
                 if connection is None:
+                    # perf_counter: the most precise clock of the computer
+                    startTime = time.perf_counter()
+
                     try:
                         connection = socket.create_connection((address, port), timeout / len(addresses))
+                        responseTime = time.perf_counter() - startTime
                         NetworkTool.configure_connection(connection)
                         state = NETWORK_CONNECTED
                     except ConnectionRefusedError:
@@ -679,7 +704,7 @@ class NetworkTool(Tool):
                         if state not in (NETWORK_REFUSED, NETWORK_TIMEOUT):
                             state = NETWORK_UNREACHABLE
 
-        return {"connection": connection, "state": state}
+        return {"connection": connection, "state": state, "responseTime": responseTime}
 
     @staticmethod
     def configure_connection(connection: socket.socket):

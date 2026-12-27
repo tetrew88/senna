@@ -178,6 +178,9 @@ NETWORK_TIMEOUT = "timeout"
 NETWORK_UNREACHABLE = "unreachable"
 NETWORK_UNKNOWN_HOST = "unknownHost"
 
+# response time of a computer which is not known: a real duration is never negative
+UNKNOWN_RESPONSE_TIME = -1.0
+
 """message values"""
 # algorithm used for sign the messages, and number of characters of a signature
 MESSAGE_SIGNATURE_ALGORITHM = "sha256"
@@ -297,6 +300,26 @@ RAM_USAGE_ALERT = "ramUsage"
 RAM_FULL_ALERT = "ramFull"
 STOCKAGE_USAGE_ALERT = "stockageUsage"
 STOCKAGE_FULL_ALERT = "stockageFull"
+
+# duration (in seconds) between two checks of a network monitor
+NETWORK_MONITOR_INTERVAL = 10.0
+
+# number of bad checks which must follow each other before an alert about a computer: only one lost answer is normal
+HOST_FAILURE_LIMIT = 3
+
+# limits (in seconds) of the response time of a computer: it is slow over the limit and normal again under the normal limit
+HOST_SLOW_LIMIT = 0.5
+HOST_SLOW_NORMAL_LIMIT = 0.3
+
+# maximum number of computers checked at the same time by a network monitor
+MAX_HOST_CHECKS = 16
+
+# states of a computer watched by a network monitor
+HOST_UNKNOWN = "unknown"
+HOST_REACHABLE = "reachable"
+HOST_SLOW = "slow"
+HOST_UNREACHABLE = "unreachable"
+HOST_STATES = [HOST_UNKNOWN, HOST_REACHABLE, HOST_SLOW, HOST_UNREACHABLE]
 
 # effect of a value on its alert
 ALERT_STARTED = "started"

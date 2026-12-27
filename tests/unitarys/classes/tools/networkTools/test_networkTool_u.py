@@ -152,6 +152,21 @@ class Test_networkTool_u(ConnectionTests, CommonClassTests_u, unittest.TestCase)
         assert NetworkTool.get_host_state("127.0.0.1", self.get_closed_port()) == "refused"
         assert NetworkTool.get_host_state("127.0.0.1", 0) == ""
 
+    def test_get_host_response(self):
+        listener, port = self.open_listener()
+        response = NetworkTool.get_host_response("127.0.0.1", port)
+        assert response["state"] == "connected"
+        assert 0 <= response["responseTime"] < 5
+
+        # the connection of the test is closed
+        server = NetworkTool.accept_connection(listener)
+        self.addCleanup(NetworkTool.close_connection, server)
+        assert NetworkTool.receive_data(server, 5) is None
+        assert NetworkTool.check_connection_conformity(server) == False
+
+        assert NetworkTool.get_host_response("127.0.0.1", self.get_closed_port()) == {"state": "refused", "responseTime": -1.0}
+        assert NetworkTool.get_host_response("127.0.0.1", 0) == {"state": "", "responseTime": -1.0}
+
     def test_get_addresses_and_ports(self):
         client, server = self.open_connections()
 
@@ -368,13 +383,14 @@ class Test_networkTool_u(ConnectionTests, CommonClassTests_u, unittest.TestCase)
         result = NetworkTool.try_connection("127.0.0.1", port)
         self.addCleanup(NetworkTool.close_connection, result["connection"])
         assert result["state"] == "connected"
+        assert 0 <= result["responseTime"] < 5
         assert NetworkTool.is_connection_alive(result["connection"]) == True
 
         for host, badPort, timeout in [("", port, 1), ("127.0.0.1", 0, 1), ("127.0.0.1", port, 0)]:
-            assert NetworkTool.try_connection(host, badPort, timeout) == {"connection": None, "state": ""}
+            assert NetworkTool.try_connection(host, badPort, timeout) == {"connection": None, "state": "", "responseTime": -1.0}
 
         with mock.patch.object(NetworkTool, "find_host_addresses", return_value=[]):
-            assert NetworkTool.try_connection("raspberry", port) == {"connection": None, "state": "unknownHost"}
+            assert NetworkTool.try_connection("raspberry", port) == {"connection": None, "state": "unknownHost", "responseTime": -1.0}
 
     def test_try_connection_several_addresses(self):
         refused, slow, unreachable = ConnectionRefusedError(), TimeoutError(), OSError()
@@ -386,11 +402,13 @@ class Test_networkTool_u(ConnectionTests, CommonClassTests_u, unittest.TestCase)
                 ((slow, unreachable), "timeout"), ((unreachable, slow), "timeout"), ((unreachable, unreachable), "unreachable")
             ]:
                 with mock.patch.object(networkToolModule.socket, "create_connection", side_effect=errors):
-                    assert NetworkTool.try_connection("raspberry", 5050) == {"connection": None, "state": state}, errors
+                    assert NetworkTool.try_connection("raspberry", 5050) == {"connection": None, "state": state, "responseTime": -1.0}, errors
 
             # the second address works, and the two addresses share the timeout
             with mock.patch.object(networkToolModule.socket, "create_connection", side_effect=(slow, "connection")) as createConnection:
-                assert NetworkTool.try_connection("raspberry", 5050, 4) == {"connection": "connection", "state": "connected"}
+                result = NetworkTool.try_connection("raspberry", 5050, 4)
+                assert (result["connection"], result["state"]) == ("connection", "connected")
+                assert result["responseTime"] >= 0
                 assert createConnection.call_args_list == [mock.call(("192.0.2.1", 5050), 2), mock.call(("192.0.2.2", 5050), 2)]
 
             # the first address works: the second one is not tried

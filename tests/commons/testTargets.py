@@ -23,8 +23,10 @@ from classes.mainClass import MainClass
 from classes.events.event import Event
 from classes.messages.message import Message
 from classes.monitors.monitor import Monitor
+from classes.monitors.networkMonitor import NetworkMonitor
 from classes.monitors.processMonitor import ProcessMonitor
 from classes.monitors.systemMonitor import SystemMonitor
+from classes.networks.host import Host
 from classes.networks.networkClient import NetworkClient
 from classes.networks.networkServer import NetworkServer
 from classes.networks.serverClient import ServerClient
@@ -37,6 +39,7 @@ from classes.systems.systemComponents.systemStockages.systemStockage import Syst
 from classes.systems.systemComponents.systemStockages.ram import Ram
 from classes.tools.tool import Tool
 from classes.tools.fileTools.fileTool import FileTool
+from classes.tools.networkTools.networkTool import NetworkTool
 from classes.tools.encryptionTools.encryptionTool import EncryptionTool
 from classes.tools.fileTools.bytesFileTool import BytesFileTool
 from classes.tools.fileTools.logFileTools.logFileTool import LogFileTool
@@ -509,6 +512,54 @@ class ServerClientTarget(MainClassTarget):
         yield ServerClient(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, serverClientAddress="198.51.100.7")
 
 
+"""host"""
+class HostTarget(MainClassTarget):
+    """
+        target: a computer watched by a network monitor
+    """
+    targetClass = Host
+    setTargetMethods = ["set_target_from_instance", "set_target_from_host"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetHostName": "hostName",
+        "targetHostState": "hostState"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetHostName": "",
+        "targetHostState": ""
+    }
+    corruptedAttributes = ["_id", "_hostName", "_hostAddress"]
+
+    def build_source(self):
+        return Host(**SOURCE_VALUES, hostName="nas", hostState="reachable")
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), ServerClient(id=666), NetworkMonitor(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        listener = NetworkTool.start_listening(0)
+        monitor = NetworkMonitor(hostFailureLimit=1, readOnly=False)
+
+        try:
+            # hostSlowLimit: the computer which executes the tests can be slow
+            monitor.hostSlowLimit = 60
+            assert monitor.add_host("nas", "127.0.0.1", NetworkTool.get_local_port(listener)) == True
+            yield "host never checked", monitor.get_host("nas"), {"targetHostName": "nas", "targetHostState": "unknown"}
+
+            assert monitor.check() == True
+            yield "host reachable", monitor.get_host("nas"), {"targetHostName": "nas", "targetHostState": "reachable"}
+        finally:
+            assert NetworkTool.close_connection(listener) == True
+
+        monitor.ask_host = lambda host: {"state": "timeout", "responseTime": -1.0}
+        assert monitor.check() == False
+        yield "host unreachable", monitor.get_host("nas"), {"targetHostName": "nas", "targetHostState": "unreachable"}
+
+    def get_secret_sources(self, directory: str):
+        yield Host(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, hostAddress="198.51.100.7")
+
+
 """monitors"""
 class MonitorTarget(MainClassTarget):
     """
@@ -615,6 +666,41 @@ class SystemMonitorTarget(MonitorTarget):
         # the alerts can contain some secrets of a mod
         monitor = MonitorTarget.build_source(self)
         monitor.start_alert("valeur-secrete", Event(event="jeton-secret", readOnly=False))
+        yield monitor
+
+        yield from MonitorTarget.get_secret_sources(self, directory)
+
+
+class NetworkMonitorTarget(MonitorTarget):
+    """
+        target: a monitor which watches the computers of the network
+    """
+    targetClass = NetworkMonitor
+    targetAttributes = {
+        **MonitorTarget.targetAttributes,
+        "targetMonitorHostCount": "monitorHostCount",
+        "targetMonitorReachableHostCount": "monitorReachableHostCount"
+    }
+    defaultValues = {
+        **MonitorTarget.defaultValues,
+        "targetMonitorHostCount": 0,
+        "targetMonitorReachableHostCount": 0
+    }
+
+    def build_source(self):
+        monitor = MonitorTarget.build_source(self)
+
+        # the answers are chosen by the tests: the network is never used
+        monitor.ask_host = lambda host: {"state": {"nas": "connected", "box": "timeout"}[host.hostName], "responseTime": 0.01}
+        monitor.add_host("nas", "192.0.2.1", 445)
+        monitor.add_host("box", "192.0.2.2", 80)
+        monitor.check()
+
+        return monitor
+
+    def get_secret_sources(self, directory: str):
+        monitor = MonitorTarget.build_source(self)
+        monitor.add_host("nas", "valeur-secrete.jeton-secret", 445)
         yield monitor
 
         yield from MonitorTarget.get_secret_sources(self, directory)
