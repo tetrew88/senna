@@ -98,7 +98,7 @@ class Test_classRegistry_u(CommonClassTests_u, unittest.TestCase):
 
         assert self.registry.classesNames == sorted(self.registry.coreClassesPaths)
 
-        for name in ("coreClassesPaths", "modClasses", "classesNames"):
+        for name in ("coreClassesPaths", "modClasses", "classesNames", "classesCount", "modClassesCount"):
             with self.assertRaises(PermissionError):
                 setattr(self.registry, name, {})
 
@@ -128,6 +128,8 @@ class Test_classRegistry_u(CommonClassTests_u, unittest.TestCase):
         assert self.registry.modClasses == {"RainDetected": RainDetected}
         assert self.registry.get_class("RainDetected") is RainDetected
         assert "RainDetected" in self.registry.classesNames
+        assert self.registry.modClassesCount == 1
+        assert self.registry.classesCount == len(self.registry.coreClassesPaths) + 1
         assert self.registry.instanceVersion == 2
         assert self.registry.isConform == True
 

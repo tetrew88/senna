@@ -85,6 +85,9 @@ TEST_VALUES = {
     "targetMonitorProcessCount": (3, 4),
     "targetMonitorRunningProcessCount": (1, 2),
     "targetMonitorAlertCount": (5, 6),
+    "targetRegistryClassesCount": (2800, 2900),
+    "targetRegistryModClassesCount": (1, 2),
+    "targetRegistryIsLocked": (True, False),
 
     # target values: operating system
     "targetOperatingSystemRelease": ("testTargetOperatingSystemRelease", "otherTargetOperatingSystemRelease"),
@@ -169,6 +172,8 @@ TEST_VALUES = {
     "operatingSystemAction": ("testOperatingSystemAction", "otherOperatingSystemAction"),
     "processPid": (4444, 4545),
     "processAction": ("testProcessAction", "otherProcessAction"),
+    "registryAction": ("testRegistryAction", "otherRegistryAction"),
+    "registryClassName": ("testRegistryClassName", "otherRegistryClassName"),
     "oldProcessPid": (4646, 4747),
     "restartCount": (3, 5),
     "restartPeriod": (60.5, 600.5),

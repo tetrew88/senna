@@ -79,6 +79,8 @@ class ClassRegistry(MainClass):
                     coreClassesPaths: python paths of the classes of the core, found automatically (dict ({name of the class: path})) (readonly)
                     modClasses: classes added by the mods (dict ({name of the class: class})) (readonly)
                     classesNames: names of all the known classes, in alphabetical order (list(str)) (readonly)
+                    classesCount: number of known classes (int) (readonly)
+                    modClassesCount: number of classes added by the mods (int) (readonly)
 
                 extra:
                     description: description of the element (str)
@@ -256,6 +258,22 @@ class ClassRegistry(MainClass):
 
     @classesNames.setter
     def classesNames(self, value):
+        raise PermissionError("readOnly attribute")
+
+    @property
+    def classesCount(self):
+        return len(self.classesNames)
+
+    @classesCount.setter
+    def classesCount(self, value):
+        raise PermissionError("readOnly attribute")
+
+    @property
+    def modClassesCount(self):
+        return len(self.modClasses)
+
+    @modClassesCount.setter
+    def modClassesCount(self, value):
         raise PermissionError("readOnly attribute")
 
     ###methods###

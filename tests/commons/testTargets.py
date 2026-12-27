@@ -24,6 +24,7 @@ from classes.events.event import Event
 from classes.monitors.monitor import Monitor
 from classes.monitors.processMonitor import ProcessMonitor
 from classes.monitors.systemMonitor import SystemMonitor
+from classes.registries.classRegistry import ClassRegistry
 from classes.systems.system import System
 from classes.systems.systemComponents.systemComponent import SystemComponent
 from classes.systems.systemComponents.operatingSystems.operatingSystem import OperatingSystem
@@ -268,6 +269,49 @@ class ProcessTarget(MainClassTarget):
             yield Process(processPid=process.processPid)
         finally:
             assert process.kill() == True
+
+
+class ClassRegistryTarget(MainClassTarget):
+    """
+        target: a registry of classes
+    """
+    targetClass = ClassRegistry
+    setTargetMethods = ["set_target_from_instance", "set_target_from_registry"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetRegistryClassesCount": "classesCount",
+        "targetRegistryModClassesCount": "modClassesCount",
+        "targetRegistryIsLocked": "readOnly"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetRegistryClassesCount": 0,
+        "targetRegistryModClassesCount": 0,
+        "targetRegistryIsLocked": False
+    }
+    corruptedAttributes = ["_id", "_modClasses"]
+
+    def build_source(self):
+        registry = ClassRegistry(**SOURCE_VALUES)
+
+        # class of a mod
+        registry.register_class(type("TestModClass", (Event,), {}))
+
+        return registry
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), Monitor(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        registry = ClassRegistry(readOnly=False)
+        coreClassesCount = len(registry.coreClassesPaths)
+        yield "registry without mod", registry, {"targetRegistryClassesCount": coreClassesCount, "targetRegistryModClassesCount": 0, "targetRegistryIsLocked": False}
+
+        assert registry.register_class(type("TestModClass", (Event,), {})) == True
+        yield "registry with a mod", registry, {"targetRegistryClassesCount": coreClassesCount + 1, "targetRegistryModClassesCount": 1}
+
+        assert registry.lock() == True
+        yield "locked registry", registry, {"targetRegistryIsLocked": True}
 
 
 """monitors"""

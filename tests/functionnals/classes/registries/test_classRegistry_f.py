@@ -4,6 +4,8 @@ import unittest
 
 """core imports"""
 from classes.events.event import Event
+from classes.events.classRegistryEvents.classRegistryOperationEvents.modClassRegistered import ModClassRegistered
+from classes.events.errors.classRegistryErrors.classRegistryOperationErrors.registryClassNotFound import RegistryClassNotFound
 from classes.registries.classRegistry import *
 
 class Test_classRegistry_f(unittest.TestCase):
@@ -14,6 +16,7 @@ class Test_classRegistry_f(unittest.TestCase):
                 1. All the classes of the core are found: this test fails if the file of a new class has not the same name as its class
                 2. All the events and errors of the core are sent in json, then built again with the same class
                 3. A mod adds its class, then an event of the mod is received by another program
+                4. A program creates the events of its registry, then sends them
     """
 
     def test_scenario_all_the_classes_of_the_core(self):
@@ -77,3 +80,27 @@ class Test_classRegistry_f(unittest.TestCase):
 
         # a program without the mod refuses the event
         assert ClassRegistry().create_instance_from_dict(receivedContent["data"], receivedContent["name"], Event) is None
+
+    def test_scenario_events_created_by_a_program(self):
+        # the registry never creates its events by itself: the program which uses it chooses to do it
+        registry = ClassRegistry(readOnly=False)
+        modClass = type("RainDetected", (Event,), {})
+
+        assert registry.register_class(modClass) == True
+        event = ModClassRegistered(registryClassName="RainDetected", readOnly=False)
+        assert event.set_target_from_registry(registry) == True
+        assert event.targetRegistryModClassesCount == 1
+        assert event.targetRegistryIsLocked == False
+
+        registry.lock()
+        assert registry.get_class("SnowDetected") is None
+        error = RegistryClassNotFound(registryClassName="SnowDetected", readOnly=False)
+        assert error.set_target_from_registry(registry) == True
+        assert error.eventCode == 404
+        assert error.targetRegistryIsLocked == True
+
+        # the events of the registry can be sent to another program too
+        for sent in (event, error):
+            received = ClassRegistry().create_instance_from_dict(json.loads(sent.to_json()), awaitedClass=Event)
+            assert type(received) is type(sent)
+            assert received == sent
