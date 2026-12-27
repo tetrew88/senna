@@ -16,6 +16,7 @@ class Test_messageDiffChecked_u(CommonDiffTests_u, unittest.TestCase):
     eventClass = MessageDiffChecked
     target = MessageTarget()
     mothers = (MessageComparisonEvent,)
+    hiddenAttributes = ("messageContent",)
     defaultValues = {
         "differences": {},
         "isEqual": True,

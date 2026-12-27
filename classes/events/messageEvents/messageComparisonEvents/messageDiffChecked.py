@@ -10,6 +10,7 @@ BASIC_DESCRIPTION = "instance of message diff checked event"
 BASIC_CLASS_DESCRIPTION = "class contained all basic information/functinality of a message diff checked event"
 
 BASIC_DIFFERENCES = {}#!dict!
+BASIC_HIDDEN_VALUE = "hidden"
 
 class MessageDiffChecked(MessageComparisonEvent):
     """
@@ -161,7 +162,7 @@ class MessageDiffChecked(MessageComparisonEvent):
                     check_attributes_conformity: method used for check the conformity of all attributes of the class (return: bool)
 
                 compare methods:
-                    compare_instances: method used for compare two Message instances and populate diff data (return: bool)
+                    compare_instances: method used for compare two Message instances and populate diff data, the messageContent is hidden (return: bool)
 
                 update methods:
                     update: used for update the class from a dict, the unknown keys are ignored (return: bool)
@@ -309,7 +310,7 @@ class MessageDiffChecked(MessageComparisonEvent):
     """compare methods"""
     def compare_instances(self, primaryInstance: Message, comparedInstance: Message):
         """
-            method used for compare two Message instances and populate diff data
+            method used for compare two Message instances and populate diff data, the messageContent is hidden
 
                 return:
                     bool
@@ -321,6 +322,9 @@ class MessageDiffChecked(MessageComparisonEvent):
                 if primaryInstance.check_conformity() and comparedInstance.check_conformity():
                     if self.set_target_from_instance(primaryInstance) and self.set_compared_from_instance(comparedInstance):
                         differences = primaryInstance.diff(comparedInstance)
+
+                        if "messageContent" in differences.keys():
+                            differences["messageContent"] = {"old": BASIC_HIDDEN_VALUE, "new": BASIC_HIDDEN_VALUE}
 
                         self.differences = differences
                         self.isEqual = (primaryInstance == comparedInstance)

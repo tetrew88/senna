@@ -5,6 +5,7 @@ from unittest import mock
 
 """core imports"""
 from classes.events.event import Event
+from classes.events.messageEvents.messageComparisonEvents.messageDiffChecked import MessageDiffChecked
 from classes.messages.message import *
 from classes.monitors.monitor import Monitor
 
@@ -22,6 +23,7 @@ class Test_message_s(unittest.TestCase):
                 7. The damaged data received from the network never make the checks crash
                 8. The signature is the same on two computers with different timezones
                 9. The clone of a signed message is not a signed message
+                10. The content is never in the event of a comparison
     """
 
     def setUp(self):
@@ -150,3 +152,17 @@ class Test_message_s(unittest.TestCase):
         assert clone.sign(self.secretKey) == True
         assert clone.check_signature(self.secretKey) == True
         assert clone.uuid != self.message.uuid
+
+    def test_security_content_in_a_comparison(self):
+        event = MessageDiffChecked(readOnly=False)
+        assert event.compare_instances(Message(messageContent={"password": "valeur-secrete"}), Message(messageContent={"password": "autre-secret"})) == True
+        assert event.isEqual == False
+        assert event.differences["messageContent"] == {"old": "hidden", "new": "hidden"}
+
+        for text in (event.to_json(), str(event)):
+            assert "valeur-secrete" not in text
+            assert "autre-secret" not in text
+
+        # two messages with the same content: nothing to hide
+        assert event.compare_instances(self.message, self.message) == True
+        assert "messageContent" not in event.differences

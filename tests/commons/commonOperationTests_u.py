@@ -106,7 +106,11 @@ class CommonEqualityTests_u(CommonComparisonTests_u):
 class CommonDiffTests_u(CommonComparisonTests_u):
     """
         unitary tests shared by all the events which search the differences between two instances
+
+            hiddenAttributes: names of the attributes whose values must never be written in the event
     """
+
+    hiddenAttributes = ()
 
     def test_compare_instances(self):
         source, same, other = self.build_compared_sources()
@@ -114,7 +118,13 @@ class CommonDiffTests_u(CommonComparisonTests_u):
         for compared, isEqual in [(same, True), (other, False)]:
             assert self.instance.compare_instances(source, compared) == True
             assert self.instance.isEqual == isEqual
-            assert self.instance.differences == source.diff(compared)
+            awaitedDifferences = source.diff(compared)
+
+            for name in self.hiddenAttributes:
+                if name in awaitedDifferences:
+                    awaitedDifferences[name] = {"old": "hidden", "new": "hidden"}
+
+            assert self.instance.differences == awaitedDifferences
             assert self.instance.targetClassUuid == source.uuid
             assert self.instance.comparedClassUuid == compared.uuid
 
