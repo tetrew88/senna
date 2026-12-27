@@ -182,6 +182,9 @@ class BytesLogFileEqualityChecked(BytesFileEqualityChecked, LogFileEqualityCheck
                 check methods:
                     check_attributes_conformity: method used for check the conformity of all attributes of the class (return: bool)
 
+                check equality methods:
+                    check_equality: method used for check equality between two BytesLogFile instances and populate data, refuse other instance (return: bool)
+
                 update methods:
                     update: used for update the class (return: bool)
 
@@ -267,6 +270,22 @@ class BytesLogFileEqualityChecked(BytesFileEqualityChecked, LogFileEqualityCheck
                 attributesAreConform = True
 
         return attributesAreConform
+
+    """check equality methods"""
+    def check_equality(self, primaryInstance: BytesLogFile, comparedInstance: BytesLogFile):
+        """
+            method used for check equality between two BytesLogFile instances and populate data
+
+                return:
+                    bool
+        """
+        success = False
+
+        if isinstance(primaryInstance, BytesLogFile) and isinstance(comparedInstance, BytesLogFile):
+            if BytesFileEqualityChecked.check_equality(self, primaryInstance, comparedInstance):
+                success = True
+
+        return success
 
     """update methods"""
     def update(self, updateData: dict):

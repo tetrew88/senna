@@ -15,7 +15,6 @@ class Test_jsonConfigFileEqualityChecked_u(CommonEqualityTests_u, unittest.TestC
 
     eventClass = JsonConfigFileEqualityChecked
     target = JsonConfigFileTarget()
-    acceptedComparedClasses = [JsonFile]
     mothers = (JsonFileEqualityChecked, ConfigFileEqualityChecked, JsonConfigFileComparisonEvent)
     defaultValues = {
         "isEqual": True,

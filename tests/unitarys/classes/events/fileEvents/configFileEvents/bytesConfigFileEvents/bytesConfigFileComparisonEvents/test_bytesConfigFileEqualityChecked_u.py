@@ -15,7 +15,6 @@ class Test_bytesConfigFileEqualityChecked_u(CommonEqualityTests_u, unittest.Test
 
     eventClass = BytesConfigFileEqualityChecked
     target = BytesConfigFileTarget()
-    acceptedComparedClasses = [BytesFile]
     mothers = (BytesFileEqualityChecked, ConfigFileEqualityChecked, BytesConfigFileComparisonEvent)
     defaultValues = {
         "isEqual": True,

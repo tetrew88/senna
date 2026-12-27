@@ -15,12 +15,7 @@ from tests.commons.commonTargetEventTests_u import *
 class CommonComparisonTests_u(CommonTargetEventTests_u):
     """
         unitary tests shared by all the comparison events and errors
-
-            each test class can give also:
-                acceptedComparedClasses: less precise classes that the event accept for the compared instance
     """
-
-    acceptedComparedClasses = []
 
     def check_refused_comparisons(self, compare):
         """
@@ -30,8 +25,7 @@ class CommonComparisonTests_u(CommonTargetEventTests_u):
         source = self.target.build_source()
 
         for refusedSource in self.target.get_refused_sources():
-            if type(refusedSource) not in self.acceptedComparedClasses:
-                assert compare(source, refusedSource) == False, refusedSource
+            assert compare(source, refusedSource) == False, refusedSource
             assert compare(refusedSource, source) == False, refusedSource
 
         for name in self.target.corruptedAttributes:
