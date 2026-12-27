@@ -45,6 +45,11 @@ TEST_VALUES = {
     "targetBytesFormat": ("testTargetBytesFormat", "otherTargetBytesFormat"),
     "targetBytesIsBinary": (True, False),
 
+    # target values: encrypted file
+    "targetEncryptedIsAnalyzed": (True, False),
+    "targetEncryptedFormat": ("testTargetEncryptedFormat", "otherTargetEncryptedFormat"),
+    "targetEncryptedIsValid": (True, False),
+
     # target values: config file
     "targetConfigIsValid": (True, False),
     "targetConfigFormat": ("testTargetConfigFormat", "otherTargetConfigFormat"),

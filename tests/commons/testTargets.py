@@ -37,6 +37,7 @@ from classes.systems.systemComponents.systemStockages.systemStockage import Syst
 from classes.systems.systemComponents.systemStockages.ram import Ram
 from classes.tools.tool import Tool
 from classes.tools.fileTools.fileTool import FileTool
+from classes.tools.encryptionTools.encryptionTool import EncryptionTool
 from classes.tools.fileTools.bytesFileTool import BytesFileTool
 from classes.tools.fileTools.logFileTools.logFileTool import LogFileTool
 from classes.tools.fileTools.logFileTools.jsonLogFileTool import JsonLogFileTool
@@ -44,18 +45,24 @@ from classes.tools.fileTools.logFileTools.bytesLogFileTool import BytesLogFileTo
 from classes.utils.files.file import File
 from classes.utils.files.jsonFile import JsonFile
 from classes.utils.files.bytesFile import BytesFile
+from classes.utils.files.encryptedFile import EncryptedFile
 from classes.utils.files.configFiles.configFile import ConfigFile
 from classes.utils.files.configFiles.jsonConfigFile import JsonConfigFile
 from classes.utils.files.configFiles.bytesConfigFile import BytesConfigFile
+from classes.utils.files.configFiles.encryptedConfigFile import EncryptedConfigFile
 from classes.utils.files.logFiles.logFile import LogFile
 from classes.utils.files.logFiles.jsonLogFile import JsonLogFile
 from classes.utils.files.logFiles.bytesLogFile import BytesLogFile
+from classes.utils.files.logFiles.encryptedLogFile import EncryptedLogFile
 from classes.utils.folders.folder import Folder
 from classes.utils.processes.process import Process
 from tests.commons.testPrograms import *
 
+# secret key used by the tests for encrypt the files
+FILE_SECRET_KEY = "cle-des-fichiers-chiffres-des-tests-0123456789"
+
 # values written in the targets by the tests, they must never be in an event
-SECRETS = ["valeur-secrete", "jeton-secret", "compte-secret", "198.51.100.7", "02:00:00:aa:bb:01"]
+SECRETS = ["valeur-secrete", "jeton-secret", "compte-secret", "198.51.100.7", "02:00:00:aa:bb:01", FILE_SECRET_KEY]
 
 # first bytes of a png file
 PNG_CONTENT = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
@@ -748,6 +755,50 @@ class BytesFileTarget(FileTarget):
         ])
 
 
+class EncryptedFileTarget(FileTarget):
+    """
+        target: an encrypted file
+    """
+    targetClass = EncryptedFile
+    targetAttributes = {
+        **FileTarget.targetAttributes,
+        "targetEncryptedIsAnalyzed": "encryptedIsAnalyzed",
+        "targetEncryptedFormat": "encryptedFormat",
+        "targetEncryptedIsValid": "encryptedIsValid"
+    }
+    defaultValues = {
+        **FileTarget.defaultValues,
+        "targetEncryptedIsAnalyzed": False,
+        "targetEncryptedFormat": "",
+        "targetEncryptedIsValid": False
+    }
+    corruptedAttributes = ["_id", "_fileName", "_encryptedFormat"]
+    fileName = "données été.sen"
+
+    def get_real_sources(self, directory: str):
+        notFoundFile = self.targetClass(filePath=str(Path(directory) / f"absent-{self.fileName}"))
+        yield "file not found", notFoundFile, {"targetFileSize": -1, "targetFileChecksum": "", "targetEncryptedIsAnalyzed": False, "targetEncryptedFormat": "", "targetEncryptedIsValid": False}
+
+        yield from self.write_steps(directory, [
+            (EncryptionTool.encrypt_data(PNG_CONTENT, FILE_SECRET_KEY), {"targetEncryptedIsAnalyzed": False, "targetEncryptedFormat": "SEN1", "targetEncryptedIsValid": True}),
+            (b"SEN1 cut", {"targetEncryptedIsAnalyzed": False, "targetEncryptedFormat": "SEN1", "targetEncryptedIsValid": False}),
+            (PNG_CONTENT, {"targetEncryptedIsAnalyzed": False, "targetEncryptedFormat": "", "targetEncryptedIsValid": False}),
+            (b"", {"targetEncryptedIsAnalyzed": False, "targetEncryptedFormat": "", "targetEncryptedIsValid": False})
+        ])
+
+        encryptedFile = self.targetClass(filePath=str(Path(directory) / f"chiffré-{self.fileName}"), readOnly=False)
+        assert encryptedFile.write_content(PNG_CONTENT, FILE_SECRET_KEY) == True
+        yield "decrypted file", encryptedFile, {"targetEncryptedIsAnalyzed": True, "targetEncryptedFormat": "SEN1", "targetEncryptedIsValid": True}
+
+        assert encryptedFile.analyze("another secret key of 32 characters or more") == False
+        yield "bad secret key", encryptedFile, {"targetEncryptedIsAnalyzed": False, "targetEncryptedFormat": "SEN1", "targetEncryptedIsValid": True}
+
+    def get_secret_sources(self, directory: str):
+        encryptedFile = self.targetClass(filePath=str(Path(directory) / self.fileName), readOnly=False)
+        assert encryptedFile.write_content(b'{"password": "valeur-secrete", "nested": {"token": "jeton-secret"}}', FILE_SECRET_KEY) == True
+        yield encryptedFile
+
+
 """config files"""
 class ConfigFileTarget(FileTarget):
     """
@@ -844,6 +895,29 @@ class BytesConfigFileTarget(BytesFileTarget, ConfigFileTarget):
     def get_real_sources(self, directory: str):
         yield from BytesFileTarget.get_real_sources(self, directory)
         yield from ConfigFileTarget.get_real_sources(self, directory)
+
+
+class EncryptedConfigFileTarget(EncryptedFileTarget, ConfigFileTarget):
+    """
+        target: an encrypted config file
+    """
+    targetClass = EncryptedConfigFile
+    targetAttributes = {**EncryptedFileTarget.targetAttributes, **ConfigFileTarget.targetAttributes}
+    defaultValues = {**EncryptedFileTarget.defaultValues, **ConfigFileTarget.defaultValues}
+    corruptedAttributes = ["_id", "_fileName", "_encryptedFormat", "_configFormat"]
+
+    def get_real_sources(self, directory: str):
+        yield from EncryptedFileTarget.get_real_sources(self, directory)
+
+        configFile = EncryptedConfigFile(filePath=str(Path(directory) / f"réglages-{self.fileName}"), configRequiredKeys=["nom"], readOnly=False)
+
+        for config, isComplete in [({"niveau": 3}, False), ({"nom": "été", "niveau": 3}, True)]:
+            assert configFile.write_config(config, FILE_SECRET_KEY) == True
+            yield "decrypted config", configFile, {"targetEncryptedIsAnalyzed": True, "targetConfigIsValid": True, "targetConfigFormat": "encrypted", "targetConfigIsComplete": isComplete}
+
+        # the content is decrypted, but it is not a config
+        assert configFile.write_content(b'["nom"]', FILE_SECRET_KEY) == True
+        yield "decrypted content", configFile, {"targetEncryptedIsAnalyzed": True, "targetConfigIsValid": False, "targetConfigFormat": "encrypted", "targetConfigIsComplete": False}
 
 
 """log files"""
@@ -949,6 +1023,40 @@ class BytesLogFileTarget(BytesFileTarget, LogFileTarget):
     def get_real_sources(self, directory: str):
         yield from LogFileTarget.get_real_sources(self, directory)
         yield from BytesFileTarget.get_real_sources(self, directory)
+
+
+class EncryptedLogFileTarget(EncryptedFileTarget, LogFileTarget):
+    """
+        target: an encrypted log file
+    """
+    targetClass = EncryptedLogFile
+    targetAttributes = {**EncryptedFileTarget.targetAttributes, **LogFileTarget.targetAttributes}
+    defaultValues = {**EncryptedFileTarget.defaultValues, **LogFileTarget.defaultValues}
+    corruptedAttributes = ["_id", "_fileName", "_encryptedFormat", "_logEntryCount"]
+    fileName = "journal été.log"
+
+    def get_real_sources(self, directory: str):
+        filePath = str(Path(directory) / self.fileName)
+        logFile = EncryptedLogFile(filePath=filePath, readOnly=False)
+        yield "file not found", logFile, {"targetFileSize": -1, "targetEncryptedIsAnalyzed": False, "targetEncryptedFormat": "", "targetLogIsValid": False, "targetLogEntryCount": -1, "targetLogDamagedLineCount": -1}
+
+        for entryCount in (1, 2):
+            assert logFile.append_log_entry("démarrage réussi", FILE_SECRET_KEY, level="ERROR") == True
+            assert logFile.analyze(FILE_SECRET_KEY) == True
+            yield f"{entryCount} entry", logFile, {"targetEncryptedIsAnalyzed": True, "targetEncryptedFormat": "SEN1", "targetEncryptedIsValid": True, "targetLogIsValid": True, "targetLogEntryCount": entryCount, "targetLogDamagedLineCount": 0}
+
+        assert FileTool.append_file(filePath, "ligne abîmée\n") == True
+        assert logFile.analyze(FILE_SECRET_KEY) == True
+        yield "damaged line", logFile, {"targetEncryptedIsAnalyzed": True, "targetLogIsValid": False, "targetLogEntryCount": 2, "targetLogDamagedLineCount": 1}
+
+        assert logFile.refresh() == True
+        yield "log not decrypted", logFile, {"targetEncryptedIsAnalyzed": False, "targetEncryptedFormat": "SEN1", "targetEncryptedIsValid": True, "targetLogIsValid": False, "targetLogEntryCount": -1, "targetLogDamagedLineCount": -1}
+
+    def get_secret_sources(self, directory: str):
+        logFile = EncryptedLogFile(filePath=str(Path(directory) / self.fileName), readOnly=False)
+        assert logFile.append_log_entry("password: valeur-secrete, jeton-secret", FILE_SECRET_KEY, sourceName="compte-secret") == True
+        assert logFile.analyze(FILE_SECRET_KEY) == True
+        yield logFile
 
 
 """systems"""
