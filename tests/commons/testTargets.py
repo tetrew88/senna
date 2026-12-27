@@ -25,6 +25,7 @@ from classes.messages.message import Message
 from classes.monitors.monitor import Monitor
 from classes.monitors.processMonitor import ProcessMonitor
 from classes.monitors.systemMonitor import SystemMonitor
+from classes.networks.networkClient import NetworkClient
 from classes.networks.networkServer import NetworkServer
 from classes.registries.classRegistry import ClassRegistry
 from classes.systems.system import System
@@ -356,6 +357,57 @@ class MessageTarget(MainClassTarget):
 
     def get_secret_sources(self, directory: str):
         yield Message(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, messageContent={"account": "compte-secret", "address": "198.51.100.7"})
+
+
+"""network client"""
+class NetworkClientTarget(MainClassTarget):
+    """
+        target: a client which connects a program to a server
+    """
+    targetClass = NetworkClient
+    setTargetMethods = ["set_target_from_instance", "set_target_from_networkClient"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetNetworkClientName": "networkClientName",
+        "targetNetworkClientServerName": "networkClientServerName",
+        "targetNetworkClientIsConnected": "networkClientIsConnected",
+        "targetNetworkClientIsRunning": "networkClientIsRunning"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetNetworkClientName": "",
+        "targetNetworkClientServerName": "",
+        "targetNetworkClientIsConnected": False,
+        "targetNetworkClientIsRunning": False
+    }
+    corruptedAttributes = ["_id", "_networkClientName", "_networkClientServerAddress"]
+
+    def build_source(self):
+        return NetworkClient(**SOURCE_VALUES, networkClientName="kitchen", networkClientServerName="homeAutomationSystem")
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), NetworkServer(id=666), Message(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        secretKey = Message.create_secret_key()
+        server = NetworkServer(networkServerName="homeAutomationSystem", networkServerPort=0, readOnly=False)
+        client = NetworkClient(networkClientName="kitchen", networkClientServerName="homeAutomationSystem", readOnly=False)
+        yield "client not started", client, {"targetNetworkClientName": "kitchen", "targetNetworkClientServerName": "homeAutomationSystem", "targetNetworkClientIsConnected": False, "targetNetworkClientIsRunning": False}
+
+        try:
+            assert server.start(secretKey) == True
+            client.networkClientServerPort = server.networkServerListenedPort
+            assert client.start(secretKey) == True
+            assert client.wait_connection(10) == True
+            yield "client connected", client, {"targetNetworkClientIsConnected": True, "targetNetworkClientIsRunning": True}
+        finally:
+            assert client.stop() == True
+            assert server.stop() == True
+
+        yield "client stopped", client, {"targetNetworkClientIsConnected": False, "targetNetworkClientIsRunning": False}
+
+    def get_secret_sources(self, directory: str):
+        yield NetworkClient(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, networkClientServerAddress="198.51.100.7", logFilePath="compte-secret")
 
 
 """network server"""

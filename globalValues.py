@@ -223,6 +223,20 @@ CLIENT_IDENTIFICATION_SUBJECT = "clientIdentification"
 CLIENT_ACCEPTED_SUBJECT = "clientAccepted"
 NETWORK_EVENT_SUBJECT = "event"
 
+"""network client values"""
+# duration (in seconds) before a new try when the server does not answer or when the connection is lost: it is doubled at each try, up to the maximum
+NETWORK_CLIENT_FIRST_DELAY = 1.0
+NETWORK_CLIENT_MAX_DELAY = 30.0
+
+# duration (in seconds) between two looks at the connection when a program waits for it
+NETWORK_CLIENT_CHECK_INTERVAL = 0.05
+
+# maximum duration (in seconds) given to the message in progress for end when a network client is stopped
+NETWORK_CLIENT_STOP_TIMEOUT = 15
+
+# a message signed before the start of the client is refused, with a small margin (in seconds) for the clocks
+NETWORK_CLIENT_START_MARGIN = 1.0
+
 """monitor values"""
 # duration (in seconds) between two checks of a monitor
 MONITOR_INTERVAL = 5.0
@@ -286,7 +300,7 @@ MINIMUM_LOG_LEVEL = "DEBUG"
 # number of old log files kept by the rotation
 MAX_LOG_ARCHIVES = 5
 
-# size (in bytes) of the log of a monitor or of a network server from which it becomes an archive: 5 MB
+# size (in bytes) of the log of a monitor, of a network server or of a network client from which it becomes an archive: 5 MB
 MAX_LOG_SIZE = 5242880
 
 """bytes file values"""

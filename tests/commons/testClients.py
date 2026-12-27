@@ -1,8 +1,10 @@
 """extra import"""
 import time
+from unittest import mock
 
 """core imports"""
 from classes.messages.message import Message
+from classes.networks.networkClient import *
 from classes.networks.networkServer import *
 from classes.tools.networkTools.networkTool import NetworkTool
 
@@ -121,3 +123,102 @@ class NetworkServerTests:
         assert self.wait_until(lambda: len(self.get_events(server, eventClass)) >= count) == True, eventClass
 
         return self.get_events(server, eventClass)[-1]
+
+
+class RecordingClient(NetworkClient):
+    """
+        client which keeps the messages and the events that it receives
+    """
+    def __init__(self, *arguments, **attributes):
+        NetworkClient.__init__(self, *arguments, **attributes)
+        self.messages = []
+        self.events = []
+
+    def on_message(self, message):
+        self.messages.append(message)
+
+    def on_event(self, event):
+        self.events.append(event)
+
+
+class SimulatedServer:
+    """
+        program which waits for a client, only inside this computer: it has no protection, the tests can send anything with it
+    """
+    def __init__(self, secretKey: str, name: str = "homeAutomationSystem"):
+        self.secretKey = secretKey
+        self.name = name
+        self.connection = None
+        self.listener = NetworkTool.start_listening(0)
+        assert self.listener is not None
+        self.port = NetworkTool.get_local_port(self.listener)
+
+    def create_message(self, subject: str = "test", content: dict = None, **attributes):
+        """
+            method used for create a signed message for the client (return: Message)
+        """
+        values = {"messageSender": self.name, "messageRecipient": "kitchen", "messageSubject": subject, "messageContent": content}
+        message = Message(**(values | attributes), readOnly=False)
+        assert message.sign(self.secretKey) == True
+
+        return message
+
+    def accept(self):
+        """
+            method used for wait for the client and read its first message (return: Message)
+        """
+        self.connection = NetworkTool.accept_connection(self.listener)
+        assert self.connection is not None
+
+        return Message.__init_from_bytes__(NetworkTool.receive_data(self.connection))
+
+    def send(self, message: Message):
+        return NetworkTool.send_data(self.connection, message.to_bytes())
+
+    def close(self):
+        NetworkTool.close_connection(self.connection)
+        NetworkTool.close_connection(self.listener)
+
+
+class NetworkClientTests(NetworkServerTests):
+    """
+        methods shared by the tests of the NetworkClient: the clients and the servers are closed at the end of the test
+        (the waits between two tries of connection are very short during the tests)
+    """
+    def use_short_delays(self):
+        for name, value in [("NETWORK_CLIENT_FIRST_DELAY", 0.02), ("NETWORK_CLIENT_MAX_DELAY", 0.1), ("NETWORK_CLIENT_CHECK_INTERVAL", 0.01)]:
+            patcher = mock.patch(f"classes.networks.networkClient.{name}", value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def create_network_client(self, port: int = NETWORK_SERVER_PORT, clientClass: type = RecordingClient, **attributes):
+        """
+            method used for create a client, not started (return: NetworkClient)
+        """
+        client = clientClass(**({"networkClientName": "kitchen", "networkClientServerName": "homeAutomationSystem", "networkClientServerPort": port, "readOnly": False} | attributes))
+        self.addCleanup(self.end_network_client, client)
+
+        return client
+
+    def end_network_client(self, client: NetworkClient):
+        client.unlock()
+        client.stop()
+
+    def connect_network_client(self, server: NetworkServer, clientClass: type = RecordingClient, **attributes):
+        """
+            method used for connect a client to a real started server (return: NetworkClient)
+        """
+        client = self.create_network_client(server.networkServerListenedPort, clientClass, **attributes)
+        assert client.start(self.secretKey) == True
+        assert client.wait_connection(10) == True
+
+        return client
+
+    def create_simulated_server(self, **attributes):
+        """
+            method used for create a simulated server (return: SimulatedServer)
+        """
+        server = SimulatedServer(self.secretKey, **attributes)
+        self.addCleanup(server.close)
+
+        return server
