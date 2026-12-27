@@ -134,6 +134,27 @@ LINUX_KERNEL_PID = 2
 # identifier of the last start of the computer, given by Linux: it does not exist on the other systems
 BOOT_ID_FILE_PATH = "/proc/sys/kernel/random/boot_id"
 
+"""monitor values"""
+# duration (in seconds) between two checks of a monitor
+MONITOR_INTERVAL = 5.0
+
+# maximum duration (in seconds) given to the check in progress for end when a monitor is stopped
+MONITOR_STOP_TIMEOUT = 10
+
+# duration (in seconds) between two looks at the keyboard when a program waits for the end of a monitor: ctrl+c still works
+MONITOR_WAIT_INTERVAL = 0.5
+
+# a program which crashes again and again is given up: 5 restarts are accepted during 10 minutes
+MAX_PROCESS_RESTARTS = 5
+PROCESS_RESTART_PERIOD = 600.0
+
+# states of a program watched by a process monitor
+PROCESS_WAITING = "waiting"
+PROCESS_RUNNING = "running"
+PROCESS_CRASHED = "crashed"
+PROCESS_STOPPED = "stopped"
+PROCESS_ABANDONED = "abandoned"
+
 """json values"""
 # number of spaces at the beginning of the lines of a json file
 JSON_INDENT = 4
@@ -146,6 +167,9 @@ MINIMUM_LOG_LEVEL = "DEBUG"
 
 # number of old log files kept by the rotation
 MAX_LOG_ARCHIVES = 5
+
+# size (in bytes) of the log of a monitor from which it becomes an archive: 5 MB
+MAX_LOG_SIZE = 5242880
 
 """bytes file values"""
 # number of bytes read at the beginning of the file: a very big file is never loaded in memory

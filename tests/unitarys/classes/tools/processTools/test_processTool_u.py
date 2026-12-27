@@ -166,6 +166,77 @@ class Test_processTool_u(CommonClassTests_u, unittest.TestCase):
         for badName in ["programme-absent", "", " ", 123]:
             assert ProcessTool.find_processes_by_name(badName) == []
 
+    def test_find_processes_by_command(self):
+        with tempfile.TemporaryDirectory() as directory, tempfile.TemporaryDirectory() as otherDirectory:
+            # the argument "searched" is only in this test: the other programs of the computer are not found
+            command = [*WAITING_COMMAND, "searched"]
+            assert ProcessTool.find_processes_by_command(command, directory) == []
+
+            pid = ProcessTool.start_process(command, directory)
+            self.addCleanup(ProcessTool.kill_process, pid)
+            assert ProcessTool.find_processes_by_command(command, directory) == [pid]
+
+            # another command, another folder, bad values
+            assert ProcessTool.find_processes_by_command([*command, "other"], directory) == []
+            assert ProcessTool.find_processes_by_command(command, otherDirectory) == []
+            assert ProcessTool.find_processes_by_command(command) == []
+            for badCommand in ([], None, "python", ["programme-absent"]):
+                assert ProcessTool.find_processes_by_command(badCommand, directory) == [], badCommand
+
+            # program of another user, or user unknown
+            with mock.patch.object(ProcessTool, "get_process_user", side_effect=lambda searchedPid: str(searchedPid)):
+                assert ProcessTool.find_processes_by_command(command, directory) == []
+            with mock.patch.object(ProcessTool, "get_process_user", return_value=""):
+                assert ProcessTool.find_processes_by_command(command, directory) == []
+
+            # Windows does not delete the folder of a program in progress
+            assert ProcessTool.kill_process(pid) == True
+            assert ProcessTool.find_processes_by_command(command, directory) == []
+
+    def test_find_processes_by_command_simulated(self):
+        # number of the program: (command, number of its parent)
+        programs = {
+            101: (["python3", "-u", "/home/pi/main.py", "home"], 1),
+            102: (["python3", "-u", "/home/pi/main.py", "home"], 101),
+            103: (["nano", "/home/pi/main.py", "home"], 1),
+            104: (["/home/pi/main.py", "home"], 1),
+            105: ([], 1)
+        }
+
+        with (mock.patch.object(ProcessTool, "get_processes", return_value=list(programs)),
+              mock.patch.object(ProcessTool, "get_process_command", side_effect=lambda pid: programs[pid][0]),
+              mock.patch.object(ProcessTool, "get_process_parent", side_effect=lambda pid: programs[pid][1]),
+              mock.patch.object(ProcessTool, "get_process_user", return_value="pi"),
+              mock.patch.object(ProcessTool, "process_exists", return_value=True),
+              mock.patch.object(ProcessTool, "can_command_be_started", return_value=True),
+              mock.patch.object(ProcessTool, "find_program", return_value="/home/pi/main.py"),
+              mock.patch.object(FolderTool, "is_same_folder", return_value=True)):
+            # script: the child 102 is not given, and a text editor which opens the script is not the script
+            with mock.patch.object(ProcessTool, "get_script_interpreter", return_value="python3"):
+                assert ProcessTool.find_processes_by_command(["./main.py", "home"]) == [101, 104]
+
+            # not a script: only the exact command is accepted
+            with mock.patch.object(ProcessTool, "get_script_interpreter", return_value=""):
+                assert ProcessTool.find_processes_by_command(["./main.py", "home"]) == [104]
+
+    def test_get_script_interpreter(self):
+        with tempfile.TemporaryDirectory() as directory:
+            scriptPath = os.path.join(directory, "script")
+
+            for content, interpreter in [
+                (b"#!/usr/bin/python3 -u\nprint(1)", "python3"), (b"#! /bin/sh\n", "sh"), (b"#!/usr/bin/env python3\r\n", "python3"),
+                (b"#!/usr/bin/env -S python3 -u\n", "python3"), (b"#!/usr/bin/env\n", "env"), (b"#!\n", ""), (b"#!/usr/bin/env -S\n", ""),
+                (b"print(1)", ""), (b"\x7fELF\x00\xff", ""), (b"#!\xff\xfe\n", ""), (b"", "")
+            ]:
+                with open(scriptPath, "wb") as script:
+                    script.write(content)
+                assert ProcessTool.get_script_interpreter(scriptPath) == interpreter, content
+
+            assert ProcessTool.get_script_interpreter(directory) == ""
+
+        for badPath in ("", None, "programme-absent"):
+            assert ProcessTool.get_script_interpreter(badPath) == ""
+
     def test_find_program(self):
         pythonPath = Path(ProcessTool.get_python_path())
         assert ProcessTool.find_program(str(pythonPath)) != ""

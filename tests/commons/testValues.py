@@ -78,6 +78,13 @@ TEST_VALUES = {
     "targetLogEntryCount": (522, 722),
     "targetLogDamagedLineCount": (523, 723),
 
+    # target values: monitor
+    "targetMonitorName": ("testTargetMonitorName", "otherTargetMonitorName"),
+    "targetMonitorInterval": (2.5, 30.5),
+    "targetMonitorIsRunning": (True, False),
+    "targetMonitorProcessCount": (3, 4),
+    "targetMonitorRunningProcessCount": (1, 2),
+
     # target values: operating system
     "targetOperatingSystemRelease": ("testTargetOperatingSystemRelease", "otherTargetOperatingSystemRelease"),
     "targetOperatingSystemVersion": ("testTargetOperatingSystemVersion", "otherTargetOperatingSystemVersion"),
@@ -154,11 +161,14 @@ TEST_VALUES = {
     "folderAction": ("testFolderAction", "otherFolderAction"),
     "filePath": ("testFilePath", "otherFilePath"),
     "folderPath": ("testFolderPath", "otherFolderPath"),
+    "monitorAction": ("testMonitorAction", "otherMonitorAction"),
     "operatingSystemValue": ("testOperatingSystemValue", "otherOperatingSystemValue"),
     "operatingSystemAction": ("testOperatingSystemAction", "otherOperatingSystemAction"),
     "processPid": (4444, 4545),
     "processAction": ("testProcessAction", "otherProcessAction"),
     "oldProcessPid": (4646, 4747),
+    "restartCount": (3, 5),
+    "restartPeriod": (60.5, 600.5),
     "exitCode": (3, -9),
     "waitedSeconds": (2.5, 10.5),
     "processorValue": ("testProcessorValue", "otherProcessorValue"),

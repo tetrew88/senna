@@ -23,6 +23,7 @@ class Test_globalValues_u(unittest.TestCase):
                 bytes file values
                 system values
                 process values
+                monitor values
                 values shared by the classes
     """
 
@@ -74,6 +75,7 @@ class Test_globalValues_u(unittest.TestCase):
         assert globalValues.BASIC_LOG_LEVEL in globalValues.LOG_LEVELS
         assert globalValues.MINIMUM_LOG_LEVEL in globalValues.LOG_LEVELS
         assert globalValues.MAX_LOG_ARCHIVES == 5
+        assert globalValues.MAX_LOG_SIZE == 5 * 1024 * 1024
 
     def test_bytes_file_values(self):
         assert globalValues.BYTES_SAMPLE_SIZE == 8192
@@ -119,6 +121,14 @@ class Test_globalValues_u(unittest.TestCase):
         for systemName in globalValues.PROTECTED_PROCESS_PIDS:
             for processName in globalValues.PROTECTED_PROCESS_NAMES[systemName]:
                 assert processName == processName.lower()
+
+    def test_monitor_values(self):
+        assert globalValues.MONITOR_INTERVAL == 5.0
+        assert globalValues.MONITOR_STOP_TIMEOUT == 10
+        assert globalValues.MONITOR_WAIT_INTERVAL == 0.5
+        assert globalValues.MAX_PROCESS_RESTARTS == 5
+        assert timedelta(minutes=10).total_seconds() == globalValues.PROCESS_RESTART_PERIOD
+        assert [globalValues.PROCESS_WAITING, globalValues.PROCESS_RUNNING, globalValues.PROCESS_CRASHED, globalValues.PROCESS_STOPPED, globalValues.PROCESS_ABANDONED] == ["waiting", "running", "crashed", "stopped", "abandoned"]
 
     def test_values_shared_by_the_classes(self):
         assert MainClass().sourceName == globalValues.BASIC_SOURCE_NAME

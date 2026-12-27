@@ -21,6 +21,8 @@ from pathlib import Path
 from globalValues import *
 from classes.mainClass import MainClass
 from classes.events.event import Event
+from classes.monitors.monitor import Monitor
+from classes.monitors.processMonitor import ProcessMonitor
 from classes.systems.system import System
 from classes.systems.systemComponents.systemComponent import SystemComponent
 from classes.systems.systemComponents.operatingSystems.operatingSystem import OperatingSystem
@@ -265,6 +267,86 @@ class ProcessTarget(MainClassTarget):
             yield Process(processPid=process.processPid)
         finally:
             assert process.kill() == True
+
+
+"""monitors"""
+class MonitorTarget(MainClassTarget):
+    """
+        target: a monitor, mother of all the targets which are monitors
+
+            monitorValues: values of the source, different from the default values
+    """
+    targetClass = Monitor
+    setTargetMethods = ["set_target_from_instance", "set_target_from_monitor"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetMonitorName": "monitorName",
+        "targetMonitorInterval": "monitorInterval",
+        "targetMonitorIsRunning": "monitorIsRunning"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetMonitorName": "",
+        "targetMonitorInterval": 0.0,
+        "targetMonitorIsRunning": False
+    }
+    corruptedAttributes = ["_id", "_monitorName"]
+    monitorValues = {"monitorName": "test monitor", "monitorInterval": 60}
+
+    def build_source(self):
+        return self.targetClass(**SOURCE_VALUES, **self.monitorValues)
+
+    def get_refused_sources(self):
+        refusedSources = [MainClass(id=666), Process(id=666), *MainClassTarget.get_refused_sources(self)]
+
+        # an event of a specific monitor refuse the other monitors
+        if self.targetClass != Monitor:
+            refusedSources.append(Monitor(id=666))
+
+        return refusedSources
+
+    def get_real_sources(self, directory: str):
+        monitor = self.build_source()
+        yield "monitor not started", monitor, {"targetMonitorName": "test monitor", "targetMonitorInterval": 60.0, "targetMonitorIsRunning": False}
+
+        try:
+            assert monitor.start() == True
+            yield "monitor started", monitor, {"targetMonitorIsRunning": True}
+        finally:
+            assert monitor.stop() == True
+
+        yield "monitor stopped", monitor, {"targetMonitorIsRunning": False}
+
+
+class ProcessMonitorTarget(MonitorTarget):
+    """
+        target: a monitor which watches programs
+    """
+    targetClass = ProcessMonitor
+    targetAttributes = {
+        **MonitorTarget.targetAttributes,
+        "targetMonitorProcessCount": "monitorProcessCount",
+        "targetMonitorRunningProcessCount": "monitorRunningProcessCount"
+    }
+    defaultValues = {
+        **MonitorTarget.defaultValues,
+        "targetMonitorProcessCount": 0,
+        "targetMonitorRunningProcessCount": 0
+    }
+
+    def build_source(self):
+        monitor = MonitorTarget.build_source(self)
+
+        # one program never started, and the program which executes the tests: it is always in progress
+        monitor.add_process("not started", Process(readOnly=False))
+        monitor.add_process("tests", Process(processPid=ProcessTool.get_current_process_pid(), readOnly=False))
+
+        return monitor
+
+    def get_secret_sources(self, directory: str):
+        monitor = MonitorTarget.build_source(self)
+        monitor.add_process("secret", Process(processCommand=[*WAITING_COMMAND, "valeur-secrete", "--token=jeton-secret"], readOnly=False))
+        yield monitor
 
 
 """files"""

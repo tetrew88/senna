@@ -23,6 +23,8 @@ from globalValues import PROTECTED_PROCESS_NAMES
 from globalValues import PROTECTED_PROCESS_PIDS
 from globalValues import LINUX_KERNEL_PID
 from globalValues import BOOT_ID_FILE_PATH
+from globalValues import BYTES_ENCODING
+from globalValues import FILE_CHUNK_SIZE
 from classes.tools.folderTools.folderTool import FolderTool
 from classes.tools.systemTools.systemComponentTools.operatingSystemTools.operatingSystemTool import OperatingSystemTool
 from classes.tools.timeTools.timeTool import TimeTool
@@ -136,12 +138,14 @@ class ProcessTool(Tool):
                     find methods:
                         find_process: method used for find a process of the computer (return: psutil.Process (None if the process is not found, or if it is another program))
                         find_processes_by_name: method used for find the programs which have a name (return: list of int (sorted numbers of the processes, [] if nothing is found))
+                        find_processes_by_command: method used for find the programs of the current user started with a command, in a folder (return: list of int (sorted numbers of the processes, [] if nothing is found))
                         find_program: method used for find the file of a program, like the terminal does (return: str (absolute path, "" if the program is not found))
 
                     get methods:
                         get_processes: method used for get all the programs in progress on the computer (return: list of int (sorted numbers of the processes, [] if the computer refuses to give them))
                         get_current_process_pid: method used for get the number of the process which executes senna (return: int)
                         get_python_path: method used for get the path of the python which executes senna (return: str ("" if the path is unknown))
+                        get_script_interpreter: method used for get the name of the program which executes a script, written on its first line on Linux and macOS (return: str ("" if the file is not a script))
                         get_process_identity: method used for get a text which recognizes a process: two programs which had the same number do not have the same identity (return: str ("" if the process is not found))
                         read_process_value: method used by the get methods for read a value of a process with psutil (return: value (defaultValue if the process is not found or if the computer refuses to give the value))
                         get_process_name: method used for get the name of the program ("python3", "python.exe" on Windows) (return: str ("" if the name is unknown))
@@ -337,6 +341,51 @@ class ProcessTool(Tool):
         return processes
 
     @staticmethod
+    def find_processes_by_command(command: list, directory: str = ""):
+        """
+            method used for find the programs already started with a command, in the same way as start_process
+                - only the programs of the current user are given: another user can have its own copy of the program
+                - the folder where the program works must be the same: "main.py" is another program in another folder
+                - the children of a program found are not given: some programs start copies of themselves
+
+            (a program which changes its folder or its command after its start is not found)
+
+                return:
+                    list of int (sorted numbers of the processes, [] if nothing is found)
+        """
+        processes = []
+
+        if ProcessTool.can_command_be_started(command, directory):
+            # "" is the current folder, like in start_process
+            workingDirectory = FolderTool.get_folder_path(directory if directory != "" else os.getcwd())
+            programPath = ProcessTool.find_program(command[0], FolderTool.get_folder_path(directory))
+            interpreter = ProcessTool.get_script_interpreter(programPath)
+            currentUser = ProcessTool.get_process_user(ProcessTool.get_current_process_pid())
+            foundPids = []
+
+            for pid in ProcessTool.get_processes():
+                runningCommand = ProcessTool.get_process_command(pid)
+                isSameCommand = False
+
+                # the program can be written with its path or with its name ("/usr/bin/python3" or "python3")
+                if runningCommand in ([programPath] + command[1:], command):
+                    isSameCommand = True
+
+                # "/home/pi/main.py" is executed by the computer like "python3 /home/pi/main.py"
+                elif interpreter != "" and runningCommand[-len(command):] == [programPath] + command[1:]:
+                    isSameCommand = os.path.basename(runningCommand[0]) == interpreter
+
+                if isSameCommand and currentUser != "" and ProcessTool.get_process_user(pid) == currentUser:
+                    if FolderTool.is_same_folder(ProcessTool.get_process_directory(pid), workingDirectory):
+                        foundPids.append(pid)
+
+            for pid in foundPids:
+                if ProcessTool.get_process_parent(pid) not in foundPids and ProcessTool.process_exists(pid):
+                    processes.append(pid)
+
+        return processes
+
+    @staticmethod
     def find_program(programName: str, directory: str = ""):
         """
             method used for find the file of a program, like the terminal does
@@ -409,6 +458,36 @@ class ProcessTool(Tool):
             pythonPath = sys.executable
 
         return pythonPath
+
+    @staticmethod
+    def get_script_interpreter(programPath: str):
+        """
+            method used for get the name of the program which executes a script, written on its first line on Linux and macOS
+            (example: "#!/usr/bin/env python3" and "#!/usr/bin/python3 -u" give "python3")
+
+                return:
+                    str ("" if the file is not a script, or if it can not be read)
+        """
+        interpreter = ""
+
+        try:
+            with open(programPath, "rb") as programFile:
+                # a compiled program has no line: only the beginning is read
+                firstLine = programFile.readline(FILE_CHUNK_SIZE)
+
+            if firstLine.startswith(b"#!"):
+                words = firstLine[2:].decode(BYTES_ENCODING).split()
+
+                # env searches the program in the folders of the computer: the name is after it
+                if len(words) > 1 and os.path.basename(words[0]) == "env":
+                    words = [word for word in words[1:] if word.startswith("-") == False]
+
+                if len(words) > 0:
+                    interpreter = os.path.basename(words[0])
+        except Exception:
+            interpreter = ""
+
+        return interpreter
 
     @staticmethod
     def get_process_identity(pid: int):
