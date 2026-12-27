@@ -14,7 +14,7 @@ BASIC_CLASS_DESCRIPTION = "class contained all basic information/functinality of
 
 class Event(MainClass, Exception):
     """
-        class contained all basic information/functinality of all event of the core:
+        class contained all basic information/functionality of all event of the core:
             heritage:
                 MainClass
                 Exception
@@ -26,7 +26,7 @@ class Event(MainClass, Exception):
                 instanceVersion: int
                 classId: int
                 classCode: int
-                classLevel: int
+                classLevel: int (0: default, 1: low, 2: medium, 3: high)
                 className: str
                 classDescription: str
                 classType: str
@@ -34,8 +34,8 @@ class Event(MainClass, Exception):
                 extraData: dict
                 tags: list
                 sourceName: str
-                timeToLive: int
-                priority: int
+                timeToLive: int (in seconds, 0: immortal)
+                priority: int (0: default, 1: low, 2: medium, 3: high)
 
                 eventId: int
                 eventType: str
@@ -47,62 +47,63 @@ class Event(MainClass, Exception):
                 processed: bool
 
             properties:
-                readOnly: allow to know is the class was lock (bool)
+                readOnly: allow to know if the class is locked, a locked class can not be modified (bool)
 
                 identifications informations:
                     id: id of the element (int)
-                    uuid: uuid of the element (str) (readonly)
+                    uuid: unique identifier of the element, created automatically (str) (readonly)
                     sourceName: identification of the source of the class (str)
 
                 life cycle of the class:
-                    timeToLive: time validity of the element (int(0: immortal))
-                    instantiationDatetime: datetime creation of the class (datetime) (readonly)
-                    strInstantiationDatetime (str) (readonly)
-                    instantiationDatetimeIsoFormat (str) (readonly)
+                    timeToLive: duration of validity of the element in seconds, counted since the last modification (int (0: immortal))
+                    instantiationDatetime: datetime of the creation of the class, in UTC (datetime) (readonly)
+                    strInstantiationDatetime: text in the local time of the computer (str) (readonly)
+                    instantiationDatetimeIsoFormat: iso text in UTC, used for save and transmit the datetime (str) (readonly)
 
                     update informations:
-                        instanceVersion: instanceVersion of the class (int)
-                        lastModificationDatetime: datetime of the last modification of the class (datetime)
-                        strLastModificationDatetime (str) (readonly)
-                        lastModificationDatetimeIsoFormat (str) (readonly)
+                        instanceVersion: version of the instance, increased by 1 at each modification (int)
+                        lastModificationDatetime: datetime of the last modification of the class, in UTC (datetime)
+                        strLastModificationDatetime: text in the local time of the computer (str) (readonly)
+                        lastModificationDatetimeIsoFormat: iso text in UTC, used for save and transmit the datetime (str) (readonly)
 
                 main class informations:
                     classType: type of class (str)
                     classId: id of the class (int)
                     classCode: code of the class (int(hexa))
-                    classLevel: level of the class (int (0: default 1: low, 2: medium, 3: high))
+                    classLevel: level of the class (int (0: default, 1: low, 2: medium, 3: high))
                     className: name of the class (str)
                     classDescription: description of the class (str)
 
                 event informations:
                     eventId: id of the event (int)
-                    eventType: type of the event (str)
-                    event: event (str)
-                    subEvent: sub event (str)
+                    eventType: type of the event, by default its family (str)
+                    event: short text of what happened, it is also the message of the exception (str)
+                    subEvent: free text used for give more precision on the event (str)
                     eventDatetime: datetime of the event, in UTC (datetime) (readonly)
                     strEventDatetime: text in the local time of the computer (str) (readonly)
-                    eventDatetimeIsoFormat (str) (readonly)
-                    eventCode: code of the event (int)
-                    eventLevel: level of the event (int) (0: default: 1: low, 2: medium, 3: high)
-                    processed: allow to know if the event was processed (bool)
+                    eventDatetimeIsoFormat: iso text in UTC, used for save and transmit the datetime (str) (readonly)
+                    eventCode: code of the event, see the error code values of globalValues.py (int (0: no code))
+                    eventLevel: level of the event (int (0: default, 1: low, 2: medium, 3: high))
+                    processed: allow to know if the event was processed, see treat and untreat (bool)
 
                 extra:
-                    description: description element (str)
-                    extraData: used for stock extra data of the element(dict)
+                    description: description of the element (str)
+                    extraData: used for store extra data of the element, the keys must be str (dict)
                     tags: list of tag (list(str))
-                    checksum: checksum of the class (str)
-                    priority: priority of the element (int (0: default 1: low, 2: medium, 3: high))
+                    checksum: fingerprint of the content of the class, it changes if an attribute changes (str) (readonly)
+                    priority: priority of the element (int (0: default, 1: low, 2: medium, 3: high))
 
                 status informations:
                     isActive: allow to know if the element is active (bool)
-                    isConform: allow to know if the class is conform (bool) (readOnly)
-                    isExpired: allow to know if the class is expired (bool) (readOnly)
+                    isConform: allow to know if the class is conform, all its attributes have an awaited value (bool) (readonly)
+                    isExpired: allow to know if the class is expired, its timeToLive is exceeded (bool) (readonly)
                     
             methods:
-                __init__: init of the class
+                __init__: init of the class, raise an error if a value is not conform
 
                 static methods:
-                    check_attribute_type_conformity: method used for check the conformity of an attribute (return: bool)
+                    get_attributes_names: method used for get the names of the attributes awaited by the __init__ of the class (return: list(str))
+                    check_attribute_type_conformity: method used for check if an attribute has the awaited type (return: bool)
                     __init_from_dict__: method used for initialize the class from a dict (return: Event)
                     __init_from_json__: method used for initialize the class from json value (return: Event)
                     __init_from_bytes__: method used for initialize the class from bytes value (return: Event)
@@ -113,10 +114,10 @@ class Event(MainClass, Exception):
                     check_instantiationDatetime_conformity: method used for check the instantiationDatetime attribute conformity (return: bool)
                     check_classId_conformity: method used for check the classId attribute conformity (return: bool)
                     check_classType_conformity: method used for check the classType attribute conformity (return: bool)
-                    check_classCode_conformity: method used for check the class code attribute conformity (return: bool)
+                    check_classCode_conformity: method used for check the classCode attribute conformity (return: bool)
                     check_classLevel_conformity: method used for check the classLevel attribute conformity (return: bool)
                     check_className_conformity: method used for check the className attribute conformity (return: bool)
-                    check_classDescription_conformity: method used for check the description attribute conformity (return: bool)
+                    check_classDescription_conformity: method used for check the classDescription attribute conformity (return: bool)
                     check_instanceVersion_conformity: method used for check the instanceVersion attribute conformity (return: bool)
                     check_lastModificationDatetime_conformity: method used for check the lastModificationDatetime attribute conformity (return: bool)
                     check_description_conformity: method used for check the description attribute conformity (return: bool)
@@ -124,7 +125,7 @@ class Event(MainClass, Exception):
                     check_tags_conformity: method used for check the conformity of the tags attribute (return: bool)
                     check_sourceName_conformity: method used for check the conformity of the sourceName attribute (return: bool)
                     check_timeToLive_conformity: method used for check the conformity of the timeToLive attribute (return: bool)
-                    check_checksum_conformity: method used for check the conformity of the checksum conformity (return: bool)
+                    check_checksum_conformity: method used for check the conformity of the checksum attribute (return: bool)
                     check_priority_conformity: method used for check the conformity of the priority attribute (return: bool)
                     check_isActive_conformity: method used for check the isActive attribute conformity (return: bool)
                     check_isConform_conformity: method used for check the isConform attribute conformity (return: bool)
@@ -145,7 +146,7 @@ class Event(MainClass, Exception):
                     check_strEventDatetime_conformity: method used for check the strEventDatetime attribute conformity (return: bool)
                     check_eventDatetimeIsoFormat_conformity: method used for check the eventDatetimeIsoFormat attribute conformity (return: bool)
                     check_attributes_conformity: method used for check the conformity of all attributes of the class (return: bool)
-                    check_conformity: used for check the conformity of the class (return: bool)
+                    check_conformity: used for check the conformity of the class, it is the value of isConform (return: bool)
 
                 have methods:
                     have_tag: method used for check if the class have a specific tag (return: bool)
@@ -154,42 +155,42 @@ class Event(MainClass, Exception):
                     add_tag: method used for add a tag in tags (return: bool)
 
                 remove methods:
-                    remove_tag: method used for remove a tag in tags (return: bool)
+                    remove_tag: method used for remove a tag of tags (return: bool)
 
                 reset methods:
-                    reset_timeToLive: method used for reset the timeToLive (return: bool)
+                    reset_timeToLive: method used for start again the duration of validity of the class (return: bool)
 
                 lock methods:
                     unlock: method used for unlock the class (return: bool)
-                    lock: method used for lock the class (return: bool)
+                    lock: method used for lock the class, it can not be modified until unlock (return: bool)
 
                 update methods:
-                    update: used for update the class (return: bool)
+                    update: used for update the class from a dict, the unknown keys are ignored (return: bool)
                     update_lastModificationDatetime: used for update the lastModificationDatetime of the class
                     update_instanceVersion: used for update the instanceVersion of the class
                     update_update_informations: used for update all the update informations
 
                 gestion methods:
-                    activate: method used for active the class (return: bool)
+                    activate: method used for activate the class (return: bool)
                     disable: method used for disable the class (return: bool)
-                    treat: method used for set the processed attribute on true (return: bool)
-                    untreat: method used for set the processed attribute on false (return: bool)
+                    treat: method used for set the processed attribute on True, the event was processed (return: bool)
+                    untreat: method used for set the processed attribute on False, the event must be processed again (return: bool)
 
                 trans type methods:
-                    to_dict: used for trans type the class in dict (return: dict)
-                    from_dict: used for set the class from dict (return: bool)
-                    to_json: method used for trans type class in json data (return: json data)
+                    to_dict: used for trans type the class in dict (return: dict ({} if the class is not conform))
+                    from_dict: used for set the class from dict, the class does not change if a data is bad (return: bool)
+                    to_json: method used for trans type class in json data (return: str)
                     from_json: method used for set the class from json data (return: bool)
-                    to_bytes: method used for trans type class in bytes (return: bytes data)
+                    to_bytes: method used for trans type class in bytes, used for send the class to another program (return: bytes)
                     from_bytes: method used for set the class from bytes data (return: bool)
 
                 base methods:
-                    __str__
-                    __repr__
-                    diff
-                    __eq__
-                    __ne__
-                    clone: method used for clone the class (return: class instance)
+                    __str__: text of the class (return: str (NOT_CONFORM_TEXT if the class is not conform))
+                    __repr__: text of the class used for the debug (return: str)
+                    diff: method used for find the differences with another instance (return: dict ({name of the attribute: {"old": value, "new": value}}))
+                    __eq__: ==, allow to know if two instances have the same content (return: bool)
+                    __ne__: !=, opposite of == (return: bool)
+                    clone: method used for clone the class: same content, new uuid and new datetimes (return: class instance (False if the class is not conform))
     """
 
     def __init__(self, eventId: int = 0, eventType: str = "event", event: str = "event", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 0, eventLevel: int = 0, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "Event", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "Event", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
@@ -238,6 +239,7 @@ class Event(MainClass, Exception):
                                             self._eventLevel = eventLevel
                                             self._processed = processed
 
+                                            # message shown by python when the event is raised
                                             Exception.__init__(self, self.event)
                                         else:
                                             raise TypeError("processed must be bool")
@@ -264,24 +266,33 @@ class Event(MainClass, Exception):
     @classmethod
     def get_attributes_names(cls):
         """
-            method used for get the names of the attributes that the __init__ of the class need
-            (if the __init__ have a **parameter, the attributes of its mother are added)
+            method used for get the names of the attributes awaited by the __init__ of the class
+            (cls: the class which calls the method, example: FileRead.get_attributes_names() -> cls is FileRead)
+
+            examples:
+                __init__(self, event, eventCode) -> ["event", "eventCode"]
+                __init__(self, zoneName, **attributes) -> ["zoneName", and all the names awaited by the __init__ of its mother]
 
                 return:
-                    list
+                    list(str)
         """
         attributesNames = []
 
+        # __mro__: the class, then its mother, then the mother of its mother...
         for currentClass in cls.__mro__:
+            # a class without its own __init__ uses the one of its mother: the search continues
             if "__init__" in vars(currentClass):
                 receiveOthers = False
 
+                # signature: gives the parameters written between the parentheses of the __init__
                 for name, parameter in inspect.signature(currentClass.__init__).parameters.items():
+                    # VAR_KEYWORD: parameter with two stars (**attributes), it receives all the other attributes
                     if parameter.kind == parameter.VAR_KEYWORD:
                         receiveOthers = True
                     elif name != "self" and name not in attributesNames:
                         attributesNames.append(name)
 
+                # without **attributes, all the names are known: no need to search in the mothers
                 if not receiveOthers:
                     break
 
@@ -290,25 +301,37 @@ class Event(MainClass, Exception):
     @classmethod
     def __init_from_dict__(cls, data: dict):
         """
-            method used for init the class from a dict, shared by all the events and errors: cls is the class which call the method
+            method used for init the class from a dict (example: a dict given by to_dict)
+
+            written only one time, here, for all the events and errors:
+                cls is the class which calls the method
+                example: FileRead.__init_from_dict__(data) -> cls is FileRead, the method gives a FileRead
+
+            a new class which inherits of an event has nothing to write for use it
 
                 return:
-                    instance of the class which call the method
+                    instance of the class which calls the method (KeyError if an attribute is missing in the dict)
         """
         self = False
 
         try:
             if cls.check_attribute_type_conformity(data, dict):
                 try:
+                    # values given to the __init__: {name of the attribute: value}
                     attributes = {}
 
                     for name in cls.get_attributes_names():
+                        # a dict contains the text of the datetime, the __init__ needs a real datetime
                         if name == "eventDatetime":
                             attributes[name] = cls.get_utc_datetime_from_iso_format(data["eventDatetimeIsoFormat"])
                         else:
                             attributes[name] = data[name]
 
+                    # **attributes: each element of the dict is given to the parameter with the same name
+                    # same result as FileRead(id=data["id"], event=data["event"], ...)
                     self = cls(**attributes)
+
+                    # it is the same event, not a new one: the uuid and the datetimes come back
                     self.restore_identity(data)
                 except Exception as error:
                     raise error
@@ -323,16 +346,17 @@ class Event(MainClass, Exception):
     @classmethod
     def __init_from_json__(cls, data):
         """
-            method used for init the class from a json value, shared by all the events and errors
+            method used for init the class from a json value (example: a text given by to_json), shared by all the events and errors
 
                 return:
-                    instance of the class which call the method
+                    instance of the class which calls the method
         """
         self = dictData = False
 
         try:
             dictData = json.loads(data)
 
+            # the json is only a text of the dict: the same method finishes the work
             self = cls.__init_from_dict__(dictData)
 
         except Exception as error:
@@ -343,10 +367,10 @@ class Event(MainClass, Exception):
     @classmethod
     def __init_from_bytes__(cls, data):
         """
-            method used for init the class from a bytes value, shared by all the events and errors
+            method used for init the class from a bytes value (example: bytes given by to_bytes), shared by all the events and errors
 
                 return:
-                    instance of the class which call the method
+                    instance of the class which calls the method
         """
         self = dictData = False
 
@@ -497,6 +521,12 @@ class Event(MainClass, Exception):
     ###methods###
     """check methods"""
     def check_eventId_conformity(self):
+        """
+            method used for check the eventId attribute conformity
+
+                return:
+                    bool
+        """
         eventIdIsConform = False
 
         if self.check_attribute_type_conformity(self.eventId, int):
@@ -505,6 +535,12 @@ class Event(MainClass, Exception):
         return eventIdIsConform
 
     def check_eventType_conformity(self):
+        """
+            method used for check the eventType attribute conformity
+
+                return:
+                    bool
+        """
         eventTypeIsConform = False
 
         if self.check_attribute_type_conformity(self.eventType, str):
@@ -513,6 +549,12 @@ class Event(MainClass, Exception):
         return eventTypeIsConform
 
     def check_event_conformity(self):
+        """
+            method used for check the event attribute conformity
+
+                return:
+                    bool
+        """
         eventIsConform = False
 
         if self.check_attribute_type_conformity(self.event, str):
@@ -521,6 +563,12 @@ class Event(MainClass, Exception):
         return eventIsConform
 
     def check_subEvent_conformity(self):
+        """
+            method used for check the subEvent attribute conformity
+
+                return:
+                    bool
+        """
         subEventIsConform = False
 
         if self.check_attribute_type_conformity(self.subEvent, str):
@@ -529,6 +577,12 @@ class Event(MainClass, Exception):
         return subEventIsConform
 
     def check_eventDatetime_conformity(self):
+        """
+            method used for check the eventDatetime attribute conformity
+
+                return:
+                    bool
+        """
         eventDatetimeIsConform = False
 
         if self.check_attribute_type_conformity(self.eventDatetime, datetime):
@@ -537,6 +591,12 @@ class Event(MainClass, Exception):
         return eventDatetimeIsConform
 
     def check_eventCode_conformity(self):
+        """
+            method used for check the eventCode attribute conformity
+
+                return:
+                    bool
+        """
         eventCodeIsConform = False
 
         if self.check_attribute_type_conformity(self.eventCode, int):
@@ -545,6 +605,12 @@ class Event(MainClass, Exception):
         return eventCodeIsConform
 
     def check_eventLevel_conformity(self):
+        """
+            method used for check the eventLevel attribute conformity
+
+                return:
+                    bool
+        """
         eventLevelIsConform = False
 
         if self.check_attribute_type_conformity(self.eventLevel, int):
@@ -554,6 +620,12 @@ class Event(MainClass, Exception):
         return eventLevelIsConform
 
     def check_processed_conformity(self):
+        """
+            method used for check the processed attribute conformity
+
+                return:
+                    bool
+        """
         processedIsConform = False
 
         if self.check_attribute_type_conformity(self.processed, bool):
@@ -562,6 +634,12 @@ class Event(MainClass, Exception):
         return processedIsConform
 
     def check_strEventDatetime_conformity(self):
+        """
+            method used for check the strEventDatetime attribute conformity
+
+                return:
+                    bool
+        """
         strEventDatetimeIsConform = False
 
         if self.check_attribute_type_conformity(self.strEventDatetime, str):
@@ -570,6 +648,12 @@ class Event(MainClass, Exception):
         return strEventDatetimeIsConform
 
     def check_eventDatetimeIsoFormat_conformity(self):
+        """
+            method used for check the eventDatetimeIsoFormat attribute conformity
+
+                return:
+                    bool
+        """
         eventDatetimeIsoFormatIsConform = False
 
         if self.check_attribute_type_conformity(self.eventDatetimeIsoFormat, str):
@@ -578,6 +662,12 @@ class Event(MainClass, Exception):
         return eventDatetimeIsoFormatIsConform
 
     def check_attributes_conformity(self):
+        """
+            method used for check the conformity of all attributes of the class
+
+                return:
+                    bool
+        """
         attributesAreConform = False
 
         if MainClass.check_attributes_conformity(self):
@@ -593,6 +683,12 @@ class Event(MainClass, Exception):
 
     """update methods"""
     def update(self, updateData: dict):
+        """
+            method used for update the class from a dict: the keys are the names of the attributes, the unknown keys are ignored
+
+                return:
+                    bool
+        """
         success = False
 
         if self.readOnly == False:
@@ -629,6 +725,7 @@ class Event(MainClass, Exception):
                     else:
                         pass
 
+                # the mother updates its own attributes
                 if MainClass.update(self, updateData):
                     success = True
 
@@ -637,6 +734,12 @@ class Event(MainClass, Exception):
 
     """gestion methods"""
     def treat(self):
+        """
+            method used for set the processed attribute on True: the event was processed
+
+                return:
+                    bool
+        """
         success = False
 
         if self.readOnly == False:
@@ -646,6 +749,12 @@ class Event(MainClass, Exception):
         return success
 
     def untreat(self):
+        """
+            method used for set the processed attribute on False: the event must be processed again
+
+                return:
+                    bool
+        """
         success = False
 
         if self.readOnly == False:
@@ -657,6 +766,12 @@ class Event(MainClass, Exception):
 
     """trans type methods"""
     def to_dict(self, excludeChecksum: bool = False):
+        """
+            method used for trans type the class in dict
+
+                return:
+                    dict ({} if the class is not conform)
+        """
         superData = False
         data = {}
 
@@ -676,15 +791,23 @@ class Event(MainClass, Exception):
                     'eventDatetimeIsoFormat': self.eventDatetimeIsoFormat
                 }
 
+                # add the attributes of the mother
                 data.update(superData)
 
         return data
 
     def from_dict(self, data: dict):
+        """
+            method used for set the class from dict, the class does not change if a data is bad
+
+                return:
+                    bool
+        """
         success = False
 
         if self.check_attribute_type_conformity(data, dict):
             if self.readOnly == False:
+                # if a data is bad, the class takes back these values
                 backup = self.__dict__.copy()
 
                 try:
@@ -712,6 +835,12 @@ class Event(MainClass, Exception):
 
     """base methods"""
     def __str__(self):
+        """
+            method used for get the text of the class
+
+                return:
+                    str (NOT_CONFORM_TEXT if the class is not conform)
+        """
         if self.check_conformity():
             return (f"{MainClass.__str__(self)}\
                 eventId: {self.eventId}\n\

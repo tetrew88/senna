@@ -29,7 +29,7 @@ BASIC_EXTRA_DATA = {}#!dict!
 
 class MainClass:
     """
-        class contained all basic information/functinality of all class of the core:
+        class contained all basic information/functionality of all class of the core:
             heritage:
                 -
 
@@ -40,7 +40,7 @@ class MainClass:
                 instanceVersion: int
                 classId: int
                 classCode: int
-                classLevel:int
+                classLevel: int (0: default, 1: low, 2: medium, 3: high)
                 className: str
                 classDescription: str
                 classType: str
@@ -48,63 +48,63 @@ class MainClass:
                 extraData: dict
                 tags: list
                 sourceName: str
-                timeToLive: str
-                priority: int
+                timeToLive: int (in seconds, 0: immortal)
+                priority: int (0: default, 1: low, 2: medium, 3: high)
 
             properties:
-                readOnly: allow to know is the class was lock (bool)
+                readOnly: allow to know if the class is locked, a locked class can not be modified (bool)
 
                 identifications informations:
                     id: id of the element (int)
-                    uuid: uuid of the element (str) (readonly)
+                    uuid: unique identifier of the element, created automatically (str) (readonly)
                     sourceName: identification of the source of the class (str)
 
                 life cycle of the class:
-                    timeToLive: time validity of the element (int(0: immortal))
-                    instantiationDatetime: datetime creation of the class, in UTC (datetime) (readonly)
+                    timeToLive: duration of validity of the element in seconds, counted since the last modification (int (0: immortal))
+                    instantiationDatetime: datetime of the creation of the class, in UTC (datetime) (readonly)
                     strInstantiationDatetime: text in the local time of the computer (str) (readonly)
-                    instantiationDatetimeIsoFormat (str) (readonly)
+                    instantiationDatetimeIsoFormat: iso text in UTC, used for save and transmit the datetime (str) (readonly)
 
                     update informations:
-                        instanceVersion: instanceVersion of the class (int)
+                        instanceVersion: version of the instance, increased by 1 at each modification (int)
                         lastModificationDatetime: datetime of the last modification of the class, in UTC (datetime)
                         strLastModificationDatetime: text in the local time of the computer (str) (readonly)
-                        lastModificationDatetimeIsoFormat (str) (readonly)
+                        lastModificationDatetimeIsoFormat: iso text in UTC, used for save and transmit the datetime (str) (readonly)
 
                 main class informations:
                     classType: type of class (str)
                     classId: id of the class (int)
                     classCode: code of the class (int(hexa))
-                    classLevel: level of the class (int (0: default 1: low, 2: medium, 3: high))
+                    classLevel: level of the class (int (0: default, 1: low, 2: medium, 3: high))
                     className: name of the class (str)
                     classDescription: description of the class (str)
 
                 extra:
-                    description: description element (str)
-                    extraData: used for stock extra data of the element(dict)
+                    description: description of the element (str)
+                    extraData: used for store extra data of the element, the keys must be str (dict)
                     tags: list of tag (list(str))
-                    checksum: checksum of the class, the same on all the computers (str)
-                    priority: priority of the element (int (0: default 1: low, 2: medium, 3: high))
+                    checksum: fingerprint of the content of the class, it changes if an attribute changes but it is the same on all the computers (str) (readonly)
+                    priority: priority of the element (int (0: default, 1: low, 2: medium, 3: high))
 
                 status informations:
                     isActive: allow to know if the element is active (bool)
-                    isConform: allow to know if the class is conform (bool) (readOnly)
-                    isExpired: allow to know if the class is expired (bool) (readOnly)
+                    isConform: allow to know if the class is conform, all its attributes have an awaited value (bool) (readonly)
+                    isExpired: allow to know if the class is expired, its timeToLive is exceeded (bool) (readonly)
 
             methods:
-                __init__: init of the class
+                __init__: init of the class, raise an error if a value is not conform
 
                 static methods:
-                    check_attribute_conformity: method used for check the conformity of an attribute (return: bool)
+                    check_attribute_type_conformity: method used for check if an attribute has the awaited type (return: bool)
                     get_utc_datetime: method used for get a datetime in UTC, a datetime without timezone is in the local time of the computer (return: datetime (None if the value is not usable))
                     get_utc_datetime_from_iso_format: method used for get a datetime in UTC from an iso text, without timezone it is in the local time of the computer (return: datetime)
                     get_local_datetime: method used for get a datetime in the local time of the computer, without timezone (return: datetime (None if the value is not usable))
                     get_displayed_datetime: method used for get the datetime to show to a user: a UTC datetime is converted in the local time of the computer (return: datetime)
                     get_str_datetime: method used for get the text of a datetime, in the language of the core and in the local time of the computer (return: str)
                     remove_local_datetimes: method used for remove from the data of a class the texts of its datetimes in local time, used for the checksum (return: copy of the data)
-                    __init_from_dict__: method used for initialize the class form an dict (dict)
-                    __init_from_json__: method used for initialize the class from json value(dict)
-                    __init_from_bytes__: method used for initialize the class from an byte value (dict)
+                    __init_from_dict__: method used for initialize the class from a dict (return: MainClass)
+                    __init_from_json__: method used for initialize the class from json value (return: MainClass)
+                    __init_from_bytes__: method used for initialize the class from bytes value (return: MainClass)
 
                 check methods:
                     check_id_conformity: method used for check the id attribute conformity (return: bool)
@@ -112,10 +112,10 @@ class MainClass:
                     check_instantiationDatetime_conformity: method used for check the instantiationDatetime attribute conformity (return: bool)
                     check_classId_conformity: method used for check the classId attribute conformity (return: bool)
                     check_classType_conformity: method used for check the classType attribute conformity (return: bool)
-                    check_classCode_conformity: method used for check the class code attribute conformity (return: bool)
+                    check_classCode_conformity: method used for check the classCode attribute conformity (return: bool)
                     check_classLevel_conformity: method used for check the classLevel attribute conformity (return: bool)
                     check_className_conformity: method used for check the className attribute conformity (return: bool)
-                    check_classDescription_conformity: method used for check the description attribute conformity (return: bool)
+                    check_classDescription_conformity: method used for check the classDescription attribute conformity (return: bool)
                     check_instanceVersion_conformity: method used for check the instanceVersion attribute conformity (return: bool)
                     check_lastModificationDatetime_conformity: method used for check the lastModificationDatetime attribute conformity (return: bool)
                     check_description_conformity: method used for check the description attribute conformity (return: bool)
@@ -123,10 +123,10 @@ class MainClass:
                     check_tags_conformity: method used for check the conformity of the tags attribute (return: bool)
                     check_sourceName_conformity: method used for check the conformity of the sourceName attribute (return: bool)
                     check_timeToLive_conformity: method used for check the conformity of the timeToLive attribute (return: bool)
-                    check_checksum_conformity: method used for check the conformity of the checksum conformity (return: bool)
+                    check_checksum_conformity: method used for check the conformity of the checksum attribute (return: bool)
                     check_priority_conformity: method used for check the conformity of the priority attribute (return: bool)
                     check_isActive_conformity: method used for check the isActive attribute conformity (return: bool)
-                    check_isConform_conformity: method used for check the isConform attribute conformity (return bool)
+                    check_isConform_conformity: method used for check the isConform attribute conformity (return: bool)
                     check_isExpired_conformity: method used for check the isExpired attribute conformity (return: bool)
                     check_uuid_conformity: method used for check the uuid attribute conformity (return: bool)
                     check_strInstantiationDatetime_conformity: method used for check the strInstantiationDatetime attribute conformity (return: bool)
@@ -134,49 +134,52 @@ class MainClass:
                     check_instantiationDatetimeIsoFormat_conformity: method used for check the instantiationDatetimeIsoFormat attribute conformity (return: bool)
                     check_lastModificationDatetimeIsoFormat_conformity: method used for check the lastModificationDatetimeIsoFormat attribute conformity (return: bool)
                     check_attributes_conformity: method used for check the conformity of all attributes of the class (return: bool)
-                    check_conformity: used for check the conformity of the class (return: bool)
+                    check_conformity: used for check the conformity of the class, it is the value of isConform (return: bool)
 
                 have methods:
-                    have_tag: method used for check if the class have un specific tag (return: bool)
+                    have_tag: method used for check if the class have a specific tag (return: bool)
 
                 add methods:
-                    add_tag: method used for add an tag in tags (return: bool)
+                    add_tag: method used for add a tag in tags (return: bool)
 
                 remove methods:
-                    remove_tag: method used for remove an tag in tags (return: bool)
+                    remove_tag: method used for remove a tag of tags (return: bool)
 
                 reset methods:
-                    reset_timeToLive: method used for the timeToLive (return: bool)
+                    reset_timeToLive: method used for start again the duration of validity of the class (return: bool)
 
                 lock methods:
                     unlock: method used for unlock the class (return: bool)
-                    lock: method used for lock the class (return: bool)
+                    lock: method used for lock the class, it can not be modified until unlock (return: bool)
 
                 update methods:
-                    update: used for update the class (return: bool)
+                    update: used for update the class from a dict, the unknown keys are ignored (return: bool)
                     update_lastModificationDatetime: used for update the lastModificationDatetime of the class
                     update_instanceVersion: used for update the instanceVersion of the class
                     update_update_informations: used for update all the update informations
 
                 gestion methods:
-                    activate: method used for active the class (return: bool)
-                    disable: method used for diable the class (return: bool)
+                    activate: method used for activate the class (return: bool)
+                    disable: method used for disable the class (return: bool)
+
+                restore methods:
+                    restore_identity: method used for restore the uuid and the datetimes of the class from a dict (return: bool)
 
                 trans type methods:
-                    to_dict: used for trans type the class in dict (return: dict)
-                    from_dict: used for set the class from dict (return: bool)
-                    to_json: method used for trans type class in json data (return: json data)
+                    to_dict: used for trans type the class in dict (return: dict ({} if the class is not conform))
+                    from_dict: used for set the class from dict, the class does not change if a data is bad (return: bool)
+                    to_json: method used for trans type class in json data (return: str)
                     from_json: method used for set the class from json data (return: bool)
-                    to_bytes: method used for trans type class in bytes (return: bytes data)
+                    to_bytes: method used for trans type class in bytes, used for send the class to another program (return: bytes)
                     from_bytes: method used for set the class from bytes data (return: bool)
 
                 base methods:
-                    __str__
-                    __repr__
-                    diff
-                    __eq__
-                    __ne__
-                    clone: method used for clone the class (return: class instance)
+                    __str__: text of the class (return: str (NOT_CONFORM_TEXT if the class is not conform))
+                    __repr__: text of the class used for the debug (return: str)
+                    diff: method used for find the differences with another instance (return: dict ({name of the attribute: {"old": value, "new": value}}))
+                    __eq__: ==, allow to know if two instances have the same content (return: bool)
+                    __ne__: !=, opposite of == (return: bool)
+                    clone: method used for clone the class: same content, new uuid and new datetimes (return: class instance (False if the class is not conform))
     """
 
     def __init__(self, id: int = 0, readOnly: bool = True, classType: str = "mainClass", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "mainClass", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
@@ -203,6 +206,7 @@ class MainClass:
                                                                             self._classType = classType
                                                                             self._description = description
 
+                                                                            # copies: the dict and the list given can be changed later without effect on the class
                                                                             if extraData == None:
                                                                                 self._extraData = copy.deepcopy(BASIC_EXTRA_DATA)
                                                                             else:
@@ -225,6 +229,7 @@ class MainClass:
                                                                             self._timeToLive = timeToLive
                                                                             self._priority = priority
 
+                                                                            # created automatically, restore_identity replaces them when a saved class is loaded
                                                                             self._uuid = str(uuid.uuid4())
                                                                             self._instantiationDatetime = datetime.now(timezone.utc)
                                                                             self._lastModificationDatetime = datetime.now(timezone.utc)
@@ -270,7 +275,8 @@ class MainClass:
     @staticmethod
     def check_attribute_type_conformity(attribute, awaitedAttributeType):
         """
-            method used for check the conformity of an attribute
+            method used for check if an attribute has the awaited type
+            (example: check_attribute_type_conformity("text", str) give True, check_attribute_type_conformity(12, str) give False)
 
                 return:
                     bool
@@ -437,7 +443,7 @@ class MainClass:
     @staticmethod
     def __init_from_dict__(data: dict):
         """
-            method used for init the class from an dict
+            method used for init the class from a dict
 
                 return:
                     MainClass
@@ -480,7 +486,7 @@ class MainClass:
     @staticmethod
     def __init_from_json__(data):
         """
-            method used for init the class from an json value
+            method used for init the class from a json value
 
                 return:
                     MainClass
@@ -501,7 +507,7 @@ class MainClass:
     @staticmethod
     def __init_from_bytes__(data):
         """
-            method used for init the class from an bytes value
+            method used for init the class from a bytes value
 
                 return:
                     MainClass
@@ -711,6 +717,7 @@ class MainClass:
 
     @property
     def extraData(self):
+        # locked class: a copy is given, its modification has no effect on the class
         if self.readOnly:
             return copy.deepcopy(self._extraData)
 
@@ -731,6 +738,7 @@ class MainClass:
 
     @property
     def tags(self):
+        # locked class: a copy is given, its modification has no effect on the class
         if self.readOnly:
             return copy.deepcopy(self._tags)
 
@@ -799,6 +807,8 @@ class MainClass:
 
     @property
     def checksum(self):
+        # sort_keys: the order of the keys must not change the result
+        # the checksum is not in the data: it can not be computed from itself
         data = json.dumps(self.remove_local_datetimes(self.to_dict(excludeChecksum=True)), sort_keys=True).encode(BYTES_ENCODING)
 
         return hashlib.sha256(data).hexdigest()
@@ -837,6 +847,7 @@ class MainClass:
     def isExpired(self):
         expired = False
 
+        # 0: immortal, the class never expires
         if self.timeToLive > 0:
             if datetime.now(timezone.utc) > (self.lastModificationDatetime + timedelta(seconds=self.timeToLive)):
                 expired = True
@@ -1333,7 +1344,7 @@ class MainClass:
     """have methods"""
     def have_tag(self, tag: str):
         """
-            method used for check if the class have an specific tag
+            method used for check if the class have a specific tag
 
                 return:
                     bool
@@ -1350,7 +1361,7 @@ class MainClass:
     """add methods"""
     def add_tag(self, tag: str):
         """
-            method used for an tag to the class tags
+            method used for add a tag to the class tags
 
                 return:
                     bool
@@ -1359,6 +1370,7 @@ class MainClass:
 
         if self.readOnly == False:
             if self.check_attribute_type_conformity(tag, str) and self.check_tags_conformity():
+                # the same tag is never added two times
                 if self.have_tag(tag) == False:
                     self.tags.append(tag)
                     self.update_update_informations()
@@ -1370,7 +1382,7 @@ class MainClass:
     """remove methods"""
     def remove_tag(self, tag: str):
         """
-            method used for remove an tag from the class tags
+            method used for remove a tag from the class tags
 
                 return:
                     bool
@@ -1390,7 +1402,8 @@ class MainClass:
     """reset methods"""
     def reset_timeToLive(self):
         """
-            method used for reset the time to live of the class
+            method used for start again the duration of validity of the class
+            (the timeToLive is counted since the last modification: only this datetime changes)
 
                 return:
                     bool
@@ -1407,7 +1420,7 @@ class MainClass:
     """lock methods"""
     def lock(self):
         """
-            method used for lock the class
+            method used for lock the class, it can not be modified until unlock
 
                 return:
                     bool
@@ -1423,7 +1436,7 @@ class MainClass:
 
     def unlock(self):
         """
-            method used for unlock the class
+            method used for unlock the class, it can be modified again
 
                 return:
                     bool
@@ -1431,6 +1444,7 @@ class MainClass:
         success = False
 
         if self.readOnly:
+            # _readOnly: the readOnly property refuses all the modifications of a locked class
             self._readOnly = False
             self.update_update_informations()
             success = True
@@ -1441,7 +1455,8 @@ class MainClass:
     """update methods"""
     def update(self, updateData: dict):
         """
-            method used for update the class
+            method used for update the class from a dict: the keys are the names of the attributes, the unknown keys are ignored
+            (a bad value raise an error, the keys read before it are already updated)
 
                 return:
                     bool
@@ -1510,6 +1525,7 @@ class MainClass:
                     else:
                         pass
 
+                # after the other keys: each modification increases the instanceVersion, the value given must be the last
                 if "instanceVersion" in updateData.keys():
                     self.instanceVersion = updateData["instanceVersion"]
                     success = True
@@ -1518,9 +1534,11 @@ class MainClass:
                     self.lastModificationDatetime = updateData["lastModificationDatetime"]
                     success = True
 
+                # always the last: after readOnly, nothing can be modified
                 if "readOnly" in updateData.keys():
                     self.readOnly = updateData["readOnly"]
 
+                    # the modification of readOnly has increased the instanceVersion: the value given comes back
                     if "instanceVersion" in updateData.keys():
                         self._instanceVersion = self.instanceVersion - 1
 
@@ -1531,21 +1549,21 @@ class MainClass:
 
     def update_lastModificationDatetime(self):
         """
-            method used for update the lastModificationDatetime of the class
+            method used for update the lastModificationDatetime of the class: now, in UTC
         """
         self._lastModificationDatetime = datetime.now(timezone.utc)
 
 
     def update_instanceVersion(self):
         """
-            method used for update the instanceVersion of the class
+            method used for increase the instanceVersion of the class by 1
         """
         self._instanceVersion = self._instanceVersion + 1
 
 
     def update_update_informations(self):
         """
-            method used for update all update informations
+            method used for update all update informations, called at each modification of the class
         """
         self.update_lastModificationDatetime()
         self.update_instanceVersion()
@@ -1554,7 +1572,7 @@ class MainClass:
     """gestion methods"""
     def activate(self):
         """
-            method used for active the class
+            method used for activate the class
 
                 return:
                     bool
@@ -1588,9 +1606,10 @@ class MainClass:
     def to_dict(self, excludeChecksum: bool = False):
         """
             method used for trans type class to dict
+            (excludeChecksum: True for a dict without the checksum)
 
                 return:
-                    dict
+                    dict ({} if the class is not conform)
         """
         data = {}
 
@@ -1629,9 +1648,10 @@ class MainClass:
     def restore_identity(self, data: dict):
         """
             method used for restore the uuid and the datetimes of the class from a dict
+            (a saved class which is loaded must be the same class, not a new one)
 
                 return:
-                    bool
+                    bool (True if the uuid is restored)
         """
         success = False
 
@@ -1653,7 +1673,7 @@ class MainClass:
 
     def from_dict(self, data: dict):
         """
-            method used for set the class from dict
+            method used for set the class from dict, the class does not change if a data is bad
 
                 return:
                     bool
@@ -1662,6 +1682,7 @@ class MainClass:
 
         if self.check_attribute_type_conformity(data, dict):
             if self.readOnly == False:
+                # if a data is bad, the class takes back these values
                 backup = self.__dict__.copy()
 
                 try:
@@ -1680,6 +1701,7 @@ class MainClass:
                     self.timeToLive = data['timeToLive']
                     self.priority = data['priority']
 
+                    # after the other attributes: a locked class can not be modified
                     self.readOnly = data["readOnly"]
 
                     if self.check_attribute_type_conformity(data['uuid'], str) == False:
@@ -1688,6 +1710,7 @@ class MainClass:
                     if self.check_attribute_type_conformity(data['instanceVersion'], int) == False:
                         raise TypeError("instanceVersion must be int")
 
+                    # _uuid, _instanceVersion...: their properties can not be used, they are readonly or they change the update informations
                     self._uuid = data['uuid']
                     self._instantiationDatetime = self.get_utc_datetime_from_iso_format(data['instantiationDatetimeIsoFormat'])
                     self._instanceVersion = data['instanceVersion']
@@ -1710,7 +1733,7 @@ class MainClass:
             method used for trans type class in json data
 
                 return:
-                    json data
+                    json data (str) ("{}" if the class is not conform)
         """
         classData = jsonData = False
 
@@ -1750,10 +1773,10 @@ class MainClass:
 
     def to_bytes(self):
         """
-            method used for trans type class in bytes
+            method used for trans type class in bytes, used for send the class to another program
 
                 return:
-                    bytes data
+                    bytes data (b"{}" if the class is not conform)
         """
         bytesData = jsonData = False
 
@@ -1773,7 +1796,7 @@ class MainClass:
 
     def from_bytes(self, bytesData: bytes):
         """
-            method used for set the class from bytes data (return: bool)
+            method used for set the class from bytes data
 
                 return:
                     bool
@@ -1792,6 +1815,12 @@ class MainClass:
 
     """base methods"""
     def __str__(self):
+        """
+            method used for get the text of the class
+
+                return:
+                    str (NOT_CONFORM_TEXT if the class is not conform)
+        """
         if self.check_conformity():
             return (f"\n\
                 id: {self.id}\n\
@@ -1822,10 +1851,22 @@ class MainClass:
 
 
     def __repr__(self):
+        """
+            method used for get the text of the class for the debug
+
+                return:
+                    str
+        """
         return f"\n######{self.className} debug######{self.__str__()}###########################\n"
 
 
     def __eq__(self, other):
+        """
+            method used by ==: two instances are equal if they are conform and if they have the same content
+
+                return:
+                    bool
+        """
         isEqual = False
 
         if isinstance(other, self.__class__):
@@ -1837,15 +1878,21 @@ class MainClass:
 
 
     def __ne__(self, other):
+        """
+            method used by !=, opposite of ==
+
+                return:
+                    bool
+        """
         return not self.__eq__(other)
 
 
     def diff(self, other):
         """
-            Method used to compare two instances of the same class and return the differences.
+            method used for compare two instances of the same class and get the differences
 
                 return:
-                    dict
+                    dict ({name of the attribute: {"old": value of this instance, "new": value of the other instance}}, {} without difference)
         """
         differences = {}
 
@@ -1867,10 +1914,10 @@ class MainClass:
 
     def clone(self, readOnly: bool = None):
         """
-            method used clone the class
+            method used for clone the class: same content, new uuid and new datetimes
 
                 return:
-                    class instance
+                    class instance (False if the class is not conform)
         """
         clone = False
 
@@ -1883,6 +1930,7 @@ class MainClass:
                 else:
                     raise TypeError("readOnly must be bool")
 
+            # without them, the clone receives a new uuid and new datetimes: it is another instance
             del data["uuid"]
             del data["instantiationDatetimeIsoFormat"]
             del data["lastModificationDatetimeIsoFormat"]

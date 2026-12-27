@@ -24,7 +24,7 @@ class JsonFile(File):
                 instanceVersion: int
                 classId: int
                 classCode: int
-                classLevel: int
+                classLevel: int (0: default, 1: low, 2: medium, 3: high)
                 className: str
                 classDescription: str
                 classType: str
@@ -32,37 +32,37 @@ class JsonFile(File):
                 extraData: dict
                 tags: list
                 sourceName: str
-                timeToLive: int
-                priority: int
+                timeToLive: int (in seconds, 0: immortal)
+                priority: int (0: default, 1: low, 2: medium, 3: high)
 
                 filePath: str
                 includeChecksum: bool
 
             properties:
-                readOnly: allow to know is the class was lock (bool)
+                readOnly: allow to know if the class is locked, a locked class can not be modified (bool)
 
                 identifications informations:
                     id: id of the element (int)
-                    uuid: uuid of the element (str) (readonly)
+                    uuid: unique identifier of the element, created automatically (str) (readonly)
                     sourceName: identification of the source of the class (str)
 
                 life cycle of the class:
-                    timeToLive: time validity of the element (int(0: immortal))
-                    instantiationDatetime: datetime creation of the class (datetime) (readonly)
-                    strInstantiationDatetime (str) (readonly)
-                    instantiationDatetimeIsoFormat (str) (readonly)
+                    timeToLive: duration of validity of the element in seconds, counted since the last modification (int (0: immortal))
+                    instantiationDatetime: datetime of the creation of the class, in UTC (datetime) (readonly)
+                    strInstantiationDatetime: text in the local time of the computer (str) (readonly)
+                    instantiationDatetimeIsoFormat: iso text in UTC, used for save and transmit the datetime (str) (readonly)
 
                     update informations:
-                        instanceVersion: instanceVersion of the class (int)
-                        lastModificationDatetime: datetime of the last modification of the class (datetime)
-                        strLastModificationDatetime (str) (readonly)
-                        lastModificationDatetimeIsoFormat (str) (readonly)
+                        instanceVersion: version of the instance, increased by 1 at each modification (int)
+                        lastModificationDatetime: datetime of the last modification of the class, in UTC (datetime)
+                        strLastModificationDatetime: text in the local time of the computer (str) (readonly)
+                        lastModificationDatetimeIsoFormat: iso text in UTC, used for save and transmit the datetime (str) (readonly)
 
                 main class informations:
                     classType: type of class (str)
                     classId: id of the class (int)
                     classCode: code of the class (int(hexa))
-                    classLevel: level of the class (int (0: default 1: low, 2: medium, 3: high))
+                    classLevel: level of the class (int (0: default, 1: low, 2: medium, 3: high))
                     className: name of the class (str)
                     classDescription: description of the class (str)
 
@@ -96,22 +96,22 @@ class JsonFile(File):
                     jsonLength: number of elements of the root, -1 if the root is not an object or an array (int) (readonly)
 
                 extra:
-                    description: description element (str)
-                    extraData: used for stock extra data of the element(dict)
+                    description: description of the element (str)
+                    extraData: used for store extra data of the element, the keys must be str (dict)
                     tags: list of tag (list(str))
-                    checksum: checksum of the class (str)
-                    priority: priority of the element (int (0: default 1: low, 2: medium, 3: high))
+                    checksum: fingerprint of the content of the class, it changes if an attribute changes (str) (readonly)
+                    priority: priority of the element (int (0: default, 1: low, 2: medium, 3: high))
 
                 status informations:
                     isActive: allow to know if the element is active (bool)
-                    isConform: allow to know if the class is conform (bool) (readOnly)
-                    isExpired: allow to know if the class is expired (bool) (readOnly)
+                    isConform: allow to know if the class is conform, all its attributes have an awaited value (bool) (readonly)
+                    isExpired: allow to know if the class is expired, its timeToLive is exceeded (bool) (readonly)
 
             methods:
                 __init__: init of the class, search the informations of the file on the disk
 
                 static methods:
-                    check_attribute_type_conformity: method used for check the conformity of an attribute (return: bool)
+                    check_attribute_type_conformity: method used for check if an attribute has the awaited type (return: bool)
                     __init_from_dict__: method used for initialize the class from a dict, without search on the disk (return: JsonFile)
                     __init_from_json__: method used for initialize the class from json value, without search on the disk (return: JsonFile)
                     __init_from_bytes__: method used for initialize the class from bytes value, without search on the disk (return: JsonFile)
@@ -130,10 +130,10 @@ class JsonFile(File):
                     restore_file_informations: method used for set the informations of the file and of the json from a dict (return: bool)
 
                 trans type methods:
-                    to_dict: used for trans type the class in dict (return: dict)
+                    to_dict: used for trans type the class in dict (return: dict ({} if the class is not conform))
 
                 base methods:
-                    __str__
+                    __str__: text of the class (return: str (NOT_CONFORM_TEXT if the class is not conform))
     """
 
     def __init__(self, filePath: str = "", includeChecksum: bool = True, id: int = 0, readOnly: bool = True, classType: str = "JsonFile", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "JsonFile", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
@@ -337,6 +337,12 @@ class JsonFile(File):
     ###methods###
     """check methods"""
     def check_jsonIsValid_conformity(self):
+        """
+            method used for check the jsonIsValid attribute conformity
+
+                return:
+                    bool
+        """
         jsonIsValidIsConform = False
 
         if self.check_attribute_type_conformity(self.jsonIsValid, bool):
@@ -345,6 +351,12 @@ class JsonFile(File):
         return jsonIsValidIsConform
 
     def check_jsonRootType_conformity(self):
+        """
+            method used for check the jsonRootType attribute conformity
+
+                return:
+                    bool
+        """
         jsonRootTypeIsConform = False
 
         if self.check_attribute_type_conformity(self.jsonRootType, str):
@@ -353,6 +365,12 @@ class JsonFile(File):
         return jsonRootTypeIsConform
 
     def check_jsonKeys_conformity(self):
+        """
+            method used for check the jsonKeys attribute conformity
+
+                return:
+                    bool
+        """
         jsonKeysIsConform = False
 
         if (self.check_attribute_type_conformity(self.jsonKeys, list)
@@ -362,6 +380,12 @@ class JsonFile(File):
         return jsonKeysIsConform
 
     def check_jsonLength_conformity(self):
+        """
+            method used for check the jsonLength attribute conformity
+
+                return:
+                    bool
+        """
         jsonLengthIsConform = False
 
         if self.check_attribute_type_conformity(self.jsonLength, int):
@@ -370,6 +394,12 @@ class JsonFile(File):
         return jsonLengthIsConform
 
     def check_attributes_conformity(self):
+        """
+            method used for check the conformity of all attributes of the class
+
+                return:
+                    bool
+        """
         attributesAreConform = False
 
         if File.check_attributes_conformity(self):
@@ -413,6 +443,12 @@ class JsonFile(File):
 
     """trans type methods"""
     def to_dict(self, excludeChecksum: bool = False):
+        """
+            method used for trans type the class in dict
+
+                return:
+                    dict ({} if the class is not conform)
+        """
         superData = False
         data = {}
 
@@ -427,12 +463,19 @@ class JsonFile(File):
                     'jsonLength': self.jsonLength
                 }
 
+                # add the attributes of the mother
                 data.update(superData)
 
         return data
 
     """base methods"""
     def __str__(self):
+        """
+            method used for get the text of the class
+
+                return:
+                    str (NOT_CONFORM_TEXT if the class is not conform)
+        """
         if self.check_conformity():
             return (f"{File.__str__(self)}\
                 jsonIsValid: {self.jsonIsValid}\n\

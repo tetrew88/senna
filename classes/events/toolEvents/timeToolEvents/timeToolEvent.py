@@ -12,7 +12,7 @@ BASIC_CLASS_DESCRIPTION = "class contained all basic information/functinality of
 
 class TimeToolEvent(ToolEvent):
     """
-        class contained all basic information/functinality of all time tool event of the core:
+        class contained all basic information/functionality of all time tool event of the core:
             heritage:
                 MainClass
                 Exception
@@ -27,7 +27,7 @@ class TimeToolEvent(ToolEvent):
                 instanceVersion: int
                 classId: int
                 classCode: int
-                classLevel: int
+                classLevel: int (0: default, 1: low, 2: medium, 3: high)
                 className: str
                 classDescription: str
                 classType: str
@@ -35,8 +35,8 @@ class TimeToolEvent(ToolEvent):
                 extraData: dict
                 tags: list
                 sourceName: str
-                timeToLive: int
-                priority: int
+                timeToLive: int (in seconds, 0: immortal)
+                priority: int (0: default, 1: low, 2: medium, 3: high)
 
                 eventId: int
                 eventType: str
@@ -62,44 +62,44 @@ class TimeToolEvent(ToolEvent):
                 timeAction: str
                 
             properties:
-                readOnly: allow to know is the class was lock (bool)
+                readOnly: allow to know if the class is locked, a locked class can not be modified (bool)
 
                 identifications informations:
                     id: id of the element (int)
-                    uuid: uuid of the element (str) (readonly)
+                    uuid: unique identifier of the element, created automatically (str) (readonly)
                     sourceName: identification of the source of the class (str)
 
                 life cycle of the class:
-                    timeToLive: time validity of the element (int(0: immortal))
-                    instantiationDatetime: datetime creation of the class (datetime) (readonly)
-                    strInstantiationDatetime (str) (readonly)
-                    instantiationDatetimeIsoFormat (str) (readonly)
+                    timeToLive: duration of validity of the element in seconds, counted since the last modification (int (0: immortal))
+                    instantiationDatetime: datetime of the creation of the class, in UTC (datetime) (readonly)
+                    strInstantiationDatetime: text in the local time of the computer (str) (readonly)
+                    instantiationDatetimeIsoFormat: iso text in UTC, used for save and transmit the datetime (str) (readonly)
 
                     update informations:
-                        instanceVersion: instanceVersion of the class (int)
-                        lastModificationDatetime: datetime of the last modification of the class (datetime)
-                        strLastModificationDatetime (str) (readonly)
-                        lastModificationDatetimeIsoFormat (str) (readonly)
+                        instanceVersion: version of the instance, increased by 1 at each modification (int)
+                        lastModificationDatetime: datetime of the last modification of the class, in UTC (datetime)
+                        strLastModificationDatetime: text in the local time of the computer (str) (readonly)
+                        lastModificationDatetimeIsoFormat: iso text in UTC, used for save and transmit the datetime (str) (readonly)
 
                 main class informations:
                     classType: type of class (str)
                     classId: id of the class (int)
                     classCode: code of the class (int(hexa))
-                    classLevel: level of the class (int (0: default 1: low, 2: medium, 3: high))
+                    classLevel: level of the class (int (0: default, 1: low, 2: medium, 3: high))
                     className: name of the class (str)
                     classDescription: description of the class (str)
 
                 event informations:
                     eventId: id of the event (int)
-                    eventType: type of the event (str)
-                    event: event (str)
-                    subEvent: sub event (str)
-                    eventDatetime: datetime of the event (datetime) (readonly)
-                    strEventDatetime (str) (readonly)
-                    eventDatetimeIsoFormat (str) (readonly)
-                    eventCode: code of the event (int)
-                    eventLevel: level of the event (int (0: default: 1: low, 2: medium, 3: high))
-                    processed: allow to know if the event was processed (bool)
+                    eventType: type of the event, by default its family (str)
+                    event: short text of what happened, it is also the message of the exception (str)
+                    subEvent: free text used for give more precision on the event (str)
+                    eventDatetime: datetime of the event, in UTC (datetime) (readonly)
+                    strEventDatetime: text in the local time of the computer (str) (readonly)
+                    eventDatetimeIsoFormat: iso text in UTC, used for save and transmit the datetime (str) (readonly)
+                    eventCode: code of the event, see the error code values of globalValues.py (int (0: no code))
+                    eventLevel: level of the event (int (0: default, 1: low, 2: medium, 3: high))
+                    processed: allow to know if the event was processed, see treat and untreat (bool)
 
                 target information:
                     targetId: id of the target time tool who raised the event (int)
@@ -119,25 +119,25 @@ class TimeToolEvent(ToolEvent):
                     timeAction: time operation performed (str: read, convert, parse, format, compute, compare, measure, wait)
 
                 extra:
-                    description: description element (str)
-                    extraData: used for stock extra data of the element(dict)
+                    description: description of the element (str)
+                    extraData: used for store extra data of the element, the keys must be str (dict)
                     tags: list of tag (list(str))
-                    checksum: checksum of the class (str)
-                    priority: priority of the element (int (0: default 1: low, 2: medium, 3: high))
+                    checksum: fingerprint of the content of the class, it changes if an attribute changes (str) (readonly)
+                    priority: priority of the element (int (0: default, 1: low, 2: medium, 3: high))
 
                 status informations:
                     isActive: allow to know if the element is active (bool)
-                    isConform: allow to know if the class is conform (bool) (readOnly)
-                    isExpired: allow to know if the class is expired (bool) (readOnly)
+                    isConform: allow to know if the class is conform, all its attributes have an awaited value (bool) (readonly)
+                    isExpired: allow to know if the class is expired, its timeToLive is exceeded (bool) (readonly)
 
             methods:
-                __init__: init of the class
+                __init__: init of the class, raise an error if a value is not conform
 
                 static methods:
-                    check_attribute_type_conformity: method used for check the conformity of an attribute (return: bool)
-                    __init_from_dict__: method used for initialize the class from a dict (return: TimeToolEvent)
-                    __init_from_json__: method used for initialize the class from json value (return: TimeToolEvent)
-                    __init_from_bytes__: method used for initialize the class from bytes value (return: TimeToolEvent)
+                    check_attribute_type_conformity: method used for check if an attribute has the awaited type (return: bool)
+                    __init_from_dict__: method used for initialize the class from a dict, written in Event (return: TimeToolEvent)
+                    __init_from_json__: method used for initialize the class from json value, written in Event (return: TimeToolEvent)
+                    __init_from_bytes__: method used for initialize the class from bytes value, written in Event (return: TimeToolEvent)
 
                 check methods:
                     check_timeValue_conformity: method used for check the conformity of the timeValue attribute (return: bool)
@@ -148,14 +148,14 @@ class TimeToolEvent(ToolEvent):
                     set_target_from_tool: method used for set target class and tool information from a TimeTool instance, refuse other instance (return: bool)
 
                 update methods:
-                    update: used for update the class (return: bool)
+                    update: used for update the class from a dict, the unknown keys are ignored (return: bool)
 
                 trans type methods:
-                    to_dict: used for trans type the class in dict (return: dict)
-                    from_dict: used for set the class from dict (return: bool)
+                    to_dict: used for trans type the class in dict (return: dict ({} if the class is not conform))
+                    from_dict: used for set the class from dict, the class does not change if a data is bad (return: bool)
 
                 base methods:
-                    __str__
+                    __str__: text of the class (return: str (NOT_CONFORM_TEXT if the class is not conform))
     """
 
     def __init__(self, timeValue: str = "", timeAction: str = "", targetToolId: int = 0, targetToolType: str = "", targetToolName: str = "", targetToolVersion: str = "", targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "timeToolEvent", event: str = "time tool event", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 0, eventLevel: int = 0, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "TimeToolEvent", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "TimeToolEvent", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
@@ -242,6 +242,12 @@ class TimeToolEvent(ToolEvent):
     ###methods###
     """check methods"""
     def check_timeValue_conformity(self):
+        """
+            method used for check the timeValue attribute conformity
+
+                return:
+                    bool
+        """
         timeValueIsConform = False
 
         if self.check_attribute_type_conformity(self.timeValue, str):
@@ -250,6 +256,12 @@ class TimeToolEvent(ToolEvent):
         return timeValueIsConform
 
     def check_timeAction_conformity(self):
+        """
+            method used for check the timeAction attribute conformity
+
+                return:
+                    bool
+        """
         timeActionIsConform = False
 
         if self.check_attribute_type_conformity(self.timeAction, str):
@@ -301,6 +313,7 @@ class TimeToolEvent(ToolEvent):
                     else:
                         pass
 
+                # the mother updates its own attributes
                 if ToolEvent.update(self, updateData):
                     success = True
 
@@ -320,6 +333,7 @@ class TimeToolEvent(ToolEvent):
                     'timeAction': self.timeAction
                 }
 
+                # add the attributes of the mother
                 data.update(superData)
 
         return data
@@ -329,6 +343,7 @@ class TimeToolEvent(ToolEvent):
 
         if self.check_attribute_type_conformity(data, dict):
             if self.readOnly == False:
+                # if a data is bad, the class takes back these values
                 backup = self.__dict__.copy()
 
                 try:

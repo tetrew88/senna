@@ -23,7 +23,7 @@ class Folder(MainClass):
                 instanceVersion: int
                 classId: int
                 classCode: int
-                classLevel: int
+                classLevel: int (0: default, 1: low, 2: medium, 3: high)
                 className: str
                 classDescription: str
                 classType: str
@@ -31,37 +31,37 @@ class Folder(MainClass):
                 extraData: dict
                 tags: list
                 sourceName: str
-                timeToLive: int
-                priority: int
+                timeToLive: int (in seconds, 0: immortal)
+                priority: int (0: default, 1: low, 2: medium, 3: high)
 
                 folderPath: str
                 includeContent: bool
 
             properties:
-                readOnly: allow to know is the class was lock (bool)
+                readOnly: allow to know if the class is locked, a locked class can not be modified (bool)
 
                 identifications informations:
                     id: id of the element (int)
-                    uuid: uuid of the element (str) (readonly)
+                    uuid: unique identifier of the element, created automatically (str) (readonly)
                     sourceName: identification of the source of the class (str)
 
                 life cycle of the class:
-                    timeToLive: time validity of the element (int(0: immortal))
-                    instantiationDatetime: datetime creation of the class (datetime) (readonly)
-                    strInstantiationDatetime (str) (readonly)
-                    instantiationDatetimeIsoFormat (str) (readonly)
+                    timeToLive: duration of validity of the element in seconds, counted since the last modification (int (0: immortal))
+                    instantiationDatetime: datetime of the creation of the class, in UTC (datetime) (readonly)
+                    strInstantiationDatetime: text in the local time of the computer (str) (readonly)
+                    instantiationDatetimeIsoFormat: iso text in UTC, used for save and transmit the datetime (str) (readonly)
 
                     update informations:
-                        instanceVersion: instanceVersion of the class (int)
-                        lastModificationDatetime: datetime of the last modification of the class (datetime)
-                        strLastModificationDatetime (str) (readonly)
-                        lastModificationDatetimeIsoFormat (str) (readonly)
+                        instanceVersion: version of the instance, increased by 1 at each modification (int)
+                        lastModificationDatetime: datetime of the last modification of the class, in UTC (datetime)
+                        strLastModificationDatetime: text in the local time of the computer (str) (readonly)
+                        lastModificationDatetimeIsoFormat: iso text in UTC, used for save and transmit the datetime (str) (readonly)
 
                 main class informations:
                     classType: type of class (str)
                     classId: id of the class (int)
                     classCode: code of the class (int(hexa))
-                    classLevel: level of the class (int (0: default 1: low, 2: medium, 3: high))
+                    classLevel: level of the class (int (0: default, 1: low, 2: medium, 3: high))
                     className: name of the class (str)
                     classDescription: description of the class (str)
 
@@ -90,22 +90,22 @@ class Folder(MainClass):
                     folderAccessDatetimeIsoFormat (str) (readonly)
 
                 extra:
-                    description: description element (str)
-                    extraData: used for stock extra data of the element(dict)
+                    description: description of the element (str)
+                    extraData: used for store extra data of the element, the keys must be str (dict)
                     tags: list of tag (list(str))
-                    checksum: checksum of the class (str)
-                    priority: priority of the element (int (0: default 1: low, 2: medium, 3: high))
+                    checksum: fingerprint of the content of the class, it changes if an attribute changes (str) (readonly)
+                    priority: priority of the element (int (0: default, 1: low, 2: medium, 3: high))
 
                 status informations:
                     isActive: allow to know if the element is active (bool)
-                    isConform: allow to know if the class is conform (bool) (readOnly)
-                    isExpired: allow to know if the class is expired (bool) (readOnly)
+                    isConform: allow to know if the class is conform, all its attributes have an awaited value (bool) (readonly)
+                    isExpired: allow to know if the class is expired, its timeToLive is exceeded (bool) (readonly)
 
             methods:
                 __init__: init of the class, search the informations of the folder on the disk
 
                 static methods:
-                    check_attribute_type_conformity: method used for check the conformity of an attribute (return: bool)
+                    check_attribute_type_conformity: method used for check if an attribute has the awaited type (return: bool)
                     __init_from_dict__: method used for initialize the class from a dict, without search on the disk (return: Folder)
                     __init_from_json__: method used for initialize the class from json value, without search on the disk (return: Folder)
                     __init_from_bytes__: method used for initialize the class from bytes value, without search on the disk (return: Folder)
@@ -143,14 +143,14 @@ class Folder(MainClass):
                     refresh: method used for search again the informations of the folder on the disk (return: bool)
 
                 update methods:
-                    update: used for update the class (return: bool)
+                    update: used for update the class from a dict, the unknown keys are ignored (return: bool)
 
                 trans type methods:
-                    to_dict: used for trans type the class in dict (return: dict)
+                    to_dict: used for trans type the class in dict (return: dict ({} if the class is not conform))
                     from_dict: used for set the class from dict, without search on the disk (return: bool)
 
                 base methods:
-                    __str__
+                    __str__: text of the class (return: str (NOT_CONFORM_TEXT if the class is not conform))
     """
 
     def __init__(self, folderPath: str = "", includeContent: bool = True, id: int = 0, readOnly: bool = True, classType: str = "Folder", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "Folder", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
@@ -513,6 +513,12 @@ class Folder(MainClass):
     ###methods###
     """check methods"""
     def check_includeContent_conformity(self):
+        """
+            method used for check the includeContent attribute conformity
+
+                return:
+                    bool
+        """
         includeContentIsConform = False
 
         if self.check_attribute_type_conformity(self.includeContent, bool):
@@ -521,6 +527,12 @@ class Folder(MainClass):
         return includeContentIsConform
 
     def check_folderPath_conformity(self):
+        """
+            method used for check the folderPath attribute conformity
+
+                return:
+                    bool
+        """
         folderPathIsConform = False
 
         if self.check_attribute_type_conformity(self.folderPath, str):
@@ -529,6 +541,12 @@ class Folder(MainClass):
         return folderPathIsConform
 
     def check_folderRealPath_conformity(self):
+        """
+            method used for check the folderRealPath attribute conformity
+
+                return:
+                    bool
+        """
         folderRealPathIsConform = False
 
         if self.check_attribute_type_conformity(self.folderRealPath, str):
@@ -537,6 +555,12 @@ class Folder(MainClass):
         return folderRealPathIsConform
 
     def check_folderParentDirectory_conformity(self):
+        """
+            method used for check the folderParentDirectory attribute conformity
+
+                return:
+                    bool
+        """
         folderParentDirectoryIsConform = False
 
         if self.check_attribute_type_conformity(self.folderParentDirectory, str):
@@ -545,6 +569,12 @@ class Folder(MainClass):
         return folderParentDirectoryIsConform
 
     def check_folderName_conformity(self):
+        """
+            method used for check the folderName attribute conformity
+
+                return:
+                    bool
+        """
         folderNameIsConform = False
 
         if self.check_attribute_type_conformity(self.folderName, str):
@@ -553,6 +583,12 @@ class Folder(MainClass):
         return folderNameIsConform
 
     def check_folderPermissions_conformity(self):
+        """
+            method used for check the folderPermissions attribute conformity
+
+                return:
+                    bool
+        """
         folderPermissionsIsConform = False
 
         if self.check_attribute_type_conformity(self.folderPermissions, str):
@@ -561,6 +597,12 @@ class Folder(MainClass):
         return folderPermissionsIsConform
 
     def check_folderExists_conformity(self):
+        """
+            method used for check the folderExists attribute conformity
+
+                return:
+                    bool
+        """
         folderExistsIsConform = False
 
         if self.check_attribute_type_conformity(self.folderExists, bool):
@@ -569,6 +611,12 @@ class Folder(MainClass):
         return folderExistsIsConform
 
     def check_folderIsReadable_conformity(self):
+        """
+            method used for check the folderIsReadable attribute conformity
+
+                return:
+                    bool
+        """
         folderIsReadableIsConform = False
 
         if self.check_attribute_type_conformity(self.folderIsReadable, bool):
@@ -577,6 +625,12 @@ class Folder(MainClass):
         return folderIsReadableIsConform
 
     def check_folderIsWritable_conformity(self):
+        """
+            method used for check the folderIsWritable attribute conformity
+
+                return:
+                    bool
+        """
         folderIsWritableIsConform = False
 
         if self.check_attribute_type_conformity(self.folderIsWritable, bool):
@@ -585,6 +639,12 @@ class Folder(MainClass):
         return folderIsWritableIsConform
 
     def check_folderIsTraversable_conformity(self):
+        """
+            method used for check the folderIsTraversable attribute conformity
+
+                return:
+                    bool
+        """
         folderIsTraversableIsConform = False
 
         if self.check_attribute_type_conformity(self.folderIsTraversable, bool):
@@ -593,6 +653,12 @@ class Folder(MainClass):
         return folderIsTraversableIsConform
 
     def check_folderIsLink_conformity(self):
+        """
+            method used for check the folderIsLink attribute conformity
+
+                return:
+                    bool
+        """
         folderIsLinkIsConform = False
 
         if self.check_attribute_type_conformity(self.folderIsLink, bool):
@@ -601,6 +667,12 @@ class Folder(MainClass):
         return folderIsLinkIsConform
 
     def check_folderIsEmpty_conformity(self):
+        """
+            method used for check the folderIsEmpty attribute conformity
+
+                return:
+                    bool
+        """
         folderIsEmptyIsConform = False
 
         if self.check_attribute_type_conformity(self.folderIsEmpty, bool):
@@ -609,6 +681,12 @@ class Folder(MainClass):
         return folderIsEmptyIsConform
 
     def check_folderSize_conformity(self):
+        """
+            method used for check the folderSize attribute conformity
+
+                return:
+                    bool
+        """
         folderSizeIsConform = False
 
         if self.check_attribute_type_conformity(self.folderSize, int):
@@ -617,6 +695,12 @@ class Folder(MainClass):
         return folderSizeIsConform
 
     def check_folderFileCount_conformity(self):
+        """
+            method used for check the folderFileCount attribute conformity
+
+                return:
+                    bool
+        """
         folderFileCountIsConform = False
 
         if self.check_attribute_type_conformity(self.folderFileCount, int):
@@ -625,6 +709,12 @@ class Folder(MainClass):
         return folderFileCountIsConform
 
     def check_folderSubfolderCount_conformity(self):
+        """
+            method used for check the folderSubfolderCount attribute conformity
+
+                return:
+                    bool
+        """
         folderSubfolderCountIsConform = False
 
         if self.check_attribute_type_conformity(self.folderSubfolderCount, int):
@@ -633,6 +723,12 @@ class Folder(MainClass):
         return folderSubfolderCountIsConform
 
     def check_folderContentIsComplete_conformity(self):
+        """
+            method used for check the folderContentIsComplete attribute conformity
+
+                return:
+                    bool
+        """
         folderContentIsCompleteIsConform = False
 
         if self.check_attribute_type_conformity(self.folderContentIsComplete, bool):
@@ -641,6 +737,12 @@ class Folder(MainClass):
         return folderContentIsCompleteIsConform
 
     def check_folderCreationDatetime_conformity(self):
+        """
+            method used for check the folderCreationDatetime attribute conformity
+
+                return:
+                    bool
+        """
         folderCreationDatetimeIsConform = False
 
         if self.folderCreationDatetime is None or self.check_attribute_type_conformity(self.folderCreationDatetime, datetime):
@@ -649,6 +751,12 @@ class Folder(MainClass):
         return folderCreationDatetimeIsConform
 
     def check_folderModificationDatetime_conformity(self):
+        """
+            method used for check the folderModificationDatetime attribute conformity
+
+                return:
+                    bool
+        """
         folderModificationDatetimeIsConform = False
 
         if self.folderModificationDatetime is None or self.check_attribute_type_conformity(self.folderModificationDatetime, datetime):
@@ -657,6 +765,12 @@ class Folder(MainClass):
         return folderModificationDatetimeIsConform
 
     def check_folderAccessDatetime_conformity(self):
+        """
+            method used for check the folderAccessDatetime attribute conformity
+
+                return:
+                    bool
+        """
         folderAccessDatetimeIsConform = False
 
         if self.folderAccessDatetime is None or self.check_attribute_type_conformity(self.folderAccessDatetime, datetime):
@@ -665,6 +779,12 @@ class Folder(MainClass):
         return folderAccessDatetimeIsConform
 
     def check_folderCreationDatetimeIsoFormat_conformity(self):
+        """
+            method used for check the folderCreationDatetimeIsoFormat attribute conformity
+
+                return:
+                    bool
+        """
         folderCreationDatetimeIsoFormatIsConform = False
 
         if self.check_attribute_type_conformity(self.folderCreationDatetimeIsoFormat, str):
@@ -673,6 +793,12 @@ class Folder(MainClass):
         return folderCreationDatetimeIsoFormatIsConform
 
     def check_folderModificationDatetimeIsoFormat_conformity(self):
+        """
+            method used for check the folderModificationDatetimeIsoFormat attribute conformity
+
+                return:
+                    bool
+        """
         folderModificationDatetimeIsoFormatIsConform = False
 
         if self.check_attribute_type_conformity(self.folderModificationDatetimeIsoFormat, str):
@@ -681,6 +807,12 @@ class Folder(MainClass):
         return folderModificationDatetimeIsoFormatIsConform
 
     def check_folderAccessDatetimeIsoFormat_conformity(self):
+        """
+            method used for check the folderAccessDatetimeIsoFormat attribute conformity
+
+                return:
+                    bool
+        """
         folderAccessDatetimeIsoFormatIsConform = False
 
         if self.check_attribute_type_conformity(self.folderAccessDatetimeIsoFormat, str):
@@ -689,6 +821,12 @@ class Folder(MainClass):
         return folderAccessDatetimeIsoFormatIsConform
 
     def check_attributes_conformity(self):
+        """
+            method used for check the conformity of all attributes of the class
+
+                return:
+                    bool
+        """
         attributesAreConform = False
 
         if MainClass.check_attributes_conformity(self):
@@ -774,6 +912,12 @@ class Folder(MainClass):
 
     """update methods"""
     def update(self, updateData: dict):
+        """
+            method used for update the class from a dict: the keys are the names of the attributes, the unknown keys are ignored
+
+                return:
+                    bool
+        """
         success = False
 
         if self.readOnly == False:
@@ -787,6 +931,7 @@ class Folder(MainClass):
                     self.folderPath = updateData["folderPath"]
                     success = True
 
+                # the mother updates its own attributes
                 if MainClass.update(self, updateData):
                     success = True
 
@@ -794,6 +939,12 @@ class Folder(MainClass):
 
     """trans type methods"""
     def to_dict(self, excludeChecksum: bool = False):
+        """
+            method used for trans type the class in dict
+
+                return:
+                    dict ({} if the class is not conform)
+        """
         superData = False
         data = {}
 
@@ -823,15 +974,23 @@ class Folder(MainClass):
                     'folderAccessDatetimeIsoFormat': self.folderAccessDatetimeIsoFormat
                 }
 
+                # add the attributes of the mother
                 data.update(superData)
 
         return data
 
     def from_dict(self, data: dict):
+        """
+            method used for set the class from dict, the class does not change if a data is bad
+
+                return:
+                    bool
+        """
         success = False
 
         if self.check_attribute_type_conformity(data, dict):
             if self.readOnly == False:
+                # if a data is bad, the class takes back these values
                 backup = self.__dict__.copy()
 
                 try:
@@ -851,6 +1010,12 @@ class Folder(MainClass):
 
     """base methods"""
     def __str__(self):
+        """
+            method used for get the text of the class
+
+                return:
+                    str (NOT_CONFORM_TEXT if the class is not conform)
+        """
         if self.check_conformity():
             return (f"{MainClass.__str__(self)}\
                 includeContent: {self.includeContent}\n\

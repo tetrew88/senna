@@ -11,7 +11,7 @@ BASIC_CLASS_DESCRIPTION = "class contained all basic information/functinality of
 
 class ClassUnlocked(ClassStateChanged):
     """
-        class contained all basic information/functinality of a class unlocked event:
+        class contained all basic information/functionality of a class unlocked event:
             heritage:
                 MainClass
                 Exception
@@ -27,7 +27,7 @@ class ClassUnlocked(ClassStateChanged):
                 instanceVersion: int
                 classId: int
                 classCode: int
-                classLevel: int
+                classLevel: int (0: default, 1: low, 2: medium, 3: high)
                 className: str
                 classDescription: str
                 classType: str
@@ -35,8 +35,8 @@ class ClassUnlocked(ClassStateChanged):
                 extraData: dict
                 tags: list
                 sourceName: str
-                timeToLive: int
-                priority: int
+                timeToLive: int (in seconds, 0: immortal)
+                priority: int (0: default, 1: low, 2: medium, 3: high)
 
                 eventId: int
                 eventType: str
@@ -58,17 +58,18 @@ class ClassUnlocked(ClassStateChanged):
                 newState: str
 
             methods:
-                __init__: init of the class
+                __init__: init of the class, raise an error if a value is not conform
 
                 static methods:
-                    check_attribute_type_conformity: method used for check the conformity of an attribute (return: bool)
-                    __init_from_dict__: method used for initialize the class from a dict (return: ClassUnlocked)
-                    __init_from_json__: method used for initialize the class from json value (return: ClassUnlocked)
-                    __init_from_bytes__: method used for initialize the class from bytes value (return: ClassUnlocked)
+                    check_attribute_type_conformity: method used for check if an attribute has the awaited type (return: bool)
+                    __init_from_dict__: method used for initialize the class from a dict, written in Event (return: ClassUnlocked)
+                    __init_from_json__: method used for initialize the class from json value, written in Event (return: ClassUnlocked)
+                    __init_from_bytes__: method used for initialize the class from bytes value, written in Event (return: ClassUnlocked)
     """
 
     def __init__(self, stateName: str = "readOnly", oldState: str = "True", newState: str = "False", targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "classStateEvent", event: str = "class unlocked", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 0, eventLevel: int = 0, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "ClassUnlocked", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "ClassUnlocked", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
+            # only the default values are different: the mother checks and keeps all the attributes
             ClassStateChanged.__init__(self,
                                        stateName=stateName,
                                        oldState=oldState,
