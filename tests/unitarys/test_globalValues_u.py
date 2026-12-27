@@ -23,6 +23,7 @@ class Test_globalValues_u(unittest.TestCase):
                 bytes file values
                 system values
                 process values
+                network values
                 monitor values
                 values shared by the classes
     """
@@ -121,6 +122,21 @@ class Test_globalValues_u(unittest.TestCase):
         for systemName in globalValues.PROTECTED_PROCESS_PIDS:
             for processName in globalValues.PROTECTED_PROCESS_NAMES[systemName]:
                 assert processName == processName.lower()
+
+    def test_network_values(self):
+        assert globalValues.UNKNOWN_NETWORK_PORT == -1
+        assert globalValues.MAX_NETWORK_PORT == 65535
+        assert globalValues.LOCAL_NETWORK_ADDRESS == "127.0.0.1"
+        assert globalValues.MAX_HOST_LENGTH == 253
+        assert [globalValues.NETWORK_CONNECTION_TIMEOUT, globalValues.NETWORK_WAIT_TIMEOUT, globalValues.NETWORK_TRANSFER_TIMEOUT] == [5.0, 10.0, 10.0]
+        assert globalValues.MAX_NETWORK_TIMEOUT == globalValues.SECONDS_PER_DAY
+        assert globalValues.MAX_NETWORK_DATA_SIZE == 1024 * 1024
+        assert globalValues.MAX_WAITING_CONNECTIONS == 16
+        assert [globalValues.NETWORK_KEEPALIVE_DELAY, globalValues.NETWORK_KEEPALIVE_INTERVAL, globalValues.NETWORK_KEEPALIVE_COUNT] == [30, 10, 3]
+        assert [globalValues.NETWORK_CONNECTED, globalValues.NETWORK_REFUSED, globalValues.NETWORK_TIMEOUT, globalValues.NETWORK_UNREACHABLE, globalValues.NETWORK_UNKNOWN_HOST] == ["connected", "refused", "timeout", "unreachable", "unknownHost"]
+
+        # the biggest data can be written in the size sent before it
+        assert globalValues.MAX_NETWORK_DATA_SIZE < 256 ** globalValues.NETWORK_SIZE_LENGTH
 
     def test_monitor_values(self):
         assert globalValues.MONITOR_INTERVAL == 5.0

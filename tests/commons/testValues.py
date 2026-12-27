@@ -163,6 +163,8 @@ TEST_VALUES = {
     "filePath": ("testFilePath", "otherFilePath"),
     "folderPath": ("testFolderPath", "otherFolderPath"),
     "monitorAction": ("testMonitorAction", "otherMonitorAction"),
+    "networkPort": (5050, 6060),
+    "networkAction": ("testNetworkAction", "otherNetworkAction"),
     "operatingSystemValue": ("testOperatingSystemValue", "otherOperatingSystemValue"),
     "operatingSystemAction": ("testOperatingSystemAction", "otherOperatingSystemAction"),
     "processPid": (4444, 4545),
