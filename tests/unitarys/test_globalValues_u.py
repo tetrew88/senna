@@ -1,4 +1,5 @@
 """extra import"""
+import hashlib
 import unittest
 from datetime import datetime, timedelta, timezone
 
@@ -24,6 +25,7 @@ class Test_globalValues_u(unittest.TestCase):
                 system values
                 process values
                 network values
+                message values
                 monitor values
                 values shared by the classes
     """
@@ -60,7 +62,8 @@ class Test_globalValues_u(unittest.TestCase):
         assert globalValues.LOCAL_DATETIME_KEYS == {
             "strInstantiationDatetime": "instantiationDatetimeIsoFormat",
             "strLastModificationDatetime": "lastModificationDatetimeIsoFormat",
-            "strEventDatetime": "eventDatetimeIsoFormat"
+            "strEventDatetime": "eventDatetimeIsoFormat",
+            "strMessageDatetime": "messageDatetimeIsoFormat"
         }
         assert globalValues.TEXT_FORMATS == ["short", "medium", "long", "full"]
 
@@ -137,6 +140,12 @@ class Test_globalValues_u(unittest.TestCase):
 
         # the biggest data can be written in the size sent before it
         assert globalValues.MAX_NETWORK_DATA_SIZE < 256 ** globalValues.NETWORK_SIZE_LENGTH
+
+    def test_message_values(self):
+        assert hashlib.new(globalValues.MESSAGE_SIGNATURE_ALGORITHM).digest_size * 2 == globalValues.MESSAGE_SIGNATURE_LENGTH
+        assert globalValues.SECRET_KEY_SIZE * 2 >= globalValues.MIN_SECRET_KEY_LENGTH
+        assert [globalValues.SECRET_KEY_SIZE, globalValues.MIN_SECRET_KEY_LENGTH] == [32, 32]
+        assert timedelta(minutes=5).total_seconds() == globalValues.MAX_MESSAGE_AGE
 
     def test_monitor_values(self):
         assert globalValues.MONITOR_INTERVAL == 5.0

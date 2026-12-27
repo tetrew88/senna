@@ -88,6 +88,10 @@ TEST_VALUES = {
     "targetRegistryClassesCount": (2800, 2900),
     "targetRegistryModClassesCount": (1, 2),
     "targetRegistryIsLocked": (True, False),
+    "targetMessageSender": ("testTargetMessageSender", "otherTargetMessageSender"),
+    "targetMessageRecipient": ("testTargetMessageRecipient", "otherTargetMessageRecipient"),
+    "targetMessageSubject": ("testTargetMessageSubject", "otherTargetMessageSubject"),
+    "targetMessageContentName": ("testTargetMessageContentName", "otherTargetMessageContentName"),
 
     # target values: operating system
     "targetOperatingSystemRelease": ("testTargetOperatingSystemRelease", "otherTargetOperatingSystemRelease"),
@@ -165,6 +169,7 @@ TEST_VALUES = {
     "folderAction": ("testFolderAction", "otherFolderAction"),
     "filePath": ("testFilePath", "otherFilePath"),
     "folderPath": ("testFolderPath", "otherFolderPath"),
+    "messageAction": ("testMessageAction", "otherMessageAction"),
     "monitorAction": ("testMonitorAction", "otherMonitorAction"),
     "networkPort": (5050, 6060),
     "networkAction": ("testNetworkAction", "otherNetworkAction"),

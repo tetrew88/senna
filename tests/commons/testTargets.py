@@ -21,6 +21,7 @@ from pathlib import Path
 from globalValues import *
 from classes.mainClass import MainClass
 from classes.events.event import Event
+from classes.messages.message import Message
 from classes.monitors.monitor import Monitor
 from classes.monitors.processMonitor import ProcessMonitor
 from classes.monitors.systemMonitor import SystemMonitor
@@ -312,6 +313,48 @@ class ClassRegistryTarget(MainClassTarget):
 
         assert registry.lock() == True
         yield "locked registry", registry, {"targetRegistryIsLocked": True}
+
+
+class MessageTarget(MainClassTarget):
+    """
+        target: a message sent by a program to another program
+    """
+    targetClass = Message
+    setTargetMethods = ["set_target_from_instance", "set_target_from_message"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetMessageSender": "messageSender",
+        "targetMessageRecipient": "messageRecipient",
+        "targetMessageSubject": "messageSubject",
+        "targetMessageContentName": "messageContentName"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetMessageSender": "",
+        "targetMessageRecipient": "",
+        "targetMessageSubject": "",
+        "targetMessageContentName": ""
+    }
+    corruptedAttributes = ["_id", "_messageSender", "_messageContent"]
+
+    def build_source(self):
+        return Message(**SOURCE_VALUES, messageSender="kitchen", messageRecipient="homeAutomationSystem", messageSubject="alert", messageContentName="Event", messageContent=Event().to_dict())
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), Monitor(id=666), Event(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        message = Message(messageSender="kitchen", messageRecipient="homeAutomationSystem", messageSubject="getTemperature", readOnly=False)
+        yield "request", message, {"targetMessageSender": "kitchen", "targetMessageRecipient": "homeAutomationSystem", "targetMessageSubject": "getTemperature", "targetMessageContentName": ""}
+
+        assert message.set_content_from_instance(Event(), ClassRegistry()) == True
+        yield "message with an event", message, {"targetMessageContentName": "Event"}
+
+        assert message.sign(Message.create_secret_key()) == True
+        yield "signed message", message, {"targetMessageSender": "kitchen", "targetMessageContentName": "Event"}
+
+    def get_secret_sources(self, directory: str):
+        yield Message(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, messageContent={"account": "compte-secret", "address": "198.51.100.7"})
 
 
 """monitors"""
