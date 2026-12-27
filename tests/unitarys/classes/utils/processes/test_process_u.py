@@ -11,10 +11,14 @@ from tests.commons.testPrograms import *
 
 READONLY_ATTRIBUTES = ["processIdentity", "processName", "processStatus", "processUser", "processProgramPath", "processIsRunning", "processIsProtected", "processMemoryUsage",
                  "processProcessorUsage", "processParentPid", "processChildrenPids", "processExitCode", "processStartDatetime", "processStartDatetimeIsoFormat"]
+from tests.commons.commonClassTests_u import *
 
-class Test_process_u(unittest.TestCase):
+class Test_process_u(CommonClassTests_u, unittest.TestCase):
     """
         testing class of the Process
+
+            heritage:
+                CommonClassTests_u
 
             attribute:
                 process: class to test, a program which is not started
@@ -39,6 +43,8 @@ class Test_process_u(unittest.TestCase):
                     base methods
     """
 
+    coreClass = Process
+
     def setUp(self):
         self.process = Process(
             processCommand=WAITING_COMMAND,
@@ -52,6 +58,7 @@ class Test_process_u(unittest.TestCase):
             priority=2
         )
         self.addCleanup(self.kill_program)
+        self.instance = self.process
 
     def kill_program(self):
         """
@@ -172,16 +179,6 @@ class Test_process_u(unittest.TestCase):
             Process.__init_from_dict__(False)
         with self.assertRaises(KeyError):
             Process.__init_from_dict__({"processPid": 1})
-
-    def test__init_from_json__(self):
-        assert Process.__init_from_json__(self.process.to_json()) == self.process
-        with self.assertRaises(TypeError):
-            Process.__init_from_json__(False)
-
-    def test__init_from_bytes__(self):
-        assert Process.__init_from_bytes__(self.process.to_bytes()) == self.process
-        with self.assertRaises(TypeError):
-            Process.__init_from_bytes__(False)
 
     def test_search_process_informations(self):
         pid = ProcessTool.get_current_process_pid()

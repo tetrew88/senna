@@ -1,6 +1,3 @@
-"""extra import"""
-import json
-
 """core imports"""
 from classes.systems.system import *
 from classes.tools.systemTools.systemTool import SystemTool
@@ -91,9 +88,9 @@ class MainSystem(System):
 
                 static methods:
                     check_attribute_type_conformity: method used for check if an attribute has the awaited type (return: bool)
-                    __init_from_dict__: method used for initialize the class from a dict (return: MainSystem)
-                    __init_from_json__: method used for initialize the class from json value (return: MainSystem)
-                    __init_from_bytes__: method used for initialize the class from bytes value (return: MainSystem)
+                    __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: MainSystem)
+                    __init_from_json__: method used for initialize the class from json value, written in MainClass (return: MainSystem)
+                    __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: MainSystem)
 
                 search methods:
                     search_system_informations: method used for search the informations of the computer (return: bool)
@@ -131,91 +128,6 @@ class MainSystem(System):
 
         except Exception as error:
             raise error
-
-    ###static methods###
-    @staticmethod
-    def __init_from_dict__(data: dict):
-        """
-            method used for init the class from a dict, the saved informations are kept
-
-                return:
-                    MainSystem
-        """
-        self = False
-
-        try:
-            if MainSystem.check_attribute_type_conformity(data, dict):
-                try:
-                    self = MainSystem(
-                        id=data["id"],
-                        readOnly=data["readOnly"],
-                        classType=data["classType"],
-                        description=data["description"],
-                        extraData=data["extraData"],
-                        classId=data["classId"],
-                        classLevel=data["classLevel"],
-                        classCode=data["classCode"],
-                        className=data["className"],
-                        isActive=data["isActive"],
-                        instanceVersion=data["instanceVersion"],
-                        classDescription=data["classDescription"],
-                        tags=data["tags"],
-                        sourceName=data["sourceName"],
-                        timeToLive=data["timeToLive"],
-                        priority=data["priority"]
-                    )
-                    self.restore_system_informations(data)
-                    self.restore_identity(data)
-                except Exception as error:
-                    raise error
-            else:
-                raise TypeError("data must be dict")
-
-        except Exception as error:
-            raise error
-
-        return self
-
-    @staticmethod
-    def __init_from_json__(data):
-        """
-            method used for init the class from a json value
-
-                return:
-                    MainSystem
-        """
-        self = dictData = False
-
-        try:
-            dictData = json.loads(data)
-
-            self = MainSystem.__init_from_dict__(dictData)
-
-        except Exception as error:
-            raise error
-
-        return self
-
-    @staticmethod
-    def __init_from_bytes__(data):
-        """
-            method used for init the class from a bytes value
-
-                return:
-                    MainSystem
-        """
-        self = dictData = False
-
-        try:
-            if MainSystem.check_attribute_type_conformity(data, bytes):
-                self = MainSystem.__init_from_json__(data.decode(BYTES_ENCODING))
-            else:
-                raise TypeError("data must be bytes")
-
-        except Exception as error:
-            raise error
-
-        return self
 
     ###Properties###
     @property

@@ -5,10 +5,14 @@ import unittest
 """core imports"""
 from classes.tools.systemTools.systemComponentTools.systemStockageTools.systemStockageTool import *
 from classes.tools.systemTools.systemComponentTools.systemStockageTools.systemStockageTool import psutil
+from tests.commons.commonSystemToolTests_f import *
 
-class Test_systemStockageTool_f(unittest.TestCase):
+class Test_systemStockageTool_f(CommonSystemToolTests_f, unittest.TestCase):
     """
         functional testing class of the SystemStockageTool
+
+            heritage:
+                CommonSystemToolTests_f
 
             test scenarios:
                 serialization_pipeline
@@ -16,20 +20,7 @@ class Test_systemStockageTool_f(unittest.TestCase):
                 memory_before_a_copy
     """
 
-    def test_scenario_serialization_pipeline(self):
-        source = SystemStockageTool(id=5, toolName="exported tool", toolConfig={"option": 1}, readOnly=False)
-        received = SystemStockageTool.__init_from_bytes__(source.to_bytes())
-        assert received == source
-        assert received.checksum == source.checksum
-
-        target = SystemStockageTool(readOnly=False)
-        assert target.from_json(source.to_json()) == True
-        assert target == source
-
-        clone = source.clone(readOnly=False)
-        assert clone.uuid != source.uuid
-        assert clone.toolConfig == source.toolConfig
-        assert "toolName: exported tool" in str(clone)
+    coreClass = SystemStockageTool
 
     def test_scenario_real_computer(self):
         for stockageInformations in SystemStockageTool.get_stockages_informations():

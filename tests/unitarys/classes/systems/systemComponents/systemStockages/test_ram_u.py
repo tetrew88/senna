@@ -1,14 +1,19 @@
 """extra import"""
-import json
 import unittest
 from unittest import mock
 
 """core imports"""
 from classes.systems.systemComponents.systemStockages.ram import *
+from tests.commons.commonClassTests_u import *
+from tests.commons.commonSystemComponentTests_u import *
 
-class Test_ram_u(unittest.TestCase):
+class Test_ram_u(CommonSystemComponentTests_u, CommonClassTests_u, unittest.TestCase):
     """
         testing class of the Ram
+
+            heritage:
+                CommonSystemComponentTests_u
+                CommonClassTests_u
 
             test list:
                 class_conformity
@@ -34,6 +39,8 @@ class Test_ram_u(unittest.TestCase):
                 restore_folder_informations
     """
 
+    coreClass = Ram
+
     def setUp(self):
         self.ram = Ram(
             componentName="ram",
@@ -51,6 +58,7 @@ class Test_ram_u(unittest.TestCase):
             timeToLive=60,
             priority=2
         )
+        self.instance = self.ram
 
     def test_class_conformity(self):
         assert isinstance(self.ram, Ram)
@@ -100,40 +108,6 @@ class Test_ram_u(unittest.TestCase):
             Ram(systemId="bad")
         with self.assertRaises(TypeError):
             Ram(componentType=123)
-
-    """init methods tests"""
-    def test__init_from_dict__(self):
-        createdRam = Ram.__init_from_dict__(self.ram.to_dict())
-        assert isinstance(createdRam, Ram)
-        assert createdRam == self.ram
-        assert createdRam.checksum == self.ram.checksum
-
-        with self.assertRaises(TypeError):
-            Ram.__init_from_dict__(False)
-        with self.assertRaises(KeyError):
-            Ram.__init_from_dict__({"id": 1})
-
-    def test__init_from_json__(self):
-        createdRam = Ram.__init_from_json__(self.ram.to_json())
-        assert isinstance(createdRam, Ram)
-        assert createdRam == self.ram
-        assert createdRam.checksum == self.ram.checksum
-
-        with self.assertRaises(TypeError):
-            Ram.__init_from_json__(False)
-        with self.assertRaises(json.JSONDecodeError):
-            Ram.__init_from_json__("{invalid_json")
-
-    def test__init_from_bytes__(self):
-        createdRam = Ram.__init_from_bytes__(self.ram.to_bytes())
-        assert isinstance(createdRam, Ram)
-        assert createdRam == self.ram
-        assert createdRam.checksum == self.ram.checksum
-
-        with self.assertRaises(TypeError):
-            Ram.__init_from_bytes__("not_bytes")
-        with self.assertRaises(UnicodeDecodeError):
-            Ram.__init_from_bytes__(b"\xff\xfe")
 
     """properties tests"""
     def test_componentName(self):
@@ -195,18 +169,6 @@ class Test_ram_u(unittest.TestCase):
         self.ram.lock()
         with self.assertRaises(PermissionError):
             self.ram.stockageUsagePercentage = 25.5
-
-    def test_systemId(self):
-        self.ram.systemId = 8
-        assert self.ram.systemId == 8
-
-        with self.assertRaises(TypeError):
-            self.ram.systemId = "bad"
-        assert self.ram.systemId == 8
-
-        self.ram.lock()
-        with self.assertRaises(PermissionError):
-            self.ram.systemId = 8
 
     def test_readonly_attributes(self):
         for attributeName in ["componentType", "strStockageTotalMemory", "strStockageUsedMemory", "strStockageAvailableMemory"]:
@@ -304,22 +266,6 @@ class Test_ram_u(unittest.TestCase):
         assert data["componentType"] == "ram"
         assert data["checksum"] == self.ram.checksum
         assert "checksum" not in self.ram.to_dict(excludeChecksum=True).keys()
-
-    def test_from_dict(self):
-        target = Ram(readOnly=False)
-        assert target.from_dict(self.ram.to_dict()) == True
-        assert target == self.ram
-
-        checksum = target.checksum
-        corrupted = self.ram.to_dict() | {"systemId": "bad"}
-        assert target.from_dict(corrupted) == False
-        assert target.from_dict({}) == False
-        assert target.from_dict("not_a_dict") == False
-        assert target.checksum == checksum
-
-        # the class was locked by the last value
-        assert target.from_dict(self.ram.to_dict() | {"readOnly": True}) == True
-        assert target.from_dict(self.ram.to_dict()) == False
 
     """base methods tests"""
     def test__str__(self):

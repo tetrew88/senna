@@ -1,5 +1,4 @@
 """extra import"""
-import json
 import os
 import time
 import unittest
@@ -20,10 +19,14 @@ class RefusedDatetime(datetime):
             raise OSError("date refused by the system")
 
         return datetime.astimezone(self, tz)
+from tests.commons.commonClassTests_u import *
 
-class Test_timeTool_u(unittest.TestCase):
+class Test_timeTool_u(CommonClassTests_u, unittest.TestCase):
     """
         testing class of the TimeTool
+
+            heritage:
+                CommonClassTests_u
 
             attribute:
                 timeTool: class to test
@@ -108,6 +111,8 @@ class Test_timeTool_u(unittest.TestCase):
                     summer time of Paris (the timezone of the test can not be changed on Windows)
     """
 
+    coreClass = TimeTool
+
     @freeze_time("0001-01-01 01:01:01")
     def setUp(self):
         self.timeTool = TimeTool(
@@ -133,6 +138,7 @@ class Test_timeTool_u(unittest.TestCase):
             timeToLive=60,
             priority=2
         )
+        self.instance = self.timeTool
 
     @freeze_time("0001-01-01 01:01:01")
     def test_class_conformity(self):
@@ -155,37 +161,6 @@ class Test_timeTool_u(unittest.TestCase):
 
         with self.assertRaises(TypeError):
             TimeTool(toolId="bad_int")
-
-    @freeze_time("0001-01-01 01:01:01")
-    def test__init_from_dict__(self):
-        validDict = self.timeTool.to_dict()
-        createdTool = TimeTool.__init_from_dict__(validDict)
-
-        assert isinstance(createdTool, TimeTool)
-        assert isinstance(createdTool, Tool)
-        assert createdTool.uuid == self.timeTool.uuid
-        assert createdTool.isConform == True
-
-        with self.assertRaises(TypeError):
-            TimeTool.__init_from_dict__(False)
-        with self.assertRaises(KeyError):
-            TimeTool.__init_from_dict__({"toolId": 1})
-
-    @freeze_time("0001-01-01 01:01:01")
-    def test__init_from_json__(self):
-        createdTool = TimeTool.__init_from_json__(self.timeTool.to_json())
-        assert isinstance(createdTool, TimeTool)
-        assert createdTool.uuid == self.timeTool.uuid
-        with self.assertRaises(TypeError):
-            TimeTool.__init_from_json__(False)
-
-    @freeze_time("0001-01-01 01:01:01")
-    def test__init_from_bytes__(self):
-        createdTool = TimeTool.__init_from_bytes__(self.timeTool.to_bytes())
-        assert isinstance(createdTool, TimeTool)
-        assert createdTool.uuid == self.timeTool.uuid
-        with self.assertRaises(TypeError):
-            TimeTool.__init_from_bytes__(False)
 
     def use_paris_timezone(self):
         """

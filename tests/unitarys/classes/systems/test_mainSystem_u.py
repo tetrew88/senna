@@ -1,15 +1,18 @@
 """extra import"""
-import json
 import unittest
 from datetime import datetime, timezone
 from unittest import mock
 
 """core imports"""
 from classes.systems.mainSystem import *
+from tests.commons.commonClassTests_u import *
 
-class Test_mainSystem_u(unittest.TestCase):
+class Test_mainSystem_u(CommonClassTests_u, unittest.TestCase):
     """
         testing class of the MainSystem
+
+            heritage:
+                CommonClassTests_u
 
             test list:
                 class_conformity
@@ -25,6 +28,8 @@ class Test_mainSystem_u(unittest.TestCase):
                 from_dict
                 __str__
     """
+
+    coreClass = MainSystem
 
     def setUp(self):
         # false values: the tests give the same result on all the computers
@@ -47,6 +52,7 @@ class Test_mainSystem_u(unittest.TestCase):
             self.addCleanup(toolPatch.stop)
 
         self.mainSystem = MainSystem(id=1, readOnly=False, description="testDescription", timeToLive=60)
+        self.instance = self.mainSystem
 
     def test_class_conformity(self):
         assert isinstance(self.mainSystem, MainSystem)
@@ -70,34 +76,6 @@ class Test_mainSystem_u(unittest.TestCase):
 
         with self.assertRaises(TypeError):
             MainSystem(id="bad")
-
-    """init methods tests"""
-    def test__init_from_dict__(self):
-        createdMainSystem = MainSystem.__init_from_dict__(self.mainSystem.to_dict())
-        assert isinstance(createdMainSystem, MainSystem)
-        assert createdMainSystem == self.mainSystem
-        assert createdMainSystem.checksum == self.mainSystem.checksum
-
-        with self.assertRaises(TypeError):
-            MainSystem.__init_from_dict__(False)
-        with self.assertRaises(KeyError):
-            MainSystem.__init_from_dict__({"id": 1})
-
-    def test__init_from_json__(self):
-        assert MainSystem.__init_from_json__(self.mainSystem.to_json()) == self.mainSystem
-
-        with self.assertRaises(TypeError):
-            MainSystem.__init_from_json__(False)
-        with self.assertRaises(json.JSONDecodeError):
-            MainSystem.__init_from_json__("{invalid_json")
-
-    def test__init_from_bytes__(self):
-        assert MainSystem.__init_from_bytes__(self.mainSystem.to_bytes()) == self.mainSystem
-
-        with self.assertRaises(TypeError):
-            MainSystem.__init_from_bytes__("not_bytes")
-        with self.assertRaises(UnicodeDecodeError):
-            MainSystem.__init_from_bytes__(b"\xff\xfe")
 
     """properties tests"""
     def test_readonly_attributes(self):

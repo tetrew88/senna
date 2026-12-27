@@ -7,10 +7,16 @@ from unittest import mock
 
 """core imports"""
 from classes.utils.files.logFiles.logFile import *
+from tests.commons.commonClassTests_u import *
+from tests.commons.commonLogFileTests_u import *
 
-class Test_logFile_u(unittest.TestCase):
+class Test_logFile_u(CommonLogFileTests_u, CommonClassTests_u, unittest.TestCase):
     """
         testing class of the LogFile
+
+            heritage:
+                CommonLogFileTests_u
+                CommonClassTests_u
 
             attribute:
                 logFile: class to test
@@ -47,6 +53,9 @@ class Test_logFile_u(unittest.TestCase):
                         __str__
     """
 
+    coreClass = LogFile
+    toolClass = LogFileTool
+
     def setUp(self):
         self.tempDir = tempfile.TemporaryDirectory()
         self.directory = FileTool.get_file_path(self.tempDir.name)
@@ -67,6 +76,7 @@ class Test_logFile_u(unittest.TestCase):
             priority=2
         )
         self.levelCounts = {"DEBUG": 0, "INFO": 1, "WARNING": 0, "ERROR": 1, "CRITICAL": 0}
+        self.instance = self.logFile
 
     def tearDown(self):
         self.tempDir.cleanup()
@@ -78,26 +88,6 @@ class Test_logFile_u(unittest.TestCase):
         assert self.logFile.classType == "LogFile"
         assert self.logFile.className == "LogFile"
         assert self.logFile.isConform == True
-
-    def test_creation(self):
-        assert self.logFile.filePath == self.samplePath
-        assert self.logFile.fileExists == True
-        assert self.logFile.id == 1
-        assert self.logFile.tags == ["logTag"]
-        assert self.logFile.logIsAnalyzed == True
-        assert self.logFile.logIsValid == True
-        assert self.logFile.logEntryCount == 2
-        assert self.logFile.logDamagedLineCount == 0
-        assert self.logFile.logLevelCounts == self.levelCounts
-        assert self.logFile.logFirstDatetime == datetime(2026, 1, 1, 8, tzinfo=timezone.utc)
-        assert self.logFile.logLastDatetime == datetime(2026, 1, 1, 9, tzinfo=timezone.utc)
-        assert self.logFile.logFirstDatetimeIsoFormat == "2026-01-01T08:00:00+00:00"
-        assert self.logFile.logLastDatetimeIsoFormat == "2026-01-01T09:00:00+00:00"
-
-        with self.assertRaises(TypeError):
-            LogFile(filePath=123)
-        with self.assertRaises(TypeError):
-            LogFile(filePath=self.samplePath, includeChecksum="bad")
 
     def test_creation_without_file(self):
         for logFile in (LogFile(), LogFile(str(Path(self.directory) / "missing.log")), LogFile(self.directory)):
@@ -119,105 +109,13 @@ class Test_logFile_u(unittest.TestCase):
         assert emptyFile.logEntryCount == 0
         assert emptyFile.logFirstDatetime is None
 
-    def test_creation_without_analysis(self):
-        # includeChecksum=False: the log is never read, for the big files
-        with mock.patch.object(LogFileTool, "read_log_summary", side_effect=AssertionError("read")):
-            withoutAnalysis = LogFile(self.samplePath, includeChecksum=False)
-
-        assert withoutAnalysis.fileExists == True
-        assert withoutAnalysis.fileChecksum == ""
-        assert withoutAnalysis.logIsAnalyzed == False
-        assert withoutAnalysis.logEntryCount == -1
-        assert withoutAnalysis.isConform == True
-
-    def test_properties(self):
-        otherPath = str(Path(self.directory) / "other.log")
-        FileTool.write_file(otherPath, "damaged\n")
-
-        self.logFile.filePath = otherPath
-        assert self.logFile.fileName == "other.log"
-        assert self.logFile.logIsAnalyzed == True
-        assert self.logFile.logIsValid == False
-        assert self.logFile.logEntryCount == 0
-        assert self.logFile.logDamagedLineCount == 1
-
     def test_readOnly_properties(self):
         for attrName in ["logIsAnalyzed", "logIsValid", "logEntryCount", "logDamagedLineCount", "logLevelCounts", "logFirstDatetime", "logLastDatetime", "logFirstDatetimeIsoFormat", "logLastDatetimeIsoFormat"]:
             with self.assertRaises(PermissionError):
                 setattr(self.logFile, attrName, getattr(self.logFile, attrName))
 
     ###static methods###
-    def test__init_from_dict__(self):
-        validDict = self.logFile.to_dict()
-
-        # the saved informations are kept, without search on the disk
-        FileTool.delete_file(self.samplePath)
-        createdFile = LogFile.__init_from_dict__(validDict)
-
-        assert isinstance(createdFile, LogFile)
-        assert createdFile.uuid == self.logFile.uuid
-        assert createdFile.logEntryCount == 2
-        assert createdFile == self.logFile
-
-        with self.assertRaises(TypeError):
-            LogFile.__init_from_dict__(False)
-        with self.assertRaises(KeyError):
-            LogFile.__init_from_dict__({"filePath": self.samplePath})
-        with self.assertRaises(KeyError):
-            LogFile.__init_from_dict__(File(self.samplePath).to_dict())
-
-    def test__init_from_json__(self):
-        assert LogFile.__init_from_json__(self.logFile.to_json()) == self.logFile
-        with self.assertRaises(TypeError):
-            LogFile.__init_from_json__(False)
-
-    def test__init_from_bytes__(self):
-        assert LogFile.__init_from_bytes__(self.logFile.to_bytes()) == self.logFile
-        with self.assertRaises(TypeError):
-            LogFile.__init_from_bytes__(False)
-
-    def test_convert_log_summary(self):
-        assert LogFile.convert_log_summary(False) == {"logIsAnalyzed": False, "logEntryCount": -1, "logDamagedLineCount": -1, "logLevelCounts": {}, "logFirstDatetimeIsoFormat": "", "logLastDatetimeIsoFormat": ""}
-        assert LogFile.convert_log_summary(LogFileTool.read_log_summary(self.samplePath)) == {"logIsAnalyzed": True, "logEntryCount": 2, "logDamagedLineCount": 0, "logLevelCounts": self.levelCounts, "logFirstDatetimeIsoFormat": "2026-01-01T08:00:00+00:00", "logLastDatetimeIsoFormat": "2026-01-01T09:00:00+00:00"}
-
-    def test_search_log_informations(self):
-        assert LogFile.search_log_informations(self.samplePath)["logEntryCount"] == 2
-        assert LogFile.search_log_informations(self.samplePath, withAnalysis=False)["logEntryCount"] == -1
-        assert LogFile.search_log_informations("")["logIsAnalyzed"] == False
-
-    def test_search_file_informations(self):
-        informations = LogFile.search_file_informations(self.samplePath)
-        assert informations["filePath"] == self.samplePath
-        assert informations["logEntryCount"] == 2
-        assert LogFile.search_file_informations(self.samplePath, False)["logIsAnalyzed"] == False
-        assert LogFile.search_file_informations("")["logIsAnalyzed"] == False
-
     ###methods###
-    def test_check_methods(self):
-        assert self.logFile.check_attributes_conformity() == True
-
-        for attrName, badValues in [("logIsAnalyzed", ["bad", 1]), ("logEntryCount", ["bad", 1.5]), ("logDamagedLineCount", ["bad", None]), ("logLevelCounts", ["bad", {1: 1}, {"INFO": "bad"}])]:
-            checkMethod = getattr(self.logFile, f"check_{attrName}_conformity")
-            validValue = getattr(self.logFile, attrName)
-            assert checkMethod() == True
-
-            for badValue in badValues:
-                setattr(self.logFile, f"_{attrName}", badValue)
-                assert checkMethod() == False
-                assert self.logFile.check_attributes_conformity() == False
-            setattr(self.logFile, f"_{attrName}", validValue)
-
-        # the calculated properties are replaced on the class
-        for attrName, badValue in [("logIsValid", "bad"), ("logFirstDatetime", "bad"), ("logLastDatetime", 123), ("logFirstDatetimeIsoFormat", 123), ("logLastDatetimeIsoFormat", None)]:
-            checkMethod = getattr(self.logFile, f"check_{attrName}_conformity")
-            assert checkMethod() == True
-            with mock.patch.object(LogFile, attrName, new=badValue):
-                assert checkMethod() == False
-                assert self.logFile.check_attributes_conformity() == False
-
-        self.logFile._fileSize = "bad"
-        assert self.logFile.check_attributes_conformity() == False
-
     def test_restore_file_informations(self):
         informations = LogFile.search_file_informations(self.samplePath)
         logFile = LogFile(readOnly=False)
@@ -248,16 +146,6 @@ class Test_logFile_u(unittest.TestCase):
         self.logFile.lock()
         assert self.logFile.refresh() == False
 
-    def test_update(self):
-        otherPath = str(Path(self.directory) / "other.log")
-        FileTool.write_file(otherPath, "")
-
-        assert self.logFile.update({"filePath": otherPath, "description": "updated"}) == True
-        assert self.logFile.logEntryCount == 0
-        assert self.logFile.description == "updated"
-        assert self.logFile.update({"logEntryCount": 5}) == False
-        assert self.logFile.logEntryCount == 0
-
     def test_to_dict_and_from_dict(self):
         exported = self.logFile.to_dict()
         assert exported["logIsAnalyzed"] == True
@@ -283,12 +171,3 @@ class Test_logFile_u(unittest.TestCase):
 
         self.logFile._logEntryCount = "bad"
         assert self.logFile.to_dict() == {}
-
-    def test__str__(self):
-        assert "fileName: sample.log" in str(self.logFile)
-        assert "logIsValid: True" in str(self.logFile)
-        assert "logEntryCount: 2" in str(self.logFile)
-        assert "logLastDatetimeIsoFormat: 2026-01-01T09:00:00" in str(self.logFile)
-        assert str(self.logFile).count("filePath:") == 1
-        self.logFile._logEntryCount = "bad"
-        assert str(self.logFile) == "class not conform"

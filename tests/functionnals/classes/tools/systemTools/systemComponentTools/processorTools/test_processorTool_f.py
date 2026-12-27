@@ -5,10 +5,14 @@ from unittest import mock
 """core imports"""
 from classes.tools.systemTools.systemComponentTools.processorTools.processorTool import *
 from classes.tools.systemTools.systemComponentTools.processorTools.processorTool import psutil
+from tests.commons.commonSystemToolTests_f import *
 
-class Test_processorTool_f(unittest.TestCase):
+class Test_processorTool_f(CommonSystemToolTests_f, unittest.TestCase):
     """
         functional testing class of the ProcessorTool
+
+            heritage:
+                CommonSystemToolTests_f
 
             test scenarios:
                 serialization_pipeline
@@ -17,20 +21,7 @@ class Test_processorTool_f(unittest.TestCase):
                 one_usage_for_each_thread
     """
 
-    def test_scenario_serialization_pipeline(self):
-        source = ProcessorTool(id=5, toolName="exported tool", toolConfig={"option": 1}, readOnly=False)
-        received = ProcessorTool.__init_from_bytes__(source.to_bytes())
-        assert received == source
-        assert received.checksum == source.checksum
-
-        target = ProcessorTool(readOnly=False)
-        assert target.from_json(source.to_json()) == True
-        assert target == source
-
-        clone = source.clone(readOnly=False)
-        assert clone.uuid != source.uuid
-        assert clone.toolConfig == source.toolConfig
-        assert "toolName: exported tool" in str(clone)
+    coreClass = ProcessorTool
 
     def test_scenario_raspberry_pi(self):
         # false Raspberry Pi 5 with a 64 bits system

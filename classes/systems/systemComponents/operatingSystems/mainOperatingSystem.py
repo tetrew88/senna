@@ -1,6 +1,3 @@
-"""extra import"""
-import json
-
 """core imports"""
 from classes.systems.systemComponents.mainSystemComponent import *
 from classes.systems.systemComponents.operatingSystems.operatingSystem import *
@@ -94,9 +91,9 @@ class MainOperatingSystem(MainSystemComponent, OperatingSystem):
 
                 static methods:
                     check_attribute_type_conformity: method used for check if an attribute has the awaited type (return: bool)
-                    __init_from_dict__: method used for initialize the class from a dict (return: MainOperatingSystem)
-                    __init_from_json__: method used for initialize the class from json value (return: MainOperatingSystem)
-                    __init_from_bytes__: method used for initialize the class from bytes value (return: MainOperatingSystem)
+                    __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: MainOperatingSystem)
+                    __init_from_json__: method used for initialize the class from json value, written in MainClass (return: MainOperatingSystem)
+                    __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: MainOperatingSystem)
 
                 search methods:
                     search_component_informations: method used for search the informations of the component on the computer (return: dict)
@@ -132,92 +129,6 @@ class MainOperatingSystem(MainSystemComponent, OperatingSystem):
 
         except Exception as error:
             raise error
-
-    ###static methods###
-    @staticmethod
-    def __init_from_dict__(data: dict):
-        """
-            method used for init the class from a dict, the saved informations are kept
-
-                return:
-                    MainOperatingSystem
-        """
-        self = False
-
-        try:
-            if MainOperatingSystem.check_attribute_type_conformity(data, dict):
-                try:
-                    self = MainOperatingSystem(
-                        systemId=data["systemId"],
-                        id=data["id"],
-                        readOnly=data["readOnly"],
-                        classType=data["classType"],
-                        description=data["description"],
-                        extraData=data["extraData"],
-                        classId=data["classId"],
-                        classLevel=data["classLevel"],
-                        classCode=data["classCode"],
-                        className=data["className"],
-                        isActive=data["isActive"],
-                        instanceVersion=data["instanceVersion"],
-                        classDescription=data["classDescription"],
-                        tags=data["tags"],
-                        sourceName=data["sourceName"],
-                        timeToLive=data["timeToLive"],
-                        priority=data["priority"]
-                    )
-                    self.restore_component_informations(data)
-                    self.restore_identity(data)
-                except Exception as error:
-                    raise error
-            else:
-                raise TypeError("data must be dict")
-
-        except Exception as error:
-            raise error
-
-        return self
-
-    @staticmethod
-    def __init_from_json__(data):
-        """
-            method used for init the class from a json value
-
-                return:
-                    MainOperatingSystem
-        """
-        self = dictData = False
-
-        try:
-            dictData = json.loads(data)
-
-            self = MainOperatingSystem.__init_from_dict__(dictData)
-
-        except Exception as error:
-            raise error
-
-        return self
-
-    @staticmethod
-    def __init_from_bytes__(data):
-        """
-            method used for init the class from a bytes value
-
-                return:
-                    MainOperatingSystem
-        """
-        self = dictData = False
-
-        try:
-            if MainOperatingSystem.check_attribute_type_conformity(data, bytes):
-                self = MainOperatingSystem.__init_from_json__(data.decode(BYTES_ENCODING))
-            else:
-                raise TypeError("data must be bytes")
-
-        except Exception as error:
-            raise error
-
-        return self
 
     ###Properties###
     @property

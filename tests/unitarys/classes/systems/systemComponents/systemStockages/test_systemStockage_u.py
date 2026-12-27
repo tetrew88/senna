@@ -1,15 +1,20 @@
 """extra import"""
-import json
 import unittest
 from pathlib import Path
 from unittest import mock
 
 """core imports"""
 from classes.systems.systemComponents.systemStockages.systemStockage import *
+from tests.commons.commonClassTests_u import *
+from tests.commons.commonSystemComponentTests_u import *
 
-class Test_systemStockage_u(unittest.TestCase):
+class Test_systemStockage_u(CommonSystemComponentTests_u, CommonClassTests_u, unittest.TestCase):
     """
         testing class of the SystemStockage
+
+            heritage:
+                CommonSystemComponentTests_u
+                CommonClassTests_u
 
             test list:
                 class_conformity
@@ -36,6 +41,8 @@ class Test_systemStockage_u(unittest.TestCase):
                 refresh
     """
 
+    coreClass = SystemStockage
+
     def setUp(self):
         self.directory = FolderTool.get_folder_path(str(Path(__file__).parent))
 
@@ -56,6 +63,7 @@ class Test_systemStockage_u(unittest.TestCase):
             timeToLive=60,
             priority=2
         )
+        self.instance = self.systemStockage
 
     def test_class_conformity(self):
         assert isinstance(self.systemStockage, SystemStockage)
@@ -110,40 +118,6 @@ class Test_systemStockage_u(unittest.TestCase):
             SystemStockage(componentType=123)
         with self.assertRaises(TypeError):
             SystemStockage(includeContent="bad")
-
-    """init methods tests"""
-    def test__init_from_dict__(self):
-        createdSystemStockage = SystemStockage.__init_from_dict__(self.systemStockage.to_dict())
-        assert isinstance(createdSystemStockage, SystemStockage)
-        assert createdSystemStockage == self.systemStockage
-        assert createdSystemStockage.checksum == self.systemStockage.checksum
-
-        with self.assertRaises(TypeError):
-            SystemStockage.__init_from_dict__(False)
-        with self.assertRaises(KeyError):
-            SystemStockage.__init_from_dict__({"id": 1})
-
-    def test__init_from_json__(self):
-        createdSystemStockage = SystemStockage.__init_from_json__(self.systemStockage.to_json())
-        assert isinstance(createdSystemStockage, SystemStockage)
-        assert createdSystemStockage == self.systemStockage
-        assert createdSystemStockage.checksum == self.systemStockage.checksum
-
-        with self.assertRaises(TypeError):
-            SystemStockage.__init_from_json__(False)
-        with self.assertRaises(json.JSONDecodeError):
-            SystemStockage.__init_from_json__("{invalid_json")
-
-    def test__init_from_bytes__(self):
-        createdSystemStockage = SystemStockage.__init_from_bytes__(self.systemStockage.to_bytes())
-        assert isinstance(createdSystemStockage, SystemStockage)
-        assert createdSystemStockage == self.systemStockage
-        assert createdSystemStockage.checksum == self.systemStockage.checksum
-
-        with self.assertRaises(TypeError):
-            SystemStockage.__init_from_bytes__("not_bytes")
-        with self.assertRaises(UnicodeDecodeError):
-            SystemStockage.__init_from_bytes__(b"\xff\xfe")
 
     """properties tests"""
     def test_folderPath(self):
@@ -217,18 +191,6 @@ class Test_systemStockage_u(unittest.TestCase):
         self.systemStockage.lock()
         with self.assertRaises(PermissionError):
             self.systemStockage.stockageUsagePercentage = 25.5
-
-    def test_systemId(self):
-        self.systemStockage.systemId = 8
-        assert self.systemStockage.systemId == 8
-
-        with self.assertRaises(TypeError):
-            self.systemStockage.systemId = "bad"
-        assert self.systemStockage.systemId == 8
-
-        self.systemStockage.lock()
-        with self.assertRaises(PermissionError):
-            self.systemStockage.systemId = 8
 
     def test_readonly_attributes(self):
         for attributeName in ["componentType", "strStockageTotalMemory", "strStockageUsedMemory", "strStockageAvailableMemory"]:
@@ -327,22 +289,6 @@ class Test_systemStockage_u(unittest.TestCase):
         assert data["componentType"] == "systemStockage"
         assert data["checksum"] == self.systemStockage.checksum
         assert "checksum" not in self.systemStockage.to_dict(excludeChecksum=True).keys()
-
-    def test_from_dict(self):
-        target = SystemStockage(readOnly=False)
-        assert target.from_dict(self.systemStockage.to_dict()) == True
-        assert target == self.systemStockage
-
-        checksum = target.checksum
-        corrupted = self.systemStockage.to_dict() | {"systemId": "bad"}
-        assert target.from_dict(corrupted) == False
-        assert target.from_dict({}) == False
-        assert target.from_dict("not_a_dict") == False
-        assert target.checksum == checksum
-
-        # the class was locked by the last value
-        assert target.from_dict(self.systemStockage.to_dict() | {"readOnly": True}) == True
-        assert target.from_dict(self.systemStockage.to_dict()) == False
 
     """base methods tests"""
     def test__str__(self):

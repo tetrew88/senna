@@ -1,5 +1,4 @@
 """extra import"""
-import json
 import os
 import tempfile
 import unittest
@@ -10,10 +9,14 @@ from freezegun import freeze_time
 
 """core imports"""
 from classes.tools.fileTools.jsonFileTool import *
+from tests.commons.commonClassTests_u import *
 
-class Test_jsonFileTool_u(unittest.TestCase):
+class Test_jsonFileTool_u(CommonClassTests_u, unittest.TestCase):
     """
         testing class of the JsonFileTool
+
+            heritage:
+                CommonClassTests_u
 
             attribute:
                 jsonFileTool: class to test
@@ -57,6 +60,8 @@ class Test_jsonFileTool_u(unittest.TestCase):
                     permissions
     """
 
+    coreClass = JsonFileTool
+
     @freeze_time("0001-01-01 01:01:01")
     def setUp(self):
         self.jsonFileTool = JsonFileTool(
@@ -84,6 +89,7 @@ class Test_jsonFileTool_u(unittest.TestCase):
         )
         self.tempDir = tempfile.TemporaryDirectory()
         self.sampleFile = str(Path(self.tempDir.name) / "sample.json")
+        self.instance = self.jsonFileTool
 
     def tearDown(self):
         self.tempDir.cleanup()
@@ -110,37 +116,6 @@ class Test_jsonFileTool_u(unittest.TestCase):
 
         with self.assertRaises(TypeError):
             JsonFileTool(toolId="bad_int")
-
-    @freeze_time("0001-01-01 01:01:01")
-    def test__init_from_dict__(self):
-        validDict = self.jsonFileTool.to_dict()
-        createdTool = JsonFileTool.__init_from_dict__(validDict)
-
-        assert isinstance(createdTool, JsonFileTool)
-        assert isinstance(createdTool, Tool)
-        assert createdTool.uuid == self.jsonFileTool.uuid
-        assert createdTool.isConform == True
-
-        with self.assertRaises(TypeError):
-            JsonFileTool.__init_from_dict__(False)
-        with self.assertRaises(KeyError):
-            JsonFileTool.__init_from_dict__({"toolId": 1})
-
-    @freeze_time("0001-01-01 01:01:01")
-    def test__init_from_json__(self):
-        createdTool = JsonFileTool.__init_from_json__(self.jsonFileTool.to_json())
-        assert isinstance(createdTool, JsonFileTool)
-        assert createdTool.uuid == self.jsonFileTool.uuid
-        with self.assertRaises(TypeError):
-            JsonFileTool.__init_from_json__(False)
-
-    @freeze_time("0001-01-01 01:01:01")
-    def test__init_from_bytes__(self):
-        createdTool = JsonFileTool.__init_from_bytes__(self.jsonFileTool.to_bytes())
-        assert isinstance(createdTool, JsonFileTool)
-        assert createdTool.uuid == self.jsonFileTool.uuid
-        with self.assertRaises(TypeError):
-            JsonFileTool.__init_from_bytes__(False)
 
     def test_is_json_file(self):
         assert JsonFileTool.is_json_file(self.sampleFile) == False

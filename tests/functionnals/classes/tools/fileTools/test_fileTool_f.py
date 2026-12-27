@@ -1,17 +1,19 @@
 """extra import"""
-import json
 import tempfile
 import unittest
-from datetime import datetime
 from pathlib import Path
 from freezegun import freeze_time
 
 """core imports"""
 from classes.tools.fileTools.fileTool import *
+from tests.commons.commonToolTests_f import *
 
-class Test_fileTool_f(unittest.TestCase):
+class Test_fileTool_f(CommonToolTests_f, unittest.TestCase):
     """
         functional testing class of the FileTool
+
+            heritage:
+                CommonToolTests_f
 
             test scenarios:
                 1. End-to-end file workflow (write -> append -> metadata -> copy -> rename -> move -> delete)
@@ -19,6 +21,8 @@ class Test_fileTool_f(unittest.TestCase):
                 3. Data integrity & checksum verification across transfers
                 4. Cloning, comparison (__eq__, __ne__) & diff tracking
     """
+
+    coreClass = FileTool
 
     def setUp(self):
         self.tempDir = tempfile.TemporaryDirectory()
@@ -100,22 +104,6 @@ class Test_fileTool_f(unittest.TestCase):
         assert targetTool.from_bytes(exportedBytes) == True
         assert targetTool == sourceTool
 
-    @freeze_time("2026-01-01 12:00:00")
-    def test_scenario_checksum_integrity(self):
-        tool = FileTool(**self.baseData)
-        transmittedDict = tool.to_dict()
-        originalChecksum = transmittedDict["checksum"]
-
-        receivedTool = FileTool(readOnly=False)
-        assert receivedTool.from_dict(transmittedDict) == True
-        assert receivedTool.checksum == originalChecksum
-
-        tamperedDict = transmittedDict.copy()
-        tamperedDict["toolVersion"] = "9.9.9"
-        tamperedTool = FileTool(readOnly=False)
-        assert tamperedTool.from_dict(tamperedDict) == True
-        assert tamperedTool.checksum != originalChecksum
-
     def test_scenario_clone_and_diff_tracking(self):
         with freeze_time("2026-01-01 09:00:00"):
             original = FileTool(**self.baseData)
@@ -134,4 +122,3 @@ class Test_fileTool_f(unittest.TestCase):
             cloneTool.toolVersion = "1.1.0"
             differences = original.diff(cloneTool)
             assert differences["toolVersion"] == {"old": "1.0.0", "new": "1.1.0"}
-

@@ -3,10 +3,14 @@ import unittest
 
 """core imports"""
 from classes.systems.systemComponents.mainSystemComponent import *
+from tests.commons.commonSystemComponentTests_s import *
 
-class Test_mainSystemComponent_s(unittest.TestCase):
+class Test_mainSystemComponent_s(CommonSystemComponentTests_s, unittest.TestCase):
     """
         security testing class of the MainSystemComponent
+
+            heritage:
+                CommonSystemComponentTests_s
 
             test scenarios:
                 locked_component_can_not_be_changed
@@ -14,6 +18,8 @@ class Test_mainSystemComponent_s(unittest.TestCase):
                 corrupted_payloads
                 component_of_another_type_is_refused
     """
+
+    coreClass = MainSystemComponent
 
     def setUp(self):
         self.mainSystemComponent = MainSystemComponent(
@@ -27,6 +33,7 @@ class Test_mainSystemComponent_s(unittest.TestCase):
             timeToLive=60,
             priority=2
         )
+        self.instance = self.mainSystemComponent
 
     def test_security_locked_component_can_not_be_changed(self):
         self.mainSystemComponent.lock()
@@ -65,17 +72,6 @@ class Test_mainSystemComponent_s(unittest.TestCase):
             truncated = data.copy()
             del truncated[key]
             assert MainSystemComponent(readOnly=False).from_dict(truncated) == False, key
-
-    def test_security_corrupted_payloads(self):
-        checksum = self.mainSystemComponent.checksum
-
-        for payload in ["", "{invalid_json", "[]", "null", "12345"]:
-            assert self.mainSystemComponent.from_json(payload) == False
-
-        for payload in [b"\xff\xfe\xfd", b"{incomplete", b""]:
-            assert self.mainSystemComponent.from_bytes(payload) == False
-
-        assert self.mainSystemComponent.checksum == checksum
 
     def test_security_component_of_another_type_is_refused(self):
         data = self.mainSystemComponent.to_dict() | {"componentType": "forgedComponent"}

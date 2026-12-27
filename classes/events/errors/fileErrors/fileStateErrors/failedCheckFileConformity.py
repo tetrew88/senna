@@ -140,9 +140,9 @@ class FailedCheckFileConformity(FileStateError):
 
                 static methods:
                     check_attribute_type_conformity: method used for check if an attribute has the awaited type (return: bool)
-                    __init_from_dict__: method used for initialize the class from a dict, written in Event (return: FailedCheckFileConformity)
-                    __init_from_json__: method used for initialize the class from json value, written in Event (return: FailedCheckFileConformity)
-                    __init_from_bytes__: method used for initialize the class from bytes value, written in Event (return: FailedCheckFileConformity)
+                    __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: FailedCheckFileConformity)
+                    __init_from_json__: method used for initialize the class from json value, written in MainClass (return: FailedCheckFileConformity)
+                    __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: FailedCheckFileConformity)
     """
 
     def __init__(self, stateName: str = "isConform", oldState: str = "False", newState: str = "True", targetFilePath: str = "", targetFileName: str = "", targetFileSize: int = -1, targetFileChecksum: str = "", targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "fileStateError", event: str = "failed check file conformity", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = CODE_FAILURE, eventLevel: int = LEVEL_MEDIUM, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "FailedCheckFileConformity", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "FailedCheckFileConformity", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):

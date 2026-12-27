@@ -163,9 +163,9 @@ class RamCloned(SystemStockageCloned, RamLifeCycleEvent):
 
                 static methods:
                     check_attribute_type_conformity: method used for check if an attribute has the awaited type (return: bool)
-                    __init_from_dict__: method used for initialize the class from a dict, written in Event (return: RamCloned)
-                    __init_from_json__: method used for initialize the class from json value, written in Event (return: RamCloned)
-                    __init_from_bytes__: method used for initialize the class from bytes value, written in Event (return: RamCloned)
+                    __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: RamCloned)
+                    __init_from_json__: method used for initialize the class from json value, written in MainClass (return: RamCloned)
+                    __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: RamCloned)
 
                 set methods:
                     set_clone_from_instance: method used for set clone information from a Ram instance (return: bool)

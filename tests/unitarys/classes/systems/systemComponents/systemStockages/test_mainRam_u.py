@@ -1,14 +1,19 @@
 """extra import"""
-import json
 import unittest
 from unittest import mock
 
 """core imports"""
 from classes.systems.systemComponents.systemStockages.mainRam import *
+from tests.commons.commonClassTests_u import *
+from tests.commons.commonSystemComponentTests_u import *
 
-class Test_mainRam_u(unittest.TestCase):
+class Test_mainRam_u(CommonSystemComponentTests_u, CommonClassTests_u, unittest.TestCase):
     """
         testing class of the MainRam
+
+            heritage:
+                CommonSystemComponentTests_u
+                CommonClassTests_u
 
             test list:
                 class_conformity
@@ -32,6 +37,8 @@ class Test_mainRam_u(unittest.TestCase):
                 restore_folder_informations
     """
 
+    coreClass = MainRam
+
     def setUp(self):
         # false values: the tests give the same result on all the computers
         toolPatch = mock.patch.object(RamTool, "get_ram_informations", return_value={"totalMemory": 1000, "usedMemory": 250, "availableMemory": 750, "usagePercentage": 25.0})
@@ -49,6 +56,7 @@ class Test_mainRam_u(unittest.TestCase):
             timeToLive=60,
             priority=2
         )
+        self.instance = self.mainRam
 
     def test_class_conformity(self):
         assert isinstance(self.mainRam, MainRam)
@@ -87,53 +95,7 @@ class Test_mainRam_u(unittest.TestCase):
         with self.assertRaises(TypeError):
             MainRam(componentType=123)
 
-    """init methods tests"""
-    def test__init_from_dict__(self):
-        createdMainRam = MainRam.__init_from_dict__(self.mainRam.to_dict())
-        assert isinstance(createdMainRam, MainRam)
-        assert createdMainRam == self.mainRam
-        assert createdMainRam.checksum == self.mainRam.checksum
-
-        with self.assertRaises(TypeError):
-            MainRam.__init_from_dict__(False)
-        with self.assertRaises(KeyError):
-            MainRam.__init_from_dict__({"id": 1})
-
-    def test__init_from_json__(self):
-        createdMainRam = MainRam.__init_from_json__(self.mainRam.to_json())
-        assert isinstance(createdMainRam, MainRam)
-        assert createdMainRam == self.mainRam
-        assert createdMainRam.checksum == self.mainRam.checksum
-
-        with self.assertRaises(TypeError):
-            MainRam.__init_from_json__(False)
-        with self.assertRaises(json.JSONDecodeError):
-            MainRam.__init_from_json__("{invalid_json")
-
-    def test__init_from_bytes__(self):
-        createdMainRam = MainRam.__init_from_bytes__(self.mainRam.to_bytes())
-        assert isinstance(createdMainRam, MainRam)
-        assert createdMainRam == self.mainRam
-        assert createdMainRam.checksum == self.mainRam.checksum
-
-        with self.assertRaises(TypeError):
-            MainRam.__init_from_bytes__("not_bytes")
-        with self.assertRaises(UnicodeDecodeError):
-            MainRam.__init_from_bytes__(b"\xff\xfe")
-
     """properties tests"""
-    def test_systemId(self):
-        self.mainRam.systemId = 8
-        assert self.mainRam.systemId == 8
-
-        with self.assertRaises(TypeError):
-            self.mainRam.systemId = "bad"
-        assert self.mainRam.systemId == 8
-
-        self.mainRam.lock()
-        with self.assertRaises(PermissionError):
-            self.mainRam.systemId = 8
-
     def test_readonly_attributes(self):
         for attributeName in ["componentType", "componentName", "stockageTotalMemory", "stockageUsedMemory", "stockageAvailableMemory", "stockageUsagePercentage", "strStockageTotalMemory", "strStockageUsedMemory", "strStockageAvailableMemory"]:
             value = getattr(self.mainRam, attributeName)
@@ -217,19 +179,6 @@ class Test_mainRam_u(unittest.TestCase):
         assert self.mainRam.refresh() == False
 
     """update methods tests"""
-    def test_update(self):
-        assert self.mainRam.update({
-            "systemId": 8,
-            "description": "updated"
-        }) == True
-        assert self.mainRam.systemId == 8
-        assert self.mainRam.description == "updated"
-
-        assert self.mainRam.update({"unknownKey": 1}) == False
-        assert self.mainRam.update("not_a_dict") == False
-        assert self.mainRam.update({"readOnly": True}) == True
-        assert self.mainRam.update({"systemId": 99}) == False
-
     def test_update_does_not_change_the_searched_values(self):
         value = self.mainRam.componentName
         assert self.mainRam.update({"componentName": "forged"}) == False
@@ -247,22 +196,6 @@ class Test_mainRam_u(unittest.TestCase):
         assert data["stockageUsagePercentage"] == 25.0
         assert data["checksum"] == self.mainRam.checksum
         assert "checksum" not in self.mainRam.to_dict(excludeChecksum=True).keys()
-
-    def test_from_dict(self):
-        target = MainRam(readOnly=False)
-        assert target.from_dict(self.mainRam.to_dict()) == True
-        assert target == self.mainRam
-
-        checksum = target.checksum
-        corrupted = self.mainRam.to_dict() | {"systemId": "bad"}
-        assert target.from_dict(corrupted) == False
-        assert target.from_dict({}) == False
-        assert target.from_dict("not_a_dict") == False
-        assert target.checksum == checksum
-
-        # the class was locked by the last value
-        assert target.from_dict(self.mainRam.to_dict() | {"readOnly": True}) == True
-        assert target.from_dict(self.mainRam.to_dict()) == False
 
     """base methods tests"""
     def test__str__(self):

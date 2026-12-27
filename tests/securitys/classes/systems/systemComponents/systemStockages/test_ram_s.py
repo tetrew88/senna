@@ -3,10 +3,14 @@ import unittest
 
 """core imports"""
 from classes.systems.systemComponents.systemStockages.ram import *
+from tests.commons.commonSystemComponentTests_s import *
 
-class Test_ram_s(unittest.TestCase):
+class Test_ram_s(CommonSystemComponentTests_s, unittest.TestCase):
     """
         security testing class of the Ram
+
+            heritage:
+                CommonSystemComponentTests_s
 
             test scenarios:
                 locked_component_can_not_be_changed
@@ -15,6 +19,8 @@ class Test_ram_s(unittest.TestCase):
                 component_of_another_type_is_refused
                 folder_can_not_be_injected
     """
+
+    coreClass = Ram
 
     def setUp(self):
         self.ram = Ram(
@@ -33,6 +39,7 @@ class Test_ram_s(unittest.TestCase):
             timeToLive=60,
             priority=2
         )
+        self.instance = self.ram
 
     def test_security_locked_component_can_not_be_changed(self):
         self.ram.lock()
@@ -78,17 +85,6 @@ class Test_ram_s(unittest.TestCase):
             truncated = data.copy()
             del truncated[key]
             assert Ram(readOnly=False).from_dict(truncated) == False, key
-
-    def test_security_corrupted_payloads(self):
-        checksum = self.ram.checksum
-
-        for payload in ["", "{invalid_json", "[]", "null", "12345"]:
-            assert self.ram.from_json(payload) == False
-
-        for payload in [b"\xff\xfe\xfd", b"{incomplete", b""]:
-            assert self.ram.from_bytes(payload) == False
-
-        assert self.ram.checksum == checksum
 
     def test_security_component_of_another_type_is_refused(self):
         data = self.ram.to_dict() | {"componentType": "forgedComponent"}

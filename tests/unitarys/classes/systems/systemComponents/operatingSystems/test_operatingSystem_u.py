@@ -1,13 +1,18 @@
 """extra import"""
-import json
 import unittest
 
 """core imports"""
 from classes.systems.systemComponents.operatingSystems.operatingSystem import *
+from tests.commons.commonClassTests_u import *
+from tests.commons.commonSystemComponentTests_u import *
 
-class Test_operatingSystem_u(unittest.TestCase):
+class Test_operatingSystem_u(CommonSystemComponentTests_u, CommonClassTests_u, unittest.TestCase):
     """
         testing class of the OperatingSystem
+
+            heritage:
+                CommonSystemComponentTests_u
+                CommonClassTests_u
 
             test list:
                 class_conformity
@@ -28,6 +33,8 @@ class Test_operatingSystem_u(unittest.TestCase):
                 __str__
     """
 
+    coreClass = OperatingSystem
+
     def setUp(self):
         self.operatingSystem = OperatingSystem(
             componentName="Windows",
@@ -43,6 +50,7 @@ class Test_operatingSystem_u(unittest.TestCase):
             timeToLive=60,
             priority=2
         )
+        self.instance = self.operatingSystem
 
     def test_class_conformity(self):
         assert isinstance(self.operatingSystem, OperatingSystem)
@@ -80,40 +88,6 @@ class Test_operatingSystem_u(unittest.TestCase):
         with self.assertRaises(TypeError):
             OperatingSystem(componentType=123)
 
-    """init methods tests"""
-    def test__init_from_dict__(self):
-        createdOperatingSystem = OperatingSystem.__init_from_dict__(self.operatingSystem.to_dict())
-        assert isinstance(createdOperatingSystem, OperatingSystem)
-        assert createdOperatingSystem == self.operatingSystem
-        assert createdOperatingSystem.checksum == self.operatingSystem.checksum
-
-        with self.assertRaises(TypeError):
-            OperatingSystem.__init_from_dict__(False)
-        with self.assertRaises(KeyError):
-            OperatingSystem.__init_from_dict__({"id": 1})
-
-    def test__init_from_json__(self):
-        createdOperatingSystem = OperatingSystem.__init_from_json__(self.operatingSystem.to_json())
-        assert isinstance(createdOperatingSystem, OperatingSystem)
-        assert createdOperatingSystem == self.operatingSystem
-        assert createdOperatingSystem.checksum == self.operatingSystem.checksum
-
-        with self.assertRaises(TypeError):
-            OperatingSystem.__init_from_json__(False)
-        with self.assertRaises(json.JSONDecodeError):
-            OperatingSystem.__init_from_json__("{invalid_json")
-
-    def test__init_from_bytes__(self):
-        createdOperatingSystem = OperatingSystem.__init_from_bytes__(self.operatingSystem.to_bytes())
-        assert isinstance(createdOperatingSystem, OperatingSystem)
-        assert createdOperatingSystem == self.operatingSystem
-        assert createdOperatingSystem.checksum == self.operatingSystem.checksum
-
-        with self.assertRaises(TypeError):
-            OperatingSystem.__init_from_bytes__("not_bytes")
-        with self.assertRaises(UnicodeDecodeError):
-            OperatingSystem.__init_from_bytes__(b"\xff\xfe")
-
     """properties tests"""
     def test_componentName(self):
         self.operatingSystem.componentName = "Linux"
@@ -150,18 +124,6 @@ class Test_operatingSystem_u(unittest.TestCase):
         self.operatingSystem.lock()
         with self.assertRaises(PermissionError):
             self.operatingSystem.operatingSystemVersion = "12.0.1"
-
-    def test_systemId(self):
-        self.operatingSystem.systemId = 8
-        assert self.operatingSystem.systemId == 8
-
-        with self.assertRaises(TypeError):
-            self.operatingSystem.systemId = "bad"
-        assert self.operatingSystem.systemId == 8
-
-        self.operatingSystem.lock()
-        with self.assertRaises(PermissionError):
-            self.operatingSystem.systemId = 8
 
     def test_readonly_attributes(self):
         for attributeName in ["componentType"]:
@@ -241,22 +203,6 @@ class Test_operatingSystem_u(unittest.TestCase):
         assert data["componentType"] == "operatingSystem"
         assert data["checksum"] == self.operatingSystem.checksum
         assert "checksum" not in self.operatingSystem.to_dict(excludeChecksum=True).keys()
-
-    def test_from_dict(self):
-        target = OperatingSystem(readOnly=False)
-        assert target.from_dict(self.operatingSystem.to_dict()) == True
-        assert target == self.operatingSystem
-
-        checksum = target.checksum
-        corrupted = self.operatingSystem.to_dict() | {"systemId": "bad"}
-        assert target.from_dict(corrupted) == False
-        assert target.from_dict({}) == False
-        assert target.from_dict("not_a_dict") == False
-        assert target.checksum == checksum
-
-        # the class was locked by the last value
-        assert target.from_dict(self.operatingSystem.to_dict() | {"readOnly": True}) == True
-        assert target.from_dict(self.operatingSystem.to_dict()) == False
 
     """base methods tests"""
     def test__str__(self):

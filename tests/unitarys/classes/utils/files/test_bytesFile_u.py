@@ -10,10 +10,14 @@ from freezegun import freeze_time
 from classes.utils.files.bytesFile import *
 
 PNG_CONTENT = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
+from tests.commons.commonClassTests_u import *
 
-class Test_bytesFile_u(unittest.TestCase):
+class Test_bytesFile_u(CommonClassTests_u, unittest.TestCase):
     """
         testing class of the BytesFile
+
+            heritage:
+                CommonClassTests_u
 
             attribute:
                 bytesFile: class to test
@@ -51,6 +55,8 @@ class Test_bytesFile_u(unittest.TestCase):
                         __str__
     """
 
+    coreClass = BytesFile
+
     def setUp(self):
         self.tempDir = tempfile.TemporaryDirectory()
         self.directory = FileTool.get_file_path(self.tempDir.name)
@@ -69,6 +75,7 @@ class Test_bytesFile_u(unittest.TestCase):
             timeToLive=60,
             priority=2
         )
+        self.instance = self.bytesFile
 
     def tearDown(self):
         self.tempDir.cleanup()
@@ -144,16 +151,6 @@ class Test_bytesFile_u(unittest.TestCase):
             BytesFile.__init_from_dict__({"filePath": self.samplePath})
         with self.assertRaises(KeyError):
             BytesFile.__init_from_dict__(File(self.samplePath).to_dict())
-
-    def test__init_from_json__(self):
-        assert BytesFile.__init_from_json__(self.bytesFile.to_json()) == self.bytesFile
-        with self.assertRaises(TypeError):
-            BytesFile.__init_from_json__(False)
-
-    def test__init_from_bytes__(self):
-        assert BytesFile.__init_from_bytes__(self.bytesFile.to_bytes()) == self.bytesFile
-        with self.assertRaises(TypeError):
-            BytesFile.__init_from_bytes__(False)
 
     def test_read_bytes_sample(self):
         assert BytesFile.read_bytes_sample(self.samplePath) == PNG_CONTENT

@@ -154,9 +154,9 @@ class FailedUpdateJsonFilePath(FailedUpdateFilePath, JsonFileMetadataError):
 
                 static methods:
                     check_attribute_type_conformity: method used for check if an attribute has the awaited type (return: bool)
-                    __init_from_dict__: method used for initialize the class from a dict, written in Event (return: FailedUpdateJsonFilePath)
-                    __init_from_json__: method used for initialize the class from json value, written in Event (return: FailedUpdateJsonFilePath)
-                    __init_from_bytes__: method used for initialize the class from bytes value, written in Event (return: FailedUpdateJsonFilePath)
+                    __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: FailedUpdateJsonFilePath)
+                    __init_from_json__: method used for initialize the class from json value, written in MainClass (return: FailedUpdateJsonFilePath)
+                    __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: FailedUpdateJsonFilePath)
 
                 check methods:
                     check_attributes_conformity: method used for check the conformity of all attributes of the class (return: bool)

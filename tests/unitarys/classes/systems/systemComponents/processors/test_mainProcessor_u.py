@@ -1,14 +1,19 @@
 """extra import"""
-import json
 import unittest
 from unittest import mock
 
 """core imports"""
 from classes.systems.systemComponents.processors.mainProcessor import *
+from tests.commons.commonClassTests_u import *
+from tests.commons.commonSystemComponentTests_u import *
 
-class Test_mainProcessor_u(unittest.TestCase):
+class Test_mainProcessor_u(CommonSystemComponentTests_u, CommonClassTests_u, unittest.TestCase):
     """
         testing class of the MainProcessor
+
+            heritage:
+                CommonSystemComponentTests_u
+                CommonClassTests_u
 
             test list:
                 class_conformity
@@ -29,6 +34,8 @@ class Test_mainProcessor_u(unittest.TestCase):
                 __str__
     """
 
+    coreClass = MainProcessor
+
     def setUp(self):
         # false values: the tests give the same result on all the computers
         toolPatch = mock.patch.object(ProcessorTool, "get_processor_informations", return_value={"name": "test processor", "maxFrequency": 4200.0, "minFrequency": 800.0, "currentFrequency": 3600.0, "usagePercentage": 12.5, "coreCount": 8, "threadCount": 16})
@@ -46,6 +53,7 @@ class Test_mainProcessor_u(unittest.TestCase):
             timeToLive=60,
             priority=2
         )
+        self.instance = self.mainProcessor
 
     def test_class_conformity(self):
         assert isinstance(self.mainProcessor, MainProcessor)
@@ -80,53 +88,7 @@ class Test_mainProcessor_u(unittest.TestCase):
         with self.assertRaises(TypeError):
             MainProcessor(componentType=123)
 
-    """init methods tests"""
-    def test__init_from_dict__(self):
-        createdMainProcessor = MainProcessor.__init_from_dict__(self.mainProcessor.to_dict())
-        assert isinstance(createdMainProcessor, MainProcessor)
-        assert createdMainProcessor == self.mainProcessor
-        assert createdMainProcessor.checksum == self.mainProcessor.checksum
-
-        with self.assertRaises(TypeError):
-            MainProcessor.__init_from_dict__(False)
-        with self.assertRaises(KeyError):
-            MainProcessor.__init_from_dict__({"id": 1})
-
-    def test__init_from_json__(self):
-        createdMainProcessor = MainProcessor.__init_from_json__(self.mainProcessor.to_json())
-        assert isinstance(createdMainProcessor, MainProcessor)
-        assert createdMainProcessor == self.mainProcessor
-        assert createdMainProcessor.checksum == self.mainProcessor.checksum
-
-        with self.assertRaises(TypeError):
-            MainProcessor.__init_from_json__(False)
-        with self.assertRaises(json.JSONDecodeError):
-            MainProcessor.__init_from_json__("{invalid_json")
-
-    def test__init_from_bytes__(self):
-        createdMainProcessor = MainProcessor.__init_from_bytes__(self.mainProcessor.to_bytes())
-        assert isinstance(createdMainProcessor, MainProcessor)
-        assert createdMainProcessor == self.mainProcessor
-        assert createdMainProcessor.checksum == self.mainProcessor.checksum
-
-        with self.assertRaises(TypeError):
-            MainProcessor.__init_from_bytes__("not_bytes")
-        with self.assertRaises(UnicodeDecodeError):
-            MainProcessor.__init_from_bytes__(b"\xff\xfe")
-
     """properties tests"""
-    def test_systemId(self):
-        self.mainProcessor.systemId = 8
-        assert self.mainProcessor.systemId == 8
-
-        with self.assertRaises(TypeError):
-            self.mainProcessor.systemId = "bad"
-        assert self.mainProcessor.systemId == 8
-
-        self.mainProcessor.lock()
-        with self.assertRaises(PermissionError):
-            self.mainProcessor.systemId = 8
-
     def test_readonly_attributes(self):
         for attributeName in ["componentType", "componentName", "processorMaxFrequency", "processorMinFrequency", "processorCurrentFrequency", "processorUsagePercentage", "processorCoreCount", "processorThreadCount"]:
             value = getattr(self.mainProcessor, attributeName)
@@ -208,19 +170,6 @@ class Test_mainProcessor_u(unittest.TestCase):
         assert self.mainProcessor.refresh() == False
 
     """update methods tests"""
-    def test_update(self):
-        assert self.mainProcessor.update({
-            "systemId": 8,
-            "description": "updated"
-        }) == True
-        assert self.mainProcessor.systemId == 8
-        assert self.mainProcessor.description == "updated"
-
-        assert self.mainProcessor.update({"unknownKey": 1}) == False
-        assert self.mainProcessor.update("not_a_dict") == False
-        assert self.mainProcessor.update({"readOnly": True}) == True
-        assert self.mainProcessor.update({"systemId": 99}) == False
-
     def test_update_does_not_change_the_searched_values(self):
         value = self.mainProcessor.componentName
         assert self.mainProcessor.update({"componentName": "forged"}) == False
@@ -240,22 +189,6 @@ class Test_mainProcessor_u(unittest.TestCase):
         assert data["processorThreadCount"] == 16
         assert data["checksum"] == self.mainProcessor.checksum
         assert "checksum" not in self.mainProcessor.to_dict(excludeChecksum=True).keys()
-
-    def test_from_dict(self):
-        target = MainProcessor(readOnly=False)
-        assert target.from_dict(self.mainProcessor.to_dict()) == True
-        assert target == self.mainProcessor
-
-        checksum = target.checksum
-        corrupted = self.mainProcessor.to_dict() | {"systemId": "bad"}
-        assert target.from_dict(corrupted) == False
-        assert target.from_dict({}) == False
-        assert target.from_dict("not_a_dict") == False
-        assert target.checksum == checksum
-
-        # the class was locked by the last value
-        assert target.from_dict(self.mainProcessor.to_dict() | {"readOnly": True}) == True
-        assert target.from_dict(self.mainProcessor.to_dict()) == False
 
     """base methods tests"""
     def test__str__(self):

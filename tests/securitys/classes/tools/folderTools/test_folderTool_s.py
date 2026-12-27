@@ -1,21 +1,23 @@
 """extra import"""
 import errno
-import json
 import os
 import shutil
 import tempfile
 import unittest
-from datetime import datetime
 from pathlib import Path
 from unittest import mock
 from freezegun import freeze_time
 
 """core imports"""
 from classes.tools.folderTools.folderTool import *
+from tests.commons.commonToolTests_s import *
 
-class Test_folderTool_s(unittest.TestCase):
+class Test_folderTool_s(CommonToolTests_s, unittest.TestCase):
     """
         security testing class of the FolderTool
+
+            heritage:
+                CommonToolTests_s
 
             test scenarios:
                 1. Read-only bypass attempts on FolderTool instance
@@ -29,6 +31,8 @@ class Test_folderTool_s(unittest.TestCase):
                 9. Boundary & oversized payload resilience
                 10. Cryptographic checksum integrity & tampering detection
     """
+
+    coreClass = FolderTool
 
     @freeze_time("2026-01-01 00:00:00")
     def setUp(self):
@@ -59,15 +63,6 @@ class Test_folderTool_s(unittest.TestCase):
 
     def tearDown(self):
         self.tempDir.cleanup()
-
-    def test_security_readonly_bypass_attempts(self):
-        for attrName, maliciousValue in [("toolName", "Forged"), ("toolConfig", {"safeMode": False}), ("readOnly", False)]:
-            with self.assertRaises(PermissionError):
-                setattr(self.lockedTool, attrName, maliciousValue)
-
-        assert self.lockedTool.configure({"safeMode": False}) == False
-        assert self.lockedTool.update({"toolName": "Forged", "readOnly": False}) == False
-        assert self.lockedTool.readOnly == True
 
     def test_security_path_traversal_protection(self):
         for traversalName in ["../evil", "..\\evil", "/etc", "C:\\evil", "D:evil", "evil:hidden", "sub/evil", "sub\\evil", ".", "..", ""]:
@@ -201,16 +196,3 @@ class Test_folderTool_s(unittest.TestCase):
         assert len(self.writableTool.toolName) == 100_000
         assert self.writableTool.isConform == True
         assert isinstance(self.writableTool.to_bytes(), bytes)
-
-    @freeze_time("2026-01-01 00:00:00")
-    def test_security_checksum_tampering_detection(self):
-        tool = FolderTool(id=10, toolId=55, toolConfig={"safe": True}, readOnly=False)
-        exported = tool.to_dict()
-        trustedChecksum = exported["checksum"]
-        assert tool.checksum == trustedChecksum
-
-        tamperedData = exported.copy()
-        tamperedData["toolConfig"] = {"safe": False}
-        rebuiltTool = FolderTool(readOnly=False)
-        assert rebuiltTool.from_dict(tamperedData) == True
-        assert rebuiltTool.checksum != trustedChecksum

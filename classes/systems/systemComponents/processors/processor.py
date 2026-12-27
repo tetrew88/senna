@@ -1,6 +1,3 @@
-"""extra import"""
-import json
-
 """core imports"""
 from classes.systems.systemComponents.systemComponent import *
 
@@ -102,9 +99,10 @@ class Processor(SystemComponent):
 
                 static methods:
                     check_attribute_type_conformity: method used for check if an attribute has the awaited type (return: bool)
-                    __init_from_dict__: method used for initialize the class from a dict (return: Processor)
-                    __init_from_json__: method used for initialize the class from json value (return: Processor)
-                    __init_from_bytes__: method used for initialize the class from bytes value (return: Processor)
+                    get_restored_attributes_names: method used for get the names of the attributes not given to the __init__ by __init_from_dict__ (return: list(str))
+                    __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: Processor)
+                    __init_from_json__: method used for initialize the class from json value, written in MainClass (return: Processor)
+                    __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: Processor)
 
                 check methods:
                     check_processorMaxFrequency_conformity: method used for check the conformity of the processorMaxFrequency attribute (return: bool)
@@ -169,95 +167,15 @@ class Processor(SystemComponent):
 
     ###static methods###
     @staticmethod
-    def __init_from_dict__(data: dict):
+    def get_restored_attributes_names():
         """
-            method used for init the class from a dict
+            method used for get the names of the attributes which are not given to the __init__ by __init_from_dict__
+            (the componentType is fixed by the class)
 
                 return:
-                    Processor
+                    list(str)
         """
-        self = False
-
-        try:
-            if Processor.check_attribute_type_conformity(data, dict):
-                try:
-                    self = Processor(
-                        componentName=data["componentName"],
-                        processorMaxFrequency=data["processorMaxFrequency"],
-                        processorMinFrequency=data["processorMinFrequency"],
-                        processorCurrentFrequency=data["processorCurrentFrequency"],
-                        processorUsagePercentage=data["processorUsagePercentage"],
-                        processorCoreCount=data["processorCoreCount"],
-                        processorThreadCount=data["processorThreadCount"],
-                        systemId=data["systemId"],
-                        id=data["id"],
-                        readOnly=data["readOnly"],
-                        classType=data["classType"],
-                        description=data["description"],
-                        extraData=data["extraData"],
-                        classId=data["classId"],
-                        classLevel=data["classLevel"],
-                        classCode=data["classCode"],
-                        className=data["className"],
-                        isActive=data["isActive"],
-                        instanceVersion=data["instanceVersion"],
-                        classDescription=data["classDescription"],
-                        tags=data["tags"],
-                        sourceName=data["sourceName"],
-                        timeToLive=data["timeToLive"],
-                        priority=data["priority"]
-                    )
-                    self.restore_identity(data)
-                except Exception as error:
-                    raise error
-            else:
-                raise TypeError("data must be dict")
-
-        except Exception as error:
-            raise error
-
-        return self
-
-    @staticmethod
-    def __init_from_json__(data):
-        """
-            method used for init the class from a json value
-
-                return:
-                    Processor
-        """
-        self = dictData = False
-
-        try:
-            dictData = json.loads(data)
-
-            self = Processor.__init_from_dict__(dictData)
-
-        except Exception as error:
-            raise error
-
-        return self
-
-    @staticmethod
-    def __init_from_bytes__(data):
-        """
-            method used for init the class from a bytes value
-
-                return:
-                    Processor
-        """
-        self = dictData = False
-
-        try:
-            if Processor.check_attribute_type_conformity(data, bytes):
-                self = Processor.__init_from_json__(data.decode(BYTES_ENCODING))
-            else:
-                raise TypeError("data must be bytes")
-
-        except Exception as error:
-            raise error
-
-        return self
+        return ["componentType"]
 
     ###Properties###
     @property

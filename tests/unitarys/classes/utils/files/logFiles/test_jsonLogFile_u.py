@@ -7,10 +7,16 @@ from unittest import mock
 
 """core imports"""
 from classes.utils.files.logFiles.jsonLogFile import *
+from tests.commons.commonClassTests_u import *
+from tests.commons.commonLogFileTests_u import *
 
-class Test_jsonLogFile_u(unittest.TestCase):
+class Test_jsonLogFile_u(CommonLogFileTests_u, CommonClassTests_u, unittest.TestCase):
     """
         testing class of the JsonLogFile
+
+            heritage:
+                CommonLogFileTests_u
+                CommonClassTests_u
 
             attribute:
                 jsonLogFile: class to test
@@ -48,6 +54,9 @@ class Test_jsonLogFile_u(unittest.TestCase):
                         __str__
     """
 
+    coreClass = JsonLogFile
+    toolClass = JsonLogFileTool
+
     def setUp(self):
         self.tempDir = tempfile.TemporaryDirectory()
         self.directory = FileTool.get_file_path(self.tempDir.name)
@@ -68,6 +77,7 @@ class Test_jsonLogFile_u(unittest.TestCase):
             priority=2
         )
         self.levelCounts = {"DEBUG": 0, "INFO": 1, "WARNING": 0, "ERROR": 1, "CRITICAL": 0}
+        self.instance = self.jsonLogFile
 
     def tearDown(self):
         self.tempDir.cleanup()
@@ -81,26 +91,6 @@ class Test_jsonLogFile_u(unittest.TestCase):
         assert self.jsonLogFile.classType == "JsonLogFile"
         assert self.jsonLogFile.className == "JsonLogFile"
         assert self.jsonLogFile.isConform == True
-
-    def test_creation(self):
-        assert self.jsonLogFile.filePath == self.samplePath
-        assert self.jsonLogFile.fileExists == True
-        assert self.jsonLogFile.id == 1
-        assert self.jsonLogFile.tags == ["logTag"]
-        assert self.jsonLogFile.logIsAnalyzed == True
-        assert self.jsonLogFile.logIsValid == True
-        assert self.jsonLogFile.logEntryCount == 2
-        assert self.jsonLogFile.logDamagedLineCount == 0
-        assert self.jsonLogFile.logLevelCounts == self.levelCounts
-        assert self.jsonLogFile.logFirstDatetime == datetime(2026, 1, 1, 8, tzinfo=timezone.utc)
-        assert self.jsonLogFile.logLastDatetime == datetime(2026, 1, 1, 9, tzinfo=timezone.utc)
-        assert self.jsonLogFile.logFirstDatetimeIsoFormat == "2026-01-01T08:00:00+00:00"
-        assert self.jsonLogFile.logLastDatetimeIsoFormat == "2026-01-01T09:00:00+00:00"
-
-        with self.assertRaises(TypeError):
-            JsonLogFile(filePath=123)
-        with self.assertRaises(TypeError):
-            JsonLogFile(filePath=self.samplePath, includeChecksum="bad")
 
     def test_creation_without_file(self):
         for jsonLogFile in (JsonLogFile(), JsonLogFile(str(Path(self.directory) / "missing.log")), JsonLogFile(self.directory)):
@@ -122,79 +112,12 @@ class Test_jsonLogFile_u(unittest.TestCase):
         assert emptyFile.logEntryCount == 0
         assert emptyFile.logFirstDatetime is None
 
-    def test_creation_without_analysis(self):
-        # includeChecksum=False: the log is never read, for the big files
-        with mock.patch.object(JsonLogFileTool, "read_log_summary", side_effect=AssertionError("read")):
-            withoutAnalysis = JsonLogFile(self.samplePath, includeChecksum=False)
-
-        assert withoutAnalysis.fileExists == True
-        assert withoutAnalysis.fileChecksum == ""
-        assert withoutAnalysis.logIsAnalyzed == False
-        assert withoutAnalysis.logEntryCount == -1
-        assert withoutAnalysis.isConform == True
-
-    def test_properties(self):
-        otherPath = str(Path(self.directory) / "other.log")
-        FileTool.write_file(otherPath, "damaged\n")
-
-        self.jsonLogFile.filePath = otherPath
-        assert self.jsonLogFile.fileName == "other.log"
-        assert self.jsonLogFile.logIsAnalyzed == True
-        assert self.jsonLogFile.logIsValid == False
-        assert self.jsonLogFile.logEntryCount == 0
-        assert self.jsonLogFile.logDamagedLineCount == 1
-
     def test_readOnly_properties(self):
         for attrName in ["jsonIsValid", "jsonRootType", "jsonKeys", "jsonLength", "logIsAnalyzed", "logIsValid", "logEntryCount", "logDamagedLineCount", "logLevelCounts", "logFirstDatetime", "logLastDatetime", "logFirstDatetimeIsoFormat", "logLastDatetimeIsoFormat"]:
             with self.assertRaises(PermissionError):
                 setattr(self.jsonLogFile, attrName, getattr(self.jsonLogFile, attrName))
 
     ###static methods###
-    def test__init_from_dict__(self):
-        validDict = self.jsonLogFile.to_dict()
-
-        # the saved informations are kept, without search on the disk
-        FileTool.delete_file(self.samplePath)
-        createdFile = JsonLogFile.__init_from_dict__(validDict)
-
-        assert isinstance(createdFile, JsonLogFile)
-        assert createdFile.uuid == self.jsonLogFile.uuid
-        assert createdFile.logEntryCount == 2
-        assert createdFile == self.jsonLogFile
-
-        with self.assertRaises(TypeError):
-            JsonLogFile.__init_from_dict__(False)
-        with self.assertRaises(KeyError):
-            JsonLogFile.__init_from_dict__({"filePath": self.samplePath})
-        with self.assertRaises(KeyError):
-            JsonLogFile.__init_from_dict__(File(self.samplePath).to_dict())
-
-    def test__init_from_json__(self):
-        assert JsonLogFile.__init_from_json__(self.jsonLogFile.to_json()) == self.jsonLogFile
-        with self.assertRaises(TypeError):
-            JsonLogFile.__init_from_json__(False)
-
-    def test__init_from_bytes__(self):
-        assert JsonLogFile.__init_from_bytes__(self.jsonLogFile.to_bytes()) == self.jsonLogFile
-        with self.assertRaises(TypeError):
-            JsonLogFile.__init_from_bytes__(False)
-
-    def test_convert_log_summary(self):
-        assert JsonLogFile.convert_log_summary(False) == {"logIsAnalyzed": False, "logEntryCount": -1, "logDamagedLineCount": -1, "logLevelCounts": {}, "logFirstDatetimeIsoFormat": "", "logLastDatetimeIsoFormat": ""}
-        assert JsonLogFile.convert_log_summary(JsonLogFileTool.read_log_summary(self.samplePath)) == {"logIsAnalyzed": True, "logEntryCount": 2, "logDamagedLineCount": 0, "logLevelCounts": self.levelCounts, "logFirstDatetimeIsoFormat": "2026-01-01T08:00:00+00:00", "logLastDatetimeIsoFormat": "2026-01-01T09:00:00+00:00"}
-
-    def test_search_log_informations(self):
-        assert JsonLogFile.search_log_informations(self.samplePath)["logEntryCount"] == 2
-        assert JsonLogFile.search_log_informations(self.samplePath, withAnalysis=False)["logEntryCount"] == -1
-        assert JsonLogFile.search_log_informations("")["logIsAnalyzed"] == False
-
-    def test_search_file_informations(self):
-        informations = JsonLogFile.search_file_informations(self.samplePath)
-        assert informations["filePath"] == self.samplePath
-        assert informations["logEntryCount"] == 2
-        assert JsonLogFile.search_file_informations(self.samplePath, False)["logIsAnalyzed"] == False
-        assert JsonLogFile.search_file_informations("")["logIsAnalyzed"] == False
-
     def test_json_informations(self):
         # A json log is not one json document: the json informations describe its lines
         assert JsonFile(self.samplePath).jsonIsValid == False
@@ -217,31 +140,6 @@ class Test_jsonLogFile_u(unittest.TestCase):
         assert mockedRead.call_count == 1
 
     ###methods###
-    def test_check_methods(self):
-        assert self.jsonLogFile.check_attributes_conformity() == True
-
-        for attrName, badValues in [("logIsAnalyzed", ["bad", 1]), ("logEntryCount", ["bad", 1.5]), ("logDamagedLineCount", ["bad", None]), ("logLevelCounts", ["bad", {1: 1}, {"INFO": "bad"}])]:
-            checkMethod = getattr(self.jsonLogFile, f"check_{attrName}_conformity")
-            validValue = getattr(self.jsonLogFile, attrName)
-            assert checkMethod() == True
-
-            for badValue in badValues:
-                setattr(self.jsonLogFile, f"_{attrName}", badValue)
-                assert checkMethod() == False
-                assert self.jsonLogFile.check_attributes_conformity() == False
-            setattr(self.jsonLogFile, f"_{attrName}", validValue)
-
-        # the calculated properties are replaced on the class
-        for attrName, badValue in [("logIsValid", "bad"), ("logFirstDatetime", "bad"), ("logLastDatetime", 123), ("logFirstDatetimeIsoFormat", 123), ("logLastDatetimeIsoFormat", None)]:
-            checkMethod = getattr(self.jsonLogFile, f"check_{attrName}_conformity")
-            assert checkMethod() == True
-            with mock.patch.object(JsonLogFile, attrName, new=badValue):
-                assert checkMethod() == False
-                assert self.jsonLogFile.check_attributes_conformity() == False
-
-        self.jsonLogFile._fileSize = "bad"
-        assert self.jsonLogFile.check_attributes_conformity() == False
-
     def test_restore_file_informations(self):
         informations = JsonLogFile.search_file_informations(self.samplePath)
         jsonLogFile = JsonLogFile(readOnly=False)
@@ -272,16 +170,6 @@ class Test_jsonLogFile_u(unittest.TestCase):
         self.jsonLogFile.lock()
         assert self.jsonLogFile.refresh() == False
 
-    def test_update(self):
-        otherPath = str(Path(self.directory) / "other.log")
-        FileTool.write_file(otherPath, "")
-
-        assert self.jsonLogFile.update({"filePath": otherPath, "description": "updated"}) == True
-        assert self.jsonLogFile.logEntryCount == 0
-        assert self.jsonLogFile.description == "updated"
-        assert self.jsonLogFile.update({"logEntryCount": 5}) == False
-        assert self.jsonLogFile.logEntryCount == 0
-
     def test_to_dict_and_from_dict(self):
         exported = self.jsonLogFile.to_dict()
         assert exported["logIsAnalyzed"] == True
@@ -307,12 +195,3 @@ class Test_jsonLogFile_u(unittest.TestCase):
 
         self.jsonLogFile._logEntryCount = "bad"
         assert self.jsonLogFile.to_dict() == {}
-
-    def test__str__(self):
-        assert "fileName: sample.log" in str(self.jsonLogFile)
-        assert "logIsValid: True" in str(self.jsonLogFile)
-        assert "logEntryCount: 2" in str(self.jsonLogFile)
-        assert "logLastDatetimeIsoFormat: 2026-01-01T09:00:00" in str(self.jsonLogFile)
-        assert str(self.jsonLogFile).count("filePath:") == 1
-        self.jsonLogFile._logEntryCount = "bad"
-        assert str(self.jsonLogFile) == "class not conform"

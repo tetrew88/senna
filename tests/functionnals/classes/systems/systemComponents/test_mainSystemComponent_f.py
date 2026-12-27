@@ -3,15 +3,21 @@ import unittest
 
 """core imports"""
 from classes.systems.systemComponents.mainSystemComponent import *
+from tests.commons.commonSystemComponentTests_f import *
 
-class Test_mainSystemComponent_f(unittest.TestCase):
+class Test_mainSystemComponent_f(CommonSystemComponentTests_f, unittest.TestCase):
     """
         functional testing class of the MainSystemComponent
+
+            heritage:
+                CommonSystemComponentTests_f
 
             test scenarios:
                 transmission_then_clone
                 modification_is_found_by_diff
     """
+
+    coreClass = MainSystemComponent
 
     def setUp(self):
         self.mainSystemComponent = MainSystemComponent(
@@ -25,25 +31,4 @@ class Test_mainSystemComponent_f(unittest.TestCase):
             timeToLive=60,
             priority=2
         )
-
-    def test_scenario_transmission_then_clone(self):
-        received = self.mainSystemComponent
-
-        for number in range(3):
-            received = MainSystemComponent.__init_from_bytes__(received.to_bytes())
-
-        assert received == self.mainSystemComponent
-        assert received.checksum == self.mainSystemComponent.checksum
-
-        clone = received.clone(readOnly=False)
-        assert isinstance(clone, MainSystemComponent)
-        assert clone.uuid != received.uuid
-        assert clone.isConform == True
-
-    def test_scenario_modification_is_found_by_diff(self):
-        other = MainSystemComponent.__init_from_dict__(self.mainSystemComponent.to_dict())
-        assert self.mainSystemComponent.diff(other) == {}
-
-        other.systemId = 99
-        assert other != self.mainSystemComponent
-        assert self.mainSystemComponent.diff(other)["systemId"] == {"old": 7, "new": 99}
+        self.instance = self.mainSystemComponent

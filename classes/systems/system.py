@@ -1,5 +1,4 @@
 """extra import"""
-import json
 from datetime import datetime
 
 """core imports"""
@@ -120,9 +119,10 @@ class System(MainClass):
 
                 static methods:
                     check_attribute_type_conformity: method used for check if an attribute has the awaited type (return: bool)
-                    __init_from_dict__: method used for initialize the class from a dict (return: System)
-                    __init_from_json__: method used for initialize the class from json value (return: System)
-                    __init_from_bytes__: method used for initialize the class from bytes value (return: System)
+                    get_restored_attributes_names: method used for get the names of the attributes not given to the __init__ by __init_from_dict__ (return: list(str))
+                    __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: System)
+                    __init_from_json__: method used for initialize the class from json value, written in MainClass (return: System)
+                    __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: System)
                     get_component_class: method used for get the class of a type of component (return: class)
                     check_component_conformity: method used for check if a value is a conform component or a list of conform components (return: bool)
                     copy_components: method used for copy a dict of components and its lists (return: dict)
@@ -152,6 +152,7 @@ class System(MainClass):
                     remove_component: method used for remove a component (return: bool)
 
                 restore methods:
+                    restore_informations: method used for restore the saved informations of the class, called by __init_from_dict__ (return: bool)
                     restore_system_informations: method used for set the informations of the system from a dict (return: bool)
 
                 update methods:
@@ -226,92 +227,15 @@ class System(MainClass):
 
     ###static methods###
     @staticmethod
-    def __init_from_dict__(data: dict):
+    def get_restored_attributes_names():
         """
-            method used for init the class from a dict
+            method used for get the names of the attributes which are not given to the __init__ by __init_from_dict__
+            (restore_informations builds them again from the data)
 
                 return:
-                    System
+                    list(str)
         """
-        self = False
-
-        try:
-            if System.check_attribute_type_conformity(data, dict):
-                try:
-                    self = System(
-                        systemName=data["systemName"],
-                        systemMachine=data["systemMachine"],
-                        systemMacAddress=data["systemMacAddress"],
-                        systemIp=data["systemIp"],
-                        id=data["id"],
-                        readOnly=data["readOnly"],
-                        classType=data["classType"],
-                        description=data["description"],
-                        extraData=data["extraData"],
-                        classId=data["classId"],
-                        classLevel=data["classLevel"],
-                        classCode=data["classCode"],
-                        className=data["className"],
-                        isActive=data["isActive"],
-                        instanceVersion=data["instanceVersion"],
-                        classDescription=data["classDescription"],
-                        tags=data["tags"],
-                        sourceName=data["sourceName"],
-                        timeToLive=data["timeToLive"],
-                        priority=data["priority"]
-                    )
-                    self.restore_system_informations(data)
-                    self.restore_identity(data)
-                except Exception as error:
-                    raise error
-            else:
-                raise TypeError("data must be dict")
-
-        except Exception as error:
-            raise error
-
-        return self
-
-    @staticmethod
-    def __init_from_json__(data):
-        """
-            method used for init the class from a json value
-
-                return:
-                    System
-        """
-        self = dictData = False
-
-        try:
-            dictData = json.loads(data)
-
-            self = System.__init_from_dict__(dictData)
-
-        except Exception as error:
-            raise error
-
-        return self
-
-    @staticmethod
-    def __init_from_bytes__(data):
-        """
-            method used for init the class from a bytes value
-
-                return:
-                    System
-        """
-        self = dictData = False
-
-        try:
-            if System.check_attribute_type_conformity(data, bytes):
-                self = System.__init_from_json__(data.decode(BYTES_ENCODING))
-            else:
-                raise TypeError("data must be bytes")
-
-        except Exception as error:
-            raise error
-
-        return self
+        return ["systemComponents", "systemBootDatetime", "systemDatetime"]
 
     @staticmethod
     def get_component_class(componentType: str):
@@ -780,6 +704,15 @@ class System(MainClass):
         return componentRemoved
 
     """restore methods"""
+    def restore_informations(self, data: dict):
+        """
+            method used for restore the saved informations of the class, called by __init_from_dict__ after the creation of the class
+
+                return:
+                    bool
+        """
+        return self.restore_system_informations(data)
+
     def restore_system_informations(self, data: dict):
         """
             method used for set the informations of the system from a dict, the components are built again

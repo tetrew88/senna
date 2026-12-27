@@ -72,9 +72,12 @@ class Test_mainClass(unittest.TestCase):
                         get_displayed_datetime
                         get_str_datetime
                         remove_local_datetimes
+                        get_attributes_names
+                        get_restored_attributes_names
                         __init_from_dict__
                         __init_from_json__
                         __init_from_bytes__
+                        class with its own attributes built again (mod)
 
                     check methods:
                         check_id_conformity
@@ -413,6 +416,83 @@ class Test_mainClass(unittest.TestCase):
 
         with self.assertRaises(KeyError):
             MainClass.__init_from_bytes__(json.dumps({"id": 1}).encode(BYTES_ENCODING))
+
+
+    def test_get_attributes_names(self):
+        class CustomClass(MainClass):
+            def __init__(self, zoneName: str = "", **attributes):
+                MainClass.__init__(self, **attributes)
+
+        class OtherClass(CustomClass):
+            pass
+
+        names = MainClass.get_attributes_names()
+
+        assert names[0] == "id"
+        assert "self" not in names
+        assert len(names) == len(set(names)) == 16
+        assert CustomClass.get_attributes_names() == ["zoneName", *names]
+        assert OtherClass.get_attributes_names() == ["zoneName", *names]
+
+
+    def test_get_restored_attributes_names(self):
+        assert MainClass.get_restored_attributes_names() == []
+
+
+    def test_restore_informations(self):
+        data = self.mainClass.to_dict()
+
+        # nothing to restore: the class does not change
+        assert self.mainClass.restore_informations({"id": 99}) == True
+        assert self.mainClass.to_dict() == data
+
+
+    def test__init_from_dict__with_own_attributes(self):
+        # like a mod: a new attribute, a datetime and an information searched by the class
+        class CustomClass(MainClass):
+            def __init__(self, zoneName: str = "", alarmDatetime: datetime = None, sensorPath: str = "", **attributes):
+                MainClass.__init__(self, **attributes)
+                self.zoneName = zoneName
+                self.alarmDatetime = alarmDatetime
+                self.sensorPath = sensorPath
+                self.sensorValue = -1
+
+                if sensorPath != "":
+                    raise AssertionError("the sensor must not be read again")
+
+            @staticmethod
+            def get_restored_attributes_names():
+                return ["sensorPath"]
+
+            def restore_informations(self, data: dict):
+                self.sensorPath = data["sensorPath"]
+                self.sensorValue = data["sensorValue"]
+                return True
+
+            def to_dict(self, excludeChecksum: bool = False):
+                return MainClass.to_dict(self, excludeChecksum) | {
+                    "zoneName": self.zoneName,
+                    "alarmDatetimeIsoFormat": self.alarmDatetime.isoformat(),
+                    "sensorPath": self.sensorPath,
+                    "sensorValue": self.sensorValue
+                }
+
+        alarmDatetime = datetime(2026, 1, 1, 8, tzinfo=timezone.utc)
+        customObj = CustomClass(zoneName="garden", alarmDatetime=alarmDatetime, id=5)
+        customObj.sensorPath = "/dev/sensor"
+        customObj.sensorValue = 21
+
+        for createdObj in (CustomClass.__init_from_dict__(customObj.to_dict()), CustomClass.__init_from_json__(customObj.to_json()), CustomClass.__init_from_bytes__(customObj.to_bytes())):
+            assert type(createdObj) is CustomClass
+            assert createdObj.zoneName == "garden"
+            assert createdObj.alarmDatetime == alarmDatetime
+            assert createdObj.sensorPath == "/dev/sensor"
+            assert createdObj.sensorValue == 21
+            assert createdObj.uuid == customObj.uuid
+
+        for key in ("id", "zoneName", "sensorValue"):
+            with self.assertRaises(KeyError):
+                CustomClass.__init_from_dict__({name: value for name, value in customObj.to_dict().items() if name != key})
 
 
     ###properties###

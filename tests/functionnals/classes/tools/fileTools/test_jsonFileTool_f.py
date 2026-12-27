@@ -1,17 +1,19 @@
 """extra import"""
-import json
 import tempfile
 import unittest
-from datetime import datetime
 from pathlib import Path
 from freezegun import freeze_time
 
 """core imports"""
 from classes.tools.fileTools.jsonFileTool import *
+from tests.commons.commonToolTests_f import *
 
-class Test_jsonFileTool_f(unittest.TestCase):
+class Test_jsonFileTool_f(CommonToolTests_f, unittest.TestCase):
     """
         functional testing class of the JsonFileTool
+
+            heritage:
+                CommonToolTests_f
 
             test scenarios:
                 1. End-to-end json workflow (write -> copy -> update -> damage -> restore -> delete)
@@ -20,6 +22,8 @@ class Test_jsonFileTool_f(unittest.TestCase):
                 4. Data integrity & checksum verification across transfers
                 5. Cloning, comparison (__eq__, __ne__) & diff tracking
     """
+
+    coreClass = JsonFileTool
 
     def setUp(self):
         self.tempDir = tempfile.TemporaryDirectory()
@@ -102,39 +106,3 @@ class Test_jsonFileTool_f(unittest.TestCase):
         targetTool = JsonFileTool(readOnly=False)
         assert targetTool.from_bytes(exportedBytes) == True
         assert targetTool == sourceTool
-
-    @freeze_time("2026-01-01 12:00:00")
-    def test_scenario_checksum_integrity(self):
-        tool = JsonFileTool(**self.baseData)
-        transmittedDict = tool.to_dict()
-        originalChecksum = transmittedDict["checksum"]
-
-        receivedTool = JsonFileTool(readOnly=False)
-        assert receivedTool.from_dict(transmittedDict) == True
-        assert receivedTool.checksum == originalChecksum
-
-        tamperedDict = transmittedDict.copy()
-        tamperedDict["toolVersion"] = "9.9.9"
-        tamperedTool = JsonFileTool(readOnly=False)
-        assert tamperedTool.from_dict(tamperedDict) == True
-        assert tamperedTool.checksum != originalChecksum
-
-    def test_scenario_clone_and_diff_tracking(self):
-        with freeze_time("2026-01-01 09:00:00"):
-            original = JsonFileTool(**self.baseData)
-            cloneTool = original.clone(readOnly=False)
-
-            assert isinstance(cloneTool, JsonFileTool)
-            assert cloneTool.uuid != original.uuid
-            assert cloneTool != original
-
-            cloneTool._uuid = original.uuid
-            cloneTool._instantiationDatetime = original.instantiationDatetime
-            cloneTool._lastModificationDatetime = original.lastModificationDatetime
-            assert cloneTool == original
-            assert original.diff(cloneTool) == {}
-
-        with freeze_time("2026-01-01 09:10:00"):
-            cloneTool.toolVersion = "1.1.0"
-            differences = original.diff(cloneTool)
-            assert differences["toolVersion"] == {"old": "1.0.0", "new": "1.1.0"}

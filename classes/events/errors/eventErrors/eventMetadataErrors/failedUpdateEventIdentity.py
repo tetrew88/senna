@@ -138,9 +138,9 @@ class FailedUpdateEventIdentity(EventMetadataError):
 
                 static methods:
                     check_attribute_type_conformity: method used for check if an attribute has the awaited type (return: bool)
-                    __init_from_dict__: method used for initialize the class from a dict, written in Event (return: FailedUpdateEventIdentity)
-                    __init_from_json__: method used for initialize the class from json value, written in Event (return: FailedUpdateEventIdentity)
-                    __init_from_bytes__: method used for initialize the class from bytes value, written in Event (return: FailedUpdateEventIdentity)
+                    __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: FailedUpdateEventIdentity)
+                    __init_from_json__: method used for initialize the class from json value, written in MainClass (return: FailedUpdateEventIdentity)
+                    __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: FailedUpdateEventIdentity)
     """
 
     def __init__(self, metadataField: str = "identity", modifiedKeys: list = None, targetEventId: int = 0, targetEventType: str = "", targetEventName: str = "", targetEventCode: int = 0, targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "eventMetadataError", event: str = "failed update event identity", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = CODE_FAILURE, eventLevel: int = LEVEL_MEDIUM, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "FailedUpdateEventIdentity", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "FailedUpdateEventIdentity", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):

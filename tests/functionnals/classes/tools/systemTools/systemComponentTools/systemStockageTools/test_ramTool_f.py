@@ -4,30 +4,21 @@ import unittest
 """core imports"""
 from classes.tools.systemTools.systemComponentTools.systemStockageTools.ramTool import *
 from classes.tools.systemTools.systemComponentTools.systemStockageTools.ramTool import psutil
+from tests.commons.commonSystemToolTests_f import *
 
-class Test_ramTool_f(unittest.TestCase):
+class Test_ramTool_f(CommonSystemToolTests_f, unittest.TestCase):
     """
         functional testing class of the RamTool
+
+            heritage:
+                CommonSystemToolTests_f
 
             test scenarios:
                 serialization_pipeline
                 real_computer
     """
 
-    def test_scenario_serialization_pipeline(self):
-        source = RamTool(id=5, toolName="exported tool", toolConfig={"option": 1}, readOnly=False)
-        received = RamTool.__init_from_bytes__(source.to_bytes())
-        assert received == source
-        assert received.checksum == source.checksum
-
-        target = RamTool(readOnly=False)
-        assert target.from_json(source.to_json()) == True
-        assert target == source
-
-        clone = source.clone(readOnly=False)
-        assert clone.uuid != source.uuid
-        assert clone.toolConfig == source.toolConfig
-        assert "toolName: exported tool" in str(clone)
+    coreClass = RamTool
 
     def test_scenario_real_computer(self):
         informations = RamTool.get_ram_informations()

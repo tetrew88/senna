@@ -1,5 +1,4 @@
 """extra import"""
-import json
 import os
 import tempfile
 import unittest
@@ -11,10 +10,14 @@ from freezegun import freeze_time
 
 """core imports"""
 from classes.tools.fileTools.logFileTools.logFileTool import *
+from tests.commons.commonClassTests_u import *
 
-class Test_logFileTool_u(unittest.TestCase):
+class Test_logFileTool_u(CommonClassTests_u, unittest.TestCase):
     """
         testing class of the LogFileTool
+
+            heritage:
+                CommonClassTests_u
 
             attribute:
                 logFileTool: class to test
@@ -61,6 +64,8 @@ class Test_logFileTool_u(unittest.TestCase):
                             rotate_log_file
     """
 
+    coreClass = LogFileTool
+
     @freeze_time("0001-01-01 01:01:01")
     def setUp(self):
         self.logFileTool = LogFileTool(
@@ -88,6 +93,7 @@ class Test_logFileTool_u(unittest.TestCase):
         )
         self.tempDir = tempfile.TemporaryDirectory()
         self.sampleFile = str(Path(self.tempDir.name) / "sample.log")
+        self.instance = self.logFileTool
 
     def tearDown(self):
         self.tempDir.cleanup()
@@ -114,37 +120,6 @@ class Test_logFileTool_u(unittest.TestCase):
 
         with self.assertRaises(TypeError):
             LogFileTool(toolId="bad_int")
-
-    @freeze_time("0001-01-01 01:01:01")
-    def test__init_from_dict__(self):
-        validDict = self.logFileTool.to_dict()
-        createdTool = LogFileTool.__init_from_dict__(validDict)
-
-        assert isinstance(createdTool, LogFileTool)
-        assert isinstance(createdTool, Tool)
-        assert createdTool.uuid == self.logFileTool.uuid
-        assert createdTool.isConform == True
-
-        with self.assertRaises(TypeError):
-            LogFileTool.__init_from_dict__(False)
-        with self.assertRaises(KeyError):
-            LogFileTool.__init_from_dict__({"toolId": 1})
-
-    @freeze_time("0001-01-01 01:01:01")
-    def test__init_from_json__(self):
-        createdTool = LogFileTool.__init_from_json__(self.logFileTool.to_json())
-        assert isinstance(createdTool, LogFileTool)
-        assert createdTool.uuid == self.logFileTool.uuid
-        with self.assertRaises(TypeError):
-            LogFileTool.__init_from_json__(False)
-
-    @freeze_time("0001-01-01 01:01:01")
-    def test__init_from_bytes__(self):
-        createdTool = LogFileTool.__init_from_bytes__(self.logFileTool.to_bytes())
-        assert isinstance(createdTool, LogFileTool)
-        assert createdTool.uuid == self.logFileTool.uuid
-        with self.assertRaises(TypeError):
-            LogFileTool.__init_from_bytes__(False)
 
     def test_create_log_entry(self):
         entryDatetime = datetime(2026, 1, 2, 3, 4, 5, 6, tzinfo=timezone.utc)

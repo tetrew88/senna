@@ -1,6 +1,5 @@
 """extra import"""
 import errno
-import json
 import os
 import shutil
 import stat
@@ -104,9 +103,9 @@ class FolderTool(Tool):
                         check_attribute_type_conformity: method used for check if an attribute has the awaited type (return: bool)
 
                     init methods:
-                        __init_from_dict__: method used for initialize the class from a dict (return: FolderTool)
-                        __init_from_json__: method used for initialize the class from json value (return: FolderTool)
-                        __init_from_bytes__: method used for initialize the class from bytes value (return: FolderTool)
+                        __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: FolderTool)
+                        __init_from_json__: method used for initialize the class from json value, written in MainClass (return: FolderTool)
+                        __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: FolderTool)
 
                     check methods:
                         folder_exists: method used for check if a folder exists on disk (return: bool)
@@ -190,94 +189,6 @@ class FolderTool(Tool):
 
     ###static methods###
     """init methods"""
-    @staticmethod
-    def __init_from_dict__(data: dict):
-        """
-            method used for init the class from a dict
-
-                return:
-                    FolderTool
-        """
-        self = False
-
-        try:
-            if FolderTool.check_attribute_type_conformity(data, dict):
-                try:
-                    self = FolderTool(
-                        id=data["id"],
-                        toolId=data["toolId"],
-                        toolType=data["toolType"],
-                        toolName=data["toolName"],
-                        toolVersion=data["toolVersion"],
-                        toolConfig=data["toolConfig"],
-                        readOnly=data["readOnly"],
-                        classType=data["classType"],
-                        classId=data["classId"],
-                        classCode=data["classCode"],
-                        classLevel=data["classLevel"],
-                        className=data["className"],
-                        classDescription=data["classDescription"],
-                        description=data["description"],
-                        extraData=data["extraData"],
-                        isActive=data["isActive"],
-                        instanceVersion=data["instanceVersion"],
-                        tags=data["tags"],
-                        sourceName=data["sourceName"],
-                        timeToLive=data["timeToLive"],
-                        priority=data["priority"]
-                    )
-                    self.restore_identity(data)
-                except Exception as error:
-                    raise error
-            else:
-                raise TypeError("data must be dict")
-
-        except Exception as error:
-            raise error
-
-        return self
-
-    @staticmethod
-    def __init_from_json__(data):
-        """
-            method used for init the class from a json value
-
-                return:
-                    FolderTool
-        """
-        self = dictData = False
-
-        try:
-            dictData = json.loads(data)
-
-            self = FolderTool.__init_from_dict__(dictData)
-
-        except Exception as error:
-            raise error
-
-        return self
-
-    @staticmethod
-    def __init_from_bytes__(data):
-        """
-            method used for init the class from a bytes value
-
-                return:
-                    FolderTool
-        """
-        self = dictData = False
-
-        try:
-            if FolderTool.check_attribute_type_conformity(data, bytes):
-                self = FolderTool.__init_from_json__(data.decode(BYTES_ENCODING))
-            else:
-                raise TypeError("data must be bytes")
-
-        except Exception as error:
-            raise error
-
-        return self
-
     """check methods"""
     @staticmethod
     def folder_exists(folderPath: str):

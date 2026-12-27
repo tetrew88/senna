@@ -4,10 +4,14 @@ from unittest import mock
 
 """core imports"""
 from classes.systems.systemComponents.systemStockages.mainRam import *
+from tests.commons.commonSystemComponentTests_s import *
 
-class Test_mainRam_s(unittest.TestCase):
+class Test_mainRam_s(CommonSystemComponentTests_s, unittest.TestCase):
     """
         security testing class of the MainRam
+
+            heritage:
+                CommonSystemComponentTests_s
 
             test scenarios:
                 locked_component_can_not_be_changed
@@ -16,6 +20,8 @@ class Test_mainRam_s(unittest.TestCase):
                 component_of_another_type_is_refused
                 folder_can_not_be_injected
     """
+
+    coreClass = MainRam
 
     def setUp(self):
         # false values: the tests give the same result on all the computers
@@ -34,6 +40,7 @@ class Test_mainRam_s(unittest.TestCase):
             timeToLive=60,
             priority=2
         )
+        self.instance = self.mainRam
 
     def test_security_locked_component_can_not_be_changed(self):
         self.mainRam.lock()
@@ -79,17 +86,6 @@ class Test_mainRam_s(unittest.TestCase):
             truncated = data.copy()
             del truncated[key]
             assert MainRam(readOnly=False).from_dict(truncated) == False, key
-
-    def test_security_corrupted_payloads(self):
-        checksum = self.mainRam.checksum
-
-        for payload in ["", "{invalid_json", "[]", "null", "12345"]:
-            assert self.mainRam.from_json(payload) == False
-
-        for payload in [b"\xff\xfe\xfd", b"{incomplete", b""]:
-            assert self.mainRam.from_bytes(payload) == False
-
-        assert self.mainRam.checksum == checksum
 
     def test_security_component_of_another_type_is_refused(self):
         data = self.mainRam.to_dict() | {"componentType": "forgedComponent"}

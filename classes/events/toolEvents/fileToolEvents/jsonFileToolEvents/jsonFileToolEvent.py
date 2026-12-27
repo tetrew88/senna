@@ -136,9 +136,9 @@ class JsonFileToolEvent(FileToolEvent):
 
                 static methods:
                     check_attribute_type_conformity: method used for check if an attribute has the awaited type (return: bool)
-                    __init_from_dict__: method used for initialize the class from a dict, written in Event (return: JsonFileToolEvent)
-                    __init_from_json__: method used for initialize the class from json value, written in Event (return: JsonFileToolEvent)
-                    __init_from_bytes__: method used for initialize the class from bytes value, written in Event (return: JsonFileToolEvent)
+                    __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: JsonFileToolEvent)
+                    __init_from_json__: method used for initialize the class from json value, written in MainClass (return: JsonFileToolEvent)
+                    __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: JsonFileToolEvent)
 
                 set methods:
                     set_target_from_tool: method used for set target class and tool information from a JsonFileTool instance, refuse other instance (return: bool)

@@ -1,14 +1,19 @@
 """extra import"""
-import json
 import unittest
 from unittest import mock
 
 """core imports"""
 from classes.systems.systemComponents.operatingSystems.mainOperatingSystem import *
+from tests.commons.commonClassTests_u import *
+from tests.commons.commonSystemComponentTests_u import *
 
-class Test_mainOperatingSystem_u(unittest.TestCase):
+class Test_mainOperatingSystem_u(CommonSystemComponentTests_u, CommonClassTests_u, unittest.TestCase):
     """
         testing class of the MainOperatingSystem
+
+            heritage:
+                CommonSystemComponentTests_u
+                CommonClassTests_u
 
             test list:
                 class_conformity
@@ -29,6 +34,8 @@ class Test_mainOperatingSystem_u(unittest.TestCase):
                 __str__
     """
 
+    coreClass = MainOperatingSystem
+
     def setUp(self):
         # false values: the tests give the same result on all the computers
         toolPatch = mock.patch.object(OperatingSystemTool, "get_operating_system_informations", return_value={"name": "Windows", "release": "11", "version": "10.0.26100"})
@@ -46,6 +53,7 @@ class Test_mainOperatingSystem_u(unittest.TestCase):
             timeToLive=60,
             priority=2
         )
+        self.instance = self.mainOperatingSystem
 
     def test_class_conformity(self):
         assert isinstance(self.mainOperatingSystem, MainOperatingSystem)
@@ -76,53 +84,7 @@ class Test_mainOperatingSystem_u(unittest.TestCase):
         with self.assertRaises(TypeError):
             MainOperatingSystem(componentType=123)
 
-    """init methods tests"""
-    def test__init_from_dict__(self):
-        createdMainOperatingSystem = MainOperatingSystem.__init_from_dict__(self.mainOperatingSystem.to_dict())
-        assert isinstance(createdMainOperatingSystem, MainOperatingSystem)
-        assert createdMainOperatingSystem == self.mainOperatingSystem
-        assert createdMainOperatingSystem.checksum == self.mainOperatingSystem.checksum
-
-        with self.assertRaises(TypeError):
-            MainOperatingSystem.__init_from_dict__(False)
-        with self.assertRaises(KeyError):
-            MainOperatingSystem.__init_from_dict__({"id": 1})
-
-    def test__init_from_json__(self):
-        createdMainOperatingSystem = MainOperatingSystem.__init_from_json__(self.mainOperatingSystem.to_json())
-        assert isinstance(createdMainOperatingSystem, MainOperatingSystem)
-        assert createdMainOperatingSystem == self.mainOperatingSystem
-        assert createdMainOperatingSystem.checksum == self.mainOperatingSystem.checksum
-
-        with self.assertRaises(TypeError):
-            MainOperatingSystem.__init_from_json__(False)
-        with self.assertRaises(json.JSONDecodeError):
-            MainOperatingSystem.__init_from_json__("{invalid_json")
-
-    def test__init_from_bytes__(self):
-        createdMainOperatingSystem = MainOperatingSystem.__init_from_bytes__(self.mainOperatingSystem.to_bytes())
-        assert isinstance(createdMainOperatingSystem, MainOperatingSystem)
-        assert createdMainOperatingSystem == self.mainOperatingSystem
-        assert createdMainOperatingSystem.checksum == self.mainOperatingSystem.checksum
-
-        with self.assertRaises(TypeError):
-            MainOperatingSystem.__init_from_bytes__("not_bytes")
-        with self.assertRaises(UnicodeDecodeError):
-            MainOperatingSystem.__init_from_bytes__(b"\xff\xfe")
-
     """properties tests"""
-    def test_systemId(self):
-        self.mainOperatingSystem.systemId = 8
-        assert self.mainOperatingSystem.systemId == 8
-
-        with self.assertRaises(TypeError):
-            self.mainOperatingSystem.systemId = "bad"
-        assert self.mainOperatingSystem.systemId == 8
-
-        self.mainOperatingSystem.lock()
-        with self.assertRaises(PermissionError):
-            self.mainOperatingSystem.systemId = 8
-
     def test_readonly_attributes(self):
         for attributeName in ["componentType", "componentName", "operatingSystemRelease", "operatingSystemVersion"]:
             value = getattr(self.mainOperatingSystem, attributeName)
@@ -192,19 +154,6 @@ class Test_mainOperatingSystem_u(unittest.TestCase):
         assert self.mainOperatingSystem.refresh() == False
 
     """update methods tests"""
-    def test_update(self):
-        assert self.mainOperatingSystem.update({
-            "systemId": 8,
-            "description": "updated"
-        }) == True
-        assert self.mainOperatingSystem.systemId == 8
-        assert self.mainOperatingSystem.description == "updated"
-
-        assert self.mainOperatingSystem.update({"unknownKey": 1}) == False
-        assert self.mainOperatingSystem.update("not_a_dict") == False
-        assert self.mainOperatingSystem.update({"readOnly": True}) == True
-        assert self.mainOperatingSystem.update({"systemId": 99}) == False
-
     def test_update_does_not_change_the_searched_values(self):
         value = self.mainOperatingSystem.componentName
         assert self.mainOperatingSystem.update({"componentName": "forged"}) == False
@@ -220,22 +169,6 @@ class Test_mainOperatingSystem_u(unittest.TestCase):
         assert data["operatingSystemVersion"] == "10.0.26100"
         assert data["checksum"] == self.mainOperatingSystem.checksum
         assert "checksum" not in self.mainOperatingSystem.to_dict(excludeChecksum=True).keys()
-
-    def test_from_dict(self):
-        target = MainOperatingSystem(readOnly=False)
-        assert target.from_dict(self.mainOperatingSystem.to_dict()) == True
-        assert target == self.mainOperatingSystem
-
-        checksum = target.checksum
-        corrupted = self.mainOperatingSystem.to_dict() | {"systemId": "bad"}
-        assert target.from_dict(corrupted) == False
-        assert target.from_dict({}) == False
-        assert target.from_dict("not_a_dict") == False
-        assert target.checksum == checksum
-
-        # the class was locked by the last value
-        assert target.from_dict(self.mainOperatingSystem.to_dict() | {"readOnly": True}) == True
-        assert target.from_dict(self.mainOperatingSystem.to_dict()) == False
 
     """base methods tests"""
     def test__str__(self):

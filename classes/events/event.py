@@ -1,12 +1,9 @@
 """extra import"""
-import inspect
-import json
 from datetime import datetime, timezone
 
 """core imports"""
 from classes.mainClass import *
 from globalValues import LANGUAGE
-from globalValues import BYTES_ENCODING
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of event"
@@ -102,11 +99,11 @@ class Event(MainClass, Exception):
                 __init__: init of the class, raise an error if a value is not conform
 
                 static methods:
-                    get_attributes_names: method used for get the names of the attributes awaited by the __init__ of the class (return: list(str))
+                    get_attributes_names: method used for get the names of the attributes awaited by the __init__ of the class, written in MainClass (return: list(str))
                     check_attribute_type_conformity: method used for check if an attribute has the awaited type (return: bool)
-                    __init_from_dict__: method used for initialize the class from a dict (return: Event)
-                    __init_from_json__: method used for initialize the class from json value (return: Event)
-                    __init_from_bytes__: method used for initialize the class from bytes value (return: Event)
+                    __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: Event)
+                    __init_from_json__: method used for initialize the class from json value, written in MainClass (return: Event)
+                    __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: Event)
 
                 check methods:
                     check_id_conformity: method used for check the id attribute conformity (return: bool)
@@ -260,130 +257,6 @@ class Event(MainClass, Exception):
 
         except Exception as error:
             raise error
-
-
-    ###static methods###
-    @classmethod
-    def get_attributes_names(cls):
-        """
-            method used for get the names of the attributes awaited by the __init__ of the class
-            (cls: the class which calls the method, example: FileRead.get_attributes_names() -> cls is FileRead)
-
-            examples:
-                __init__(self, event, eventCode) -> ["event", "eventCode"]
-                __init__(self, zoneName, **attributes) -> ["zoneName", and all the names awaited by the __init__ of its mother]
-
-                return:
-                    list(str)
-        """
-        attributesNames = []
-
-        # __mro__: the class, then its mother, then the mother of its mother...
-        for currentClass in cls.__mro__:
-            # a class without its own __init__ uses the one of its mother: the search continues
-            if "__init__" in vars(currentClass):
-                receiveOthers = False
-
-                # signature: gives the parameters written between the parentheses of the __init__
-                for name, parameter in inspect.signature(currentClass.__init__).parameters.items():
-                    # VAR_KEYWORD: parameter with two stars (**attributes), it receives all the other attributes
-                    if parameter.kind == parameter.VAR_KEYWORD:
-                        receiveOthers = True
-                    elif name != "self" and name not in attributesNames:
-                        attributesNames.append(name)
-
-                # without **attributes, all the names are known: no need to search in the mothers
-                if not receiveOthers:
-                    break
-
-        return attributesNames
-
-    @classmethod
-    def __init_from_dict__(cls, data: dict):
-        """
-            method used for init the class from a dict (example: a dict given by to_dict)
-
-            written only one time, here, for all the events and errors:
-                cls is the class which calls the method
-                example: FileRead.__init_from_dict__(data) -> cls is FileRead, the method gives a FileRead
-
-            a new class which inherits of an event has nothing to write for use it
-
-                return:
-                    instance of the class which calls the method (KeyError if an attribute is missing in the dict)
-        """
-        self = False
-
-        try:
-            if cls.check_attribute_type_conformity(data, dict):
-                try:
-                    # values given to the __init__: {name of the attribute: value}
-                    attributes = {}
-
-                    for name in cls.get_attributes_names():
-                        # a dict contains the text of the datetime, the __init__ needs a real datetime
-                        if name == "eventDatetime":
-                            attributes[name] = cls.get_utc_datetime_from_iso_format(data["eventDatetimeIsoFormat"])
-                        else:
-                            attributes[name] = data[name]
-
-                    # **attributes: each element of the dict is given to the parameter with the same name
-                    # same result as FileRead(id=data["id"], event=data["event"], ...)
-                    self = cls(**attributes)
-
-                    # it is the same event, not a new one: the uuid and the datetimes come back
-                    self.restore_identity(data)
-                except Exception as error:
-                    raise error
-            else:
-                raise TypeError("data must be dict")
-
-        except Exception as error:
-            raise error
-
-        return self
-
-    @classmethod
-    def __init_from_json__(cls, data):
-        """
-            method used for init the class from a json value (example: a text given by to_json), shared by all the events and errors
-
-                return:
-                    instance of the class which calls the method
-        """
-        self = dictData = False
-
-        try:
-            dictData = json.loads(data)
-
-            # the json is only a text of the dict: the same method finishes the work
-            self = cls.__init_from_dict__(dictData)
-
-        except Exception as error:
-            raise error
-
-        return self
-
-    @classmethod
-    def __init_from_bytes__(cls, data):
-        """
-            method used for init the class from a bytes value (example: bytes given by to_bytes), shared by all the events and errors
-
-                return:
-                    instance of the class which calls the method
-        """
-        self = dictData = False
-
-        try:
-            if cls.check_attribute_type_conformity(data, bytes):
-                self = cls.__init_from_json__(data.decode(BYTES_ENCODING))
-            else:
-                raise TypeError("data must be bytes")
-
-        except Exception as error:
-            raise error
-
-        return self
 
 
     ###Properties###

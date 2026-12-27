@@ -1,5 +1,4 @@
 """extra import"""
-import json
 import os
 import tempfile
 from pathlib import Path
@@ -98,9 +97,9 @@ class BytesFileTool(FileTool):
                         check_attribute_type_conformity: method used for check if an attribute has the awaited type (return: bool)
 
                     init methods:
-                        __init_from_dict__: method used for initialize the class from a dict (return: BytesFileTool)
-                        __init_from_json__: method used for initialize the class from json value (return: BytesFileTool)
-                        __init_from_bytes__: method used for initialize the class from bytes value (return: BytesFileTool)
+                        __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: BytesFileTool)
+                        __init_from_json__: method used for initialize the class from json value, written in MainClass (return: BytesFileTool)
+                        __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: BytesFileTool)
 
                     read methods:
                         read_bytes_file: method used for read the raw content of the file (return: bytes, defaultValue if the reading failed)
@@ -140,94 +139,6 @@ class BytesFileTool(FileTool):
 
     ###static methods###
     """init methods"""
-    @staticmethod
-    def __init_from_dict__(data: dict):
-        """
-            method used for init the class from a dict
-
-                return:
-                    BytesFileTool
-        """
-        self = False
-
-        try:
-            if BytesFileTool.check_attribute_type_conformity(data, dict):
-                try:
-                    self = BytesFileTool(
-                        id=data["id"],
-                        toolId=data["toolId"],
-                        toolType=data["toolType"],
-                        toolName=data["toolName"],
-                        toolVersion=data["toolVersion"],
-                        toolConfig=data["toolConfig"],
-                        readOnly=data["readOnly"],
-                        classType=data["classType"],
-                        classId=data["classId"],
-                        classCode=data["classCode"],
-                        classLevel=data["classLevel"],
-                        className=data["className"],
-                        classDescription=data["classDescription"],
-                        description=data["description"],
-                        extraData=data["extraData"],
-                        isActive=data["isActive"],
-                        instanceVersion=data["instanceVersion"],
-                        tags=data["tags"],
-                        sourceName=data["sourceName"],
-                        timeToLive=data["timeToLive"],
-                        priority=data["priority"]
-                    )
-                    self.restore_identity(data)
-                except Exception as error:
-                    raise error
-            else:
-                raise TypeError("data must be dict")
-
-        except Exception as error:
-            raise error
-
-        return self
-
-    @staticmethod
-    def __init_from_json__(data):
-        """
-            method used for init the class from a json value
-
-                return:
-                    BytesFileTool
-        """
-        self = dictData = False
-
-        try:
-            dictData = json.loads(data)
-
-            self = BytesFileTool.__init_from_dict__(dictData)
-
-        except Exception as error:
-            raise error
-
-        return self
-
-    @staticmethod
-    def __init_from_bytes__(data):
-        """
-            method used for init the class from a bytes value
-
-                return:
-                    BytesFileTool
-        """
-        self = dictData = False
-
-        try:
-            if BytesFileTool.check_attribute_type_conformity(data, bytes):
-                self = BytesFileTool.__init_from_json__(data.decode(BYTES_ENCODING))
-            else:
-                raise TypeError("data must be bytes")
-
-        except Exception as error:
-            raise error
-
-        return self
-
     """read methods"""
     @staticmethod
     def read_bytes_file(filePath: str, defaultValue=False):

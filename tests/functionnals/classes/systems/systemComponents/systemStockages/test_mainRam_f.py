@@ -4,10 +4,14 @@ from unittest import mock
 
 """core imports"""
 from classes.systems.systemComponents.systemStockages.mainRam import *
+from tests.commons.commonSystemComponentTests_f import *
 
-class Test_mainRam_f(unittest.TestCase):
+class Test_mainRam_f(CommonSystemComponentTests_f, unittest.TestCase):
     """
         functional testing class of the MainRam
+
+            heritage:
+                CommonSystemComponentTests_f
 
             test scenarios:
                 transmission_then_clone
@@ -15,6 +19,8 @@ class Test_mainRam_f(unittest.TestCase):
                 saved_values_are_kept
                 real_computer
     """
+
+    coreClass = MainRam
 
     def setUp(self):
         # false values: the tests give the same result on all the computers
@@ -33,28 +39,7 @@ class Test_mainRam_f(unittest.TestCase):
             timeToLive=60,
             priority=2
         )
-
-    def test_scenario_transmission_then_clone(self):
-        received = self.mainRam
-
-        for number in range(3):
-            received = MainRam.__init_from_bytes__(received.to_bytes())
-
-        assert received == self.mainRam
-        assert received.checksum == self.mainRam.checksum
-
-        clone = received.clone(readOnly=False)
-        assert isinstance(clone, MainRam)
-        assert clone.uuid != received.uuid
-        assert clone.isConform == True
-
-    def test_scenario_modification_is_found_by_diff(self):
-        other = MainRam.__init_from_dict__(self.mainRam.to_dict())
-        assert self.mainRam.diff(other) == {}
-
-        other.systemId = 99
-        assert other != self.mainRam
-        assert self.mainRam.diff(other)["systemId"] == {"old": 7, "new": 99}
+        self.instance = self.mainRam
 
     def test_scenario_saved_values_are_kept(self):
         savedJson = self.mainRam.to_json()

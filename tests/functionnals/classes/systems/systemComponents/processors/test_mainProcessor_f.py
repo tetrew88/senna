@@ -4,10 +4,14 @@ from unittest import mock
 
 """core imports"""
 from classes.systems.systemComponents.processors.mainProcessor import *
+from tests.commons.commonSystemComponentTests_f import *
 
-class Test_mainProcessor_f(unittest.TestCase):
+class Test_mainProcessor_f(CommonSystemComponentTests_f, unittest.TestCase):
     """
         functional testing class of the MainProcessor
+
+            heritage:
+                CommonSystemComponentTests_f
 
             test scenarios:
                 transmission_then_clone
@@ -15,6 +19,8 @@ class Test_mainProcessor_f(unittest.TestCase):
                 saved_values_are_kept
                 real_computer
     """
+
+    coreClass = MainProcessor
 
     def setUp(self):
         # false values: the tests give the same result on all the computers
@@ -33,28 +39,7 @@ class Test_mainProcessor_f(unittest.TestCase):
             timeToLive=60,
             priority=2
         )
-
-    def test_scenario_transmission_then_clone(self):
-        received = self.mainProcessor
-
-        for number in range(3):
-            received = MainProcessor.__init_from_bytes__(received.to_bytes())
-
-        assert received == self.mainProcessor
-        assert received.checksum == self.mainProcessor.checksum
-
-        clone = received.clone(readOnly=False)
-        assert isinstance(clone, MainProcessor)
-        assert clone.uuid != received.uuid
-        assert clone.isConform == True
-
-    def test_scenario_modification_is_found_by_diff(self):
-        other = MainProcessor.__init_from_dict__(self.mainProcessor.to_dict())
-        assert self.mainProcessor.diff(other) == {}
-
-        other.systemId = 99
-        assert other != self.mainProcessor
-        assert self.mainProcessor.diff(other)["systemId"] == {"old": 7, "new": 99}
+        self.instance = self.mainProcessor
 
     def test_scenario_saved_values_are_kept(self):
         savedJson = self.mainProcessor.to_json()

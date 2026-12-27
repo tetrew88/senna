@@ -1,5 +1,4 @@
 """extra import"""
-import json
 from datetime import datetime
 
 """core imports"""
@@ -106,9 +105,10 @@ class Folder(MainClass):
 
                 static methods:
                     check_attribute_type_conformity: method used for check if an attribute has the awaited type (return: bool)
-                    __init_from_dict__: method used for initialize the class from a dict, without search on the disk (return: Folder)
-                    __init_from_json__: method used for initialize the class from json value, without search on the disk (return: Folder)
-                    __init_from_bytes__: method used for initialize the class from bytes value, without search on the disk (return: Folder)
+                    get_restored_attributes_names: method used for get the names of the attributes not given to the __init__ by __init_from_dict__ (return: list(str))
+                    __init_from_dict__: method used for initialize the class from a dict, without search on the disk, written in MainClass (return: Folder)
+                    __init_from_json__: method used for initialize the class from json value, without search on the disk, written in MainClass (return: Folder)
+                    __init_from_bytes__: method used for initialize the class from bytes value, without search on the disk, written in MainClass (return: Folder)
                     search_folder_informations: method used for search all the informations of a folder on the disk (return: dict)
 
                 check methods:
@@ -137,6 +137,7 @@ class Folder(MainClass):
                     check_attributes_conformity: method used for check the conformity of all attributes of the class (return: bool)
 
                 restore methods:
+                    restore_informations: method used for restore the saved informations of the class, called by __init_from_dict__ (return: bool)
                     restore_folder_informations: method used for set the informations of the folder from a dict (return: bool)
 
                 refresh methods:
@@ -188,89 +189,15 @@ class Folder(MainClass):
 
     ###static methods###
     @staticmethod
-    def __init_from_dict__(data: dict):
+    def get_restored_attributes_names():
         """
-            method used for init the class from a dict
+            method used for get the names of the attributes which are not given to the __init__ by __init_from_dict__
+            (the disk is not read again: restore_informations sets the path and the informations saved)
 
                 return:
-                    Folder
+                    list(str)
         """
-        self = False
-
-        try:
-            if Folder.check_attribute_type_conformity(data, dict):
-                try:
-                    self = Folder(
-                        id=data["id"],
-                        includeContent=data["includeContent"],
-                        readOnly=data["readOnly"],
-                        classType=data["classType"],
-                        classId=data["classId"],
-                        classCode=data["classCode"],
-                        classLevel=data["classLevel"],
-                        className=data["className"],
-                        classDescription=data["classDescription"],
-                        description=data["description"],
-                        extraData=data["extraData"],
-                        isActive=data["isActive"],
-                        instanceVersion=data["instanceVersion"],
-                        tags=data["tags"],
-                        sourceName=data["sourceName"],
-                        timeToLive=data["timeToLive"],
-                        priority=data["priority"]
-                    )
-                    self.restore_folder_informations(data)
-                    self.restore_identity(data)
-                except Exception as error:
-                    raise error
-            else:
-                raise TypeError("data must be dict")
-
-        except Exception as error:
-            raise error
-
-        return self
-
-    @staticmethod
-    def __init_from_json__(data):
-        """
-            method used for init the class from a json value
-
-                return:
-                    Folder
-        """
-        self = dictData = False
-
-        try:
-            dictData = json.loads(data)
-
-            self = Folder.__init_from_dict__(dictData)
-
-        except Exception as error:
-            raise error
-
-        return self
-
-    @staticmethod
-    def __init_from_bytes__(data):
-        """
-            method used for init the class from a bytes value
-
-                return:
-                    Folder
-        """
-        self = dictData = False
-
-        try:
-            if Folder.check_attribute_type_conformity(data, bytes):
-                self = Folder.__init_from_json__(data.decode(BYTES_ENCODING))
-            else:
-                raise TypeError("data must be bytes")
-
-        except Exception as error:
-            raise error
-
-        return self
+        return ["folderPath"]
 
     @staticmethod
     def search_folder_informations(folderPath: str, includeContent: bool = True):
@@ -846,6 +773,15 @@ class Folder(MainClass):
         return attributesAreConform
 
     """restore methods"""
+    def restore_informations(self, data: dict):
+        """
+            method used for restore the saved informations of the class, called by __init_from_dict__ after the creation of the class
+
+                return:
+                    bool
+        """
+        return self.restore_folder_informations(data)
+
     def restore_folder_informations(self, data: dict):
         """
             method used for set the informations of the folder from a dict, without search on the disk

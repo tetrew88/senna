@@ -1,5 +1,4 @@
 """extra import"""
-import json
 import sys
 import unittest
 from types import SimpleNamespace
@@ -8,10 +7,14 @@ from unittest import mock
 """core imports"""
 from classes.tools.systemTools.systemComponentTools.processorTools.processorTool import *
 from classes.tools.systemTools.systemComponentTools.processorTools.processorTool import psutil
+from tests.commons.commonClassTests_u import *
 
-class Test_processorTool_u(unittest.TestCase):
+class Test_processorTool_u(CommonClassTests_u, unittest.TestCase):
     """
         testing class of the ProcessorTool
+
+            heritage:
+                CommonClassTests_u
 
             test list:
                 class_conformity
@@ -33,6 +36,8 @@ class Test_processorTool_u(unittest.TestCase):
                 get_processor_informations
     """
 
+    coreClass = ProcessorTool
+
     def setUp(self):
         self.processorTool = ProcessorTool(
             id=1,
@@ -48,6 +53,7 @@ class Test_processorTool_u(unittest.TestCase):
             timeToLive=60,
             priority=2
         )
+        self.instance = self.processorTool
 
     def test_class_conformity(self):
         assert isinstance(self.processorTool, ProcessorTool)
@@ -65,38 +71,6 @@ class Test_processorTool_u(unittest.TestCase):
 
         with self.assertRaises(TypeError):
             ProcessorTool(toolId="bad_int")
-
-    """init methods tests"""
-    def test__init_from_dict__(self):
-        createdTool = ProcessorTool.__init_from_dict__(self.processorTool.to_dict())
-        assert isinstance(createdTool, ProcessorTool)
-        assert createdTool == self.processorTool
-        assert createdTool.toolConfig == {"option": {"level": 1}}
-
-        with self.assertRaises(TypeError):
-            ProcessorTool.__init_from_dict__(False)
-        with self.assertRaises(KeyError):
-            ProcessorTool.__init_from_dict__({"id": 1})
-
-    def test__init_from_json__(self):
-        createdTool = ProcessorTool.__init_from_json__(self.processorTool.to_json())
-        assert isinstance(createdTool, ProcessorTool)
-        assert createdTool == self.processorTool
-
-        with self.assertRaises(TypeError):
-            ProcessorTool.__init_from_json__(False)
-        with self.assertRaises(json.JSONDecodeError):
-            ProcessorTool.__init_from_json__("{invalid_json")
-
-    def test__init_from_bytes__(self):
-        createdTool = ProcessorTool.__init_from_bytes__(self.processorTool.to_bytes())
-        assert isinstance(createdTool, ProcessorTool)
-        assert createdTool == self.processorTool
-
-        with self.assertRaises(TypeError):
-            ProcessorTool.__init_from_bytes__("not_bytes")
-        with self.assertRaises(UnicodeDecodeError):
-            ProcessorTool.__init_from_bytes__(b"\xff\xfe")
 
     """identity methods tests"""
     def test_get_processor_name(self):

@@ -5,10 +5,14 @@ from unittest import mock
 
 """core imports"""
 from classes.systems.systemComponents.systemStockages.mainSystemStockage import *
+from tests.commons.commonSystemComponentTests_s import *
 
-class Test_mainSystemStockage_s(unittest.TestCase):
+class Test_mainSystemStockage_s(CommonSystemComponentTests_s, unittest.TestCase):
     """
         security testing class of the MainSystemStockage
+
+            heritage:
+                CommonSystemComponentTests_s
 
             test scenarios:
                 locked_component_can_not_be_changed
@@ -16,6 +20,8 @@ class Test_mainSystemStockage_s(unittest.TestCase):
                 corrupted_payloads
                 component_of_another_type_is_refused
     """
+
+    coreClass = MainSystemStockage
 
     def setUp(self):
         self.directory = FolderTool.get_folder_path(str(Path(__file__).parent))
@@ -36,6 +42,7 @@ class Test_mainSystemStockage_s(unittest.TestCase):
             timeToLive=60,
             priority=2
         )
+        self.instance = self.mainSystemStockage
 
     def test_security_locked_component_can_not_be_changed(self):
         self.mainSystemStockage.lock()
@@ -82,17 +89,6 @@ class Test_mainSystemStockage_s(unittest.TestCase):
             truncated = data.copy()
             del truncated[key]
             assert MainSystemStockage(readOnly=False).from_dict(truncated) == False, key
-
-    def test_security_corrupted_payloads(self):
-        checksum = self.mainSystemStockage.checksum
-
-        for payload in ["", "{invalid_json", "[]", "null", "12345"]:
-            assert self.mainSystemStockage.from_json(payload) == False
-
-        for payload in [b"\xff\xfe\xfd", b"{incomplete", b""]:
-            assert self.mainSystemStockage.from_bytes(payload) == False
-
-        assert self.mainSystemStockage.checksum == checksum
 
     def test_security_component_of_another_type_is_refused(self):
         data = self.mainSystemStockage.to_dict() | {"componentType": "forgedComponent"}

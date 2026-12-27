@@ -1,5 +1,4 @@
 """extra import"""
-import json
 
 import psutil
 
@@ -96,9 +95,9 @@ class RamTool(Tool):
                         check_attribute_type_conformity: method used for check if an attribute has the awaited type (return: bool)
 
                     init methods:
-                        __init_from_dict__: method used for initialize the class from a dict (return: RamTool)
-                        __init_from_json__: method used for initialize the class from json value (return: RamTool)
-                        __init_from_bytes__: method used for initialize the class from bytes value (return: RamTool)
+                        __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: RamTool)
+                        __init_from_json__: method used for initialize the class from json value, written in MainClass (return: RamTool)
+                        __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: RamTool)
 
                     memory methods:
                         get_ram_memory: method used for get the memory of the ram, in bytes (return: dict (total, used, available, usagePercentage), the values are -1 if the memory is unknown)
@@ -142,94 +141,6 @@ class RamTool(Tool):
 
     ###static methods###
     """init methods"""
-    @staticmethod
-    def __init_from_dict__(data: dict):
-        """
-            method used for init the class from a dict
-
-                return:
-                    RamTool
-        """
-        self = False
-
-        try:
-            if RamTool.check_attribute_type_conformity(data, dict):
-                try:
-                    self = RamTool(
-                        id=data["id"],
-                        toolId=data["toolId"],
-                        toolType=data["toolType"],
-                        toolName=data["toolName"],
-                        toolVersion=data["toolVersion"],
-                        toolConfig=data["toolConfig"],
-                        readOnly=data["readOnly"],
-                        classType=data["classType"],
-                        classId=data["classId"],
-                        classCode=data["classCode"],
-                        classLevel=data["classLevel"],
-                        className=data["className"],
-                        classDescription=data["classDescription"],
-                        description=data["description"],
-                        extraData=data["extraData"],
-                        isActive=data["isActive"],
-                        instanceVersion=data["instanceVersion"],
-                        tags=data["tags"],
-                        sourceName=data["sourceName"],
-                        timeToLive=data["timeToLive"],
-                        priority=data["priority"]
-                    )
-                    self.restore_identity(data)
-                except Exception as error:
-                    raise error
-            else:
-                raise TypeError("data must be dict")
-
-        except Exception as error:
-            raise error
-
-        return self
-
-    @staticmethod
-    def __init_from_json__(data):
-        """
-            method used for init the class from a json value
-
-                return:
-                    RamTool
-        """
-        self = dictData = False
-
-        try:
-            dictData = json.loads(data)
-
-            self = RamTool.__init_from_dict__(dictData)
-
-        except Exception as error:
-            raise error
-
-        return self
-
-    @staticmethod
-    def __init_from_bytes__(data):
-        """
-            method used for init the class from a bytes value
-
-                return:
-                    RamTool
-        """
-        self = dictData = False
-
-        try:
-            if RamTool.check_attribute_type_conformity(data, bytes):
-                self = RamTool.__init_from_json__(data.decode(BYTES_ENCODING))
-            else:
-                raise TypeError("data must be bytes")
-
-        except Exception as error:
-            raise error
-
-        return self
-
     """memory methods"""
     @staticmethod
     def get_ram_memory():

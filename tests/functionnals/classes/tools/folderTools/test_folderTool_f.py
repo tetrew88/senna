@@ -1,18 +1,20 @@
 """extra import"""
-import json
 import os
 import tempfile
 import unittest
-from datetime import datetime
 from pathlib import Path
 from freezegun import freeze_time
 
 """core imports"""
 from classes.tools.folderTools.folderTool import *
+from tests.commons.commonToolTests_f import *
 
-class Test_folderTool_f(unittest.TestCase):
+class Test_folderTool_f(CommonToolTests_f, unittest.TestCase):
     """
         functional testing class of the FolderTool
+
+            heritage:
+                CommonToolTests_f
 
             test scenarios:
                 1. End-to-end folder workflow (create -> metadata -> copy -> rename -> move -> delete)
@@ -21,6 +23,8 @@ class Test_folderTool_f(unittest.TestCase):
                 4. Cloning, comparison (__eq__, __ne__) & diff tracking
                 5. Copy independent of the original folder
     """
+
+    coreClass = FolderTool
 
     def setUp(self):
         self.tempDir = tempfile.TemporaryDirectory()
@@ -119,22 +123,6 @@ class Test_folderTool_f(unittest.TestCase):
         targetTool = FolderTool(readOnly=False)
         assert targetTool.from_bytes(exportedBytes) == True
         assert targetTool == sourceTool
-
-    @freeze_time("2026-01-01 12:00:00")
-    def test_scenario_checksum_integrity(self):
-        tool = FolderTool(**self.baseData)
-        transmittedDict = tool.to_dict()
-        originalChecksum = transmittedDict["checksum"]
-
-        receivedTool = FolderTool(readOnly=False)
-        assert receivedTool.from_dict(transmittedDict) == True
-        assert receivedTool.checksum == originalChecksum
-
-        tamperedDict = transmittedDict.copy()
-        tamperedDict["toolVersion"] = "9.9.9"
-        tamperedTool = FolderTool(readOnly=False)
-        assert tamperedTool.from_dict(tamperedDict) == True
-        assert tamperedTool.checksum != originalChecksum
 
     def test_scenario_clone_and_diff_tracking(self):
         with freeze_time("2026-01-01 09:00:00"):

@@ -1,6 +1,5 @@
 """extra import"""
 import errno
-import json
 import os
 import shutil
 import tempfile
@@ -12,10 +11,14 @@ from freezegun import freeze_time
 
 """core imports"""
 from classes.tools.fileTools.fileTool import *
+from tests.commons.commonClassTests_u import *
 
-class Test_fileTool_u(unittest.TestCase):
+class Test_fileTool_u(CommonClassTests_u, unittest.TestCase):
     """
         testing class of the FileTool
+
+            heritage:
+                CommonClassTests_u
 
             attribute:
                 fileTool: class to test
@@ -82,6 +85,8 @@ class Test_fileTool_u(unittest.TestCase):
                     other disk
     """
 
+    coreClass = FileTool
+
     @freeze_time("0001-01-01 01:01:01")
     def setUp(self):
         self.fileTool = FileTool(
@@ -109,6 +114,7 @@ class Test_fileTool_u(unittest.TestCase):
         )
         self.tempDir = tempfile.TemporaryDirectory()
         self.sampleFile = str(Path(self.tempDir.name) / "sample.txt")
+        self.instance = self.fileTool
 
     def tearDown(self):
         self.tempDir.cleanup()
@@ -135,37 +141,6 @@ class Test_fileTool_u(unittest.TestCase):
         with self.assertRaises(TypeError):
             FileTool(toolId="bad_int")
 
-    @freeze_time("0001-01-01 01:01:01")
-    def test__init_from_dict__(self):
-        validDict = self.fileTool.to_dict()
-        createdTool = FileTool.__init_from_dict__(validDict)
-
-        assert isinstance(createdTool, FileTool)
-        assert isinstance(createdTool, Tool)
-        assert createdTool.uuid == self.fileTool.uuid
-        assert createdTool.isConform == True
-
-        with self.assertRaises(TypeError):
-            FileTool.__init_from_dict__(False)
-        with self.assertRaises(KeyError):
-            FileTool.__init_from_dict__({"toolId": 1})
-
-    @freeze_time("0001-01-01 01:01:01")
-    def test__init_from_json__(self):
-        createdTool = FileTool.__init_from_json__(self.fileTool.to_json())
-        assert isinstance(createdTool, FileTool)
-        assert createdTool.uuid == self.fileTool.uuid
-        with self.assertRaises(TypeError):
-            FileTool.__init_from_json__(False)
-
-    @freeze_time("0001-01-01 01:01:01")
-    def test__init_from_bytes__(self):
-        createdTool = FileTool.__init_from_bytes__(self.fileTool.to_bytes())
-        assert isinstance(createdTool, FileTool)
-        assert createdTool.uuid == self.fileTool.uuid
-        with self.assertRaises(TypeError):
-            FileTool.__init_from_bytes__(False)
-            
     def test_file_individual_metadata_methods(self):
         assert FileTool.file_exists(self.sampleFile) == False
         assert FileTool.file_exists("") == False

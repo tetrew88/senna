@@ -123,9 +123,9 @@ class ClassDescriptionUpdated(ClassMetadataEvent):
 
                 static methods:
                     check_attribute_type_conformity: method used for check if an attribute has the awaited type (return: bool)
-                    __init_from_dict__: method used for initialize the class from a dict, written in Event (return: ClassDescriptionUpdated)
-                    __init_from_json__: method used for initialize the class from json value, written in Event (return: ClassDescriptionUpdated)
-                    __init_from_bytes__: method used for initialize the class from bytes value, written in Event (return: ClassDescriptionUpdated)
+                    __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: ClassDescriptionUpdated)
+                    __init_from_json__: method used for initialize the class from json value, written in MainClass (return: ClassDescriptionUpdated)
+                    __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: ClassDescriptionUpdated)
     """
 
     def __init__(self, modifiedKeys: list = None, metadataField: str = "description", targetId: int = 0,

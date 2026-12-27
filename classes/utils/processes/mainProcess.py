@@ -1,6 +1,3 @@
-"""extra import"""
-import json
-
 """core imports"""
 from classes.utils.processes.process import *
 from classes.tools.processTools.processTool import ProcessTool
@@ -101,9 +98,9 @@ class MainProcess(Process):
 
                 static methods:
                     check_attribute_type_conformity: method used for check if an attribute has the awaited type (return: bool)
-                    __init_from_dict__: method used for initialize the class from a dict, without search on the computer (return: MainProcess)
-                    __init_from_json__: method used for initialize the class from json value, without search on the computer (return: MainProcess)
-                    __init_from_bytes__: method used for initialize the class from bytes value, without search on the computer (return: MainProcess)
+                    __init_from_dict__: method used for initialize the class from a dict, without search on the computer, written in MainClass (return: MainProcess)
+                    __init_from_json__: method used for initialize the class from json value, without search on the computer, written in MainClass (return: MainProcess)
+                    __init_from_bytes__: method used for initialize the class from bytes value, without search on the computer, written in MainClass (return: MainProcess)
 
                 refresh methods:
                     refresh: method used for search again the informations of the program which executes senna (return: bool)
@@ -138,92 +135,6 @@ class MainProcess(Process):
 
         except Exception as error:
             raise error
-
-    ###static methods###
-    @staticmethod
-    def __init_from_dict__(data: dict):
-        """
-            method used for init the class from a dict, without search on the computer, the saved informations are kept
-
-                return:
-                    MainProcess
-        """
-        self = False
-
-        try:
-            if MainProcess.check_attribute_type_conformity(data, dict):
-                try:
-                    self = MainProcess(
-                        id=data["id"],
-                        includeProcessorUsage=data["includeProcessorUsage"],
-                        readOnly=data["readOnly"],
-                        classType=data["classType"],
-                        classId=data["classId"],
-                        classCode=data["classCode"],
-                        classLevel=data["classLevel"],
-                        className=data["className"],
-                        classDescription=data["classDescription"],
-                        description=data["description"],
-                        extraData=data["extraData"],
-                        isActive=data["isActive"],
-                        instanceVersion=data["instanceVersion"],
-                        tags=data["tags"],
-                        sourceName=data["sourceName"],
-                        timeToLive=data["timeToLive"],
-                        priority=data["priority"]
-                    )
-                    self.restore_process_informations(data)
-                    self.restore_identity(data)
-                except Exception as error:
-                    raise error
-            else:
-                raise TypeError("data must be dict")
-
-        except Exception as error:
-            raise error
-
-        return self
-
-    @staticmethod
-    def __init_from_json__(data):
-        """
-            method used for init the class from a json value
-
-                return:
-                    MainProcess
-        """
-        self = dictData = False
-
-        try:
-            dictData = json.loads(data)
-
-            self = MainProcess.__init_from_dict__(dictData)
-
-        except Exception as error:
-            raise error
-
-        return self
-
-    @staticmethod
-    def __init_from_bytes__(data):
-        """
-            method used for init the class from a bytes value
-
-                return:
-                    MainProcess
-        """
-        self = dictData = False
-
-        try:
-            if MainProcess.check_attribute_type_conformity(data, bytes):
-                self = MainProcess.__init_from_json__(data.decode(BYTES_ENCODING))
-            else:
-                raise TypeError("data must be bytes")
-
-        except Exception as error:
-            raise error
-
-        return self
 
     ###Properties###
     @property

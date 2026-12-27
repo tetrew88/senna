@@ -1,14 +1,17 @@
 """extra import"""
-import json
 import unittest
 from unittest import mock
 
 """core imports"""
 from classes.tools.systemTools.systemComponentTools.operatingSystemTools.operatingSystemTool import *
+from tests.commons.commonClassTests_u import *
 
-class Test_operatingSystemTool_u(unittest.TestCase):
+class Test_operatingSystemTool_u(CommonClassTests_u, unittest.TestCase):
     """
         testing class of the OperatingSystemTool
+
+            heritage:
+                CommonClassTests_u
 
             test list:
                 class_conformity
@@ -26,6 +29,8 @@ class Test_operatingSystemTool_u(unittest.TestCase):
                 get_operating_system_informations
     """
 
+    coreClass = OperatingSystemTool
+
     def setUp(self):
         self.operatingSystemTool = OperatingSystemTool(
             id=1,
@@ -41,6 +46,7 @@ class Test_operatingSystemTool_u(unittest.TestCase):
             timeToLive=60,
             priority=2
         )
+        self.instance = self.operatingSystemTool
 
     def test_class_conformity(self):
         assert isinstance(self.operatingSystemTool, OperatingSystemTool)
@@ -58,38 +64,6 @@ class Test_operatingSystemTool_u(unittest.TestCase):
 
         with self.assertRaises(TypeError):
             OperatingSystemTool(toolId="bad_int")
-
-    """init methods tests"""
-    def test__init_from_dict__(self):
-        createdTool = OperatingSystemTool.__init_from_dict__(self.operatingSystemTool.to_dict())
-        assert isinstance(createdTool, OperatingSystemTool)
-        assert createdTool == self.operatingSystemTool
-        assert createdTool.toolConfig == {"option": {"level": 1}}
-
-        with self.assertRaises(TypeError):
-            OperatingSystemTool.__init_from_dict__(False)
-        with self.assertRaises(KeyError):
-            OperatingSystemTool.__init_from_dict__({"id": 1})
-
-    def test__init_from_json__(self):
-        createdTool = OperatingSystemTool.__init_from_json__(self.operatingSystemTool.to_json())
-        assert isinstance(createdTool, OperatingSystemTool)
-        assert createdTool == self.operatingSystemTool
-
-        with self.assertRaises(TypeError):
-            OperatingSystemTool.__init_from_json__(False)
-        with self.assertRaises(json.JSONDecodeError):
-            OperatingSystemTool.__init_from_json__("{invalid_json")
-
-    def test__init_from_bytes__(self):
-        createdTool = OperatingSystemTool.__init_from_bytes__(self.operatingSystemTool.to_bytes())
-        assert isinstance(createdTool, OperatingSystemTool)
-        assert createdTool == self.operatingSystemTool
-
-        with self.assertRaises(TypeError):
-            OperatingSystemTool.__init_from_bytes__("not_bytes")
-        with self.assertRaises(UnicodeDecodeError):
-            OperatingSystemTool.__init_from_bytes__(b"\xff\xfe")
 
     """identity methods tests"""
     def test_get_operating_system_name(self):

@@ -1,5 +1,4 @@
 """extra import"""
-import json
 import time
 import unittest
 from datetime import datetime, timedelta, timezone, tzinfo
@@ -15,10 +14,14 @@ class BrokenTimezone(tzinfo):
     """
     def utcoffset(self, value):
         raise RuntimeError("broken timezone")
+from tests.commons.commonToolTests_s import *
 
-class Test_timeTool_s(unittest.TestCase):
+class Test_timeTool_s(CommonToolTests_s, unittest.TestCase):
     """
         security testing class of the TimeTool
+
+            heritage:
+                CommonToolTests_s
 
             test scenarios:
                 1. Read-only bypass attempts on TimeTool instance
@@ -30,6 +33,8 @@ class Test_timeTool_s(unittest.TestCase):
                 7. Boundary & oversized payload resilience
                 8. Cryptographic checksum integrity & tampering detection
     """
+
+    coreClass = TimeTool
 
     @freeze_time("2026-01-01 00:00:00")
     def setUp(self):
@@ -50,15 +55,6 @@ class Test_timeTool_s(unittest.TestCase):
             toolVersion="1.0.0",
             readOnly=False
         )
-
-    def test_security_readonly_bypass_attempts(self):
-        for attrName, maliciousValue in [("toolName", "Forged"), ("toolConfig", {"safeMode": False}), ("readOnly", False)]:
-            with self.assertRaises(PermissionError):
-                setattr(self.lockedTool, attrName, maliciousValue)
-
-        assert self.lockedTool.configure({"safeMode": False}) == False
-        assert self.lockedTool.update({"toolName": "Forged", "readOnly": False}) == False
-        assert self.lockedTool.readOnly == True
 
     def test_security_timezone_path_traversal(self):
         for badName in ["../../etc/passwd", "/etc/passwd", "..\\..\\Windows\\win.ini", "C:\\Windows\\win.ini", "Europe", "Europe/../../etc/passwd", "bad\0name", "\udce9", " ", ".", "a" * 100_000]:
@@ -126,16 +122,3 @@ class Test_timeTool_s(unittest.TestCase):
         assert len(self.writableTool.toolName) == 100_000
         assert self.writableTool.isConform == True
         assert isinstance(self.writableTool.to_bytes(), bytes)
-
-    @freeze_time("2026-01-01 00:00:00")
-    def test_security_checksum_tampering_detection(self):
-        tool = TimeTool(id=10, toolId=55, toolConfig={"safe": True}, readOnly=False)
-        exported = tool.to_dict()
-        trustedChecksum = exported["checksum"]
-        assert tool.checksum == trustedChecksum
-
-        tamperedData = exported.copy()
-        tamperedData["toolConfig"] = {"safe": False}
-        rebuiltTool = TimeTool(readOnly=False)
-        assert rebuiltTool.from_dict(tamperedData) == True
-        assert rebuiltTool.checksum != trustedChecksum

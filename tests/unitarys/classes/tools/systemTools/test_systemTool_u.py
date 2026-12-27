@@ -1,5 +1,4 @@
 """extra import"""
-import json
 import socket
 import unittest
 from types import SimpleNamespace
@@ -10,10 +9,14 @@ from freezegun import freeze_time
 """core imports"""
 from classes.tools.systemTools.systemTool import *
 from classes.tools.systemTools.systemTool import psutil
+from tests.commons.commonClassTests_u import *
 
-class Test_systemTool_u(unittest.TestCase):
+class Test_systemTool_u(CommonClassTests_u, unittest.TestCase):
     """
         testing class of the SystemTool
+
+            heritage:
+                CommonClassTests_u
 
             test list:
                 class_conformity
@@ -37,6 +40,8 @@ class Test_systemTool_u(unittest.TestCase):
                 get_system_informations
     """
 
+    coreClass = SystemTool
+
     def setUp(self):
         self.systemTool = SystemTool(
             id=1,
@@ -52,6 +57,7 @@ class Test_systemTool_u(unittest.TestCase):
             timeToLive=60,
             priority=2
         )
+        self.instance = self.systemTool
 
     def test_class_conformity(self):
         assert isinstance(self.systemTool, SystemTool)
@@ -69,38 +75,6 @@ class Test_systemTool_u(unittest.TestCase):
 
         with self.assertRaises(TypeError):
             SystemTool(toolId="bad_int")
-
-    """init methods tests"""
-    def test__init_from_dict__(self):
-        createdTool = SystemTool.__init_from_dict__(self.systemTool.to_dict())
-        assert isinstance(createdTool, SystemTool)
-        assert createdTool == self.systemTool
-        assert createdTool.toolConfig == {"option": {"level": 1}}
-
-        with self.assertRaises(TypeError):
-            SystemTool.__init_from_dict__(False)
-        with self.assertRaises(KeyError):
-            SystemTool.__init_from_dict__({"id": 1})
-
-    def test__init_from_json__(self):
-        createdTool = SystemTool.__init_from_json__(self.systemTool.to_json())
-        assert isinstance(createdTool, SystemTool)
-        assert createdTool == self.systemTool
-
-        with self.assertRaises(TypeError):
-            SystemTool.__init_from_json__(False)
-        with self.assertRaises(json.JSONDecodeError):
-            SystemTool.__init_from_json__("{invalid_json")
-
-    def test__init_from_bytes__(self):
-        createdTool = SystemTool.__init_from_bytes__(self.systemTool.to_bytes())
-        assert isinstance(createdTool, SystemTool)
-        assert createdTool == self.systemTool
-
-        with self.assertRaises(TypeError):
-            SystemTool.__init_from_bytes__("not_bytes")
-        with self.assertRaises(UnicodeDecodeError):
-            SystemTool.__init_from_bytes__(b"\xff\xfe")
 
     """identity methods tests"""
     def test_get_system_name(self):

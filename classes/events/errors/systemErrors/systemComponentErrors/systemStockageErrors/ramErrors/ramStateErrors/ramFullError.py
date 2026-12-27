@@ -170,9 +170,9 @@ class RamFullError(SystemStockageFullError, RamStateError):
 
                 static methods:
                     check_attribute_type_conformity: method used for check if an attribute has the awaited type (return: bool)
-                    __init_from_dict__: method used for initialize the class from a dict, written in Event (return: RamFullError)
-                    __init_from_json__: method used for initialize the class from json value, written in Event (return: RamFullError)
-                    __init_from_bytes__: method used for initialize the class from bytes value, written in Event (return: RamFullError)
+                    __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: RamFullError)
+                    __init_from_json__: method used for initialize the class from json value, written in MainClass (return: RamFullError)
+                    __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: RamFullError)
     """
 
     def __init__(self, stateName: str = "stockageAvailableMemory", oldState: str = "", newState: str = "", targetFolderPath: str = "", targetFolderName: str = "", targetFolderSize: int = -1, targetFolderFileCount: int = -1, targetStockageTotalMemory: int = -1, targetStockageAvailableMemory: int = -1, targetStockageUsagePercentage: float = -1.0, targetComponentName: str = "", targetComponentType: str = "", targetSystemId: int = 0, targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "ramStateError", event: str = "ram full error", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = CODE_INSUFFICIENT_STORAGE, eventLevel: int = LEVEL_MEDIUM, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "RamFullError", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "RamFullError", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):

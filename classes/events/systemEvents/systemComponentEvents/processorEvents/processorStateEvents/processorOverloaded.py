@@ -145,9 +145,9 @@ class ProcessorOverloaded(ProcessorStateEvent):
 
                 static methods:
                     check_attribute_type_conformity: method used for check if an attribute has the awaited type (return: bool)
-                    __init_from_dict__: method used for initialize the class from a dict, written in Event (return: ProcessorOverloaded)
-                    __init_from_json__: method used for initialize the class from json value, written in Event (return: ProcessorOverloaded)
-                    __init_from_bytes__: method used for initialize the class from bytes value, written in Event (return: ProcessorOverloaded)
+                    __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: ProcessorOverloaded)
+                    __init_from_json__: method used for initialize the class from json value, written in MainClass (return: ProcessorOverloaded)
+                    __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: ProcessorOverloaded)
     """
 
     def __init__(self, stateName: str = "processorUsagePercentage", oldState: str = "", newState: str = "", targetProcessorCurrentFrequency: float = -1.0, targetProcessorUsagePercentage: float = -1.0, targetComponentName: str = "", targetComponentType: str = "", targetSystemId: int = 0, targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "processorStateEvent", event: str = "processor overloaded", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = 0, eventLevel: int = LEVEL_MEDIUM, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "ProcessorOverloaded", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "ProcessorOverloaded", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):

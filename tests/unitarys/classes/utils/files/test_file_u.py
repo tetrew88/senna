@@ -10,10 +10,14 @@ from freezegun import freeze_time
 
 """core imports"""
 from classes.utils.files.file import *
+from tests.commons.commonClassTests_u import *
 
-class Test_file_u(unittest.TestCase):
+class Test_file_u(CommonClassTests_u, unittest.TestCase):
     """
         testing class of the File
+
+            heritage:
+                CommonClassTests_u
 
             attribute:
                 file: class to test
@@ -48,6 +52,8 @@ class Test_file_u(unittest.TestCase):
                         __str__
     """
 
+    coreClass = File
+
     def setUp(self):
         self.tempDir = tempfile.TemporaryDirectory()
         self.directory = FileTool.get_file_path(self.tempDir.name)
@@ -66,6 +72,7 @@ class Test_file_u(unittest.TestCase):
             timeToLive=60,
             priority=2
         )
+        self.instance = self.file
 
     def tearDown(self):
         self.tempDir.cleanup()
@@ -186,16 +193,6 @@ class Test_file_u(unittest.TestCase):
             File.__init_from_dict__(False)
         with self.assertRaises(KeyError):
             File.__init_from_dict__({"filePath": self.samplePath})
-
-    def test__init_from_json__(self):
-        assert File.__init_from_json__(self.file.to_json()) == self.file
-        with self.assertRaises(TypeError):
-            File.__init_from_json__(False)
-
-    def test__init_from_bytes__(self):
-        assert File.__init_from_bytes__(self.file.to_bytes()) == self.file
-        with self.assertRaises(TypeError):
-            File.__init_from_bytes__(False)
 
     def test_normalize_path(self):
         assert File.normalize_path(self.samplePath) == self.samplePath

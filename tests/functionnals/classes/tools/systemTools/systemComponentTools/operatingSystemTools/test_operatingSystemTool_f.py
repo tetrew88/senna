@@ -3,30 +3,21 @@ import unittest
 
 """core imports"""
 from classes.tools.systemTools.systemComponentTools.operatingSystemTools.operatingSystemTool import *
+from tests.commons.commonSystemToolTests_f import *
 
-class Test_operatingSystemTool_f(unittest.TestCase):
+class Test_operatingSystemTool_f(CommonSystemToolTests_f, unittest.TestCase):
     """
         functional testing class of the OperatingSystemTool
+
+            heritage:
+                CommonSystemToolTests_f
 
             test scenarios:
                 serialization_pipeline
                 real_computer
     """
 
-    def test_scenario_serialization_pipeline(self):
-        source = OperatingSystemTool(id=5, toolName="exported tool", toolConfig={"option": 1}, readOnly=False)
-        received = OperatingSystemTool.__init_from_bytes__(source.to_bytes())
-        assert received == source
-        assert received.checksum == source.checksum
-
-        target = OperatingSystemTool(readOnly=False)
-        assert target.from_json(source.to_json()) == True
-        assert target == source
-
-        clone = source.clone(readOnly=False)
-        assert clone.uuid != source.uuid
-        assert clone.toolConfig == source.toolConfig
-        assert "toolName: exported tool" in str(clone)
+    coreClass = OperatingSystemTool
 
     def test_scenario_real_computer(self):
         assert OperatingSystemTool.get_operating_system_name() != ""

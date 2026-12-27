@@ -1,6 +1,3 @@
-"""extra import"""
-import json
-
 """core imports"""
 from classes.systems.systemComponents.systemComponent import *
 
@@ -86,12 +83,15 @@ class MainSystemComponent(SystemComponent):
 
                 static methods:
                     check_attribute_type_conformity: method used for check if an attribute has the awaited type (return: bool)
-                    __init_from_dict__: method used for initialize the class from a dict (return: MainSystemComponent)
-                    __init_from_json__: method used for initialize the class from json value (return: MainSystemComponent)
-                    __init_from_bytes__: method used for initialize the class from bytes value (return: MainSystemComponent)
+                    __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: MainSystemComponent)
+                    __init_from_json__: method used for initialize the class from json value, written in MainClass (return: MainSystemComponent)
+                    __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: MainSystemComponent)
 
                 search methods:
                     search_component_informations: method used for search the informations of the component on the computer (return: dict)
+
+                restore methods:
+                    restore_informations: method used for restore the saved informations of the class, called by __init_from_dict__ (return: bool)
 
                 refresh methods:
                     refresh: method used for search again the informations of the component on the computer (return: bool)
@@ -126,93 +126,6 @@ class MainSystemComponent(SystemComponent):
         except Exception as error:
             raise error
 
-    ###static methods###
-    @staticmethod
-    def __init_from_dict__(data: dict):
-        """
-            method used for init the class from a dict
-
-                return:
-                    MainSystemComponent
-        """
-        self = False
-
-        try:
-            if MainSystemComponent.check_attribute_type_conformity(data, dict):
-                try:
-                    self = MainSystemComponent(
-                        componentType=data["componentType"],
-                        systemId=data["systemId"],
-                        id=data["id"],
-                        readOnly=data["readOnly"],
-                        classType=data["classType"],
-                        description=data["description"],
-                        extraData=data["extraData"],
-                        classId=data["classId"],
-                        classLevel=data["classLevel"],
-                        classCode=data["classCode"],
-                        className=data["className"],
-                        isActive=data["isActive"],
-                        instanceVersion=data["instanceVersion"],
-                        classDescription=data["classDescription"],
-                        tags=data["tags"],
-                        sourceName=data["sourceName"],
-                        timeToLive=data["timeToLive"],
-                        priority=data["priority"]
-                    )
-                    self.restore_component_informations(data)
-                    self.restore_identity(data)
-                except Exception as error:
-                    raise error
-            else:
-                raise TypeError("data must be dict")
-
-        except Exception as error:
-            raise error
-
-        return self
-
-    @staticmethod
-    def __init_from_json__(data):
-        """
-            method used for init the class from a json value
-
-                return:
-                    MainSystemComponent
-        """
-        self = dictData = False
-
-        try:
-            dictData = json.loads(data)
-
-            self = MainSystemComponent.__init_from_dict__(dictData)
-
-        except Exception as error:
-            raise error
-
-        return self
-
-    @staticmethod
-    def __init_from_bytes__(data):
-        """
-            method used for init the class from a bytes value
-
-                return:
-                    MainSystemComponent
-        """
-        self = dictData = False
-
-        try:
-            if MainSystemComponent.check_attribute_type_conformity(data, bytes):
-                self = MainSystemComponent.__init_from_json__(data.decode(BYTES_ENCODING))
-            else:
-                raise TypeError("data must be bytes")
-
-        except Exception as error:
-            raise error
-
-        return self
-
     ###Properties###
     @property
     def componentName(self):
@@ -237,6 +150,16 @@ class MainSystemComponent(SystemComponent):
             'componentType': self.componentType,
             'systemId': self.systemId
         }
+
+    """restore methods"""
+    def restore_informations(self, data: dict):
+        """
+            method used for restore the saved informations of the class, called by __init_from_dict__ after the creation of the class
+
+                return:
+                    bool
+        """
+        return self.restore_component_informations(data)
 
     """refresh methods"""
     def refresh(self):

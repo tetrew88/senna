@@ -1,5 +1,4 @@
 """extra import"""
-import json
 import platform
 import re
 import socket
@@ -106,9 +105,9 @@ class SystemTool(Tool):
                         check_attribute_type_conformity: method used for check if an attribute has the awaited type (return: bool)
 
                     init methods:
-                        __init_from_dict__: method used for initialize the class from a dict (return: SystemTool)
-                        __init_from_json__: method used for initialize the class from json value (return: SystemTool)
-                        __init_from_bytes__: method used for initialize the class from bytes value (return: SystemTool)
+                        __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: SystemTool)
+                        __init_from_json__: method used for initialize the class from json value, written in MainClass (return: SystemTool)
+                        __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: SystemTool)
 
                     identity methods:
                         get_system_name: method used for get the name of the computer on the network (return: str ("" if the name is unknown))
@@ -165,94 +164,6 @@ class SystemTool(Tool):
 
     ###static methods###
     """init methods"""
-    @staticmethod
-    def __init_from_dict__(data: dict):
-        """
-            method used for init the class from a dict
-
-                return:
-                    SystemTool
-        """
-        self = False
-
-        try:
-            if SystemTool.check_attribute_type_conformity(data, dict):
-                try:
-                    self = SystemTool(
-                        id=data["id"],
-                        toolId=data["toolId"],
-                        toolType=data["toolType"],
-                        toolName=data["toolName"],
-                        toolVersion=data["toolVersion"],
-                        toolConfig=data["toolConfig"],
-                        readOnly=data["readOnly"],
-                        classType=data["classType"],
-                        classId=data["classId"],
-                        classCode=data["classCode"],
-                        classLevel=data["classLevel"],
-                        className=data["className"],
-                        classDescription=data["classDescription"],
-                        description=data["description"],
-                        extraData=data["extraData"],
-                        isActive=data["isActive"],
-                        instanceVersion=data["instanceVersion"],
-                        tags=data["tags"],
-                        sourceName=data["sourceName"],
-                        timeToLive=data["timeToLive"],
-                        priority=data["priority"]
-                    )
-                    self.restore_identity(data)
-                except Exception as error:
-                    raise error
-            else:
-                raise TypeError("data must be dict")
-
-        except Exception as error:
-            raise error
-
-        return self
-
-    @staticmethod
-    def __init_from_json__(data):
-        """
-            method used for init the class from a json value
-
-                return:
-                    SystemTool
-        """
-        self = dictData = False
-
-        try:
-            dictData = json.loads(data)
-
-            self = SystemTool.__init_from_dict__(dictData)
-
-        except Exception as error:
-            raise error
-
-        return self
-
-    @staticmethod
-    def __init_from_bytes__(data):
-        """
-            method used for init the class from a bytes value
-
-                return:
-                    SystemTool
-        """
-        self = dictData = False
-
-        try:
-            if SystemTool.check_attribute_type_conformity(data, bytes):
-                self = SystemTool.__init_from_json__(data.decode(BYTES_ENCODING))
-            else:
-                raise TypeError("data must be bytes")
-
-        except Exception as error:
-            raise error
-
-        return self
-
     """identity methods"""
     @staticmethod
     def get_system_name():

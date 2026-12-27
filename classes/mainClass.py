@@ -3,6 +3,7 @@ import hashlib
 import uuid
 import json
 import copy
+import inspect
 import time
 
 from datetime import datetime, timedelta, timezone
@@ -102,6 +103,8 @@ class MainClass:
                     get_displayed_datetime: method used for get the datetime to show to a user: a UTC datetime is converted in the local time of the computer (return: datetime)
                     get_str_datetime: method used for get the text of a datetime, in the language of the core and in the local time of the computer (return: str)
                     remove_local_datetimes: method used for remove from the data of a class the texts of its datetimes in local time, used for the checksum (return: copy of the data)
+                    get_attributes_names: method used for get the names of the attributes awaited by the __init__ of the class (return: list(str))
+                    get_restored_attributes_names: method used for get the names of the attributes not given to the __init__ by __init_from_dict__ (return: list(str))
                     __init_from_dict__: method used for initialize the class from a dict (return: MainClass)
                     __init_from_json__: method used for initialize the class from json value (return: MainClass)
                     __init_from_bytes__: method used for initialize the class from bytes value (return: MainClass)
@@ -163,6 +166,7 @@ class MainClass:
                     disable: method used for disable the class (return: bool)
 
                 restore methods:
+                    restore_informations: method used for restore the saved informations of the class, called by __init_from_dict__ (return: bool)
                     restore_identity: method used for restore the uuid and the datetimes of the class from a dict (return: bool)
 
                 trans type methods:
@@ -440,37 +444,97 @@ class MainClass:
         return cleanedData
 
 
-    @staticmethod
-    def __init_from_dict__(data: dict):
+    @classmethod
+    def get_attributes_names(cls):
         """
-            method used for init the class from a dict
+            method used for get the names of the attributes awaited by the __init__ of the class
+            (cls: the class which calls the method, example: File.get_attributes_names() -> cls is File)
+
+            examples:
+                __init__(self, event, eventCode) -> ["event", "eventCode"]
+                __init__(self, zoneName, **attributes) -> ["zoneName", and all the names awaited by the __init__ of its mother]
 
                 return:
-                    MainClass
+                    list(str)
+        """
+        attributesNames = []
+
+        # __mro__: the class, then its mother, then the mother of its mother...
+        for currentClass in cls.__mro__:
+            # a class without its own __init__ uses the one of its mother: the search continues
+            if "__init__" in vars(currentClass):
+                receiveOthers = False
+
+                # signature: gives the parameters written between the parentheses of the __init__
+                for name, parameter in inspect.signature(currentClass.__init__).parameters.items():
+                    # VAR_KEYWORD: parameter with two stars (**attributes), it receives all the other attributes
+                    if parameter.kind == parameter.VAR_KEYWORD:
+                        receiveOthers = True
+                    elif name != "self" and name not in attributesNames:
+                        attributesNames.append(name)
+
+                # without **attributes, all the names are known: no need to search in the mothers
+                if not receiveOthers:
+                    break
+
+        return attributesNames
+
+
+    @staticmethod
+    def get_restored_attributes_names():
+        """
+            method used for get the names of the attributes which are not given to the __init__ by __init_from_dict__
+            (example: File reads the disk when it receives a filePath, a saved file must be loaded without reading the disk)
+
+            the basic classes give all their attributes to the __init__: the list is empty
+
+                return:
+                    list(str)
+        """
+        return []
+
+
+    @classmethod
+    def __init_from_dict__(cls, data: dict):
+        """
+            method used for init the class from a dict (example: a dict given by to_dict)
+
+            written only one time, here, for all the classes of the core:
+                cls is the class which calls the method
+                example: File.__init_from_dict__(data) -> cls is File, the method gives a File
+
+            a new class has nothing to write for use it, except if:
+                an attribute must not be given to its __init__ -> get_restored_attributes_names
+                it has informations to restore after its creation -> restore_informations
+
+                return:
+                    instance of the class which calls the method (KeyError if an attribute is missing in the dict)
         """
         self = False
 
         try:
-            if MainClass.check_attribute_type_conformity(data, dict):
+            if cls.check_attribute_type_conformity(data, dict):
                 try:
-                    self = MainClass(
-                        id=data["id"],
-                        readOnly=data["readOnly"],
-                        classType=data["classType"],
-                        classId=data["classId"],
-                        classCode=data["classCode"],
-                        classLevel=data["classLevel"],
-                        className=data["className"],
-                        classDescription=data["classDescription"],
-                        description=data["description"],
-                        extraData=data["extraData"],
-                        isActive=data["isActive"],
-                        instanceVersion=data["instanceVersion"],
-                        tags=data["tags"],
-                        sourceName=data["sourceName"],
-                        timeToLive=data["timeToLive"],
-                        priority=data["priority"]
-                    )
+                    # values given to the __init__: {name of the attribute: value}
+                    attributes = {}
+
+                    for name in cls.get_attributes_names():
+                        if name not in cls.get_restored_attributes_names():
+                            # a dict contains the text of a datetime, the __init__ needs a real datetime
+                            # example: eventDatetime is saved in eventDatetimeIsoFormat
+                            if f"{name}IsoFormat" in data:
+                                attributes[name] = cls.get_utc_datetime_from_iso_format(data[f"{name}IsoFormat"])
+                            else:
+                                attributes[name] = data[name]
+
+                    # **attributes: each element of the dict is given to the parameter with the same name
+                    # same result as MainClass(id=data["id"], description=data["description"], ...)
+                    self = cls(**attributes)
+
+                    # informations not given to the __init__ (example: the size of a file)
+                    self.restore_informations(data)
+
+                    # it is the same element, not a new one: the uuid and the datetimes come back
                     self.restore_identity(data)
                 except Exception as error:
                     raise error
@@ -483,20 +547,21 @@ class MainClass:
         return self
 
 
-    @staticmethod
-    def __init_from_json__(data):
+    @classmethod
+    def __init_from_json__(cls, data):
         """
-            method used for init the class from a json value
+            method used for init the class from a json value (example: a text given by to_json), shared by all the classes
 
                 return:
-                    MainClass
+                    instance of the class which calls the method
         """
         self = dictData = False
 
         try:
             dictData = json.loads(data)
 
-            self = MainClass.__init_from_dict__(dictData)
+            # the json is only a text of the dict: the same method finishes the work
+            self = cls.__init_from_dict__(dictData)
 
         except Exception as error:
             raise error
@@ -504,19 +569,19 @@ class MainClass:
         return self
 
 
-    @staticmethod
-    def __init_from_bytes__(data):
+    @classmethod
+    def __init_from_bytes__(cls, data):
         """
-            method used for init the class from a bytes value
+            method used for init the class from a bytes value (example: bytes given by to_bytes), shared by all the classes
 
                 return:
-                    MainClass
+                    instance of the class which calls the method
         """
         self = dictData = False
 
         try:
-            if MainClass.check_attribute_type_conformity(data, bytes):
-                self = MainClass.__init_from_json__(data.decode(BYTES_ENCODING))
+            if cls.check_attribute_type_conformity(data, bytes):
+                self = cls.__init_from_json__(data.decode(BYTES_ENCODING))
             else:
                 raise TypeError("data must be bytes")
 
@@ -1643,6 +1708,19 @@ class MainClass:
                 data["checksum"] = self.checksum
 
         return data
+
+
+    def restore_informations(self, data: dict):
+        """
+            method used for restore the saved informations of the class, called by __init_from_dict__ after the creation of the class
+            (nothing to restore for the basic classes: the __init__ has received all the attributes)
+
+            a class which searches its informations (on the disk, on the computer...) writes its own restore_informations
+
+                return:
+                    bool
+        """
+        return True
 
 
     def restore_identity(self, data: dict):

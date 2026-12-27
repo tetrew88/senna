@@ -8,10 +8,14 @@ from freezegun import freeze_time
 
 """core imports"""
 from classes.utils.files.configFiles.configFile import *
+from tests.commons.commonClassTests_u import *
 
-class Test_configFile_u(unittest.TestCase):
+class Test_configFile_u(CommonClassTests_u, unittest.TestCase):
     """
         testing class of the ConfigFile
+
+            heritage:
+                CommonClassTests_u
 
             attribute:
                 configFile: class to test
@@ -50,6 +54,8 @@ class Test_configFile_u(unittest.TestCase):
                         __str__
     """
 
+    coreClass = ConfigFile
+
     def setUp(self):
         self.tempDir = tempfile.TemporaryDirectory()
         self.directory = FileTool.get_file_path(self.tempDir.name)
@@ -69,6 +75,7 @@ class Test_configFile_u(unittest.TestCase):
             timeToLive=60,
             priority=2
         )
+        self.instance = self.configFile
 
     def tearDown(self):
         self.tempDir.cleanup()
@@ -170,16 +177,6 @@ class Test_configFile_u(unittest.TestCase):
             ConfigFile.__init_from_dict__({"filePath": self.samplePath})
         with self.assertRaises(KeyError):
             ConfigFile.__init_from_dict__(File(self.samplePath).to_dict())
-
-    def test__init_from_json__(self):
-        assert ConfigFile.__init_from_json__(self.configFile.to_json()) == self.configFile
-        with self.assertRaises(TypeError):
-            ConfigFile.__init_from_json__(False)
-
-    def test__init_from_bytes__(self):
-        assert ConfigFile.__init_from_bytes__(self.configFile.to_bytes()) == self.configFile
-        with self.assertRaises(TypeError):
-            ConfigFile.__init_from_bytes__(False)
 
     def test_search_config_format(self):
         for fileName, configFormat in [

@@ -9,10 +9,14 @@ from freezegun import freeze_time
 
 """core imports"""
 from classes.utils.folders.folder import *
+from tests.commons.commonClassTests_u import *
 
-class Test_folder_u(unittest.TestCase):
+class Test_folder_u(CommonClassTests_u, unittest.TestCase):
     """
         testing class of the Folder
+
+            heritage:
+                CommonClassTests_u
 
             attribute:
                 folder: class to test
@@ -48,6 +52,8 @@ class Test_folder_u(unittest.TestCase):
                         __str__
     """
 
+    coreClass = Folder
+
     def setUp(self):
         self.tempDir = tempfile.TemporaryDirectory()
         self.directory = FolderTool.get_folder_path(self.tempDir.name)
@@ -70,6 +76,7 @@ class Test_folder_u(unittest.TestCase):
             timeToLive=60,
             priority=2
         )
+        self.instance = self.folder
 
     def tearDown(self):
         self.tempDir.cleanup()
@@ -216,16 +223,6 @@ class Test_folder_u(unittest.TestCase):
             Folder.__init_from_dict__(False)
         with self.assertRaises(KeyError):
             Folder.__init_from_dict__({"folderPath": self.samplePath})
-
-    def test__init_from_json__(self):
-        assert Folder.__init_from_json__(self.folder.to_json()) == self.folder
-        with self.assertRaises(TypeError):
-            Folder.__init_from_json__(False)
-
-    def test__init_from_bytes__(self):
-        assert Folder.__init_from_bytes__(self.folder.to_bytes()) == self.folder
-        with self.assertRaises(TypeError):
-            Folder.__init_from_bytes__(False)
 
     def test_search_folder_informations(self):
         informations = Folder.search_folder_informations(self.samplePath, True)

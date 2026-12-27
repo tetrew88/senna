@@ -1,6 +1,3 @@
-"""extra import"""
-import json
-
 """core imports"""
 from classes.systems.systemComponents.systemStockages.mainSystemStockage import *
 from classes.systems.systemComponents.systemStockages.ram import *
@@ -126,9 +123,9 @@ class MainRam(MainSystemStockage, Ram):
 
                 static methods:
                     check_attribute_type_conformity: method used for check if an attribute has the awaited type (return: bool)
-                    __init_from_dict__: method used for initialize the class from a dict (return: MainRam)
-                    __init_from_json__: method used for initialize the class from json value (return: MainRam)
-                    __init_from_bytes__: method used for initialize the class from bytes value (return: MainRam)
+                    __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: MainRam)
+                    __init_from_json__: method used for initialize the class from json value, written in MainClass (return: MainRam)
+                    __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: MainRam)
 
                 search methods:
                     search_component_informations: method used for search the informations of the component on the computer (return: dict)
@@ -167,93 +164,6 @@ class MainRam(MainSystemStockage, Ram):
 
         except Exception as error:
             raise error
-
-    ###static methods###
-    @staticmethod
-    def __init_from_dict__(data: dict):
-        """
-            method used for init the class from a dict, the saved informations are kept
-
-                return:
-                    MainRam
-        """
-        self = False
-
-        try:
-            if MainRam.check_attribute_type_conformity(data, dict):
-                try:
-                    self = MainRam(
-                        systemId=data["systemId"],
-                        id=data["id"],
-                        readOnly=data["readOnly"],
-                        classType=data["classType"],
-                        description=data["description"],
-                        extraData=data["extraData"],
-                        classId=data["classId"],
-                        classLevel=data["classLevel"],
-                        classCode=data["classCode"],
-                        className=data["className"],
-                        isActive=data["isActive"],
-                        instanceVersion=data["instanceVersion"],
-                        classDescription=data["classDescription"],
-                        tags=data["tags"],
-                        sourceName=data["sourceName"],
-                        timeToLive=data["timeToLive"],
-                        priority=data["priority"]
-                    )
-                    self.restore_folder_informations(data)
-                    self.restore_component_informations(data)
-                    self.restore_identity(data)
-                except Exception as error:
-                    raise error
-            else:
-                raise TypeError("data must be dict")
-
-        except Exception as error:
-            raise error
-
-        return self
-
-    @staticmethod
-    def __init_from_json__(data):
-        """
-            method used for init the class from a json value
-
-                return:
-                    MainRam
-        """
-        self = dictData = False
-
-        try:
-            dictData = json.loads(data)
-
-            self = MainRam.__init_from_dict__(dictData)
-
-        except Exception as error:
-            raise error
-
-        return self
-
-    @staticmethod
-    def __init_from_bytes__(data):
-        """
-            method used for init the class from a bytes value
-
-                return:
-                    MainRam
-        """
-        self = dictData = False
-
-        try:
-            if MainRam.check_attribute_type_conformity(data, bytes):
-                self = MainRam.__init_from_json__(data.decode(BYTES_ENCODING))
-            else:
-                raise TypeError("data must be bytes")
-
-        except Exception as error:
-            raise error
-
-        return self
 
     ###Properties###
     # a ram has no folder: the folderPath of the Ram is used, not the one of the MainSystemStockage

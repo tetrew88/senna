@@ -1,5 +1,4 @@
 """extra import"""
-import json
 import os
 import tempfile
 import unittest
@@ -10,10 +9,14 @@ from freezegun import freeze_time
 
 """core imports"""
 from classes.tools.fileTools.bytesFileTool import *
+from tests.commons.commonClassTests_u import *
 
-class Test_bytesFileTool_u(unittest.TestCase):
+class Test_bytesFileTool_u(CommonClassTests_u, unittest.TestCase):
     """
         testing class of the BytesFileTool
+
+            heritage:
+                CommonClassTests_u
 
             attribute:
                 bytesFileTool: class to test
@@ -50,6 +53,8 @@ class Test_bytesFileTool_u(unittest.TestCase):
                     permissions
     """
 
+    coreClass = BytesFileTool
+
     @freeze_time("0001-01-01 01:01:01")
     def setUp(self):
         self.bytesFileTool = BytesFileTool(
@@ -77,6 +82,7 @@ class Test_bytesFileTool_u(unittest.TestCase):
         )
         self.tempDir = tempfile.TemporaryDirectory()
         self.sampleFile = str(Path(self.tempDir.name) / "sample.bin")
+        self.instance = self.bytesFileTool
 
     def tearDown(self):
         self.tempDir.cleanup()
@@ -103,37 +109,6 @@ class Test_bytesFileTool_u(unittest.TestCase):
 
         with self.assertRaises(TypeError):
             BytesFileTool(toolId="bad_int")
-
-    @freeze_time("0001-01-01 01:01:01")
-    def test__init_from_dict__(self):
-        validDict = self.bytesFileTool.to_dict()
-        createdTool = BytesFileTool.__init_from_dict__(validDict)
-
-        assert isinstance(createdTool, BytesFileTool)
-        assert isinstance(createdTool, Tool)
-        assert createdTool.uuid == self.bytesFileTool.uuid
-        assert createdTool.isConform == True
-
-        with self.assertRaises(TypeError):
-            BytesFileTool.__init_from_dict__(False)
-        with self.assertRaises(KeyError):
-            BytesFileTool.__init_from_dict__({"toolId": 1})
-
-    @freeze_time("0001-01-01 01:01:01")
-    def test__init_from_json__(self):
-        createdTool = BytesFileTool.__init_from_json__(self.bytesFileTool.to_json())
-        assert isinstance(createdTool, BytesFileTool)
-        assert createdTool.uuid == self.bytesFileTool.uuid
-        with self.assertRaises(TypeError):
-            BytesFileTool.__init_from_json__(False)
-
-    @freeze_time("0001-01-01 01:01:01")
-    def test__init_from_bytes__(self):
-        createdTool = BytesFileTool.__init_from_bytes__(self.bytesFileTool.to_bytes())
-        assert isinstance(createdTool, BytesFileTool)
-        assert createdTool.uuid == self.bytesFileTool.uuid
-        with self.assertRaises(TypeError):
-            BytesFileTool.__init_from_bytes__(False)
 
     def test_read_and_write_bytes_file(self):
         for content in (b"content", b"", b"\x00\x01\xfe\xff", bytes(range(256))):

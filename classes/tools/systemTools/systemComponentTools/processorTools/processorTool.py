@@ -1,5 +1,4 @@
 """extra import"""
-import json
 import platform
 import subprocess
 
@@ -104,9 +103,9 @@ class ProcessorTool(Tool):
                         check_attribute_type_conformity: method used for check if an attribute has the awaited type (return: bool)
 
                     init methods:
-                        __init_from_dict__: method used for initialize the class from a dict (return: ProcessorTool)
-                        __init_from_json__: method used for initialize the class from json value (return: ProcessorTool)
-                        __init_from_bytes__: method used for initialize the class from bytes value (return: ProcessorTool)
+                        __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: ProcessorTool)
+                        __init_from_json__: method used for initialize the class from json value, written in MainClass (return: ProcessorTool)
+                        __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: ProcessorTool)
 
                     identity methods:
                         get_processor_name: method used for get the commercial name of the processor: "Intel(R) Core(TM) i7-9700K CPU @ 3.60GHz" (return: str (technical name if the commercial name is unknown, "" if nothing is known))
@@ -161,94 +160,6 @@ class ProcessorTool(Tool):
 
     ###static methods###
     """init methods"""
-    @staticmethod
-    def __init_from_dict__(data: dict):
-        """
-            method used for init the class from a dict
-
-                return:
-                    ProcessorTool
-        """
-        self = False
-
-        try:
-            if ProcessorTool.check_attribute_type_conformity(data, dict):
-                try:
-                    self = ProcessorTool(
-                        id=data["id"],
-                        toolId=data["toolId"],
-                        toolType=data["toolType"],
-                        toolName=data["toolName"],
-                        toolVersion=data["toolVersion"],
-                        toolConfig=data["toolConfig"],
-                        readOnly=data["readOnly"],
-                        classType=data["classType"],
-                        classId=data["classId"],
-                        classCode=data["classCode"],
-                        classLevel=data["classLevel"],
-                        className=data["className"],
-                        classDescription=data["classDescription"],
-                        description=data["description"],
-                        extraData=data["extraData"],
-                        isActive=data["isActive"],
-                        instanceVersion=data["instanceVersion"],
-                        tags=data["tags"],
-                        sourceName=data["sourceName"],
-                        timeToLive=data["timeToLive"],
-                        priority=data["priority"]
-                    )
-                    self.restore_identity(data)
-                except Exception as error:
-                    raise error
-            else:
-                raise TypeError("data must be dict")
-
-        except Exception as error:
-            raise error
-
-        return self
-
-    @staticmethod
-    def __init_from_json__(data):
-        """
-            method used for init the class from a json value
-
-                return:
-                    ProcessorTool
-        """
-        self = dictData = False
-
-        try:
-            dictData = json.loads(data)
-
-            self = ProcessorTool.__init_from_dict__(dictData)
-
-        except Exception as error:
-            raise error
-
-        return self
-
-    @staticmethod
-    def __init_from_bytes__(data):
-        """
-            method used for init the class from a bytes value
-
-                return:
-                    ProcessorTool
-        """
-        self = dictData = False
-
-        try:
-            if ProcessorTool.check_attribute_type_conformity(data, bytes):
-                self = ProcessorTool.__init_from_json__(data.decode(BYTES_ENCODING))
-            else:
-                raise TypeError("data must be bytes")
-
-        except Exception as error:
-            raise error
-
-        return self
-
     """identity methods"""
     @staticmethod
     def get_processor_name():

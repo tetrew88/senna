@@ -1,15 +1,18 @@
 """extra import"""
-import json
 import unittest
 
 from freezegun import freeze_time
 
 """core imports"""
 from classes.tools.tool import *
+from tests.commons.commonClassTests_u import *
 
-class Test_tool_u(unittest.TestCase):
+class Test_tool_u(CommonClassTests_u, unittest.TestCase):
     """
         testing class of the Tool
+
+            heritage:
+                CommonClassTests_u
 
             attribute:
                 tool: class to test
@@ -43,6 +46,8 @@ class Test_tool_u(unittest.TestCase):
                         __str__
     """
 
+    coreClass = Tool
+
     @freeze_time("2001-01-01 01:01:01")
     def setUp(self):
         self.tool = Tool(
@@ -68,6 +73,7 @@ class Test_tool_u(unittest.TestCase):
             timeToLive=60,
             priority=2
         )
+        self.instance = self.tool
 
     @freeze_time("0001-01-01 01:01:01")
     def test_class_conformity(self):
@@ -173,24 +179,6 @@ class Test_tool_u(unittest.TestCase):
             Tool.__init_from_dict__(False)
         with self.assertRaises(KeyError):
             Tool.__init_from_dict__({"toolId": 10})
-
-    @freeze_time("0001-01-01 01:01:01")
-    def test__init_from_json__(self):
-        createdTool = Tool.__init_from_json__(self.tool.to_json())
-        assert isinstance(createdTool, Tool)
-        assert createdTool.uuid == self.tool.uuid
-        assert createdTool.toolName == "FilePathTool"
-        with self.assertRaises(TypeError):
-            Tool.__init_from_json__(False)
-
-    @freeze_time("0001-01-01 01:01:01")
-    def test__init_from_bytes__(self):
-        createdTool = Tool.__init_from_bytes__(self.tool.to_bytes())
-        assert isinstance(createdTool, Tool)
-        assert createdTool.uuid == self.tool.uuid
-        assert createdTool.toolName == "FilePathTool"
-        with self.assertRaises(TypeError):
-            Tool.__init_from_bytes__(False)
 
     def test_merge_config(self):
         currentConfig = {"db": {"host": "x", "port": 1}, "timeout": 30}

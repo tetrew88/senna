@@ -3,15 +3,21 @@ import unittest
 
 """core imports"""
 from classes.systems.systemComponents.systemStockages.ram import *
+from tests.commons.commonSystemComponentTests_f import *
 
-class Test_ram_f(unittest.TestCase):
+class Test_ram_f(CommonSystemComponentTests_f, unittest.TestCase):
     """
         functional testing class of the Ram
+
+            heritage:
+                CommonSystemComponentTests_f
 
             test scenarios:
                 transmission_then_clone
                 modification_is_found_by_diff
     """
+
+    coreClass = Ram
 
     def setUp(self):
         self.ram = Ram(
@@ -30,25 +36,4 @@ class Test_ram_f(unittest.TestCase):
             timeToLive=60,
             priority=2
         )
-
-    def test_scenario_transmission_then_clone(self):
-        received = self.ram
-
-        for number in range(3):
-            received = Ram.__init_from_bytes__(received.to_bytes())
-
-        assert received == self.ram
-        assert received.checksum == self.ram.checksum
-
-        clone = received.clone(readOnly=False)
-        assert isinstance(clone, Ram)
-        assert clone.uuid != received.uuid
-        assert clone.isConform == True
-
-    def test_scenario_modification_is_found_by_diff(self):
-        other = Ram.__init_from_dict__(self.ram.to_dict())
-        assert self.ram.diff(other) == {}
-
-        other.systemId = 99
-        assert other != self.ram
-        assert self.ram.diff(other)["systemId"] == {"old": 7, "new": 99}
+        self.instance = self.ram

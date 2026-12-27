@@ -9,10 +9,14 @@ from freezegun import freeze_time
 
 """core imports"""
 from classes.utils.files.configFiles.bytesConfigFile import *
+from tests.commons.commonClassTests_u import *
 
-class Test_bytesConfigFile_u(unittest.TestCase):
+class Test_bytesConfigFile_u(CommonClassTests_u, unittest.TestCase):
     """
         testing class of the BytesConfigFile
+
+            heritage:
+                CommonClassTests_u
 
             attribute:
                 bytesConfigFile: class to test
@@ -50,6 +54,8 @@ class Test_bytesConfigFile_u(unittest.TestCase):
                         __str__
     """
 
+    coreClass = BytesConfigFile
+
     def setUp(self):
         self.tempDir = tempfile.TemporaryDirectory()
         self.directory = FileTool.get_file_path(self.tempDir.name)
@@ -69,6 +75,7 @@ class Test_bytesConfigFile_u(unittest.TestCase):
             timeToLive=60,
             priority=2
         )
+        self.instance = self.bytesConfigFile
 
     def tearDown(self):
         self.tempDir.cleanup()
@@ -177,16 +184,6 @@ class Test_bytesConfigFile_u(unittest.TestCase):
             BytesConfigFile.__init_from_dict__(BytesFile(self.samplePath).to_dict())
         with self.assertRaises(KeyError):
             BytesConfigFile.__init_from_dict__(ConfigFile(self.samplePath).to_dict())
-
-    def test__init_from_json__(self):
-        assert BytesConfigFile.__init_from_json__(self.bytesConfigFile.to_json()) == self.bytesConfigFile
-        with self.assertRaises(TypeError):
-            BytesConfigFile.__init_from_json__(False)
-
-    def test__init_from_bytes__(self):
-        assert BytesConfigFile.__init_from_bytes__(self.bytesConfigFile.to_bytes()) == self.bytesConfigFile
-        with self.assertRaises(TypeError):
-            BytesConfigFile.__init_from_bytes__(False)
 
     def test_search_config_format(self):
         for fileName in ("settings.bin", "settings.json", "senna.conf", ""):

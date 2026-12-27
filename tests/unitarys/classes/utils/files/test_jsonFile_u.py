@@ -8,10 +8,14 @@ from freezegun import freeze_time
 
 """core imports"""
 from classes.utils.files.jsonFile import *
+from tests.commons.commonClassTests_u import *
 
-class Test_jsonFile_u(unittest.TestCase):
+class Test_jsonFile_u(CommonClassTests_u, unittest.TestCase):
     """
         testing class of the JsonFile
+
+            heritage:
+                CommonClassTests_u
 
             attribute:
                 jsonFile: class to test
@@ -46,6 +50,8 @@ class Test_jsonFile_u(unittest.TestCase):
                         __str__
     """
 
+    coreClass = JsonFile
+
     def setUp(self):
         self.tempDir = tempfile.TemporaryDirectory()
         self.directory = FileTool.get_file_path(self.tempDir.name)
@@ -64,6 +70,7 @@ class Test_jsonFile_u(unittest.TestCase):
             timeToLive=60,
             priority=2
         )
+        self.instance = self.jsonFile
 
     def tearDown(self):
         self.tempDir.cleanup()
@@ -141,16 +148,6 @@ class Test_jsonFile_u(unittest.TestCase):
             JsonFile.__init_from_dict__({"filePath": self.samplePath})
         with self.assertRaises(KeyError):
             JsonFile.__init_from_dict__(File(self.samplePath).to_dict())
-
-    def test__init_from_json__(self):
-        assert JsonFile.__init_from_json__(self.jsonFile.to_json()) == self.jsonFile
-        with self.assertRaises(TypeError):
-            JsonFile.__init_from_json__(False)
-
-    def test__init_from_bytes__(self):
-        assert JsonFile.__init_from_bytes__(self.jsonFile.to_bytes()) == self.jsonFile
-        with self.assertRaises(TypeError):
-            JsonFile.__init_from_bytes__(False)
 
     def test_search_json_informations(self):
         for content, awaitedInformations in [

@@ -1,6 +1,5 @@
 """extra import"""
 import copy
-import json
 from datetime import datetime
 
 """core imports"""
@@ -128,9 +127,9 @@ class JsonLogFile(JsonFile, LogFile):
 
                 static methods:
                     check_attribute_type_conformity: method used for check if an attribute has the awaited type (return: bool)
-                    __init_from_dict__: method used for initialize the class from a dict, without search on the disk (return: JsonLogFile)
-                    __init_from_json__: method used for initialize the class from json value, without search on the disk (return: JsonLogFile)
-                    __init_from_bytes__: method used for initialize the class from bytes value, without search on the disk (return: JsonLogFile)
+                    __init_from_dict__: method used for initialize the class from a dict, without search on the disk, written in MainClass (return: JsonLogFile)
+                    __init_from_json__: method used for initialize the class from json value, without search on the disk, written in MainClass (return: JsonLogFile)
+                    __init_from_bytes__: method used for initialize the class from bytes value, without search on the disk, written in MainClass (return: JsonLogFile)
                     normalize_path: method used for get the absolute path of a file without follow the link (return: str)
                     convert_log_to_json_informations: method used for get the json informations of the log from its log informations (return: dict)
                     search_json_informations: method used for search the json informations of a json log on the disk, line by line (return: dict)
@@ -177,91 +176,6 @@ class JsonLogFile(JsonFile, LogFile):
             raise error
 
     ###static methods###
-    @staticmethod
-    def __init_from_dict__(data: dict):
-        """
-            method used for init the class from a dict
-
-                return:
-                    JsonLogFile
-        """
-        self = False
-
-        try:
-            if JsonLogFile.check_attribute_type_conformity(data, dict):
-                try:
-                    self = JsonLogFile(
-                        id=data["id"],
-                        includeChecksum=data["includeChecksum"],
-                        readOnly=data["readOnly"],
-                        classType=data["classType"],
-                        classId=data["classId"],
-                        classCode=data["classCode"],
-                        classLevel=data["classLevel"],
-                        className=data["className"],
-                        classDescription=data["classDescription"],
-                        description=data["description"],
-                        extraData=data["extraData"],
-                        isActive=data["isActive"],
-                        instanceVersion=data["instanceVersion"],
-                        tags=data["tags"],
-                        sourceName=data["sourceName"],
-                        timeToLive=data["timeToLive"],
-                        priority=data["priority"]
-                    )
-                    self.restore_file_informations(data)
-                    self.restore_identity(data)
-                except Exception as error:
-                    raise error
-            else:
-                raise TypeError("data must be dict")
-
-        except Exception as error:
-            raise error
-
-        return self
-
-    @staticmethod
-    def __init_from_json__(data):
-        """
-            method used for init the class from a json value
-
-                return:
-                    JsonLogFile
-        """
-        self = dictData = False
-
-        try:
-            dictData = json.loads(data)
-
-            self = JsonLogFile.__init_from_dict__(dictData)
-
-        except Exception as error:
-            raise error
-
-        return self
-
-    @staticmethod
-    def __init_from_bytes__(data):
-        """
-            method used for init the class from a bytes value
-
-                return:
-                    JsonLogFile
-        """
-        self = dictData = False
-
-        try:
-            if JsonLogFile.check_attribute_type_conformity(data, bytes):
-                self = JsonLogFile.__init_from_json__(data.decode(BYTES_ENCODING))
-            else:
-                raise TypeError("data must be bytes")
-
-        except Exception as error:
-            raise error
-
-        return self
-
     @staticmethod
     def convert_log_to_json_informations(logInformations: dict):
         """

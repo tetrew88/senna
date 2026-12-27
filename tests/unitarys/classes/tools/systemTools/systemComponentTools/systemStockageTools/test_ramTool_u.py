@@ -1,5 +1,4 @@
 """extra import"""
-import json
 import unittest
 from types import SimpleNamespace
 from unittest import mock
@@ -7,10 +6,14 @@ from unittest import mock
 """core imports"""
 from classes.tools.systemTools.systemComponentTools.systemStockageTools.ramTool import *
 from classes.tools.systemTools.systemComponentTools.systemStockageTools.ramTool import psutil
+from tests.commons.commonClassTests_u import *
 
-class Test_ramTool_u(unittest.TestCase):
+class Test_ramTool_u(CommonClassTests_u, unittest.TestCase):
     """
         testing class of the RamTool
+
+            heritage:
+                CommonClassTests_u
 
             test list:
                 class_conformity
@@ -22,6 +25,8 @@ class Test_ramTool_u(unittest.TestCase):
                 get_swap_memory
                 get_ram_informations
     """
+
+    coreClass = RamTool
 
     def setUp(self):
         self.ramTool = RamTool(
@@ -38,6 +43,7 @@ class Test_ramTool_u(unittest.TestCase):
             timeToLive=60,
             priority=2
         )
+        self.instance = self.ramTool
 
     def test_class_conformity(self):
         assert isinstance(self.ramTool, RamTool)
@@ -55,38 +61,6 @@ class Test_ramTool_u(unittest.TestCase):
 
         with self.assertRaises(TypeError):
             RamTool(toolId="bad_int")
-
-    """init methods tests"""
-    def test__init_from_dict__(self):
-        createdTool = RamTool.__init_from_dict__(self.ramTool.to_dict())
-        assert isinstance(createdTool, RamTool)
-        assert createdTool == self.ramTool
-        assert createdTool.toolConfig == {"option": {"level": 1}}
-
-        with self.assertRaises(TypeError):
-            RamTool.__init_from_dict__(False)
-        with self.assertRaises(KeyError):
-            RamTool.__init_from_dict__({"id": 1})
-
-    def test__init_from_json__(self):
-        createdTool = RamTool.__init_from_json__(self.ramTool.to_json())
-        assert isinstance(createdTool, RamTool)
-        assert createdTool == self.ramTool
-
-        with self.assertRaises(TypeError):
-            RamTool.__init_from_json__(False)
-        with self.assertRaises(json.JSONDecodeError):
-            RamTool.__init_from_json__("{invalid_json")
-
-    def test__init_from_bytes__(self):
-        createdTool = RamTool.__init_from_bytes__(self.ramTool.to_bytes())
-        assert isinstance(createdTool, RamTool)
-        assert createdTool == self.ramTool
-
-        with self.assertRaises(TypeError):
-            RamTool.__init_from_bytes__("not_bytes")
-        with self.assertRaises(UnicodeDecodeError):
-            RamTool.__init_from_bytes__(b"\xff\xfe")
 
     """memory methods tests"""
     def test_get_ram_memory(self):

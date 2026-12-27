@@ -1,5 +1,4 @@
 """extra import"""
-import json
 import os
 from datetime import datetime
 
@@ -107,9 +106,10 @@ class Process(MainClass):
 
                 static methods:
                     check_attribute_type_conformity: method used for check if an attribute has the awaited type (return: bool)
-                    __init_from_dict__: method used for initialize the class from a dict, without search on the computer (return: Process)
-                    __init_from_json__: method used for initialize the class from json value, without search on the computer (return: Process)
-                    __init_from_bytes__: method used for initialize the class from bytes value, without search on the computer (return: Process)
+                    get_restored_attributes_names: method used for get the names of the attributes not given to the __init__ by __init_from_dict__ (return: list(str))
+                    __init_from_dict__: method used for initialize the class from a dict, without search on the computer, written in MainClass (return: Process)
+                    __init_from_json__: method used for initialize the class from json value, without search on the computer, written in MainClass (return: Process)
+                    __init_from_bytes__: method used for initialize the class from bytes value, without search on the computer, written in MainClass (return: Process)
                     search_process_informations: method used for search all the informations of a program on the computer (return: dict)
 
                 check methods:
@@ -138,6 +138,7 @@ class Process(MainClass):
                     get_command_name: method used for get the name of the program written in the command (return: str ("" if the command is unknown))
 
                 restore methods:
+                    restore_informations: method used for restore the saved informations of the class, called by __init_from_dict__ (return: bool)
                     restore_process_informations: method used for set the informations of the program from a dict, without search on the computer (return: bool)
 
                 refresh methods:
@@ -213,89 +214,15 @@ class Process(MainClass):
 
     ###static methods###
     @staticmethod
-    def __init_from_dict__(data: dict):
+    def get_restored_attributes_names():
         """
-            method used for init the class from a dict, without search on the computer (the command is not in the data)
+            method used for get the names of the attributes which are not given to the __init__ by __init_from_dict__
+            (the program is not searched again: restore_informations sets the informations saved, the processCommand is never saved)
 
                 return:
-                    Process
+                    list(str)
         """
-        self = False
-
-        try:
-            if Process.check_attribute_type_conformity(data, dict):
-                try:
-                    self = Process(
-                        id=data["id"],
-                        includeProcessorUsage=data["includeProcessorUsage"],
-                        readOnly=data["readOnly"],
-                        classType=data["classType"],
-                        classId=data["classId"],
-                        classCode=data["classCode"],
-                        classLevel=data["classLevel"],
-                        className=data["className"],
-                        classDescription=data["classDescription"],
-                        description=data["description"],
-                        extraData=data["extraData"],
-                        isActive=data["isActive"],
-                        instanceVersion=data["instanceVersion"],
-                        tags=data["tags"],
-                        sourceName=data["sourceName"],
-                        timeToLive=data["timeToLive"],
-                        priority=data["priority"]
-                    )
-                    self.restore_process_informations(data)
-                    self.restore_identity(data)
-                except Exception as error:
-                    raise error
-            else:
-                raise TypeError("data must be dict")
-
-        except Exception as error:
-            raise error
-
-        return self
-
-    @staticmethod
-    def __init_from_json__(data):
-        """
-            method used for init the class from a json value
-
-                return:
-                    Process
-        """
-        self = dictData = False
-
-        try:
-            dictData = json.loads(data)
-
-            self = Process.__init_from_dict__(dictData)
-
-        except Exception as error:
-            raise error
-
-        return self
-
-    @staticmethod
-    def __init_from_bytes__(data):
-        """
-            method used for init the class from a bytes value
-
-                return:
-                    Process
-        """
-        self = dictData = False
-
-        try:
-            if Process.check_attribute_type_conformity(data, bytes):
-                self = Process.__init_from_json__(data.decode(BYTES_ENCODING))
-            else:
-                raise TypeError("data must be bytes")
-
-        except Exception as error:
-            raise error
-
-        return self
+        return ["processPid", "processCommand", "processDirectory"]
 
     @staticmethod
     def search_process_informations(processPid: int, processIdentity: str = "", includeProcessorUsage: bool = False):
@@ -821,6 +748,15 @@ class Process(MainClass):
         return commandName
 
     """restore methods"""
+    def restore_informations(self, data: dict):
+        """
+            method used for restore the saved informations of the class, called by __init_from_dict__ after the creation of the class
+
+                return:
+                    bool
+        """
+        return self.restore_process_informations(data)
+
     def restore_process_informations(self, data: dict):
         """
             method used for set the informations of the program from a dict, without search on the computer

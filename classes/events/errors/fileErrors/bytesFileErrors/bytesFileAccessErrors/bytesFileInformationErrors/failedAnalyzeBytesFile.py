@@ -154,9 +154,9 @@ class FailedAnalyzeBytesFile(BytesFileInformationError):
 
                 static methods:
                     check_attribute_type_conformity: method used for check if an attribute has the awaited type (return: bool)
-                    __init_from_dict__: method used for initialize the class from a dict, written in Event (return: FailedAnalyzeBytesFile)
-                    __init_from_json__: method used for initialize the class from json value, written in Event (return: FailedAnalyzeBytesFile)
-                    __init_from_bytes__: method used for initialize the class from bytes value, written in Event (return: FailedAnalyzeBytesFile)
+                    __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: FailedAnalyzeBytesFile)
+                    __init_from_json__: method used for initialize the class from json value, written in MainClass (return: FailedAnalyzeBytesFile)
+                    __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: FailedAnalyzeBytesFile)
     """
 
     def __init__(self, accessorName: str = "", accessType: str = "analyze", targetBytesIsAnalyzed: bool = False, targetBytesFormat: str = "", targetBytesIsBinary: bool = False, targetFilePath: str = "", targetFileName: str = "", targetFileSize: int = -1, targetFileChecksum: str = "", targetId: int = 0, targetClassUuid: str = "", targetClassName: str = "", targetClassId: int = 0, targetClassCode: int = 0, eventId: int = 0, eventType: str = "bytesFileInformationError", event: str = "failed analyze bytes file", subEvent: str = "", eventDatetime: datetime = None, eventCode: int = CODE_FAILURE, eventLevel: int = LEVEL_MEDIUM, processed: bool = False, id: int = 0, readOnly: bool = True, classType: str = "FailedAnalyzeBytesFile", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "FailedAnalyzeBytesFile", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):

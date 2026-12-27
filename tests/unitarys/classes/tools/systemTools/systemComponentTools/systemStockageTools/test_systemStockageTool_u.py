@@ -1,5 +1,4 @@
 """extra import"""
-import json
 import unittest
 from types import SimpleNamespace
 from unittest import mock
@@ -7,10 +6,14 @@ from unittest import mock
 """core imports"""
 from classes.tools.systemTools.systemComponentTools.systemStockageTools.systemStockageTool import *
 from classes.tools.systemTools.systemComponentTools.systemStockageTools.systemStockageTool import psutil
+from tests.commons.commonClassTests_u import *
 
-class Test_systemStockageTool_u(unittest.TestCase):
+class Test_systemStockageTool_u(CommonClassTests_u, unittest.TestCase):
     """
         testing class of the SystemStockageTool
+
+            heritage:
+                CommonClassTests_u
 
             test list:
                 class_conformity
@@ -28,6 +31,8 @@ class Test_systemStockageTool_u(unittest.TestCase):
                 get_stockage_informations
     """
 
+    coreClass = SystemStockageTool
+
     def setUp(self):
         self.systemStockageTool = SystemStockageTool(
             id=1,
@@ -43,6 +48,7 @@ class Test_systemStockageTool_u(unittest.TestCase):
             timeToLive=60,
             priority=2
         )
+        self.instance = self.systemStockageTool
 
     def test_class_conformity(self):
         assert isinstance(self.systemStockageTool, SystemStockageTool)
@@ -62,37 +68,6 @@ class Test_systemStockageTool_u(unittest.TestCase):
             SystemStockageTool(toolId="bad_int")
 
     """init methods tests"""
-    def test__init_from_dict__(self):
-        createdTool = SystemStockageTool.__init_from_dict__(self.systemStockageTool.to_dict())
-        assert isinstance(createdTool, SystemStockageTool)
-        assert createdTool == self.systemStockageTool
-        assert createdTool.toolConfig == {"option": {"level": 1}}
-
-        with self.assertRaises(TypeError):
-            SystemStockageTool.__init_from_dict__(False)
-        with self.assertRaises(KeyError):
-            SystemStockageTool.__init_from_dict__({"id": 1})
-
-    def test__init_from_json__(self):
-        createdTool = SystemStockageTool.__init_from_json__(self.systemStockageTool.to_json())
-        assert isinstance(createdTool, SystemStockageTool)
-        assert createdTool == self.systemStockageTool
-
-        with self.assertRaises(TypeError):
-            SystemStockageTool.__init_from_json__(False)
-        with self.assertRaises(json.JSONDecodeError):
-            SystemStockageTool.__init_from_json__("{invalid_json")
-
-    def test__init_from_bytes__(self):
-        createdTool = SystemStockageTool.__init_from_bytes__(self.systemStockageTool.to_bytes())
-        assert isinstance(createdTool, SystemStockageTool)
-        assert createdTool == self.systemStockageTool
-
-        with self.assertRaises(TypeError):
-            SystemStockageTool.__init_from_bytes__("not_bytes")
-        with self.assertRaises(UnicodeDecodeError):
-            SystemStockageTool.__init_from_bytes__(b"\xff\xfe")
-
     def build_partitions(self):
         return [
             SimpleNamespace(device="disk one", mountpoint="first/disk", fstype="NTFS"),

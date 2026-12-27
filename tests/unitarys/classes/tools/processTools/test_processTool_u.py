@@ -1,5 +1,4 @@
 """extra import"""
-import json
 import os
 import subprocess
 import tempfile
@@ -16,10 +15,14 @@ from freezegun import freeze_time
 from classes.tools.processTools import processTool as processToolModule
 from classes.tools.processTools.processTool import *
 from tests.commons.testPrograms import *
+from tests.commons.commonClassTests_u import *
 
-class Test_processTool_u(unittest.TestCase):
+class Test_processTool_u(CommonClassTests_u, unittest.TestCase):
     """
         testing class of the ProcessTool
+
+            heritage:
+                CommonClassTests_u
 
             attribute:
                 processTool: class to test
@@ -47,6 +50,8 @@ class Test_processTool_u(unittest.TestCase):
                     stop request of Windows
     """
 
+    coreClass = ProcessTool
+
     @freeze_time("0001-01-01 01:01:01")
     def setUp(self):
         self.processTool = ProcessTool(
@@ -61,6 +66,7 @@ class Test_processTool_u(unittest.TestCase):
             timeToLive=60,
             priority=2
         )
+        self.instance = self.processTool
 
     def start_program(self, command: list = WAITING_COMMAND):
         """
@@ -92,26 +98,6 @@ class Test_processTool_u(unittest.TestCase):
 
     ###static methods###
     """init methods"""
-    def test__init_from_dict__(self):
-        created = ProcessTool.__init_from_dict__(self.processTool.to_dict())
-        assert isinstance(created, ProcessTool)
-        assert created == self.processTool
-
-        with self.assertRaises(TypeError):
-            ProcessTool.__init_from_dict__(False)
-        with self.assertRaises(KeyError):
-            ProcessTool.__init_from_dict__({"id": 1})
-
-    def test__init_from_json__(self):
-        assert ProcessTool.__init_from_json__(self.processTool.to_json()) == self.processTool
-        with self.assertRaises(json.JSONDecodeError):
-            ProcessTool.__init_from_json__("bad")
-
-    def test__init_from_bytes__(self):
-        assert ProcessTool.__init_from_bytes__(self.processTool.to_bytes()) == self.processTool
-        with self.assertRaises(TypeError):
-            ProcessTool.__init_from_bytes__("bad")
-
     """check methods"""
     def test_check_pid_conformity(self):
         for pid in [0, 1, 4242]:

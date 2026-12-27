@@ -1,6 +1,5 @@
 """extra import"""
 import errno
-import json
 import os
 import shutil
 import stat
@@ -13,10 +12,14 @@ from freezegun import freeze_time
 
 """core imports"""
 from classes.tools.folderTools.folderTool import *
+from tests.commons.commonClassTests_u import *
 
-class Test_folderTool_u(unittest.TestCase):
+class Test_folderTool_u(CommonClassTests_u, unittest.TestCase):
     """
         testing class of the FolderTool
+
+            heritage:
+                CommonClassTests_u
 
             attribute:
                 folderTool: class to test
@@ -97,6 +100,8 @@ class Test_folderTool_u(unittest.TestCase):
                     read-only elements of Windows
     """
 
+    coreClass = FolderTool
+
     @freeze_time("0001-01-01 01:01:01")
     def setUp(self):
         self.folderTool = FolderTool(
@@ -134,6 +139,7 @@ class Test_folderTool_u(unittest.TestCase):
         (Path(self.projectFolder) / "readme.txt").write_bytes(b"hello")
         (Path(self.subfolder) / "main.py").write_bytes(b"abc")
         (Path(self.deepFolder) / "data.bin").write_bytes(b"ok")
+        self.instance = self.folderTool
 
     def tearDown(self):
         self.tempDir.cleanup()
@@ -159,37 +165,6 @@ class Test_folderTool_u(unittest.TestCase):
 
         with self.assertRaises(TypeError):
             FolderTool(toolId="bad_int")
-
-    @freeze_time("0001-01-01 01:01:01")
-    def test__init_from_dict__(self):
-        validDict = self.folderTool.to_dict()
-        createdTool = FolderTool.__init_from_dict__(validDict)
-
-        assert isinstance(createdTool, FolderTool)
-        assert isinstance(createdTool, Tool)
-        assert createdTool.uuid == self.folderTool.uuid
-        assert createdTool.isConform == True
-
-        with self.assertRaises(TypeError):
-            FolderTool.__init_from_dict__(False)
-        with self.assertRaises(KeyError):
-            FolderTool.__init_from_dict__({"toolId": 1})
-
-    @freeze_time("0001-01-01 01:01:01")
-    def test__init_from_json__(self):
-        createdTool = FolderTool.__init_from_json__(self.folderTool.to_json())
-        assert isinstance(createdTool, FolderTool)
-        assert createdTool.uuid == self.folderTool.uuid
-        with self.assertRaises(TypeError):
-            FolderTool.__init_from_json__(False)
-
-    @freeze_time("0001-01-01 01:01:01")
-    def test__init_from_bytes__(self):
-        createdTool = FolderTool.__init_from_bytes__(self.folderTool.to_bytes())
-        assert isinstance(createdTool, FolderTool)
-        assert createdTool.uuid == self.folderTool.uuid
-        with self.assertRaises(TypeError):
-            FolderTool.__init_from_bytes__(False)
 
     def test_folder_exists_and_path_exists(self):
         filePath = str(Path(self.projectFolder) / "readme.txt")

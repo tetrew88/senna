@@ -7,10 +7,14 @@ from freezegun import freeze_time
 
 """core imports"""
 from classes.tools.timeTools.timeTool import *
+from tests.commons.commonToolTests_f import *
 
-class Test_timeTool_f(unittest.TestCase):
+class Test_timeTool_f(CommonToolTests_f, unittest.TestCase):
     """
         functional testing class of the TimeTool
+
+            heritage:
+                CommonToolTests_f
 
             test scenarios:
                 1. Exchange of a datetime between two computers (local -> iso UTC -> local)
@@ -21,6 +25,8 @@ class Test_timeTool_f(unittest.TestCase):
                 6. Data integrity & checksum verification across transfers
                 7. Cloning, comparison (__eq__, __ne__) & diff tracking
     """
+
+    coreClass = TimeTool
 
     def setUp(self):
         self.baseData = {
@@ -115,22 +121,6 @@ class Test_timeTool_f(unittest.TestCase):
         targetTool = TimeTool(readOnly=False)
         assert targetTool.from_bytes(exportedBytes) == True
         assert targetTool == sourceTool
-
-    @freeze_time("2026-01-01 12:00:00")
-    def test_scenario_checksum_integrity(self):
-        tool = TimeTool(**self.baseData)
-        transmittedDict = tool.to_dict()
-        originalChecksum = transmittedDict["checksum"]
-
-        receivedTool = TimeTool(readOnly=False)
-        assert receivedTool.from_dict(transmittedDict) == True
-        assert receivedTool.checksum == originalChecksum
-
-        tamperedDict = transmittedDict.copy()
-        tamperedDict["toolVersion"] = "9.9.9"
-        tamperedTool = TimeTool(readOnly=False)
-        assert tamperedTool.from_dict(tamperedDict) == True
-        assert tamperedTool.checksum != originalChecksum
 
     def test_scenario_clone_and_diff_tracking(self):
         with freeze_time("2026-01-01 09:00:00"):

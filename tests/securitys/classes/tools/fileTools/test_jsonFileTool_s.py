@@ -1,17 +1,19 @@
 """extra import"""
-import json
 import tempfile
 import unittest
-from datetime import datetime
 from pathlib import Path
 from freezegun import freeze_time
 
 """core imports"""
 from classes.tools.fileTools.jsonFileTool import *
+from tests.commons.commonToolTests_s import *
 
-class Test_jsonFileTool_s(unittest.TestCase):
+class Test_jsonFileTool_s(CommonToolTests_s, unittest.TestCase):
     """
         security testing class of the JsonFileTool
+
+            heritage:
+                CommonToolTests_s
 
             test scenarios:
                 1. Read-only bypass attempts on JsonFileTool instance
@@ -20,6 +22,8 @@ class Test_jsonFileTool_s(unittest.TestCase):
                 4. Boundary & oversized payload resilience
                 5. Cryptographic checksum integrity & tampering detection
     """
+
+    coreClass = JsonFileTool
 
     @freeze_time("2026-01-01 00:00:00")
     def setUp(self):
@@ -44,15 +48,6 @@ class Test_jsonFileTool_s(unittest.TestCase):
 
     def tearDown(self):
         self.tempDir.cleanup()
-
-    def test_security_readonly_bypass_attempts(self):
-        for attrName, maliciousValue in [("toolName", "Forged"), ("toolConfig", {"safeMode": False}), ("readOnly", False)]:
-            with self.assertRaises(PermissionError):
-                setattr(self.lockedTool, attrName, maliciousValue)
-
-        assert self.lockedTool.configure({"safeMode": False}) == False
-        assert self.lockedTool.update({"toolName": "Forged", "readOnly": False}) == False
-        assert self.lockedTool.readOnly == True
 
     def test_security_existing_file_protection(self):
         targetFile = str(Path(self.tempDir.name) / "protected.json")
@@ -103,16 +98,3 @@ class Test_jsonFileTool_s(unittest.TestCase):
         targetFile = str(Path(self.tempDir.name) / "large.json")
         assert JsonFileTool.write_json_file(targetFile, {"name": largeName}) == True
         assert JsonFileTool.read_json_file(targetFile) == {"name": largeName}
-
-    @freeze_time("2026-01-01 00:00:00")
-    def test_security_checksum_tampering_detection(self):
-        tool = JsonFileTool(id=10, toolId=55, toolConfig={"safe": True}, readOnly=False)
-        exported = tool.to_dict()
-        trustedChecksum = exported["checksum"]
-        assert tool.checksum == trustedChecksum
-
-        tamperedData = exported.copy()
-        tamperedData["toolConfig"] = {"safe": False}
-        rebuiltTool = JsonFileTool(readOnly=False)
-        assert rebuiltTool.from_dict(tamperedData) == True
-        assert rebuiltTool.checksum != trustedChecksum

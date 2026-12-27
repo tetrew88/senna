@@ -6,10 +6,14 @@ from unittest import mock
 
 """core imports"""
 from classes.systems.system import *
+from tests.commons.commonClassTests_u import *
 
-class Test_system_u(unittest.TestCase):
+class Test_system_u(CommonClassTests_u, unittest.TestCase):
     """
         testing class of the System
+
+            heritage:
+                CommonClassTests_u
 
             test list:
                 class_conformity
@@ -37,6 +41,8 @@ class Test_system_u(unittest.TestCase):
                 __str__
     """
 
+    coreClass = System
+
     def setUp(self):
         self.processor = Processor(id=2, componentName="test processor", processorCoreCount=8, readOnly=False)
         self.ram = Ram(id=3, componentName="ram", stockageTotalMemory=1000, readOnly=False)
@@ -60,6 +66,7 @@ class Test_system_u(unittest.TestCase):
             timeToLive=60,
             priority=2
         )
+        self.instance = self.system
 
     def test_class_conformity(self):
         assert isinstance(self.system, System)
@@ -111,34 +118,6 @@ class Test_system_u(unittest.TestCase):
         components["forged"] = self.ram
         stockages.append(self.secondStockage)
         assert system.systemComponents == {"stockages": [self.firstStockage]}
-
-    """init methods tests"""
-    def test__init_from_dict__(self):
-        createdSystem = System.__init_from_dict__(self.system.to_dict())
-        assert isinstance(createdSystem, System)
-        assert createdSystem == self.system
-        assert createdSystem.checksum == self.system.checksum
-
-        with self.assertRaises(TypeError):
-            System.__init_from_dict__(False)
-        with self.assertRaises(KeyError):
-            System.__init_from_dict__({"id": 1})
-
-    def test__init_from_json__(self):
-        assert System.__init_from_json__(self.system.to_json()) == self.system
-
-        with self.assertRaises(TypeError):
-            System.__init_from_json__(False)
-        with self.assertRaises(json.JSONDecodeError):
-            System.__init_from_json__("{invalid_json")
-
-    def test__init_from_bytes__(self):
-        assert System.__init_from_bytes__(self.system.to_bytes()) == self.system
-
-        with self.assertRaises(TypeError):
-            System.__init_from_bytes__("not_bytes")
-        with self.assertRaises(UnicodeDecodeError):
-            System.__init_from_bytes__(b"\xff\xfe")
 
     """components static methods tests"""
     def test_get_component_class(self):

@@ -1,6 +1,5 @@
 """extra import"""
 import codecs
-import json
 import os
 from collections import deque
 from datetime import datetime, timezone
@@ -104,9 +103,9 @@ class LogFileTool(FileTool):
                         check_attribute_type_conformity: method used for check if an attribute has the awaited type (return: bool)
 
                     init methods:
-                        __init_from_dict__: method used for initialize the class from a dict (return: LogFileTool)
-                        __init_from_json__: method used for initialize the class from json value (return: LogFileTool)
-                        __init_from_bytes__: method used for initialize the class from bytes value (return: LogFileTool)
+                        __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: LogFileTool)
+                        __init_from_json__: method used for initialize the class from json value, written in MainClass (return: LogFileTool)
+                        __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: LogFileTool)
 
                     check methods:
                         check_log_level_conformity: method used for check if a level is one of LOG_LEVELS (return: bool)
@@ -168,94 +167,6 @@ class LogFileTool(FileTool):
 
     ###static methods###
     """init methods"""
-    @staticmethod
-    def __init_from_dict__(data: dict):
-        """
-            method used for init the class from a dict
-
-                return:
-                    LogFileTool
-        """
-        self = False
-
-        try:
-            if LogFileTool.check_attribute_type_conformity(data, dict):
-                try:
-                    self = LogFileTool(
-                        id=data["id"],
-                        toolId=data["toolId"],
-                        toolType=data["toolType"],
-                        toolName=data["toolName"],
-                        toolVersion=data["toolVersion"],
-                        toolConfig=data["toolConfig"],
-                        readOnly=data["readOnly"],
-                        classType=data["classType"],
-                        classId=data["classId"],
-                        classCode=data["classCode"],
-                        classLevel=data["classLevel"],
-                        className=data["className"],
-                        classDescription=data["classDescription"],
-                        description=data["description"],
-                        extraData=data["extraData"],
-                        isActive=data["isActive"],
-                        instanceVersion=data["instanceVersion"],
-                        tags=data["tags"],
-                        sourceName=data["sourceName"],
-                        timeToLive=data["timeToLive"],
-                        priority=data["priority"]
-                    )
-                    self.restore_identity(data)
-                except Exception as error:
-                    raise error
-            else:
-                raise TypeError("data must be dict")
-
-        except Exception as error:
-            raise error
-
-        return self
-
-    @staticmethod
-    def __init_from_json__(data):
-        """
-            method used for init the class from a json value
-
-                return:
-                    LogFileTool
-        """
-        self = dictData = False
-
-        try:
-            dictData = json.loads(data)
-
-            self = LogFileTool.__init_from_dict__(dictData)
-
-        except Exception as error:
-            raise error
-
-        return self
-
-    @staticmethod
-    def __init_from_bytes__(data):
-        """
-            method used for init the class from a bytes value
-
-                return:
-                    LogFileTool
-        """
-        self = dictData = False
-
-        try:
-            if LogFileTool.check_attribute_type_conformity(data, bytes):
-                self = LogFileTool.__init_from_json__(data.decode(BYTES_ENCODING))
-            else:
-                raise TypeError("data must be bytes")
-
-        except Exception as error:
-            raise error
-
-        return self
-
     """check methods"""
     @staticmethod
     def check_log_level_conformity(level: str):

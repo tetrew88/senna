@@ -1,13 +1,18 @@
 """extra import"""
-import json
 import unittest
 
 """core imports"""
 from classes.systems.systemComponents.processors.processor import *
+from tests.commons.commonClassTests_u import *
+from tests.commons.commonSystemComponentTests_u import *
 
-class Test_processor_u(unittest.TestCase):
+class Test_processor_u(CommonSystemComponentTests_u, CommonClassTests_u, unittest.TestCase):
     """
         testing class of the Processor
+
+            heritage:
+                CommonSystemComponentTests_u
+                CommonClassTests_u
 
             test list:
                 class_conformity
@@ -32,6 +37,8 @@ class Test_processor_u(unittest.TestCase):
                 __str__
     """
 
+    coreClass = Processor
+
     def setUp(self):
         self.processor = Processor(
             componentName="test processor",
@@ -51,6 +58,7 @@ class Test_processor_u(unittest.TestCase):
             timeToLive=60,
             priority=2
         )
+        self.instance = self.processor
 
     def test_class_conformity(self):
         assert isinstance(self.processor, Processor)
@@ -103,40 +111,6 @@ class Test_processor_u(unittest.TestCase):
             Processor(systemId="bad")
         with self.assertRaises(TypeError):
             Processor(componentType=123)
-
-    """init methods tests"""
-    def test__init_from_dict__(self):
-        createdProcessor = Processor.__init_from_dict__(self.processor.to_dict())
-        assert isinstance(createdProcessor, Processor)
-        assert createdProcessor == self.processor
-        assert createdProcessor.checksum == self.processor.checksum
-
-        with self.assertRaises(TypeError):
-            Processor.__init_from_dict__(False)
-        with self.assertRaises(KeyError):
-            Processor.__init_from_dict__({"id": 1})
-
-    def test__init_from_json__(self):
-        createdProcessor = Processor.__init_from_json__(self.processor.to_json())
-        assert isinstance(createdProcessor, Processor)
-        assert createdProcessor == self.processor
-        assert createdProcessor.checksum == self.processor.checksum
-
-        with self.assertRaises(TypeError):
-            Processor.__init_from_json__(False)
-        with self.assertRaises(json.JSONDecodeError):
-            Processor.__init_from_json__("{invalid_json")
-
-    def test__init_from_bytes__(self):
-        createdProcessor = Processor.__init_from_bytes__(self.processor.to_bytes())
-        assert isinstance(createdProcessor, Processor)
-        assert createdProcessor == self.processor
-        assert createdProcessor.checksum == self.processor.checksum
-
-        with self.assertRaises(TypeError):
-            Processor.__init_from_bytes__("not_bytes")
-        with self.assertRaises(UnicodeDecodeError):
-            Processor.__init_from_bytes__(b"\xff\xfe")
 
     """properties tests"""
     def test_componentName(self):
@@ -222,18 +196,6 @@ class Test_processor_u(unittest.TestCase):
         self.processor.lock()
         with self.assertRaises(PermissionError):
             self.processor.processorThreadCount = 24
-
-    def test_systemId(self):
-        self.processor.systemId = 8
-        assert self.processor.systemId == 8
-
-        with self.assertRaises(TypeError):
-            self.processor.systemId = "bad"
-        assert self.processor.systemId == 8
-
-        self.processor.lock()
-        with self.assertRaises(PermissionError):
-            self.processor.systemId = 8
 
     def test_readonly_attributes(self):
         for attributeName in ["componentType"]:
@@ -333,22 +295,6 @@ class Test_processor_u(unittest.TestCase):
         assert data["componentType"] == "processor"
         assert data["checksum"] == self.processor.checksum
         assert "checksum" not in self.processor.to_dict(excludeChecksum=True).keys()
-
-    def test_from_dict(self):
-        target = Processor(readOnly=False)
-        assert target.from_dict(self.processor.to_dict()) == True
-        assert target == self.processor
-
-        checksum = target.checksum
-        corrupted = self.processor.to_dict() | {"systemId": "bad"}
-        assert target.from_dict(corrupted) == False
-        assert target.from_dict({}) == False
-        assert target.from_dict("not_a_dict") == False
-        assert target.checksum == checksum
-
-        # the class was locked by the last value
-        assert target.from_dict(self.processor.to_dict() | {"readOnly": True}) == True
-        assert target.from_dict(self.processor.to_dict()) == False
 
     """base methods tests"""
     def test__str__(self):

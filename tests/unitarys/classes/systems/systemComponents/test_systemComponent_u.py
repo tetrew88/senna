@@ -1,13 +1,18 @@
 """extra import"""
-import json
 import unittest
 
 """core imports"""
 from classes.systems.systemComponents.systemComponent import *
+from tests.commons.commonClassTests_u import *
+from tests.commons.commonSystemComponentTests_u import *
 
-class Test_systemComponent_u(unittest.TestCase):
+class Test_systemComponent_u(CommonSystemComponentTests_u, CommonClassTests_u, unittest.TestCase):
     """
         testing class of the SystemComponent
+
+            heritage:
+                CommonSystemComponentTests_u
+                CommonClassTests_u
 
             test list:
                 class_conformity
@@ -26,6 +31,8 @@ class Test_systemComponent_u(unittest.TestCase):
                 __str__
     """
 
+    coreClass = SystemComponent
+
     def setUp(self):
         self.systemComponent = SystemComponent(
             componentName="test component",
@@ -39,6 +46,7 @@ class Test_systemComponent_u(unittest.TestCase):
             timeToLive=60,
             priority=2
         )
+        self.instance = self.systemComponent
 
     def test_class_conformity(self):
         assert isinstance(self.systemComponent, SystemComponent)
@@ -67,40 +75,6 @@ class Test_systemComponent_u(unittest.TestCase):
         with self.assertRaises(TypeError):
             SystemComponent(componentType=123)
 
-    """init methods tests"""
-    def test__init_from_dict__(self):
-        createdSystemComponent = SystemComponent.__init_from_dict__(self.systemComponent.to_dict())
-        assert isinstance(createdSystemComponent, SystemComponent)
-        assert createdSystemComponent == self.systemComponent
-        assert createdSystemComponent.checksum == self.systemComponent.checksum
-
-        with self.assertRaises(TypeError):
-            SystemComponent.__init_from_dict__(False)
-        with self.assertRaises(KeyError):
-            SystemComponent.__init_from_dict__({"id": 1})
-
-    def test__init_from_json__(self):
-        createdSystemComponent = SystemComponent.__init_from_json__(self.systemComponent.to_json())
-        assert isinstance(createdSystemComponent, SystemComponent)
-        assert createdSystemComponent == self.systemComponent
-        assert createdSystemComponent.checksum == self.systemComponent.checksum
-
-        with self.assertRaises(TypeError):
-            SystemComponent.__init_from_json__(False)
-        with self.assertRaises(json.JSONDecodeError):
-            SystemComponent.__init_from_json__("{invalid_json")
-
-    def test__init_from_bytes__(self):
-        createdSystemComponent = SystemComponent.__init_from_bytes__(self.systemComponent.to_bytes())
-        assert isinstance(createdSystemComponent, SystemComponent)
-        assert createdSystemComponent == self.systemComponent
-        assert createdSystemComponent.checksum == self.systemComponent.checksum
-
-        with self.assertRaises(TypeError):
-            SystemComponent.__init_from_bytes__("not_bytes")
-        with self.assertRaises(UnicodeDecodeError):
-            SystemComponent.__init_from_bytes__(b"\xff\xfe")
-
     """properties tests"""
     def test_componentName(self):
         self.systemComponent.componentName = "new component"
@@ -113,18 +87,6 @@ class Test_systemComponent_u(unittest.TestCase):
         self.systemComponent.lock()
         with self.assertRaises(PermissionError):
             self.systemComponent.componentName = "new component"
-
-    def test_systemId(self):
-        self.systemComponent.systemId = 8
-        assert self.systemComponent.systemId == 8
-
-        with self.assertRaises(TypeError):
-            self.systemComponent.systemId = "bad"
-        assert self.systemComponent.systemId == 8
-
-        self.systemComponent.lock()
-        with self.assertRaises(PermissionError):
-            self.systemComponent.systemId = 8
 
     def test_readonly_attributes(self):
         for attributeName in ["componentType"]:
@@ -194,22 +156,6 @@ class Test_systemComponent_u(unittest.TestCase):
         assert data["componentType"] == "systemComponent"
         assert data["checksum"] == self.systemComponent.checksum
         assert "checksum" not in self.systemComponent.to_dict(excludeChecksum=True).keys()
-
-    def test_from_dict(self):
-        target = SystemComponent(readOnly=False)
-        assert target.from_dict(self.systemComponent.to_dict()) == True
-        assert target == self.systemComponent
-
-        checksum = target.checksum
-        corrupted = self.systemComponent.to_dict() | {"systemId": "bad"}
-        assert target.from_dict(corrupted) == False
-        assert target.from_dict({}) == False
-        assert target.from_dict("not_a_dict") == False
-        assert target.checksum == checksum
-
-        # the class was locked by the last value
-        assert target.from_dict(self.systemComponent.to_dict() | {"readOnly": True}) == True
-        assert target.from_dict(self.systemComponent.to_dict()) == False
 
     """base methods tests"""
     def test__str__(self):

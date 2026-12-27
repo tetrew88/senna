@@ -1,17 +1,19 @@
 """extra import"""
-import json
 import tempfile
 import unittest
-from datetime import datetime
 from pathlib import Path
 from freezegun import freeze_time
 
 """core imports"""
 from classes.tools.fileTools.fileTool import *
+from tests.commons.commonToolTests_s import *
 
-class Test_fileTool_s(unittest.TestCase):
+class Test_fileTool_s(CommonToolTests_s, unittest.TestCase):
     """
         security testing class of the FileTool
+
+            heritage:
+                CommonToolTests_s
 
             test scenarios:
                 1. Read-only bypass attempts on FileTool instance
@@ -20,6 +22,8 @@ class Test_fileTool_s(unittest.TestCase):
                 4. Boundary & oversized payload resilience
                 5. Cryptographic checksum integrity & tampering detection
     """
+
+    coreClass = FileTool
 
     @freeze_time("2026-01-01 00:00:00")
     def setUp(self):
@@ -44,15 +48,6 @@ class Test_fileTool_s(unittest.TestCase):
 
     def tearDown(self):
         self.tempDir.cleanup()
-
-    def test_security_readonly_bypass_attempts(self):
-        for attrName, maliciousValue in [("toolName", "Forged"), ("toolConfig", {"safeMode": False}), ("readOnly", False)]:
-            with self.assertRaises(PermissionError):
-                setattr(self.lockedTool, attrName, maliciousValue)
-
-        assert self.lockedTool.configure({"safeMode": False}) == False
-        assert self.lockedTool.update({"toolName": "Forged", "readOnly": False}) == False
-        assert self.lockedTool.readOnly == True
 
     def test_security_path_traversal_and_directory_protection(self):
         assert FileTool.file_exists(self.tempDir.name) == False
@@ -87,16 +82,3 @@ class Test_fileTool_s(unittest.TestCase):
         assert len(self.writableTool.toolName) == 100_000
         assert self.writableTool.isConform == True
         assert isinstance(self.writableTool.to_bytes(), bytes)
-
-    @freeze_time("2026-01-01 00:00:00")
-    def test_security_checksum_tampering_detection(self):
-        tool = FileTool(id=10, toolId=55, toolConfig={"safe": True}, readOnly=False)
-        exported = tool.to_dict()
-        trustedChecksum = exported["checksum"]
-        assert tool.checksum == trustedChecksum
-
-        tamperedData = exported.copy()
-        tamperedData["toolConfig"] = {"safe": False}
-        rebuiltTool = FileTool(readOnly=False)
-        assert rebuiltTool.from_dict(tamperedData) == True
-        assert rebuiltTool.checksum != trustedChecksum
