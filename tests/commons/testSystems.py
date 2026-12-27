@@ -3,6 +3,7 @@
 """
 
 """extra import"""
+import os
 from types import SimpleNamespace
 from unittest import mock
 
@@ -12,6 +13,12 @@ from classes.systems.system import System
 from classes.systems.systemComponents.processors.processor import Processor
 from classes.systems.systemComponents.systemStockages.ram import Ram
 from classes.systems.systemComponents.systemStockages.systemStockage import SystemStockage
+
+def get_test_path(path: str):
+    """
+        function used for get the path of a simulated stockage as the computer writes it: "/usb" on Linux and macOS, "C:\\usb" on Windows
+    """
+    return os.path.abspath(path)
 
 class SimulatedComputer:
     """
@@ -28,7 +35,7 @@ class SimulatedComputer:
         self.processorUsage = 10.0
         self.temperature = 40.0
         self.ramUsage = 30.0
-        self.stockages = {"/": 50.0}
+        self.stockages = {get_test_path("/"): 50.0}
         self.readOnlyPaths = []
         self.clock = 1000.0
 

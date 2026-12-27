@@ -48,10 +48,10 @@ class Test_systemMonitor_s(unittest.TestCase):
                 return system
 
             with mock.patch("classes.monitors.systemMonitor.MainSystem", side_effect=build_with_addresses):
-                self.computer.stockages = {"/": 50.0, "/usb": 99.9}
+                self.computer.stockages = {get_test_path("/"): 50.0, get_test_path("/usb"): 99.9}
                 self.computer.ramUsage = 99.9
                 monitor.check()
-                self.computer.stockages = {"/": 50.0}
+                self.computer.stockages = {get_test_path("/"): 50.0}
                 monitor.check()
 
             assert monitor.get_system().systemIp == "198.51.100.7"
@@ -73,7 +73,7 @@ class Test_systemMonitor_s(unittest.TestCase):
                 assert "valeur-secrete" not in text
 
     def test_security_only_warns(self):
-        self.computer.processorUsage, self.computer.temperature, self.computer.ramUsage, self.computer.stockages = 100.0, 100.0, 100.0, {"/": 100.0}
+        self.computer.processorUsage, self.computer.temperature, self.computer.ramUsage, self.computer.stockages = 100.0, 100.0, 100.0, {get_test_path("/"): 100.0}
         monitor = SystemMonitor(processorOverloadDuration=1, readOnly=False)
 
         with mock.patch.object(ProcessTool, "stop_process") as stopProcess, mock.patch.object(ProcessTool, "kill_process") as killProcess:

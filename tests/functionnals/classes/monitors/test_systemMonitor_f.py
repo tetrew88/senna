@@ -57,16 +57,16 @@ class Test_systemMonitor_f(unittest.TestCase):
             assert monitor.start() == True
 
             for usage, awaitedCount in [(92.5, 1), (99.5, 2), (40.0, 0)]:
-                computer.stockages = {"/": usage}
+                computer.stockages = {get_test_path("/"): usage}
                 self.wait_for(lambda: monitor.monitorAlertCount == awaitedCount)
 
             assert monitor.stop() == True
             entries = LogFileTool.read_log_entries(monitor.logFilePath)
             assert [(entry["level"], entry["message"]) for entry in entries] == [
                 ("INFO", "system monitor started"),
-                ("WARNING", "system stockage almost full: / (92.5 %)"),
-                ("ERROR", "system stockage full error: / (99.5 %)"),
-                ("INFO", "system stockage usage normalized: / (40.0 %)"),
+                ("WARNING", f"system stockage almost full: {get_test_path('/')} (92.5 %)"),
+                ("ERROR", f"system stockage full error: {get_test_path('/')} (99.5 %)"),
+                ("INFO", f"system stockage usage normalized: {get_test_path('/')} (40.0 %)"),
                 ("INFO", "system monitor stopped")
             ]
 
@@ -80,7 +80,7 @@ class Test_systemMonitor_f(unittest.TestCase):
                 self.messages = []
 
             def get_watched_stockages(self):
-                return [stockage for stockage in SystemMonitor.get_watched_stockages(self) if stockage.folderPath != "/backups"]
+                return [stockage for stockage in SystemMonitor.get_watched_stockages(self) if stockage.folderPath != get_test_path("/backups")]
 
             def on_event(self, event):
                 if isinstance(event, ProcessorOverheated):
@@ -90,7 +90,7 @@ class Test_systemMonitor_f(unittest.TestCase):
 
         computer = SimulatedComputer()
         computer.install(self)
-        computer.stockages = {"/": 50.0, "/backups": 98.0}
+        computer.stockages = {get_test_path("/"): 50.0, get_test_path("/backups"): 98.0}
         monitor = MessageMonitor(readOnly=False)
 
         for temperature in (60.0, 78.0, 79.0, 65.0):
@@ -103,7 +103,7 @@ class Test_systemMonitor_f(unittest.TestCase):
     def test_scenario_saved_settings(self):
         computer = SimulatedComputer()
         computer.install(self)
-        computer.stockages = {"/": 93.0}
+        computer.stockages = {get_test_path("/"): 93.0}
         saved = SystemMonitor(monitorName="nas", stockageUsageLimit=95).to_json()
 
         monitor = SystemMonitor.__init_from_json__(saved)

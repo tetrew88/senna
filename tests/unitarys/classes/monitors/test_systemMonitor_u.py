@@ -274,61 +274,61 @@ class Test_systemMonitor_u(CommonClassTests_u, unittest.TestCase):
         # the first alert is disabled: the end of the second one has its event
         self.monitor.update({"ramUsageLimit": 100, "stockageUsageLimit": 100})
         self.computer.ramUsage = 100.0
-        self.computer.stockages = {"/": 100.0}
+        self.computer.stockages = {get_test_path("/"): 100.0}
         assert self.monitor.check() == False
         self.computer.ramUsage = 50.0
-        self.computer.stockages = {"/": 50.0}
+        self.computer.stockages = {get_test_path("/"): 50.0}
         assert self.monitor.check() == True
         assert self.take_event_types() == [RamFullError, SystemStockageFullError, RamUsageNormalized, SystemStockageUsageNormalized]
 
     def test_stockages(self):
-        self.computer.stockages = {"/": 95.0, "/data": 50.0, "/films": 99.9}
+        self.computer.stockages = {get_test_path("/"): 95.0, get_test_path("/data"): 50.0, get_test_path("/films"): 99.9}
         assert self.monitor.check() == False
         assert [(type(event), event.subEvent, event.targetFolderPath) for event in self.events] == [
-            (SystemStockageAlmostFull, "/", "/"), (SystemStockageAlmostFull, "/films", "/films"), (SystemStockageFullError, "/films", "/films")
+            (SystemStockageAlmostFull, get_test_path("/"), get_test_path("/")), (SystemStockageAlmostFull, get_test_path("/films"), get_test_path("/films")), (SystemStockageFullError, get_test_path("/films"), get_test_path("/films"))
         ]
-        assert list(self.monitor.get_alerts()) == ["stockageUsage: /", "stockageUsage: /films", "stockageFull: /films"]
+        assert list(self.monitor.get_alerts()) == [f"stockageUsage: {get_test_path('/')}", f"stockageUsage: {get_test_path('/films')}", f"stockageFull: {get_test_path('/films')}"]
         self.events.clear()
 
         # each stockage has its own alert
-        self.computer.stockages = {"/": 95.0, "/data": 91.0, "/films": 20.0}
+        self.computer.stockages = {get_test_path("/"): 95.0, get_test_path("/data"): 91.0, get_test_path("/films"): 20.0}
         assert self.monitor.check() == False
-        assert [(type(event), event.subEvent) for event in self.events] == [(SystemStockageAlmostFull, "/data"), (SystemStockageUsageNormalized, "/films")]
+        assert [(type(event), event.subEvent) for event in self.events] == [(SystemStockageAlmostFull, get_test_path("/data")), (SystemStockageUsageNormalized, get_test_path("/films"))]
         self.events.clear()
 
-        self.computer.stockages = {"/": 20.0, "/data": 20.0, "/films": 20.0}
+        self.computer.stockages = {get_test_path("/"): 20.0, get_test_path("/data"): 20.0, get_test_path("/films"): 20.0}
         assert self.monitor.check() == True
         assert self.take_event_types() == [SystemStockageUsageNormalized, SystemStockageUsageNormalized]
 
     def test_read_only_stockage(self):
-        self.computer.stockages = {"/": 50.0, "/cd": 100.0}
-        self.computer.readOnlyPaths = ["/cd"]
+        self.computer.stockages = {get_test_path("/"): 50.0, get_test_path("/cd"): 100.0}
+        self.computer.readOnlyPaths = [get_test_path("/cd")]
         assert self.monitor.check() == True
-        assert [stockage.folderPath for stockage in self.monitor.get_watched_stockages()] == ["/"]
+        assert [stockage.folderPath for stockage in self.monitor.get_watched_stockages()] == [get_test_path("/")]
         assert self.events == []
 
     def test_unplugged_stockage(self):
-        self.computer.stockages = {"/": 50.0, "/usb": 99.9, "/normal": 20.0}
+        self.computer.stockages = {get_test_path("/"): 50.0, get_test_path("/usb"): 99.9, get_test_path("/normal"): 20.0}
         assert self.monitor.check() == False
         assert self.take_event_types() == [SystemStockageAlmostFull, SystemStockageFullError]
 
         # two alerts, one event ; nothing for the stockage without alert
-        self.computer.stockages = {"/": 50.0}
+        self.computer.stockages = {get_test_path("/"): 50.0}
         assert self.monitor.check() == True
-        assert self.events[0].subEvent == "/usb"
+        assert self.events[0].subEvent == get_test_path("/usb")
         assert self.events[0].targetSystemName == "simulated"
         assert self.take_event_types() == [SystemComponentRemoved]
         assert self.monitor.get_alerts() == {}
         assert self.monitor.end_removed_stockage_alerts() == []
 
         # plugged again: a new alert
-        self.computer.stockages = {"/": 50.0, "/usb": 95.0}
+        self.computer.stockages = {get_test_path("/"): 50.0, get_test_path("/usb"): 95.0}
         assert self.monitor.check() == False
         assert self.events[0].oldState == ""
         assert self.take_event_types() == [SystemStockageAlmostFull]
 
     def test_stockages_not_read(self):
-        self.computer.stockages = {"/": 95.0}
+        self.computer.stockages = {get_test_path("/"): 95.0}
         assert self.monitor.check() == False
         self.events.clear()
         self.computer.stockages = {}
@@ -337,7 +337,7 @@ class Test_systemMonitor_u(CommonClassTests_u, unittest.TestCase):
         assert self.monitor.monitorAlertCount == 1
 
     def test_unknown_values(self):
-        self.computer.processorUsage, self.computer.temperature, self.computer.ramUsage, self.computer.stockages = -1.0, -1.0, -1.0, {"/": -1.0}
+        self.computer.processorUsage, self.computer.temperature, self.computer.ramUsage, self.computer.stockages = -1.0, -1.0, -1.0, {get_test_path("/"): -1.0}
         assert self.monitor.check() == True
         assert self.events == []
 
@@ -406,7 +406,7 @@ class Test_systemMonitor_u(CommonClassTests_u, unittest.TestCase):
         assert len(seen) == 3
 
     def test_error_in_a_check(self):
-        self.computer.stockages = {"/": 95.0}
+        self.computer.stockages = {get_test_path("/"): 95.0}
         with mock.patch.object(ProcessorTool, "get_processor_temperature", side_effect=ValueError("secret text")):
             assert self.monitor.check() == False
 
