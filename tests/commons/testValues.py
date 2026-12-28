@@ -50,6 +50,11 @@ TEST_VALUES = {
     "targetEncryptedFormat": ("testTargetEncryptedFormat", "otherTargetEncryptedFormat"),
     "targetEncryptedIsValid": (True, False),
 
+    # target values: secret key and secret key file
+    "targetSecretKeyFingerprint": ("AAAA-BBBB-CCCC-DDDD", "1111-2222-3333-4444"),
+    "targetSecretKeyIsValid": (True, False),
+    "targetSecretKeyFileIsProtected": (True, False),
+
     # target values: config file
     "targetConfigIsValid": (True, False),
     "targetConfigFormat": ("testTargetConfigFormat", "otherTargetConfigFormat"),
@@ -200,6 +205,7 @@ TEST_VALUES = {
     "networkServerAction": ("testNetworkServerAction", "otherNetworkServerAction"),
     "networkServerClientName": ("testNetworkServerClientName", "otherNetworkServerClientName"),
     "networkAction": ("testNetworkAction", "otherNetworkAction"),
+    "secretKeyAction": ("testSecretKeyAction", "otherSecretKeyAction"),
     "encryptionAction": ("testEncryptionAction", "otherEncryptionAction"),
     "operatingSystemValue": ("testOperatingSystemValue", "otherOperatingSystemValue"),
     "operatingSystemAction": ("testOperatingSystemAction", "otherOperatingSystemAction"),

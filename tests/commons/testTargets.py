@@ -45,6 +45,7 @@ from classes.tools.fileTools.fileTool import FileTool
 from classes.tools.networkTools.networkDiscoveryTool import NetworkDiscoveryTool
 from classes.tools.networkTools.networkTool import NetworkTool
 from classes.tools.encryptionTools.encryptionTool import EncryptionTool
+from classes.tools.secretKeyTools.secretKeyTool import SecretKeyTool
 from classes.tools.fileTools.bytesFileTool import BytesFileTool
 from classes.tools.fileTools.logFileTools.logFileTool import LogFileTool
 from classes.tools.fileTools.logFileTools.jsonLogFileTool import JsonLogFileTool
@@ -53,6 +54,7 @@ from classes.utils.files.file import File
 from classes.utils.files.jsonFile import JsonFile
 from classes.utils.files.bytesFile import BytesFile
 from classes.utils.files.encryptedFile import EncryptedFile
+from classes.utils.files.secretKeyFile import SecretKeyFile
 from classes.utils.files.configFiles.configFile import ConfigFile
 from classes.utils.files.configFiles.jsonConfigFile import JsonConfigFile
 from classes.utils.files.configFiles.bytesConfigFile import BytesConfigFile
@@ -65,6 +67,7 @@ from classes.utils.folders.folder import Folder
 from classes.utils.processes.externalProcess import ExternalProcess
 from classes.utils.processes.process import Process
 from classes.utils.processes.sennaProcess import SennaProcess
+from classes.utils.secretKeys.secretKey import SecretKey
 from tests.commons.testPrograms import *
 
 # secret key used by the tests for encrypt the files
@@ -448,6 +451,44 @@ class MessageTarget(MainClassTarget):
 
     def get_secret_sources(self, directory: str):
         yield Message(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, messageContent={"account": "compte-secret", "address": "198.51.100.7"})
+
+
+"""secret key"""
+class SecretKeyTarget(MainClassTarget):
+    """
+        target: a secret key in the memory of a program
+    """
+    targetClass = SecretKey
+    setTargetMethods = ["set_target_from_instance", "set_target_from_secretKey"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetSecretKeyFingerprint": "secretKeyFingerprint",
+        "targetSecretKeyIsValid": "secretKeyIsValid"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetSecretKeyFingerprint": "",
+        "targetSecretKeyIsValid": False
+    }
+    corruptedAttributes = ["_id", "_secretKeyValue", "_secretKeyFingerprint"]
+
+    def build_source(self):
+        return SecretKey(**SOURCE_VALUES, secretKeyValue=FILE_SECRET_KEY)
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), SecretKeyFile(id=666), Message(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        secretKey = SecretKey(readOnly=False)
+        yield "secret key not known", secretKey, {"targetSecretKeyFingerprint": "", "targetSecretKeyIsValid": False}
+
+        assert secretKey.create_secret_key() == True
+        yield "secret key created", secretKey, {"targetSecretKeyFingerprint": SecretKeyTool.get_secret_key_fingerprint(secretKey.secretKeyValue), "targetSecretKeyIsValid": True}
+
+        yield "secret key received without its value", SecretKey.__init_from_dict__(secretKey.to_dict()), {"targetSecretKeyFingerprint": secretKey.secretKeyFingerprint, "targetSecretKeyIsValid": True}
+
+    def get_secret_sources(self, directory: str):
+        yield SecretKey(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, secretKeyValue=FILE_SECRET_KEY)
 
 
 """network client"""
@@ -1045,6 +1086,46 @@ class EncryptedFileTarget(FileTarget):
         encryptedFile = self.targetClass(filePath=str(Path(directory) / self.fileName), readOnly=False)
         assert encryptedFile.write_content(b'{"password": "valeur-secrete", "nested": {"token": "jeton-secret"}}', FILE_SECRET_KEY) == True
         yield encryptedFile
+
+
+class SecretKeyFileTarget(FileTarget):
+    """
+        target: a file which contains a secret key
+    """
+    targetClass = SecretKeyFile
+    targetAttributes = {
+        **FileTarget.targetAttributes,
+        "targetSecretKeyIsValid": "secretKeyIsValid",
+        "targetSecretKeyFingerprint": "secretKeyFingerprint",
+        "targetSecretKeyFileIsProtected": "secretKeyFileIsProtected"
+    }
+    defaultValues = {
+        **FileTarget.defaultValues,
+        "targetSecretKeyIsValid": False,
+        "targetSecretKeyFingerprint": "",
+        "targetSecretKeyFileIsProtected": False
+    }
+    corruptedAttributes = ["_id", "_fileName", "_secretKeyFingerprint"]
+    fileName = "clé été.key"
+
+    def get_real_sources(self, directory: str):
+        fingerprint = SecretKeyTool.get_secret_key_fingerprint(FILE_SECRET_KEY)
+        filePath = str(Path(directory) / f"créée-{self.fileName}")
+        secretKeyFile = SecretKeyFile(filePath=filePath, readOnly=False)
+        yield "file not found", secretKeyFile, {"targetFileSize": -1, "targetFileChecksum": "", "targetSecretKeyIsValid": False, "targetSecretKeyFingerprint": "", "targetSecretKeyFileIsProtected": False}
+
+        assert secretKeyFile.write_secret_key(SecretKey(secretKeyValue=FILE_SECRET_KEY)) == True
+        yield "secret key saved", secretKeyFile, {"targetFileChecksum": "", "targetSecretKeyIsValid": True, "targetSecretKeyFingerprint": fingerprint, "targetSecretKeyFileIsProtected": True}
+
+        yield from self.write_steps(directory, [
+            (FILE_SECRET_KEY.encode(BYTES_ENCODING), {"targetFileChecksum": "", "targetSecretKeyIsValid": True, "targetSecretKeyFingerprint": fingerprint}),
+            (b"too short", {"targetFileChecksum": "", "targetSecretKeyIsValid": False, "targetSecretKeyFingerprint": ""})
+        ])
+
+    def get_secret_sources(self, directory: str):
+        secretKeyFile = SecretKeyFile(filePath=str(Path(directory) / self.fileName), readOnly=False)
+        assert secretKeyFile.write_secret_key(SecretKey(secretKeyValue=FILE_SECRET_KEY)) == True
+        yield secretKeyFile
 
 
 """config files"""

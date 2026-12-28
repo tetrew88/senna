@@ -1,0 +1,17 @@
+"""extra import"""
+import unittest
+
+"""core imports"""
+from classes.events.errors.fileErrors.secretKeyFileErrors.secretKeyFileStateErrors.secretKeyFilePriorityError import *
+from tests.commons.commonTargetEventTests_f import *
+
+class Test_secretKeyFilePriorityError_f(CommonTargetEventTests_f, unittest.TestCase):
+    """
+        functional testing class of the SecretKeyFilePriorityError
+
+            heritage:
+                CommonTargetEventTests_f
+    """
+
+    eventClass = SecretKeyFilePriorityError
+    target = SecretKeyFileTarget()
