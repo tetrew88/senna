@@ -1,17 +1,16 @@
 """extra import"""
 import hmac
 import json
-import secrets
 from datetime import datetime, timezone
 
 """core imports"""
 from globalValues import MAX_MESSAGE_AGE
 from globalValues import MESSAGE_SIGNATURE_ALGORITHM
 from globalValues import MESSAGE_SIGNATURE_LENGTH
-from globalValues import SECRET_KEY_SIZE
 from classes.mainClass import *
 from classes.registries.classRegistry import *
 from classes.tools.encryptionTools.encryptionTool import EncryptionTool
+from classes.tools.secretKeyTools.secretKeyTool import SecretKeyTool
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of message"
@@ -284,13 +283,12 @@ class Message(MainClass):
     def create_secret_key():
         """
             method used for create a new secret key: the same key must be copied in all the programs which talk together
-            (keep it in a config file, never in the code, in a log or in an event)
+            (keep it in a protected file, see SecretKeyFile, never in the code, in a log or in an event)
 
                 return:
                     str (64 characters)
         """
-        # secrets: random values which can not be guessed, random is not made for that
-        return secrets.token_hex(SECRET_KEY_SIZE)
+        return SecretKeyTool.create_secret_key()
 
     ###Properties###
     @property

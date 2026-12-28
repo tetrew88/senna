@@ -26,6 +26,7 @@ class Test_globalValues_u(unittest.TestCase):
                 process values
                 network values
                 message values
+                secret key values
                 network server values
                 monitor values
                 values shared by the classes
@@ -151,6 +152,22 @@ class Test_globalValues_u(unittest.TestCase):
         assert globalValues.SECRET_KEY_SIZE * 2 >= globalValues.MIN_SECRET_KEY_LENGTH
         assert [globalValues.SECRET_KEY_SIZE, globalValues.MIN_SECRET_KEY_LENGTH] == [32, 32]
         assert timedelta(minutes=5).total_seconds() == globalValues.MAX_MESSAGE_AGE
+
+    def test_secret_key_values(self):
+        assert [globalValues.SECRET_KEY_DIRECTORY_NAME, globalValues.SECRET_KEY_FILE_NAME, globalValues.MAX_SECRET_KEY_FILE_SIZE] == [".senna", "secret.key", 4096]
+        assert [globalValues.SECRET_KEY_FINGERPRINT_LENGTH, globalValues.SECRET_KEY_FINGERPRINT_GROUP] == [8, 4]
+        assert [globalValues.SECRET_KEY_FILE_PERMISSIONS, globalValues.SECRET_KEY_DIRECTORY_PERMISSIONS] == [0o600, 0o700]
+
+        # the permissions of the file and of its folder give nothing to the other users
+        assert (globalValues.SECRET_KEY_FILE_PERMISSIONS | globalValues.SECRET_KEY_DIRECTORY_PERMISSIONS) & globalValues.OTHER_USERS_PERMISSIONS_MASK == 0
+
+        # the fingerprint must not use the same text as the encryption
+        assert globalValues.SECRET_KEY_FINGERPRINT_PURPOSE != globalValues.ENCRYPTION_KEY_PURPOSE
+
+        # numbers and names chosen by Windows
+        assert globalValues.WINDOWS_TRUSTED_ACCOUNTS == ["SY", "BA", "LA", "OW"]
+        assert [globalValues.WINDOWS_TOKEN_QUERY, globalValues.WINDOWS_TOKEN_USER, globalValues.WINDOWS_FILE_OBJECT] == [8, 1, 1]
+        assert [globalValues.WINDOWS_OWNER_INFORMATION, globalValues.WINDOWS_PERMISSIONS_INFORMATION, globalValues.WINDOWS_PROTECTED_PERMISSIONS_INFORMATION] == [1, 4, 2147483648]
 
     def test_network_server_values(self):
         assert 0 < globalValues.NETWORK_SERVER_PORT <= globalValues.MAX_NETWORK_PORT
