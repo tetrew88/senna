@@ -24,6 +24,7 @@ class Test_globalValues_u(unittest.TestCase):
                 bytes file values
                 system values
                 process values
+                application values
                 network values
                 message values
                 network server values
@@ -130,6 +131,20 @@ class Test_globalValues_u(unittest.TestCase):
         for systemName in globalValues.PROTECTED_PROCESS_PIDS:
             for processName in globalValues.PROTECTED_PROCESS_NAMES[systemName]:
                 assert processName == processName.lower()
+
+    def test_application_values(self):
+        assert globalValues.APPLICATION_SHEET_FILE_NAME == "application.json"
+        assert globalValues.MAX_APPLICATION_SHEET_SIZE == 65536
+        assert globalValues.BASIC_APPLICATION_VERSION == "1.0.0"
+        assert globalValues.BASIC_APPLICATION_START_FILE == "main.py"
+        assert globalValues.MAX_APPLICATION_TEXT_LENGTH == 100
+        assert globalValues.MAX_APPLICATION_DESCRIPTION_LENGTH == 1000
+        assert globalValues.APPLICATION_DATA_FOLDER_NAME == "data"
+        assert globalValues.APPLICATION_LAUNCHER_FILE_NAME == "applicationLauncher.py"
+        assert globalValues.SENNA_USER_FOLDER_NAME == ".senna"
+        assert globalValues.APPLICATION_STOP_CHECK_INTERVAL == 0.5
+        assert globalValues.APPLICATION_STATES == ["stopped", "running", "crashed"]
+        assert (globalValues.APPLICATION_SUCCESS_CODE, globalValues.APPLICATION_FAILURE_CODE, globalValues.APPLICATION_REFUSED_CODE) == (0, 1, 2)
 
     def test_network_values(self):
         assert globalValues.UNKNOWN_NETWORK_PORT == -1

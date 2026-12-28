@@ -20,6 +20,7 @@ from pathlib import Path
 """core imports"""
 from globalValues import *
 from classes.mainClass import MainClass
+from classes.applications.application import Application
 from classes.events.event import Event
 from classes.messages.message import Message
 from classes.monitors.monitor import Monitor
@@ -543,6 +544,46 @@ class NetworkServerTarget(MainClassTarget):
 
     def get_secret_sources(self, directory: str):
         yield NetworkServer(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, networkServerAddress="198.51.100.7", logFilePath="compte-secret")
+
+
+"""application"""
+class ApplicationTarget(MainClassTarget):
+    """
+        target: an application started by senna
+    """
+    targetClass = Application
+    setTargetMethods = ["set_target_from_instance", "set_target_from_application"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetApplicationName": "applicationName",
+        "targetApplicationState": "applicationState"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetApplicationName": "",
+        "targetApplicationState": ""
+    }
+    corruptedAttributes = ["_id", "_applicationName", "_applicationState"]
+
+    def build_source(self):
+        return Application(**SOURCE_VALUES, applicationName="weather")
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), Process(id=666), Tool(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        application = Application(applicationName="weather", readOnly=False)
+        yield "application not started", application, {"targetApplicationName": "weather", "targetApplicationState": "stopped"}
+
+        # the real programs are started by the tests of the class Application: it would be too long for each event
+        application._applicationState = "running"
+        yield "application in progress", application, {"targetApplicationState": "running"}
+
+        application._applicationState = "crashed"
+        yield "application crashed", application, {"targetApplicationName": "weather", "targetApplicationState": "crashed"}
+
+    def get_secret_sources(self, directory: str):
+        yield Application(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, applicationDirectory="compte-secret", applicationDescription="valeur-secrete")
 
 
 """server client"""
