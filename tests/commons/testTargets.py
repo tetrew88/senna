@@ -61,7 +61,9 @@ from classes.utils.files.logFiles.jsonLogFile import JsonLogFile
 from classes.utils.files.logFiles.bytesLogFile import BytesLogFile
 from classes.utils.files.logFiles.encryptedLogFile import EncryptedLogFile
 from classes.utils.folders.folder import Folder
+from classes.utils.processes.externalProcess import ExternalProcess
 from classes.utils.processes.process import Process
+from classes.utils.processes.sennaProcess import SennaProcess
 from tests.commons.testPrograms import *
 
 # secret key used by the tests for encrypt the files
@@ -284,6 +286,80 @@ class ProcessTarget(MainClassTarget):
             assert process.start() == True
             yield process
             yield Process(processPid=process.processPid)
+        finally:
+            assert process.kill() == True
+
+
+class SennaProcessTarget(ProcessTarget):
+    """
+        target: a program started by senna
+    """
+    targetClass = SennaProcess
+    corruptedAttributes = [*ProcessTarget.corruptedAttributes, "_sennaProcessStarterName"]
+
+    def build_source(self):
+        # program which executes the tests: it is always in progress
+        return SennaProcess(**SOURCE_VALUES, processPid=ProcessTool.get_current_process_pid())
+
+    def get_refused_sources(self):
+        return [Process(id=666), ExternalProcess(id=666), *ProcessTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        process = SennaProcess(processCommand=WAITING_COMMAND, processDirectory=directory, readOnly=False)
+        yield "program not started", process, {"targetProcessPid": -1, "targetProcessStatus": "", "targetProcessStartDatetimeIsoFormat": ""}
+
+        try:
+            assert process.start() == True
+            startedValues = {"targetProcessPid": process.processPid, "targetProcessName": process.processName, "targetProcessStartDatetimeIsoFormat": process.processStartDatetimeIsoFormat}
+            assert process.processStartDatetimeIsoFormat != ""
+            yield "program in progress", process, startedValues
+        finally:
+            assert process.kill() == True
+
+        yield "program ended", process, {**startedValues, "targetProcessStatus": ""}
+
+    def get_secret_sources(self, directory: str):
+        process = SennaProcess(processCommand=[*WAITING_COMMAND, "valeur-secrete", "--token=jeton-secret"], readOnly=False)
+        yield process
+
+        try:
+            assert process.start() == True
+            yield process
+            yield SennaProcess(processPid=process.processPid)
+        finally:
+            assert process.kill() == True
+
+
+class ExternalProcessTarget(ProcessTarget):
+    """
+        target: a program which was not started by senna
+    """
+    targetClass = ExternalProcess
+
+    def build_source(self):
+        # program which executes the tests: it is always in progress
+        return ExternalProcess(**SOURCE_VALUES, processPid=ProcessTool.get_current_process_pid())
+
+    def get_refused_sources(self):
+        return [Process(id=666), SennaProcess(id=666), *ProcessTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        process = ExternalProcess(processPid=start_external_program(WAITING_COMMAND), readOnly=False)
+
+        try:
+            startedValues = {"targetProcessPid": process.processPid, "targetProcessName": process.processName, "targetProcessStartDatetimeIsoFormat": process.processStartDatetimeIsoFormat}
+            assert process.processStartDatetimeIsoFormat != ""
+            yield "program in progress", process, startedValues
+        finally:
+            assert process.kill() == True
+
+        yield "program ended", process, {**startedValues, "targetProcessStatus": ""}
+
+    def get_secret_sources(self, directory: str):
+        process = ExternalProcess(processPid=start_external_program([*WAITING_COMMAND, "valeur-secrete", "--token=jeton-secret"]), readOnly=False)
+
+        try:
+            yield process
         finally:
             assert process.kill() == True
 

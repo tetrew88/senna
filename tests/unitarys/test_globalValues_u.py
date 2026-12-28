@@ -121,6 +121,10 @@ class Test_globalValues_u(unittest.TestCase):
         assert globalValues.PROTECTED_PROCESS_PIDS == {"Windows": 4, "Linux": 2, "Darwin": 1}
         assert globalValues.LINUX_KERNEL_PID == 2
         assert globalValues.BOOT_ID_FILE_PATH == "/proc/sys/kernel/random/boot_id"
+        assert globalValues.SENNA_PROCESS_MARK == "SENNA_PROCESS_MARK"
+        assert globalValues.MAX_PROGRAM_NAME_LENGTH == 100
+        assert globalValues.GENERIC_PROGRAM_FILE_NAMES == ["main", "__main__"]
+        assert globalValues.BASIC_PROGRAM_NAME == "senna"
 
         # the names are compared in lower case
         for systemName in globalValues.PROTECTED_PROCESS_PIDS:

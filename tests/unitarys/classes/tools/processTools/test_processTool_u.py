@@ -1,6 +1,7 @@
 """extra import"""
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from datetime import datetime, timezone
@@ -39,6 +40,7 @@ class Test_processTool_u(CommonClassTests_u, unittest.TestCase):
                         find methods
                         get methods
                         is methods
+                        set methods
                         process manipulation methods
                         process manipulation protection methods
                         started processes methods
@@ -116,6 +118,12 @@ class Test_processTool_u(CommonClassTests_u, unittest.TestCase):
             assert ProcessTool.check_command_conformity(command) == True
         for command in ["python main.py", [], [""], [" "], ["python", 12], ("python",), None]:
             assert ProcessTool.check_command_conformity(command) == False, command
+
+    def test_check_program_name_conformity(self):
+        for name in ["homeAutomationServer", "serveur été", "a", "a" * 100]:
+            assert ProcessTool.check_program_name_conformity(name) == True, name
+        for name in ["", " ", " a", "a ", "a\nb", "a\0b", "a" * 101, 1, None]:
+            assert ProcessTool.check_program_name_conformity(name) == False, name
 
     def test_process_exists(self):
         assert ProcessTool.process_exists(ProcessTool.get_current_process_pid()) == True
@@ -236,6 +244,21 @@ class Test_processTool_u(CommonClassTests_u, unittest.TestCase):
 
         for badPath in ("", None, "programme-absent"):
             assert ProcessTool.get_script_interpreter(badPath) == ""
+
+    def test_find_senna_and_external_processes(self):
+        pid = self.start_program()
+        externalPid = start_external_program()
+        self.addCleanup(ProcessTool.kill_process, externalPid)
+        currentPid = ProcessTool.get_current_process_pid()
+
+        with mock.patch.object(ProcessTool, "get_processes", return_value=[currentPid, pid, externalPid]):
+            assert ProcessTool.find_senna_processes() == [currentPid, pid]
+            assert ProcessTool.find_external_processes() == [externalPid]
+
+            assert ProcessTool.kill_process(pid) == True
+            assert ProcessTool.kill_process(externalPid) == True
+            assert ProcessTool.find_senna_processes() == [currentPid]
+            assert ProcessTool.find_external_processes() == []
 
     def test_find_program(self):
         pythonPath = Path(ProcessTool.get_python_path())
@@ -370,6 +393,72 @@ class Test_processTool_u(CommonClassTests_u, unittest.TestCase):
 
         assert ProcessTool.get_process_informations(pid, informations["identity"], includeProcessorUsage=True)["processorUsage"] >= 0.0
 
+    def test_get_senna_program_name(self):
+        with mock.patch.object(ProcessTool, "sennaProgramName", ""):
+            # (file executed by python, awaited name)
+            for programPath, awaitedName in [
+                (os.path.join("programs", "server.py"), "server"),
+                (os.path.join("homeAutomationServer", "main.py"), "homeAutomationServer"),
+                (os.path.join("mediaSystem", "__main__.py"), "mediaSystem"),
+                (os.path.join("programs", "bad\nname.py"), "senna"),
+                (None, "senna")
+            ]:
+                with mock.patch.dict(sys.modules, {"__main__": SimpleNamespace(__file__=programPath)}):
+                    assert ProcessTool.get_senna_program_name() == awaitedName, programPath
+
+            # python used directly in a terminal
+            with mock.patch.dict(sys.modules, {"__main__": SimpleNamespace()}):
+                assert ProcessTool.get_senna_program_name() == "senna"
+
+    def test_set_senna_program_name(self):
+        with mock.patch.object(ProcessTool, "sennaProgramName", ""):
+            assert ProcessTool.set_senna_program_name("homeAutomationServer") == True
+            assert ProcessTool.get_senna_program_name() == "homeAutomationServer"
+
+            for badName in ["", "a\nb", 1]:
+                assert ProcessTool.set_senna_program_name(badName) == False
+            assert ProcessTool.get_senna_program_name() == "homeAutomationServer"
+
+    def test_get_senna_process_mark(self):
+        with mock.patch.object(ProcessTool, "sennaProgramName", "serveur été: 1"):
+            pid = self.start_program()
+
+        identity = ProcessTool.get_process_identity(pid)
+        mark = ProcessTool.get_senna_process_mark(pid)
+        assert mark.isascii() == True
+        assert ProcessTool.get_senna_process_mark(pid, identity) == mark
+        assert ProcessTool.get_senna_process_starter(pid) == "serveur été: 1"
+        assert ProcessTool.get_senna_process_mark(pid, "other identity") == ""
+
+        # senna was started again: the mark is read in the environment of the program
+        with mock.patch.object(ProcessTool, "startedProcesses", {}):
+            assert ProcessTool.get_senna_process_mark(pid) == mark
+            assert ProcessTool.get_senna_process_mark(pid, identity) == mark
+            assert ProcessTool.get_senna_process_mark(pid, "other identity") == ""
+
+        # the program is ended: the mark is still in memory
+        assert ProcessTool.kill_process(pid) == True
+        assert ProcessTool.get_senna_process_mark(pid, identity) == mark
+
+        for badPid, badIdentity in [(-1, ""), ("bad", ""), (pid, 123)]:
+            assert ProcessTool.get_senna_process_mark(badPid, badIdentity) == ""
+            assert ProcessTool.get_senna_process_starter(badPid, badIdentity) == ""
+
+    def test_get_senna_process_mark_unreadable_or_false(self):
+        # number given to another program after the end of the program started by senna
+        with (mock.patch.object(ProcessTool, "startedProcesses", {4242: {"process": mock.Mock(), "identity": "old", "mark": "text:server"}}),
+              mock.patch.object(ProcessTool, "get_process_identity", return_value="new"),
+              mock.patch.object(ProcessTool, "read_process_value", return_value={})):
+            assert ProcessTool.get_senna_process_mark(4242) == ""
+
+        # environment refused by the computer, then environment with a false mark
+        with mock.patch.object(ProcessTool, "get_process_identity", return_value="identity"):
+            with mock.patch.object(ProcessTool, "find_process", return_value=mock.Mock(environ=mock.Mock(side_effect=psutil.AccessDenied(1)))):
+                assert ProcessTool.get_senna_process_mark(4242) == ""
+            for mark in ["", "text", "text:", "text:a%0Ab", "text:" + "a" * 101]:
+                with mock.patch.object(ProcessTool, "read_process_value", return_value={"SENNA_PROCESS_MARK": mark}):
+                    assert ProcessTool.get_senna_process_mark(4242) == "", mark
+
     """is methods"""
     def test_is_process_protected(self):
         pid = self.start_program()
@@ -400,6 +489,35 @@ class Test_processTool_u(CommonClassTests_u, unittest.TestCase):
                   mock.patch.object(ProcessTool, "get_process_name", return_value=name),
                   mock.patch.object(ProcessTool, "get_process_parent", return_value=parentPid)):
                 assert ProcessTool.is_process_protected(processPid) == isProtected, (systemName, name)
+
+    def test_is_senna_process(self):
+        currentPid = ProcessTool.get_current_process_pid()
+        assert ProcessTool.is_senna_process(currentPid) == True
+        assert ProcessTool.is_senna_process(currentPid, "other identity") == False
+
+        pid = self.start_program()
+        assert ProcessTool.is_senna_process(pid) == True
+        assert ProcessTool.is_senna_process(pid, "other identity") == False
+
+        externalPid = start_external_program()
+        self.addCleanup(ProcessTool.kill_process, externalPid)
+        assert ProcessTool.is_senna_process(externalPid) == False
+
+        for badPid in [-1, "bad", True, None]:
+            assert ProcessTool.is_senna_process(badPid) == False
+
+    def test_is_senna_process_child(self):
+        # (mark of the program, number of its parent, mark of its parent, awaited result)
+        for mark, parentPid, parentMark, isChild in [
+            ("text:server", 10, "text:server", True),
+            ("text:server", 10, "other text:server", False),
+            ("text:server", 10, "", False),
+            ("text:server", -1, "", False),
+            ("", 10, "", False)
+        ]:
+            with (mock.patch.object(ProcessTool, "get_senna_process_mark", side_effect=lambda pid, processIdentity="": mark if pid == 4242 else parentMark),
+                  mock.patch.object(ProcessTool, "get_process_parent", return_value=parentPid)):
+                assert ProcessTool.is_senna_process_child(4242) == isChild
 
     def test_is_windows_script(self):
         with mock.patch.object(platform, "system", return_value="Windows"):
@@ -597,6 +715,14 @@ class Test_processTool_u(CommonClassTests_u, unittest.TestCase):
             assert ProcessTool.change_process_suspension(4242, "", True) == False
 
     """started processes methods"""
+    def test_create_senna_process_mark(self):
+        with mock.patch.object(ProcessTool, "sennaProgramName", "homeAutomationServer"):
+            marks = [ProcessTool.create_senna_process_mark() for _ in range(2)]
+
+        assert marks[0] != marks[1]
+        for mark in marks:
+            assert mark.endswith(":homeAutomationServer")
+
     def test_remember_started_process(self):
         with (mock.patch.object(ProcessTool, "startedProcesses", {}),
               mock.patch.object(ProcessTool, "get_process_identity", return_value="identity"),
@@ -607,6 +733,10 @@ class Test_processTool_u(CommonClassTests_u, unittest.TestCase):
 
             assert list(ProcessTool.startedProcesses) == [1, 4, 5]
             assert ProcessTool.startedProcesses[1]["identity"] == "identity"
+            assert ProcessTool.startedProcesses[1]["mark"] == ""
+
+            ProcessTool.remember_started_process(mock.Mock(pid=6, poll=mock.Mock(return_value=None)), "text:server")
+            assert ProcessTool.startedProcesses[6]["mark"] == "text:server"
 
     def test_started_process_methods(self):
         pid = self.start_program()

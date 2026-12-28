@@ -27,6 +27,7 @@ class Test_mainProcess_u(unittest.TestCase):
     def test_class_conformity(self):
         assert isinstance(self.mainProcess, MainProcess)
         assert isinstance(self.mainProcess, Process)
+        assert isinstance(self.mainProcess, SennaProcess)
         assert self.mainProcess.classType == "MainProcess"
         assert self.mainProcess.className == "MainProcess"
         assert self.mainProcess.isConform == True
@@ -38,6 +39,13 @@ class Test_mainProcess_u(unittest.TestCase):
         assert self.mainProcess.processCommand == []
         assert self.mainProcess.processDirectory == ProcessTool.get_process_directory(self.mainProcess.processPid)
         assert self.mainProcess.processProcessorUsage == -1.0
+        assert self.mainProcess.processPid in ProcessTool.find_senna_processes()
+
+        # senna can be started by the system, or by another program of senna
+        for starterName in ["", "homeAutomationSystem"]:
+            with mock.patch.object(ProcessTool, "get_senna_process_starter", return_value=starterName):
+                assert MainProcess().sennaProcessStarterName == starterName
+
         assert MainProcess().readOnly == True
         assert MainProcess(includeProcessorUsage=True).processProcessorUsage >= 0.0
 

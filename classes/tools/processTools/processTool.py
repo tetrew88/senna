@@ -5,6 +5,8 @@ import shutil
 import subprocess
 import sys
 import time
+import uuid
+from urllib.parse import quote, unquote
 
 import psutil
 
@@ -23,6 +25,10 @@ from globalValues import PROTECTED_PROCESS_NAMES
 from globalValues import PROTECTED_PROCESS_PIDS
 from globalValues import LINUX_KERNEL_PID
 from globalValues import BOOT_ID_FILE_PATH
+from globalValues import SENNA_PROCESS_MARK
+from globalValues import MAX_PROGRAM_NAME_LENGTH
+from globalValues import GENERIC_PROGRAM_FILE_NAMES
+from globalValues import BASIC_PROGRAM_NAME
 from globalValues import BYTES_ENCODING
 from globalValues import FILE_CHUNK_SIZE
 from classes.tools.folderTools.folderTool import FolderTool
@@ -113,7 +119,15 @@ class ProcessTool(Tool):
                     isExpired: allow to know if the class is expired, its timeToLive is exceeded (bool) (readonly)
 
             attributes shared by all the instances:
-                startedProcesses: programs started by the tool, for know their exit code (dict ({number of the process: {"process": subprocess.Popen, "identity": str}}))
+                startedProcesses: programs started by the tool, for know their exit code (dict ({number of the process: {"process": subprocess.Popen, "identity": str, "mark": str}}))
+                sennaProgramName: name of the current program, written in the mark of the programs that it starts, see set_senna_program_name (str ("": name deduced from its file))
+
+            programs started by senna:
+                start_process writes a mark in the environment of each program: senna recognizes them even after its own restart
+                    - the programs started by a marked program receive the same mark: they are programs of senna too
+                    - a program started without start_process, or before this mark existed, has no mark: it is an external program
+                    - the environment of a program of another user, or of a program which rewrites it, can be unreadable: it is then an external program, except if the current program started it
+                    - the mark is only an information: any program can write a false one, never use it for give a right
 
             (all the methods which receive a pid accept the identity of the process, see get_process_identity: they refuse another program which received the same number)
 
@@ -133,17 +147,21 @@ class ProcessTool(Tool):
                         check_pid_conformity: method used for check if a value can be the number of a process: a positive number or 0 (return: bool)
                         check_timeout_conformity: method used for check if a value can be a maximum duration, in seconds: a positive number or 0 (return: bool)
                         check_command_conformity: method used for check if a command can be executed: a list which contains the program, then each of its arguments (return: bool)
+                        check_program_name_conformity: method used for check if a value can be the name of a program which uses senna: a short text without invisible character (return: bool)
                         process_exists: method used for check if a program is in progress on the computer (return: bool)
 
                     find methods:
                         find_process: method used for find a process of the computer (return: psutil.Process (None if the process is not found, or if it is another program))
                         find_processes_by_name: method used for find the programs which have a name (return: list of int (sorted numbers of the processes, [] if nothing is found))
                         find_processes_by_command: method used for find the programs of the current user started with a command, in a folder (return: list of int (sorted numbers of the processes, [] if nothing is found))
+                        find_senna_processes: method used for find the programs started by senna, the current program included (return: list of int (sorted numbers of the processes))
+                        find_external_processes: method used for find the programs which were not started by senna: started by the system or by the user (return: list of int (sorted numbers of the processes))
                         find_program: method used for find the file of a program, like the terminal does (return: str (absolute path, "" if the program is not found))
 
                     get methods:
                         get_processes: method used for get all the programs in progress on the computer (return: list of int (sorted numbers of the processes, [] if the computer refuses to give them))
                         get_current_process_pid: method used for get the number of the process which executes senna (return: int)
+                        get_senna_program_name: method used for get the name of the current program, written in the mark of the programs that it starts (return: str)
                         get_python_path: method used for get the path of the python which executes senna (return: str ("" if the path is unknown))
                         get_script_interpreter: method used for get the name of the program which executes a script, written on its first line on Linux and macOS (return: str ("" if the file is not a script))
                         get_process_identity: method used for get a text which recognizes a process: two programs which had the same number do not have the same identity (return: str ("" if the process is not found))
@@ -160,12 +178,19 @@ class ProcessTool(Tool):
                         get_process_parent: method used for get the number of the process which started the program (return: int (UNKNOWN_PROCESS_PID if the parent is unknown or ended))
                         get_process_children: method used for get the numbers of the processes started by the program (return: list of int (sorted, [] if the program has no child))
                         get_process_exit_code: method used for get the code given by a program when it ended: 0 if all is good, another number if it failed (return: int (None if the program is in progress, or if it was not started by the tool))
+                        get_senna_process_mark: method used for get the mark written by start_process in a program (return: str ("" if the program has no mark, or if the computer refuses to give it))
+                        get_senna_process_starter: method used for get the name of the program of senna which started a program (return: str ("" if it was not started by senna))
                         get_process_informations: method used for get all the informations of the program in one time (return: dict ({} if the program is not in progress))
 
                     is methods:
                         is_process_suspended: method used for know if the program is suspended: it is in memory but it does nothing (return: bool)
                         is_process_protected: method used for know if the program must never be stopped or suspended: senna itself and the heart of the operating system (return: bool (False if the process is not found))
+                        is_senna_process: method used for know if the program was started by senna, or if it is the current program (return: bool)
+                        is_senna_process_child: method used for know if the program was started by a program of senna without start_process: it received the mark of its parent (return: bool)
                         is_windows_script: method used for know if the program is a script executed by the terminal of Windows (.bat, .cmd) (return: bool (always False on the other systems))
+
+                    set methods:
+                        set_senna_program_name: method used for choose the name of the current program, written in the mark of the programs that it starts (return: bool)
 
                     process manipulation methods:
                         start_process: method used for start a program: it works in the background, and it continues if senna ends (return: int (number of the process, UNKNOWN_PROCESS_PID if the program can not be started))
@@ -183,12 +208,14 @@ class ProcessTool(Tool):
                         change_process_suspension: method used by suspend_process and resume_process for change the state of a program, and wait until the computer does it (return: bool (True if the program has the asked state))
 
                     started processes methods:
-                        remember_started_process: method used by start_process for keep the started program: its exit code can be read when it ends (return: None)
+                        create_senna_process_mark: method used by start_process for create the mark of a new program (return: str)
+                        remember_started_process: method used by start_process for keep the started program: its exit code and its mark can be read when it ends (return: None)
                         get_started_process_identity: method used for get the identity of a program started by the tool, even if it is already ended (return: str ("" if the program was not started by the tool))
                         update_started_process: method used by find_process and get_process_identity for read the end of a program started by the tool (return: bool (True if the program was started by the tool))
     """
 
     startedProcesses = {}
+    sennaProgramName = ""
 
     def __init__(self, toolId: int = 1, toolType: str = "processTool", toolName: str = "ProcessTool", toolVersion: str = "1.0.0", toolConfig: dict = None, id: int = 0, readOnly: bool = True, classType: str = "ProcessTool", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "ProcessTool", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
@@ -272,6 +299,23 @@ class ProcessTool(Tool):
                     commandIsConform = True
 
         return commandIsConform
+
+    @staticmethod
+    def check_program_name_conformity(programName: str):
+        """
+            method used for check if a value can be the name of a program which uses senna: a short text without invisible character
+            (the name is written in the logs: a line break could write a false line)
+
+                return:
+                    bool
+        """
+        programNameIsConform = False
+
+        if ProcessTool.check_attribute_type_conformity(programName, str):
+            if 0 < len(programName) <= MAX_PROGRAM_NAME_LENGTH and programName == programName.strip() and programName.isprintable():
+                programNameIsConform = True
+
+        return programNameIsConform
 
     @staticmethod
     def process_exists(pid: int, processIdentity: str = ""):
@@ -386,6 +430,40 @@ class ProcessTool(Tool):
         return processes
 
     @staticmethod
+    def find_senna_processes():
+        """
+            method used for find the programs started by senna, the current program included
+            (SennaProcess gives the informations of each program: [SennaProcess(processPid=pid) for pid in ProcessTool.find_senna_processes()])
+
+                return:
+                    list of int (sorted numbers of the processes)
+        """
+        processes = []
+
+        for pid in ProcessTool.get_processes():
+            if ProcessTool.is_senna_process(pid) and ProcessTool.process_exists(pid):
+                processes.append(pid)
+
+        return processes
+
+    @staticmethod
+    def find_external_processes():
+        """
+            method used for find the programs which were not started by senna: started by the system or by the user
+            (ExternalProcess gives the informations of each program: [ExternalProcess(processPid=pid) for pid in ProcessTool.find_external_processes()])
+
+                return:
+                    list of int (sorted numbers of the processes)
+        """
+        processes = []
+
+        for pid in ProcessTool.get_processes():
+            if ProcessTool.is_senna_process(pid) == False and ProcessTool.process_exists(pid):
+                processes.append(pid)
+
+        return processes
+
+    @staticmethod
     def find_program(programName: str, directory: str = ""):
         """
             method used for find the file of a program, like the terminal does
@@ -442,6 +520,34 @@ class ProcessTool(Tool):
                     int
         """
         return os.getpid()
+
+    @staticmethod
+    def get_senna_program_name():
+        """
+            method used for get the name of the current program, written in the mark of the programs that it starts
+                - the name chosen with set_senna_program_name
+                - or the name of its file: "server.py" gives "server", "homeAutomationServer/main.py" gives "homeAutomationServer"
+
+                return:
+                    str (BASIC_PROGRAM_NAME if the name can not be deduced)
+        """
+        programName = ProcessTool.sennaProgramName
+
+        if ProcessTool.check_program_name_conformity(programName) == False:
+            # file executed by python, it does not exist if python is used directly in a terminal
+            programPath = getattr(sys.modules.get("__main__"), "__file__", None)
+
+            if ProcessTool.check_attribute_type_conformity(programPath, str):
+                programPath = os.path.abspath(programPath)
+                programName = os.path.splitext(os.path.basename(programPath))[0]
+
+                if programName in GENERIC_PROGRAM_FILE_NAMES:
+                    programName = os.path.basename(os.path.dirname(programPath))
+
+        if ProcessTool.check_program_name_conformity(programName) == False:
+            programName = BASIC_PROGRAM_NAME
+
+        return programName
 
     @staticmethod
     def get_python_path():
@@ -699,6 +805,49 @@ class ProcessTool(Tool):
         return exitCode
 
     @staticmethod
+    def get_senna_process_mark(pid: int, processIdentity: str = ""):
+        """
+            method used for get the mark written by start_process in a program
+                - a program started by the current program: its mark is in memory, even if the program is ended
+                - another program: its mark is read in its environment
+            (the environment can contain passwords: only the mark is kept)
+
+                return:
+                    str ("" if the program has no mark, or if the computer refuses to give it)
+        """
+        mark = ""
+
+        if ProcessTool.check_pid_conformity(pid) and ProcessTool.check_attribute_type_conformity(processIdentity, str):
+            identity = processIdentity
+
+            if identity == "":
+                identity = ProcessTool.get_process_identity(pid)
+
+            startedProcess = ProcessTool.startedProcesses.get(pid)
+
+            # identity unknown: the program is ended and no other program received its number
+            if startedProcess is not None and identity in ("", startedProcess["identity"]):
+                mark = startedProcess["mark"]
+            else:
+                mark = ProcessTool.read_process_value(pid, identity, "environ", {}).get(SENNA_PROCESS_MARK, "")
+
+            # another program could have written anything
+            if ProcessTool.check_program_name_conformity(unquote(mark.partition(":")[2])) == False:
+                mark = ""
+
+        return mark
+
+    @staticmethod
+    def get_senna_process_starter(pid: int, processIdentity: str = ""):
+        """
+            method used for get the name of the program of senna which started a program
+
+                return:
+                    str ("" if it was not started by senna)
+        """
+        return unquote(ProcessTool.get_senna_process_mark(pid, processIdentity).partition(":")[2])
+
+    @staticmethod
     def get_process_informations(pid: int, processIdentity: str = "", includeProcessorUsage: bool = False):
         """
             method used for get all the informations of the program in one time
@@ -775,6 +924,44 @@ class ProcessTool(Tool):
         return isProtected
 
     @staticmethod
+    def is_senna_process(pid: int, processIdentity: str = ""):
+        """
+            method used for know if the program was started by senna, or if it is the current program
+
+                return:
+                    bool
+        """
+        isSennaProcess = False
+
+        if ProcessTool.check_pid_conformity(pid):
+            if pid == ProcessTool.get_current_process_pid() and ProcessTool.find_process(pid, processIdentity) is not None:
+                isSennaProcess = True
+            elif ProcessTool.get_senna_process_mark(pid, processIdentity) != "":
+                isSennaProcess = True
+
+        return isSennaProcess
+
+    @staticmethod
+    def is_senna_process_child(pid: int, processIdentity: str = ""):
+        """
+            method used for know if the program was started by a program of senna without start_process: it received the mark of its parent
+            (example: a web browser started by senna starts itself many small programs)
+            (if its parent is ended, the program is not considered as a child anymore)
+
+                return:
+                    bool
+        """
+        isChild = False
+        mark = ProcessTool.get_senna_process_mark(pid, processIdentity)
+
+        if mark != "":
+            # each start creates another mark: two programs with the same mark come from the same start
+            if ProcessTool.get_senna_process_mark(ProcessTool.get_process_parent(pid, processIdentity)) == mark:
+                isChild = True
+
+        return isChild
+
+    @staticmethod
     def is_windows_script(programPath: str):
         """
             method used for know if the program is a script executed by the terminal of Windows (.bat, .cmd)
@@ -789,6 +976,24 @@ class ProcessTool(Tool):
             isScript = programPath.rstrip(" .").lower().endswith(WINDOWS_SCRIPT_EXTENSIONS)
 
         return isScript
+
+    """set methods"""
+    @staticmethod
+    def set_senna_program_name(programName: str):
+        """
+            method used for choose the name of the current program, written in the mark of the programs that it starts
+            (to do at the start of the program: the programs already started keep the old name)
+
+                return:
+                    bool (False if the name is not conform)
+        """
+        success = False
+
+        if ProcessTool.check_program_name_conformity(programName):
+            ProcessTool.sennaProgramName = programName
+            success = True
+
+        return success
 
     """process manipulation methods"""
     @staticmethod
@@ -805,22 +1010,25 @@ class ProcessTool(Tool):
 
         if ProcessTool.can_command_be_started(command, directory):
             workingDirectory = FolderTool.get_folder_path(directory)
+            mark = ProcessTool.create_senna_process_mark()
 
             try:
                 # never shell=True: each argument stays a simple text, whatever its content
                 # start_new_session: on Linux and macOS, ctrl+c in the terminal of senna does not stop the program
                 # CREATE_NO_WINDOW: on Windows, no black window is opened (this value only exists on Windows)
+                # env: the program receives the same environment as senna, with its own mark
                 process = subprocess.Popen(
                     [ProcessTool.find_program(command[0], workingDirectory)] + command[1:],
                     cwd=workingDirectory if workingDirectory != "" else None,
                     stdin=subprocess.DEVNULL,
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
+                    env=os.environ | {SENNA_PROCESS_MARK: mark},
                     start_new_session=True,
                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)
                 )
 
-                ProcessTool.remember_started_process(process)
+                ProcessTool.remember_started_process(process, mark)
                 pid = process.pid
             except Exception:
                 pid = UNKNOWN_PROCESS_PID
@@ -1073,9 +1281,20 @@ class ProcessTool(Tool):
 
     """started processes methods"""
     @staticmethod
-    def remember_started_process(process: subprocess.Popen):
+    def create_senna_process_mark():
         """
-            method used by start_process for keep the started program: its exit code can be read when it ends
+            method used by start_process for create the mark of a new program: "unique text:name of the current program"
+            (the special characters of the name are converted: all the systems accept the mark)
+
+                return:
+                    str
+        """
+        return f"{uuid.uuid4().hex}:{quote(ProcessTool.get_senna_program_name())}"
+
+    @staticmethod
+    def remember_started_process(process: subprocess.Popen, mark: str = ""):
+        """
+            method used by start_process for keep the started program: its exit code and its mark can be read when it ends
             (only the last ended programs are kept: MAX_ENDED_PROCESSES)
 
                 return:
@@ -1084,7 +1303,8 @@ class ProcessTool(Tool):
         ProcessTool.startedProcesses.pop(process.pid, None)
         ProcessTool.startedProcesses[process.pid] = {
             "process": process,
-            "identity": ProcessTool.get_process_identity(process.pid)
+            "identity": ProcessTool.get_process_identity(process.pid),
+            "mark": mark
         }
 
         endedPids = [pid for pid, startedProcess in list(ProcessTool.startedProcesses.items()) if startedProcess["process"].poll() is not None]

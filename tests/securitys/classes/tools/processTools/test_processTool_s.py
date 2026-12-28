@@ -22,6 +22,8 @@ class Test_processTool_s(unittest.TestCase):
                 6. Scripts of Windows and false programs of the current folder refused
                 7. Program of another user never started again with the rights of senna
                 8. Command (it can contain a password) never in the informations
+                9. False marks of senna in the environment of a program
+                10. Environment of a program (it can contain passwords) never kept
     """
 
     def test_security_readonly_bypass_attempts(self):
@@ -125,6 +127,31 @@ class Test_processTool_s(unittest.TestCase):
 
         try:
             assert "--password=valeur-secrete" in ProcessTool.get_process_command(pid)
+            assert "valeur-secrete" not in str(ProcessTool.get_process_informations(pid))
+        finally:
+            assert ProcessTool.kill_process(pid) == True
+
+    def test_security_false_marks(self):
+        # a program can write anything in its environment: a bad name is refused, and a mark never gives a protection
+        for falseMark, isSennaProcess in [("text:server%0A[INFO] false line", False), ("%1B[2J", False), ("text:forged", True)]:
+            with mock.patch.dict(os.environ, {"SENNA_PROCESS_MARK": falseMark}):
+                program = subprocess.Popen(WAITING_COMMAND)
+
+            try:
+                assert ProcessTool.is_senna_process(program.pid) == isSennaProcess, falseMark
+                assert ProcessTool.is_process_protected(program.pid) == False
+            finally:
+                program.kill()
+                program.wait()
+
+    def test_security_environment_never_in_memory(self):
+        with mock.patch.dict(os.environ, {"HOME_PASSWORD": "valeur-secrete"}):
+            pid = ProcessTool.start_process(WAITING_COMMAND)
+
+        try:
+            with mock.patch.object(ProcessTool, "startedProcesses", {}):
+                assert "valeur-secrete" not in ProcessTool.get_senna_process_mark(pid)
+            assert "valeur-secrete" not in str(ProcessTool.startedProcesses[pid])
             assert "valeur-secrete" not in str(ProcessTool.get_process_informations(pid))
         finally:
             assert ProcessTool.kill_process(pid) == True

@@ -138,6 +138,18 @@ LINUX_KERNEL_PID = 2
 # identifier of the last start of the computer, given by Linux: it does not exist on the other systems
 BOOT_ID_FILE_PATH = "/proc/sys/kernel/random/boot_id"
 
+# mark written in the environment of each program started by senna: it stays readable even if senna is started again
+SENNA_PROCESS_MARK = "SENNA_PROCESS_MARK"
+
+# maximum number of characters of the name of a program which uses senna, written in the mark
+MAX_PROGRAM_NAME_LENGTH = 100
+
+# files whose name says nothing about the program: the name of their folder is used
+GENERIC_PROGRAM_FILE_NAMES = ["main", "__main__"]
+
+# name of the program when it can not be deduced
+BASIC_PROGRAM_NAME = "senna"
+
 """network values"""
 # port which is not known, and highest port accepted by the computers
 UNKNOWN_NETWORK_PORT = -1

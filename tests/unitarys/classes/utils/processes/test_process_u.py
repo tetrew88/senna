@@ -428,6 +428,11 @@ class Test_process_u(CommonClassTests_u, unittest.TestCase):
         assert self.process.to_dict() == {}
         self.process.processPid = -1
 
+    """static methods"""
+    def test_get_kept_informations_names(self):
+        for name in Process.get_kept_informations_names():
+            assert name in self.process.to_dict(), name
+
     """base methods"""
     def test__str__(self):
         assert f"processName: {self.process.processName}" in str(self.process)

@@ -15,6 +15,11 @@ BASIC_CLASS_DESCRIPTION = "class contained all informations of a program of the 
 class Process(MainClass):
     """
         class contained all informations of a program of the computer, searched and manipulated with the ProcessTool:
+            daughters, they allow to see easily who started a program (see find_senna_processes and find_external_processes of the ProcessTool):
+                SennaProcess: a program started by senna
+                    MainProcess: the program which executes senna
+                ExternalProcess: another program, started by the system or by the user
+
             heritage:
                 MainClass
 
@@ -107,6 +112,7 @@ class Process(MainClass):
                 static methods:
                     check_attribute_type_conformity: method used for check if an attribute has the awaited type (return: bool)
                     get_restored_attributes_names: method used for get the names of the attributes not given to the __init__ by __init_from_dict__ (return: list(str))
+                    get_kept_informations_names: method used for get the names of the informations which are kept when the program ends (return: list(str))
                     __init_from_dict__: method used for initialize the class from a dict, without search on the computer, written in MainClass (return: Process)
                     __init_from_json__: method used for initialize the class from json value, without search on the computer, written in MainClass (return: Process)
                     __init_from_bytes__: method used for initialize the class from bytes value, without search on the computer, written in MainClass (return: Process)
@@ -223,6 +229,17 @@ class Process(MainClass):
                     list(str)
         """
         return ["processPid", "processCommand", "processDirectory"]
+
+    @staticmethod
+    def get_kept_informations_names():
+        """
+            method used for get the names of the informations which are kept when the program ends: they allow to know which program it was
+            (written again by a daughter or a mod which has other informations)
+
+                return:
+                    list(str)
+        """
+        return ["processIdentity", "processName", "processUser", "processProgramPath", "processDirectory", "processParentPid", "processStartDatetimeIsoFormat"]
 
     @staticmethod
     def search_process_informations(processPid: int, processIdentity: str = "", includeProcessorUsage: bool = False):
@@ -820,7 +837,7 @@ class Process(MainClass):
 
         # the same program is ended: its last known informations allow to know which program it was
         if processIdentity != "" and informations["processIsRunning"] == False:
-            for key in ["processIdentity", "processName", "processUser", "processProgramPath", "processDirectory", "processParentPid", "processStartDatetimeIsoFormat"]:
+            for key in self.get_kept_informations_names():
                 informations[key] = getattr(self, key)
 
         if informations["processName"] == "":

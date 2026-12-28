@@ -18,6 +18,7 @@ class Test_processTool_f(unittest.TestCase):
                 program which saves its work when it is asked to stop
                 program which refuses to stop
                 program started in its folder, with special characters
+                programs of another senna program
     """
 
     def wait_file(self, filePath: Path):
@@ -115,3 +116,47 @@ class Test_processTool_f(unittest.TestCase):
             assert ProcessTool.wait_process(pid, timeout=30) == True
             assert ProcessTool.get_process_exit_code(pid) == 0
             assert (workingDirectory / "result.txt").read_text(encoding="utf-8") == "un argument, été"
+
+    def test_scenario_programs_of_another_senna_program(self):
+        # homeAutomationServer starts a program with the ProcessTool, then it ends: this program must still be recognized
+        with tempfile.TemporaryDirectory() as directory:
+            waitingCode = "import time; time.sleep(60)"
+            childCode = f"import pathlib, subprocess, sys, time; child = subprocess.Popen([sys.executable, '-c', '{waitingCode}']); pathlib.Path('child.tmp').write_text(str(child.pid)); pathlib.Path('child.tmp').rename('child.txt'); time.sleep(60)"
+            serverCode = (
+                "import pathlib, sys\n"
+                "sys.path.insert(0, sys.argv[1])\n"
+                "from classes.tools.processTools.processTool import ProcessTool\n"
+                "ProcessTool.set_senna_program_name('homeAutomationServer')\n"
+                "pid = ProcessTool.start_process([ProcessTool.get_python_path(), '-c', sys.argv[2]])\n"
+                "pathlib.Path('program.txt').write_text(str(pid))\n"
+            )
+            sennaDirectory = str(Path(__file__).resolve().parents[5])
+            serverPid = ProcessTool.start_process([ProcessTool.get_python_path(), "-c", serverCode, sennaDirectory, childCode], directory)
+            assert ProcessTool.wait_process(serverPid, timeout=30) == True
+            assert ProcessTool.get_process_exit_code(serverPid) == 0
+
+            pid = int((Path(directory) / "program.txt").read_text())
+            pids = [pid]
+
+            try:
+                self.wait_file(Path(directory) / "child.txt")
+                childPid = int((Path(directory) / "child.txt").read_text())
+                pids.append(childPid)
+
+                for startedPid in pids:
+                    assert ProcessTool.is_senna_process(startedPid) == True
+                    assert ProcessTool.get_senna_process_starter(startedPid) == "homeAutomationServer"
+
+                # the program was started by senna, its child was started by the program
+                assert ProcessTool.is_senna_process_child(childPid) == True
+
+                if ProcessTool.get_process_parent(childPid) == pid:
+                    assert ProcessTool.is_senna_process_child(pid) == False
+
+                sennaPids = ProcessTool.find_senna_processes()
+                externalPids = ProcessTool.find_external_processes()
+                assert set(pids) <= set(sennaPids)
+                assert set(sennaPids) & set(externalPids) == set()
+            finally:
+                for startedPid in reversed(pids):
+                    ProcessTool.kill_process(startedPid)

@@ -1,17 +1,18 @@
 """core imports"""
-from classes.utils.processes.process import *
+from classes.utils.processes.sennaProcess import *
 from classes.tools.processTools.processTool import ProcessTool
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of main process"
 BASIC_CLASS_DESCRIPTION = "class contained all informations of the program which executes senna, searched with the ProcessTool"
 
-class MainProcess(Process):
+class MainProcess(SennaProcess):
     """
         class contained all informations of the program which executes senna, searched with the ProcessTool:
             heritage:
                 MainClass
                 Process
+                SennaProcess
 
             parameters:
                 id: int
@@ -81,6 +82,10 @@ class MainProcess(Process):
                     processStartDatetime: datetime of the start of the program, in UTC (datetime or None) (readonly)
                     processStartDatetimeIsoFormat: iso text in UTC, "" if the start is unknown (str) (readonly)
 
+                senna process informations:
+                    sennaProcessStarterName: name of the program of senna which started the current program, "" if it was started by the system or by the user (str) (readonly)
+                    sennaProcessIsChild: allow to know if the current program was started by a program of senna, without the ProcessTool (bool) (readonly)
+
                 extra:
                     description: description of the element (str)
                     extraData: used for store extra data of the element, the keys must be str (dict)
@@ -112,26 +117,26 @@ class MainProcess(Process):
     def __init__(self, includeProcessorUsage: bool = False, id: int = 0, readOnly: bool = True, classType: str = "MainProcess", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "MainProcess", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             # senna is always protected: the stop, kill, restart and suspend methods of the mother give False
-            Process.__init__(self,
-                             processPid=ProcessTool.get_current_process_pid(),
-                             includeProcessorUsage=includeProcessorUsage,
-                             id=id,
-                             readOnly=readOnly,
-                             classType=classType,
-                             description=description,
-                             extraData=extraData,
-                             classId=classId,
-                             classLevel=classLevel,
-                             classCode=classCode,
-                             className=className,
-                             isActive=isActive,
-                             instanceVersion=instanceVersion,
-                             classDescription=classDescription,
-                             tags=tags,
-                             sourceName=sourceName,
-                             timeToLive=timeToLive,
-                             priority=priority
-                             )
+            SennaProcess.__init__(self,
+                                  processPid=ProcessTool.get_current_process_pid(),
+                                  includeProcessorUsage=includeProcessorUsage,
+                                  id=id,
+                                  readOnly=readOnly,
+                                  classType=classType,
+                                  description=description,
+                                  extraData=extraData,
+                                  classId=classId,
+                                  classLevel=classLevel,
+                                  classCode=classCode,
+                                  className=className,
+                                  isActive=isActive,
+                                  instanceVersion=instanceVersion,
+                                  classDescription=classDescription,
+                                  tags=tags,
+                                  sourceName=sourceName,
+                                  timeToLive=timeToLive,
+                                  priority=priority
+                                  )
 
         except Exception as error:
             raise error
