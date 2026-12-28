@@ -23,6 +23,7 @@ from classes.mainClass import MainClass
 from classes.applications.application import Application
 from classes.events.event import Event
 from classes.messages.message import Message
+from classes.mods.mod import Mod
 from classes.monitors.monitor import Monitor
 from classes.monitors.networkMonitor import NetworkMonitor
 from classes.monitors.processMonitor import ProcessMonitor
@@ -625,6 +626,45 @@ class ApplicationTarget(MainClassTarget):
 
     def get_secret_sources(self, directory: str):
         yield Application(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, applicationDirectory="compte-secret", applicationDescription="valeur-secrete")
+
+
+"""mod"""
+class ModTarget(MainClassTarget):
+    """
+        target: a mod enabled by senna
+    """
+    targetClass = Mod
+    setTargetMethods = ["set_target_from_instance", "set_target_from_mod"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetModName": "modName",
+        "targetModState": "modState"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetModName": "",
+        "targetModState": ""
+    }
+    corruptedAttributes = ["_id", "_modName", "_modState"]
+
+    def build_source(self):
+        return Mod(**SOURCE_VALUES, modName="weather")
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), Application(id=666), Tool(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        mod = Mod(modName="weather", readOnly=False)
+        yield "mod not enabled", mod, {"targetModName": "weather", "targetModState": "disabled"}
+
+        mod.set_mod_state("enabled")
+        yield "mod enabled", mod, {"targetModState": "enabled"}
+
+        mod.set_mod_state("crashed")
+        yield "mod crashed", mod, {"targetModName": "weather", "targetModState": "crashed"}
+
+    def get_secret_sources(self, directory: str):
+        yield Mod(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, modDirectory="compte-secret", modDescription="valeur-secrete")
 
 
 """server client"""

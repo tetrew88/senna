@@ -25,6 +25,7 @@ class Test_globalValues_u(unittest.TestCase):
                 system values
                 process values
                 application values
+                mod values
                 network values
                 message values
                 secret key values
@@ -146,6 +147,16 @@ class Test_globalValues_u(unittest.TestCase):
         assert globalValues.APPLICATION_STOP_CHECK_INTERVAL == 0.5
         assert globalValues.APPLICATION_STATES == ["stopped", "running", "crashed"]
         assert (globalValues.APPLICATION_SUCCESS_CODE, globalValues.APPLICATION_FAILURE_CODE, globalValues.APPLICATION_REFUSED_CODE) == (0, 1, 2)
+
+    def test_mod_values(self):
+        assert globalValues.SENNA_VERSION == "1.0.0"
+        assert globalValues.MOD_SHEET_FILE_NAME == "mod.json"
+        assert (globalValues.BASIC_MOD_VERSION, globalValues.BASIC_MOD_START_FILE, globalValues.BASIC_MOD_SENNA_VERSION) == ("1.0.0", "main.py", "1.0.0")
+        assert globalValues.MAX_REQUIRED_MODS == 100
+        assert globalValues.MOD_LOG_FILE_NAME == "mod.log"
+        assert globalValues.MOD_AUTHORIZATIONS_FILE_NAME == "modAuthorizations.json"
+        assert globalValues.MOD_MODULE_PREFIX.isidentifier() == True
+        assert globalValues.MOD_STATES == ["disabled", "enabled", "crashed"]
 
     def test_network_values(self):
         assert globalValues.UNKNOWN_NETWORK_PORT == -1
