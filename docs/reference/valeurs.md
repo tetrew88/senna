@@ -1,0 +1,587 @@
+# Référence : valeurs partagées (`globalValues.py`)
+
+> Page générée par [`docs/generateReference.py`](https://github.com/tetrew88/senna/blob/master/docs/generateReference.py) : ne pas la modifier à la main.
+
+[Sommaire de la référence](README.md)
+
+Ces valeurs sont utilisées par tout le core. Elles se changent dans [`globalValues.py`](../../globalValues.py), et jamais directement dans les classes.
+
+## language and encoding values
+
+```python
+LANGUAGE = "fr"
+BYTES_ENCODING = "utf-8"
+```
+
+## class values
+
+```python
+BASIC_SOURCE_NAME = "senna core"
+
+# text given by str() when a class is not conform
+NOT_CONFORM_TEXT = "class not conform"
+
+# extension of the files read by the class registry for find the classes of the core
+CLASS_FILE_EXTENSION = ".py"
+```
+
+## level values
+
+```python
+# used by classLevel, eventLevel and priority
+LEVEL_DEFAULT = 0
+LEVEL_LOW = 1
+LEVEL_MEDIUM = 2
+LEVEL_HIGH = 3
+```
+
+## error code values
+
+```python
+# same meaning as the codes of the web (http)
+CODE_BAD_REQUEST = 400
+CODE_ACCESS_DENIED = 403
+CODE_NOT_FOUND = 404
+CODE_TIMEOUT = 408
+CODE_CONFLICT = 409
+CODE_EXPIRED = 410
+CODE_UNKNOWN_FORMAT = 415
+CODE_NOT_CONFORM = 422
+CODE_LOCKED = 423
+CODE_FAILURE = 500
+CODE_INSUFFICIENT_STORAGE = 507
+```
+
+## time values
+
+```python
+SECONDS_PER_MINUTE = 60
+SECONDS_PER_HOUR = 3600
+SECONDS_PER_DAY = 86400
+
+# origin of the timestamps
+UTC_EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+
+# texts of the datetimes made to be read by a user, and the iso text of the same datetime
+# the text is in the local time of the computer: it changes from a computer to another, the iso text (in UTC) never changes
+LOCAL_DATETIME_KEYS = {
+    "strInstantiationDatetime": "instantiationDatetimeIsoFormat",
+    "strLastModificationDatetime": "lastModificationDatetimeIsoFormat",
+    "strEventDatetime": "eventDatetimeIsoFormat",
+    "strMessageDatetime": "messageDatetimeIsoFormat"
+}
+
+# formats of the texts made to be read by a user, from the shortest to the longest
+TEXT_FORMATS = ["short", "medium", "long", "full"]
+```
+
+## file and folder values
+
+```python
+# number of bytes read at each time: a very big file is never loaded in memory
+FILE_CHUNK_SIZE = 8192
+
+# keep only the permissions of a file or of a folder (read, write, execute)
+PERMISSIONS_MASK = 0o777
+
+# value of a junction in the st_reparse_tag given by Windows: a junction is a link between two folders
+WINDOWS_JUNCTION_TAG = 0xA0000003
+
+# invisible character added by some Windows editors at the beginning of a text file
+TEXT_BOM = "\ufeff"
+```
+
+## system values
+
+```python
+# duration (in seconds) of the measure of the usage of the processor: the program waits during this time
+PROCESSOR_MEASURE_DURATION = 0.1
+
+# maximum duration (in seconds) of the command used for read the name of the processor of a mac
+MACOS_COMMAND_TIMEOUT = 5
+
+# units of the memory, each unit is 1024 times bigger than the previous one
+MEMORY_FACTOR = 1024
+MEMORY_UNITS = ["B", "KB", "MB", "GB", "TB", "PB"]
+
+# address reserved for the documentations: it belongs to nobody and nothing is sent to it, it only allows to know the network used by the computer
+NETWORK_TEST_ADDRESS = "192.0.2.1"
+NETWORK_TEST_PORT = 80
+
+# mac address given by the interfaces without mac address
+EMPTY_MAC_ADDRESS = "00:00:00:00:00:00"
+
+# names of the sensors of the processors: Intel, AMD, Raspberry Pi (recent and old systems)
+PROCESSOR_SENSOR_NAMES = ["coretemp", "k10temp", "cpu_thermal", "cpu-thermal"]
+
+# information files given by Linux: they do not exist on the other systems
+PROCESSOR_FILE_PATH = "/proc/cpuinfo"
+MODEL_FILE_PATH = "/proc/device-tree/model"
+COMPATIBLE_FILE_PATH = "/proc/device-tree/compatible"
+RASPBERRY_SYSTEM_FILE_PATH = "/etc/rpi-issue"
+```
+
+## process values
+
+```python
+# number of a process which is not known, or of a program which is not started
+UNKNOWN_PROCESS_PID = -1
+
+# maximum duration (in seconds) given to a program for end when it is asked to stop
+PROCESS_STOP_TIMEOUT = 10
+
+# maximum duration (in seconds) given to the computer for suspend or resume a program
+PROCESS_SUSPENSION_TIMEOUT = 1
+
+# duration (in seconds) between two checks when a program is awaited
+PROCESS_CHECK_INTERVAL = 0.05
+
+# maximum duration (in seconds) of the command used for ask to a program to stop on Windows
+WINDOWS_COMMAND_TIMEOUT = 5
+
+# number of ended programs kept in memory for know their exit code
+MAX_ENDED_PROCESSES = 100
+
+# status given by the computer to a suspended program, and to a program which is ended
+SUSPENDED_PROCESS_STATUS = ["stopped", "suspended", "tracing-stop"]
+ENDED_PROCESS_STATUS = ["zombie", "dead"]
+
+# scripts executed by the terminal of Windows: their arguments could contain hidden commands
+WINDOWS_SCRIPT_EXTENSIONS = (".bat", ".cmd")
+
+# programs of the operating systems which must never be stopped or suspended (names in lower case)
+PROTECTED_PROCESS_NAMES = {
+    "Windows": ["system idle process", "system", "registry", "memory compression", "secure system", "smss.exe", "csrss.exe", "wininit.exe", "winlogon.exe", "services.exe", "lsass.exe", "lsaiso.exe", "svchost.exe"],
+    "Linux": ["init", "systemd", "kthreadd", "systemd-journald", "systemd-logind", "systemd-udevd", "dbus-daemon", "dbus-broker"],
+    "Darwin": ["kernel_task", "launchd", "windowserver", "loginwindow"]
+}
+
+# highest number of the processes used by the heart of the operating systems
+PROTECTED_PROCESS_PIDS = {"Windows": 4, "Linux": 2, "Darwin": 1}
+
+# number of the process which contains all the processes of the kernel of Linux
+LINUX_KERNEL_PID = 2
+
+# identifier of the last start of the computer, given by Linux: it does not exist on the other systems
+BOOT_ID_FILE_PATH = "/proc/sys/kernel/random/boot_id"
+
+# mark written in the environment of each program started by senna: it stays readable even if senna is started again
+SENNA_PROCESS_MARK = "SENNA_PROCESS_MARK"
+
+# maximum number of characters of the name of a program which uses senna, written in the mark
+MAX_PROGRAM_NAME_LENGTH = 100
+
+# files whose name says nothing about the program: the name of their folder is used
+GENERIC_PROGRAM_FILE_NAMES = ["main", "__main__"]
+
+# name of the program when it can not be deduced
+BASIC_PROGRAM_NAME = "senna"
+```
+
+## application values
+
+```python
+# file which describes an application, in its folder: name, version, author, description, startFile, startsWithSenna
+APPLICATION_SHEET_FILE_NAME = "application.json"
+
+# maximum size (in bytes) of the sheet of an application: 64 KB, a bigger file is not a sheet
+MAX_APPLICATION_SHEET_SIZE = 65536
+
+# values used when they are not written in the sheet
+BASIC_APPLICATION_VERSION = "1.0.0"
+BASIC_APPLICATION_START_FILE = "main.py"
+
+# maximum number of characters of the name, of the version and of the author of an application, and of its description
+MAX_APPLICATION_TEXT_LENGTH = 100
+MAX_APPLICATION_DESCRIPTION_LENGTH = 1000
+
+# folder where an application writes its own files (configuration, log...): it is the only one which can change without a new authorization
+APPLICATION_DATA_FOLDER_NAME = "data"
+
+# files written by senna in the data folder: log of the application, program in progress, request to stop
+APPLICATION_LOG_FILE_NAME = "application.log"
+APPLICATION_RUNNING_FILE_NAME = "application.running.json"
+APPLICATION_STOP_FILE_NAME = "application.stop.json"
+
+# program of senna which starts the applications, next to globalValues.py
+APPLICATION_LAUNCHER_FILE_NAME = "applicationLauncher.py"
+
+# folder of senna in the folder of the user, and file which keeps the applications authorized by the user
+SENNA_USER_FOLDER_NAME = ".senna"
+APPLICATION_AUTHORIZATIONS_FILE_NAME = "applicationAuthorizations.json"
+
+# duration (in seconds) between two looks at the request to stop by an application
+APPLICATION_STOP_CHECK_INTERVAL = 0.5
+
+# states of an application
+APPLICATION_STOPPED = "stopped"
+APPLICATION_RUNNING = "running"
+APPLICATION_CRASHED = "crashed"
+APPLICATION_STATES = [APPLICATION_STOPPED, APPLICATION_RUNNING, APPLICATION_CRASHED]
+
+# exit codes of the program of an application: normal end, crash, start refused (its files are not the authorized ones, or it is already in progress)
+APPLICATION_SUCCESS_CODE = 0
+APPLICATION_FAILURE_CODE = 1
+APPLICATION_REFUSED_CODE = 2
+```
+
+## network values
+
+```python
+# port which is not known, and highest port accepted by the computers
+UNKNOWN_NETWORK_PORT = -1
+MAX_NETWORK_PORT = 65535
+
+# address of the computer itself: a program which listens on it is not visible from the other computers
+LOCAL_NETWORK_ADDRESS = "127.0.0.1"
+
+# maximum number of characters of the name of a computer on a network
+MAX_HOST_LENGTH = 253
+
+# maximum durations (in seconds) of the network operations: connect to a computer, wait for a connection or for a data, transmit a data already started
+NETWORK_CONNECTION_TIMEOUT = 5.0
+NETWORK_WAIT_TIMEOUT = 10.0
+NETWORK_TRANSFER_TIMEOUT = 10.0
+
+# biggest duration (in seconds) accepted by the network operations: one day
+MAX_NETWORK_TIMEOUT = 86400
+
+# each data is sent after its size, written on 4 bytes: the receiver knows where the data ends
+NETWORK_SIZE_LENGTH = 4
+
+# maximum size (in bytes) of a data: 1 MB, a bigger one is refused before it is received
+MAX_NETWORK_DATA_SIZE = 1048576
+
+# number of connections which can wait to be accepted
+MAX_WAITING_CONNECTIONS = 16
+
+# a silent connection is checked by the computer: after 30 seconds of silence, 3 checks are done, one every 10 seconds
+NETWORK_KEEPALIVE_DELAY = 30
+NETWORK_KEEPALIVE_INTERVAL = 10
+NETWORK_KEEPALIVE_COUNT = 3
+
+# results of a try of connection
+NETWORK_CONNECTED = "connected"
+NETWORK_REFUSED = "refused"
+NETWORK_TIMEOUT = "timeout"
+NETWORK_UNREACHABLE = "unreachable"
+NETWORK_UNKNOWN_HOST = "unknownHost"
+
+# response time of a computer which is not known: a real duration is never negative
+UNKNOWN_RESPONSE_TIME = -1.0
+```
+
+## message values
+
+```python
+# algorithm used for sign the messages, and number of characters of a signature
+MESSAGE_SIGNATURE_ALGORITHM = "sha256"
+MESSAGE_SIGNATURE_LENGTH = 64
+
+# size (in bytes) of the secret keys created by the core: a key created is a text of 64 characters
+SECRET_KEY_SIZE = 32
+
+# minimum number of characters of a secret key: a short key can be guessed
+MIN_SECRET_KEY_LENGTH = 32
+
+# maximum age (in seconds) of a received message: an older one could be an old message sent again by somebody else
+# the clocks of two computers never give exactly the same hour: 5 minutes allow a small difference
+MAX_MESSAGE_AGE = 300.0
+```
+
+## encryption values
+
+```python
+# first bytes of an encrypted data: they say that senna encrypted it, and with which method (another number for another method)
+ENCRYPTION_MARK = b"SEN1"
+
+# size (in bytes) of the random number used only once, written at the beginning of each encrypted data
+ENCRYPTION_NONCE_LENGTH = 12
+
+# size (in bytes) of the proof written at the end of each encrypted data: it shows if something was changed
+ENCRYPTION_TAG_LENGTH = 16
+
+# size (in bytes) of the key used for encrypt, created from the secret key
+ENCRYPTION_KEY_LENGTH = 32
+
+# text mixed with the secret key: the key which encrypts is never the key which signs the messages
+ENCRYPTION_KEY_PURPOSE = b"senna encryption"
+```
+
+## secret key values
+
+```python
+# folder and file which contain the secret key, in the home folder of the user: the same place for all the programs of a computer, never in the folder of the code
+SECRET_KEY_DIRECTORY_NAME = ".senna"
+SECRET_KEY_FILE_NAME = "secret.key"
+
+# maximum size (in bytes) of a secret key file: a bigger file is not a secret key, it is not read
+MAX_SECRET_KEY_FILE_SIZE = 4096
+
+# size (in bytes) of the fingerprint of a secret key, and number of characters of its groups: 3F2A-91BC-04D7-E85C
+SECRET_KEY_FINGERPRINT_LENGTH = 8
+SECRET_KEY_FINGERPRINT_GROUP = 4
+
+# text mixed with the secret key: the fingerprint is never a part of a key used for encrypt or sign
+SECRET_KEY_FINGERPRINT_PURPOSE = b"senna fingerprint"
+
+# permissions (Linux and macOS): only the user can read and write the file, and open its folder
+SECRET_KEY_FILE_PERMISSIONS = 0o600
+SECRET_KEY_DIRECTORY_PERMISSIONS = 0o700
+
+# keep only the permissions given to the other users (Linux and macOS)
+OTHER_USERS_PERMISSIONS_MASK = 0o077
+
+# short names given by Windows to the accounts which can always read all the files: system, administrators, first administrator
+# OW (owner): the user who has created the file
+WINDOWS_TRUSTED_ACCOUNTS = ["SY", "BA", "LA", "OW"]
+
+# numbers awaited by the security functions of Windows
+WINDOWS_TOKEN_QUERY = 0x0008
+WINDOWS_TOKEN_USER = 1
+WINDOWS_FILE_OBJECT = 1
+WINDOWS_OWNER_INFORMATION = 0x00000001
+WINDOWS_PERMISSIONS_INFORMATION = 0x00000004
+WINDOWS_PROTECTED_PERMISSIONS_INFORMATION = 0x80000000
+```
+
+## network server values
+
+```python
+# port listened by a network server if no other one is chosen
+NETWORK_SERVER_PORT = 25050
+
+# maximum number of connections accepted at the same time by a network server
+MAX_NETWORK_SERVER_CLIENTS = 32
+
+# maximum number of characters of the name of a program on the network
+MAX_NETWORK_NAME_LENGTH = 100
+
+# duration (in seconds) given to a new client for send its first message: after it, its connection is closed
+NETWORK_IDENTIFICATION_TIMEOUT = 10.0
+
+# duration (in seconds) between two looks at the stop request of a network server when nobody connects
+NETWORK_SERVER_LISTEN_INTERVAL = 0.5
+
+# very short pause (in seconds) of a network server after a wait without result: the processor is never overloaded
+NETWORK_SERVER_PAUSE = 0.05
+
+# maximum duration (in seconds) given to the messages in progress for end when a network server is stopped
+NETWORK_SERVER_STOP_TIMEOUT = 15
+
+# a message signed before the start of the server is refused, with a small margin (in seconds) for the clocks
+NETWORK_SERVER_START_MARGIN = 1.0
+
+# subjects of the messages used by the network classes: a client gives its name, the server accepts it, an event is sent
+CLIENT_IDENTIFICATION_SUBJECT = "clientIdentification"
+CLIENT_ACCEPTED_SUBJECT = "clientAccepted"
+NETWORK_EVENT_SUBJECT = "event"
+```
+
+## network client values
+
+```python
+# duration (in seconds) before a new try when the server does not answer or when the connection is lost: it is doubled at each try, up to the maximum
+NETWORK_CLIENT_FIRST_DELAY = 1.0
+NETWORK_CLIENT_MAX_DELAY = 30.0
+
+# duration (in seconds) between two looks at the connection when a program waits for it
+NETWORK_CLIENT_CHECK_INTERVAL = 0.05
+
+# maximum duration (in seconds) given to the message in progress for end when a network client is stopped
+NETWORK_CLIENT_STOP_TIMEOUT = 15
+
+# a message signed before the start of the client is refused, with a small margin (in seconds) for the clocks
+NETWORK_CLIENT_START_MARGIN = 1.0
+```
+
+## network discovery values
+
+```python
+# port on which the programs which use senna announce themselves, all the computers of the network receive the announcement
+NETWORK_DISCOVERY_PORT = 25051
+
+# duration (in seconds) between two announcements of a program
+NETWORK_ANNOUNCEMENT_INTERVAL = 3.0
+
+# maximum size (in bytes) of an announcement: it must stay in only one packet of the network
+MAX_NETWORK_ANNOUNCEMENT_SIZE = 1400
+
+# text written in each announcement: a message of another part of senna is never taken for an announcement
+NETWORK_ANNOUNCEMENT_MARK = "sennaAnnouncement"
+
+# duration (in seconds) of a search of the programs: two announcements can arrive, only one lost is not a problem
+NETWORK_DISCOVERY_DURATION = 7.0
+
+# address used by a server for listen on all the network cards of its computer
+ALL_NETWORK_ADDRESSES = "0.0.0.0"
+
+# roles of a program found on the network, a mod can choose another one
+SENNA_HOST_SERVER = "server"
+SENNA_HOST_CLIENT = "client"
+
+# port used for wake up the computers of the network: nothing listens on it, only the reaction of the network card is useful
+NETWORK_SEARCH_PORT = 9
+
+# maximum number of addresses tried on a network: on a bigger one, only the 256 addresses around this computer are tried
+MAX_SEARCHED_ADDRESSES = 512
+
+# the addresses are tried by groups, with a short pause (in seconds) between them: the network is not overloaded
+NETWORK_SEARCH_GROUP_SIZE = 32
+NETWORK_SEARCH_PAUSE = 0.02
+
+# duration (in seconds) given to the computers for answer to the search
+NETWORK_SEARCH_DELAY = 3.0
+
+# maximum duration (in seconds) of the command which gives the computers seen by the network card (Windows and macOS)
+NETWORK_COMMAND_TIMEOUT = 10
+
+# maximum duration (in seconds) of the search of the names of the computers, and number of names searched at the same time
+NETWORK_NAMES_TIMEOUT = 5.0
+MAX_NAME_SEARCHES = 16
+
+# duration (in seconds) between two searches of the other computers by a network monitor
+EXTERNAL_HOST_SEARCH_INTERVAL = 60.0
+
+# duration (in seconds) without sign after which a computer is lost: 5 announcements for a program, about 5 searches for another computer (a phone often sleeps)
+SENNA_HOST_LOST_DELAY = 15.0
+EXTERNAL_HOST_LOST_DELAY = 300.0
+```
+
+## monitor values
+
+```python
+# duration (in seconds) between two checks of a monitor
+MONITOR_INTERVAL = 5.0
+
+# maximum duration (in seconds) given to the check in progress for end when a monitor is stopped
+MONITOR_STOP_TIMEOUT = 10
+
+# duration (in seconds) between two looks at the keyboard when a program waits for the end of a monitor: ctrl+c still works
+MONITOR_WAIT_INTERVAL = 0.5
+
+# a program which crashes again and again is given up: 5 restarts are accepted during 10 minutes
+MAX_PROCESS_RESTARTS = 5
+PROCESS_RESTART_PERIOD = 600.0
+
+# states of a program watched by a process monitor
+PROCESS_WAITING = "waiting"
+PROCESS_RUNNING = "running"
+PROCESS_CRASHED = "crashed"
+PROCESS_STOPPED = "stopped"
+PROCESS_ABANDONED = "abandoned"
+
+# limits of the alerts of a system monitor: an alert starts over the limit and ends under the normal limit
+# usage in %, temperature in degrees Celsius (a Raspberry Pi slows down by itself from 80)
+PROCESSOR_USAGE_LIMIT = 90.0
+PROCESSOR_USAGE_NORMAL_LIMIT = 80.0
+PROCESSOR_TEMPERATURE_LIMIT = 75.0
+PROCESSOR_TEMPERATURE_NORMAL_LIMIT = 70.0
+RAM_USAGE_LIMIT = 90.0
+RAM_USAGE_NORMAL_LIMIT = 85.0
+RAM_FULL_LIMIT = 99.0
+STOCKAGE_USAGE_LIMIT = 90.0
+STOCKAGE_USAGE_NORMAL_LIMIT = 85.0
+STOCKAGE_FULL_LIMIT = 99.0
+
+# duration (in seconds) of the overload of the processor before the alert: a short peak is normal
+PROCESSOR_OVERLOAD_DURATION = 60.0
+
+# names of the alerts of a system monitor, the path of the stockage is added after the two last ones
+PROCESSOR_USAGE_ALERT = "processorUsage"
+PROCESSOR_TEMPERATURE_ALERT = "processorTemperature"
+RAM_USAGE_ALERT = "ramUsage"
+RAM_FULL_ALERT = "ramFull"
+STOCKAGE_USAGE_ALERT = "stockageUsage"
+STOCKAGE_FULL_ALERT = "stockageFull"
+
+# duration (in seconds) between two checks of a network monitor
+NETWORK_MONITOR_INTERVAL = 10.0
+
+# number of bad checks which must follow each other before an alert about a computer: only one lost answer is normal
+HOST_FAILURE_LIMIT = 3
+
+# limits (in seconds) of the response time of a computer: it is slow over the limit and normal again under the normal limit
+HOST_SLOW_LIMIT = 0.5
+HOST_SLOW_NORMAL_LIMIT = 0.3
+
+# maximum number of computers checked at the same time by a network monitor
+MAX_HOST_CHECKS = 16
+
+# states of a computer watched by a network monitor
+HOST_UNKNOWN = "unknown"
+HOST_REACHABLE = "reachable"
+HOST_SLOW = "slow"
+HOST_UNREACHABLE = "unreachable"
+HOST_STATES = [HOST_UNKNOWN, HOST_REACHABLE, HOST_SLOW, HOST_UNREACHABLE]
+
+# effect of a value on its alert
+ALERT_STARTED = "started"
+ALERT_ENDED = "ended"
+ALERT_UNCHANGED = "unchanged"
+```
+
+## json values
+
+```python
+# number of spaces at the beginning of the lines of a json file
+JSON_INDENT = 4
+```
+
+## log values
+
+```python
+# levels of the entries of a log, from the least important to the most important
+LOG_LEVELS = ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
+BASIC_LOG_LEVEL = "INFO"
+MINIMUM_LOG_LEVEL = "DEBUG"
+
+# number of old log files kept by the rotation
+MAX_LOG_ARCHIVES = 5
+
+# size (in bytes) of the log of a monitor, of a network server or of a network client from which it becomes an archive: 5 MB
+MAX_LOG_SIZE = 5242880
+```
+
+## bytes file values
+
+```python
+# number of bytes read at the beginning of the file: a very big file is never loaded in memory
+BYTES_SAMPLE_SIZE = 8192
+
+# control characters never found in a text file (all except \a \b \t \n \v \f \r and escape)
+BYTES_BINARY_CHARACTERS = frozenset(range(32)) - {7, 8, 9, 10, 11, 12, 13, 27} | {127}
+
+# a text file in utf-16 or utf-32 contains null bytes: only these marks allow to recognize it
+BYTES_TEXT_MARKS = (codecs.BOM_UTF8, codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE, codecs.BOM_UTF32_LE, codecs.BOM_UTF32_BE)
+
+# (format, ((position in the file, awaited bytes), ...))
+BYTES_FORMAT_SIGNATURES = (
+    ("png", ((0, b"\x89PNG\r\n\x1a\n"),)),
+    ("jpeg", ((0, b"\xff\xd8\xff"),)),
+    ("gif", ((0, b"GIF87a"),)),
+    ("gif", ((0, b"GIF89a"),)),
+    ("webp", ((0, b"RIFF"), (8, b"WEBP"))),
+    ("tiff", ((0, b"II*\x00"),)),
+    ("tiff", ((0, b"MM\x00*"),)),
+    ("bmp", ((0, b"BM"),)),
+    ("ico", ((0, b"\x00\x00\x01\x00"),)),
+    ("pdf", ((0, b"%PDF-"),)),
+    ("zip", ((0, b"PK\x03\x04"),)),
+    ("zip", ((0, b"PK\x05\x06"),)),
+    ("gzip", ((0, b"\x1f\x8b"),)),
+    ("bzip2", ((0, b"BZh"), (4, b"1AY&SY"))),
+    ("xz", ((0, b"\xfd7zXZ\x00"),)),
+    ("7z", ((0, b"7z\xbc\xaf\x27\x1c"),)),
+    ("rar", ((0, b"Rar!\x1a\x07"),)),
+    ("tar", ((257, b"ustar"),)),
+    ("wav", ((0, b"RIFF"), (8, b"WAVE"))),
+    ("mp3", ((0, b"ID3"),)),
+    ("ogg", ((0, b"OggS"),)),
+    ("flac", ((0, b"fLaC"),)),
+    ("mp4", ((4, b"ftyp"),)),
+    ("sqlite", ((0, b"SQLite format 3\x00"),)),
+    ("exe", ((0, b"MZ"),)),
+    ("elf", ((0, b"\x7fELF"),))
+)
+```

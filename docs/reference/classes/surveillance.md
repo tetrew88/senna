@@ -1,0 +1,1096 @@
+# Référence : Surveillance
+
+> Page générée par [`docs/generateReference.py`](https://github.com/tetrew88/senna/blob/master/docs/generateReference.py) : ne pas la modifier à la main.
+
+[Sommaire de la référence](../README.md)
+
+Classes de cette page : [`Monitor`](#monitor) · [`NetworkMonitor`](#networkmonitor) · [`ProcessMonitor`](#processmonitor) · [`SystemMonitor`](#systemmonitor)
+
+## Monitor
+
+Fichier : [`classes/monitors/monitor.py`](../../../classes/monitors/monitor.py) · Hérite de : `MainClass`
+
+```text
+class contained all basic information/functionality of all monitor of the core:
+a monitor checks something at regular intervals, in the background: the program which starts it continues during this time
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `monitorName: str = ''`
+- `monitorInterval: float = 5.0`
+- `logFilePath: str = ''`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `monitorName` | oui | name of the monitor, written in its log (str) |
+| `monitorInterval` | oui | duration between two checks, in seconds (float) |
+| `logFilePath` | oui | path of the log where the events are written, "" for write nothing (str) |
+| `monitorIsRunning` | non | allow to know if the monitor works in the background (bool) |
+| `monitorCheckCount` | non | number of checks done (int) |
+| `monitorLastCheckDatetime` | non | datetime of the last check, in UTC (datetime (None: no check done)) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `start`
+
+```python
+start()
+```
+
+```text
+start the monitor in the background: the first check is done immediately
+(the monitor ends with the program: use wait at the end of a program which only has its monitor to do)
+```
+
+Renvoie : bool (False if the monitor is locked, already started, or if the computer refuses to start it)
+
+#### `stop`
+
+```python
+stop(timeout: float = 10)
+```
+
+```text
+stop the monitor: the check in progress is finished before
+(timeout: maximum duration in seconds given to the check in progress)
+```
+
+Renvoie : bool (True if the monitor is stopped, False if it is locked, not started, or if the check in progress is too long)
+
+#### `wait`
+
+```python
+wait(timeout: float = None)
+```
+
+```text
+wait for the end of the monitor: the program does nothing else during this time
+(timeout: maximum duration in seconds, None for wait without limit)
+```
+
+Renvoie : bool (True if the monitor is stopped)
+
+#### `run_checks`
+
+```python
+run_checks(stopRequest: Event)
+```
+
+```text
+method executed in the background by start: it does the checks until the stop
+(an error never stops the monitor: check gives it to on_event and the next check is done)
+```
+
+Renvoie : None
+
+#### `check`
+
+```python
+check()
+```
+
+```text
+do one check immediately, the monitor does not need to be started
+```
+
+Renvoie : bool (True if all is good)
+
+#### `execute_check`
+
+```python
+execute_check()
+```
+
+```text
+work of the monitor, called at each check: written again by each monitor
+```
+
+Renvoie : bool (True if all is good)
+
+#### `on_event`
+
+```python
+on_event(event: Event)
+```
+
+```text
+method called for each event and each error of the monitor: written again for react to them (send an alert, warn another program...)
+(it is called during the check: a long work delays the next checks)
+
+    example:
+        class MyMonitor(ProcessMonitor):
+            def on_event(self, event):
+                if isinstance(event, ProcessCrashed):
+                    print(event.targetProcessName)
+```
+
+Renvoie : None
+
+#### `get_event_classes`
+
+```python
+get_event_classes()
+```
+
+```text
+get the classes of the events of the monitor: written again by a monitor which has its own events
+(imported here and not at the beginning of the file: these events import the class Monitor)
+```
+
+Renvoie : dict ({name of the operation: class of the event})
+
+#### `get_event_text`
+
+```python
+get_event_text(event: Event)
+```
+
+```text
+get the text of an event written in the log
+```
+
+Renvoie : str
+
+#### `get_event_log_level`
+
+```python
+get_event_log_level(event: Event)
+```
+
+```text
+get the level of an event in the log
+```
+
+Renvoie : str (see LOG\_LEVELS)
+
+#### `emit_event`
+
+```python
+emit_event(event: Event)
+```
+
+```text
+write an event in the log, then give it to on_event
+(an error in the on_event of a mod never stops the monitor: it is only written in the log)
+```
+
+Renvoie : bool (False if on\_event failed)
+
+#### `emit_monitor_event`
+
+```python
+emit_monitor_event(operation: str, subEvent: str = '')
+```
+
+```text
+create an event about the monitor and emit it
+(operation: key of get_event_classes, example: "started")
+```
+
+Renvoie : bool
+
+#### `write_log`
+
+```python
+write_log(message: str, level: str = 'INFO')
+```
+
+```text
+write a message in the log of the monitor
+(the folder of the log is created if it does not exist, and a log too big becomes an archive)
+```
+
+Renvoie : bool (False if the monitor has no log, or if the log can not be written)
+
+#### `get_log_file`
+
+```python
+get_log_file()
+```
+
+```text
+get the log of the monitor, with its informations
+```
+
+Renvoie : LogFile (None if the monitor has no log)
+
+**Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
+
+## NetworkMonitor
+
+Fichier : [`classes/monitors/networkMonitor.py`](../../../classes/monitors/networkMonitor.py) · Hérite de : `Monitor`
+
+```text
+class which watches computers of the network and warns when one of them does not answer, all is written in a log
+(it only warns. The computers do not need senna: an internet box, a NAS, a printer or a web site can be watched)
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `hostFailureLimit: int = 3`
+- `hostTimeout: float = 5.0`
+- `hostSlowLimit: float = 0.5`
+- `hostSlowNormalLimit: float = 0.3`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `hostFailureLimit` | oui | number of bad checks which must follow each other before an alert, 1 for warn immediately (int) |
+| `hostTimeout` | oui | maximum duration of the wait for the answer of a computer, in seconds (float) |
+| `hostSlowLimit` | oui | response time from which a computer is slow, in seconds (float (more than hostTimeout: no alert)) |
+| `hostSlowNormalLimit` | oui | response time under which a slow computer is normal again, in seconds (float) |
+| `monitorHostCount` | non | number of watched computers (int) |
+| `monitorReachableHostCount` | non | number of watched computers which answer, the slow ones are counted too (int) |
+| `monitorDiscoveryIsRunning` | non | allow to know if the search of the computers of the network is started (bool) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_host_names`
+
+```python
+get_host_names()
+```
+
+```text
+get the names of the watched computers
+```
+
+Renvoie : list of str
+
+#### `get_hosts`
+
+```python
+get_hosts()
+```
+
+```text
+get the watched computers: these instances are the ones used by the monitor, each check updates them
+```
+
+Renvoie : list of Host
+
+#### `get_host`
+
+```python
+get_host(name: str)
+```
+
+```text
+get a watched computer: it is the instance used by the monitor, each check updates it
+```
+
+Renvoie : Host (None if the name is unknown)
+
+#### `get_host_state`
+
+```python
+get_host_state(name: str)
+```
+
+```text
+get the state of a watched computer at the last check
+```
+
+Renvoie : str ("" if the name is unknown)
+
+#### `add_host`
+
+```python
+add_host(name: str, address: str, port: int)
+```
+
+```text
+give a computer to watch, from the next check
+    - name: name chosen for the computer, it is written in the events and in the log ("nas", "raspberry kitchen"...)
+    - address: name or ip address of the computer, it is never written in the events and in the log
+    - port: port of a program which always listens on this computer (80: web page, 443: secure web page, 22: ssh, 445: shared folders, 53: dns)
+
+(the computers are never saved: give them again at each start of your program)
+```
+
+Renvoie : bool (False if a value is not conform, if the name is already used or if the monitor is locked)
+
+#### `remove_host`
+
+```python
+remove_host(name: str)
+```
+
+```text
+stop watching a computer
+```
+
+Renvoie : bool (False if the name is unknown or if the monitor is locked)
+
+#### `create_host`
+
+```python
+create_host(name: str, address: str, port: int)
+```
+
+```text
+create the Host of a computer, called by add_host: written again by a mod which has its own Host
+
+    example:
+        class RoomMonitor(NetworkMonitor):
+            def create_host(self, name, address, port):
+                return RoomHost(hostName=name, hostAddress=address, hostPort=port, readOnly=False)
+```
+
+Renvoie : Host (not locked: the monitor updates it at each check)
+
+#### `start_discovery`
+
+```python
+start_discovery(secretKey: str = '', findExternalHosts: bool = True)
+```
+
+```text
+start the search of the computers of the network in the background, the monitor does not need to be started
+    - secretKey: key shared by the programs, "" for not recognize them. It is never saved with the monitor
+    - findExternalHosts: True for also search the computers which do not use senna
+    - each new computer gives the event HostDiscovered: at the start, there is one for each computer present
+    - the list of the previous discovery is forgotten
+```
+
+Renvoie : bool (False if a value is not conform, if there is nothing to search, if the monitor is locked or if the discovery is already started)
+
+#### `stop_discovery`
+
+```python
+stop_discovery()
+```
+
+```text
+stop the search of the computers of the network, the list stays as it is
+(the search in progress is not waited: it ends by itself and its result is ignored)
+```
+
+Renvoie : bool (False if the monitor is locked or if the discovery is not started)
+
+#### `get_discovered_hosts`
+
+```python
+get_discovered_hosts()
+```
+
+```text
+get the computers present on the network: the programs which use senna, then the other computers
+(these instances are the ones used by the monitor, it updates them at each sign of the computer)
+```
+
+Renvoie : list of Host (SennaHost and ExternalHost)
+
+#### `listen_senna_hosts`
+
+```python
+listen_senna_hosts(secretKey: str, stopRequest: Event)
+```
+
+```text
+method executed in the background by start_discovery: it receives the announcements of the programs which use senna, until the stop
+(an error never stops it: it is given to on_event and the listening continues)
+```
+
+Renvoie : None
+
+#### `search_external_hosts`
+
+```python
+search_external_hosts(stopRequest: Event)
+```
+
+```text
+method executed in the background by start_discovery: it searches the computers which do not use senna, again and again until the stop
+(an error never stops it: it is given to on_event and the next search is done)
+```
+
+Renvoie : None
+
+#### `handle_senna_host`
+
+```python
+handle_senna_host(host: SennaHost)
+```
+
+```text
+method used when a program which uses senna announces itself
+```
+
+Renvoie : None
+
+#### `handle_external_hosts`
+
+```python
+handle_external_hosts(hosts: list)
+```
+
+```text
+method used after a search of the computers which do not use senna
+(the computers of the programs which use senna are ignored: they are already in the list)
+```
+
+Renvoie : None
+
+#### `register_discovered_host`
+
+```python
+register_discovered_host(key: tuple, host: Host)
+```
+
+```text
+add a new computer to the list, or note that it is still there
+(a computer with a cable and the wifi has two addresses: the first one is kept while it gives signs)
+```
+
+Renvoie : None
+
+#### `forget_lost_hosts`
+
+```python
+forget_lost_hosts(family: str, delay: float)
+```
+
+```text
+remove from the list the computers which give no sign anymore
+    - family: "sennaHost" or "externalHost"
+    - delay: duration without sign, in seconds
+```
+
+Renvoie : None
+
+#### `get_discovered_host_name`
+
+```python
+get_discovered_host_name(host: Host)
+```
+
+```text
+get the name of a discovered computer written in its events and in the log
+(the network does not know the names of all the computers, and the address is never written)
+```
+
+Renvoie : str
+
+#### `get_senna_addresses`
+
+```python
+get_senna_addresses()
+```
+
+```text
+get the addresses of the computers which execute the programs which use senna, with all their network cards
+```
+
+Renvoie : list of str
+
+#### `check_hosts`
+
+```python
+check_hosts()
+```
+
+```text
+check all the watched computers
+(they are asked at the same time: a computer which is off does not delay the others)
+(an error on a computer does not prevent the check of the others)
+```
+
+Renvoie : bool (True if there is no alert)
+
+#### `check_host`
+
+```python
+check_host(name: str, answer: dict = None)
+```
+
+```text
+check one watched computer
+(answer: given by ask_host, None for ask it now. It can also be the error met by ask_host)
+```
+
+Renvoie : bool (True if there is no alert, False if the computer is unreachable, slow, or not watched)
+
+#### `ask_hosts`
+
+```python
+ask_hosts(names: list)
+```
+
+```text
+ask an answer to several computers at the same time, MAX_HOST_CHECKS at most
+```
+
+Renvoie : dict ({name of the computer: answer given by ask\_host, or error met by ask\_host})
+
+#### `ask_host`
+
+```python
+ask_host(host: Host)
+```
+
+```text
+ask an answer to a computer: senna connects to its port, then closes the connection immediately
+(written again by a mod for check the computers in another way. It is executed in several threads at the same time)
+```
+
+Renvoie : dict ({"state": str (see get\_host\_state of NetworkTool), "responseTime": float (in seconds, UNKNOWN\_RESPONSE\_TIME: unknown)})
+
+#### `handle_host_response`
+
+```python
+handle_host_response(name: str, connectionState: str, responseTime: float = -0)
+```
+
+```text
+method used when a computer has answered: its alert ends if it was unreachable, then its speed is checked
+```
+
+Renvoie : None
+
+#### `handle_host_silence`
+
+```python
+handle_host_silence(name: str, connectionState: str)
+```
+
+```text
+method used when a computer has not answered: the alert starts after hostFailureLimit checks without answer
+(the reason is in the extraData of the event: {"hostConnectionState": "timeout"})
+```
+
+Renvoie : None
+
+#### `check_host_speed`
+
+```python
+check_host_speed(name: str, responseTime: float, lastResponseTime: float = -0)
+```
+
+```text
+know if a computer which answers is slow: the alert starts after hostFailureLimit slow answers
+(an unknown response time is ignored: it starts nothing and ends nothing)
+```
+
+Renvoie : None
+
+#### `change_host_state`
+
+```python
+change_host_state(name: str, state: str)
+```
+
+```text
+change the state of a watched computer, before its event: on_event already sees the new state
+```
+
+Renvoie : str (previous state)
+
+#### `emit_host_event`
+
+```python
+emit_host_event(eventClass, name: str, host: Host, **attributes)
+```
+
+```text
+create an event about a watched computer and emit it
+    - the name chosen for the computer is in the subEvent
+    - **attributes: other attributes of the event, example: newState="unreachable"
+```
+
+Renvoie : bool
+
+**Méthodes de ses mères réécrites par cette classe** : `stop`, `run_checks`, `execute_check`, `get_event_classes`, `get_event_text`, `get_event_log_level`, `update`, `to_dict`, `from_dict`
+
+## ProcessMonitor
+
+Fichier : [`classes/monitors/processMonitor.py`](../../../classes/monitors/processMonitor.py) · Hérite de : `Monitor`
+
+```text
+class which watches programs, starts again those which crash and writes all in a log:
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `maxProcessRestarts: int = 5`
+- `processRestartPeriod: float = 600.0`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `maxProcessRestarts` | oui | number of restarts accepted during the period, the program is given up after (int (0: never start again)) |
+| `processRestartPeriod` | oui | duration of the period, in seconds (float) |
+| `monitorProcessCount` | non | number of watched programs (int) |
+| `monitorRunningProcessCount` | non | number of watched programs in progress at the last check (int) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_process_names`
+
+```python
+get_process_names()
+```
+
+```text
+get the names of the watched programs
+```
+
+Renvoie : list of str
+
+#### `get_process`
+
+```python
+get_process(name: str)
+```
+
+```text
+get a watched program
+(it is the instance used by the monitor: stop the program with stop_process, else the monitor takes its end for a crash)
+```
+
+Renvoie : Process (None if the name is unknown)
+
+#### `get_process_state`
+
+```python
+get_process_state(name: str)
+```
+
+```text
+get the state of a watched program at the last check
+```
+
+Renvoie : str ("" if the name is unknown)
+
+#### `add_process`
+
+```python
+add_process(name: str, process: Process)
+```
+
+```text
+give a program to watch: if it is not in progress, the next check starts it
+    - name: name chosen for the program, "homeAutomationServer" is clearer than "python3"
+    - process: it must not be locked (readOnly=False), else the monitor can not start it again
+
+(the command is never saved, because it can contain a password: give the programs again at each start of your program)
+```
+
+Renvoie : bool (False if a value is not conform, if the name is already used or if the monitor is locked)
+
+#### `remove_process`
+
+```python
+remove_process(name: str)
+```
+
+```text
+stop watching a program: the program is not stopped, it continues
+```
+
+Renvoie : bool (False if the name is unknown or if the monitor is locked)
+
+#### `start_process`
+
+```python
+start_process(name: str)
+```
+
+```text
+start a watched program which is stopped or given up: it is watched again
+```
+
+Renvoie : bool (False if the program is already in progress or if it can not be started)
+
+#### `stop_process`
+
+```python
+stop_process(name: str, timeout: float = 10, forceStop: bool = False)
+```
+
+```text
+stop a watched program: the monitor does not start it again
+(forceStop: True for kill the program if it does not stop by itself, needed on Windows for the programs without window)
+```
+
+Renvoie : bool (True if the program is ended)
+
+#### `restart_process`
+
+```python
+restart_process(name: str, timeout: float = 10, forceStop: bool = False)
+```
+
+```text
+stop a watched program and start it again: its number of restarts goes back to 0
+(forceStop: True for kill the program if it does not stop by itself, needed on Windows for the programs without window)
+```
+
+Renvoie : bool (True if the program is started again)
+
+#### `check_processes`
+
+```python
+check_processes()
+```
+
+```text
+check all the watched programs
+(an error on a program does not prevent the check of the others)
+```
+
+Renvoie : bool (True if all is good)
+
+#### `check_process`
+
+```python
+check_process(name: str)
+```
+
+```text
+check one watched program: a program which crashed is started again
+```
+
+Renvoie : bool (True if all is good, False if the program crashed or if it is not watched)
+
+#### `handle_ended_process`
+
+```python
+handle_ended_process(name: str)
+```
+
+```text
+method used when a watched program is ended, for know if it crashed
+(the end of a program started by a previous monitor has no known code: it is taken for a crash)
+```
+
+Renvoie : bool (True if the program ended normally)
+
+#### `launch_process`
+
+```python
+launch_process(name: str)
+```
+
+```text
+start a watched program which is not in progress: for the first time, or after a crash
+    - for the first time, a program already in progress on the computer is found again: there are never two copies
+    - after a crash, the restarts are counted: the program is given up if there are too many
+```
+
+Renvoie : bool (True if the program is in progress)
+
+#### `find_process_again`
+
+```python
+find_process_again(name: str)
+```
+
+```text
+find a watched program already in progress on the computer, started by a previous monitor
+(a program already watched with another name is not taken: two copies can be wanted)
+```
+
+Renvoie : bool (True if the program is found)
+
+#### `count_recent_restarts`
+
+```python
+count_recent_restarts(name: str)
+```
+
+```text
+count the restarts of a watched program during the last period, the older ones are forgotten
+```
+
+Renvoie : int
+
+#### `emit_process_event`
+
+```python
+emit_process_event(eventClass, name: str, process: Process, **attributes)
+```
+
+```text
+create an event about a watched program and emit it
+    - the name chosen for the program is in the subEvent
+    - **attributes: other attributes of the event, example: exitCode=3
+```
+
+Renvoie : bool
+
+**Méthodes de ses mères réécrites par cette classe** : `execute_check`, `get_event_classes`, `get_event_text`, `get_event_log_level`, `update`, `to_dict`, `from_dict`
+
+## SystemMonitor
+
+Fichier : [`classes/monitors/systemMonitor.py`](../../../classes/monitors/systemMonitor.py) · Hérite de : `Monitor`
+
+```text
+class which watches the computer and warns when a component has a problem, all is written in a log
+(it only warns: it never stops a program and never deletes a file)
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `processorUsageLimit: float = 90.0`
+- `processorUsageNormalLimit: float = 80.0`
+- `processorOverloadDuration: float = 60.0`
+- `processorTemperatureLimit: float = 75.0`
+- `processorTemperatureNormalLimit: float = 70.0`
+- `ramUsageLimit: float = 90.0`
+- `ramUsageNormalLimit: float = 85.0`
+- `ramFullLimit: float = 99.0`
+- `stockageUsageLimit: float = 90.0`
+- `stockageUsageNormalLimit: float = 85.0`
+- `stockageFullLimit: float = 99.0`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `processorUsageLimit` | oui | usage of the processor from which it is overloaded, in % (float (100: no alert)) |
+| `processorUsageNormalLimit` | oui | usage of the processor under which the alert ends, in % (float) |
+| `processorOverloadDuration` | oui | duration of the overload before the alert, in seconds: a short peak is normal (float) |
+| `processorTemperatureLimit` | oui | temperature of the processor from which it is too hot, in degrees Celsius (float) |
+| `processorTemperatureNormalLimit` | oui | temperature of the processor under which the alert ends, in degrees Celsius (float) |
+| `ramUsageLimit` | oui | usage of the ram from which it is almost full, in % (float (100: no alert)) |
+| `ramUsageNormalLimit` | oui | usage of the ram under which the alert ends, in % (float) |
+| `ramFullLimit` | oui | usage of the ram from which it is full, in % (float (100: no alert)) |
+| `stockageUsageLimit` | oui | usage of a stockage from which it is almost full, in % (float (100: no alert)) |
+| `stockageUsageNormalLimit` | oui | usage of a stockage under which the alert ends, in % (float) |
+| `stockageFullLimit` | oui | usage of a stockage from which it is full, in % (float (100: no alert)) |
+| `monitorAlertCount` | non | number of alerts in progress (int) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_system`
+
+```python
+get_system()
+```
+
+```text
+get the last state read of the computer: a new instance at each check, the monitor never changes the previous ones
+```
+
+Renvoie : MainSystem (None if nothing was read)
+
+#### `get_alerts`
+
+```python
+get_alerts()
+```
+
+```text
+get the alerts in progress
+```
+
+Renvoie : dict ({name of the alert: event which started it})
+
+#### `get_stockage_alert_name`
+
+```python
+get_stockage_alert_name(alertName: str, stockagePath: str)
+```
+
+```text
+get the name of the alert of a stockage: each stockage has its own alerts
+(alertName: STOCKAGE_USAGE_ALERT or STOCKAGE_FULL_ALERT)
+```
+
+Renvoie : str (example: "stockageUsage: /home")
+
+#### `get_checks`
+
+```python
+get_checks()
+```
+
+```text
+get the checks to do: written again by a mod for add its own check
+
+    example:
+        class MyMonitor(SystemMonitor):
+            def get_checks(self):
+                return [*SystemMonitor.get_checks(self), self.check_fan]
+```
+
+Renvoie : list of methods (each one returns True if all is good)
+
+#### `read_system`
+
+```python
+read_system()
+```
+
+```text
+read the state of the computer (the usage of the processor is measured during PROCESSOR_MEASURE_DURATION)
+```
+
+Renvoie : MainSystem
+
+#### `get_component`
+
+```python
+get_component(componentKey: str)
+```
+
+```text
+get a component of the last state read, the computer is read if it was never done
+(componentKey: key of systemComponents, example: "processor")
+```
+
+Renvoie : SystemComponent, or list of SystemComponent for "stockages" (None if it is unknown)
+
+#### `get_watched_stockages`
+
+```python
+get_watched_stockages()
+```
+
+```text
+get the stockages to watch: written again by a mod for ignore some of them
+(the stockages in read only are ignored: a cd or a system image is always full)
+```
+
+Renvoie : list of SystemStockage
+
+#### `check_processor`
+
+```python
+check_processor()
+```
+
+```text
+check the usage of the processor: the alert starts if it is overloaded during processorOverloadDuration
+```
+
+Renvoie : bool (True if there is no alert)
+
+#### `check_temperature`
+
+```python
+check_temperature()
+```
+
+```text
+check the temperature of the processor (given only by Linux, ignored on the other systems)
+```
+
+Renvoie : bool (True if there is no alert)
+
+#### `check_ram`
+
+```python
+check_ram()
+```
+
+```text
+check the usage of the ram: almost full, then full
+```
+
+Renvoie : bool (True if there is no alert)
+
+#### `check_stockages`
+
+```python
+check_stockages()
+```
+
+```text
+check the usage of all the stockages, and end the alerts of the unplugged ones
+```
+
+Renvoie : bool (True if there is no alert)
+
+#### `check_stockage`
+
+```python
+check_stockage(stockage: SystemComponent)
+```
+
+```text
+check the usage of one stockage: almost full, then full
+```
+
+Renvoie : bool (True if there is no alert)
+
+#### `check_value`
+
+```python
+check_value(alertName: str, value: float, limit: float, normalLimit: float, duration: float = 0)
+```
+
+```text
+know if a value starts or ends an alert, start_alert or end_alert must be called after
+    - value: a negative value is unknown, it is ignored
+    - duration: duration in seconds during which the value must be higher than the limit, 0 for start the alert immediately
+
+    example (check of a mod):
+        change = self.check_value("fan", speed, 3000, 2500)
+
+        if change == ALERT_STARTED:
+            self.start_alert("fan", Event(event="fan too fast"))
+        elif change == ALERT_ENDED:
+            self.end_alert("fan", Event(event="fan speed normalized"))
+```
+
+Renvoie : str (ALERT\_STARTED, ALERT\_ENDED or ALERT\_UNCHANGED)
+
+#### `start_alert`
+
+```python
+start_alert(alertName: str, event: Event)
+```
+
+```text
+start an alert and emit its event
+```
+
+Renvoie : bool (False if the alert is already in progress)
+
+#### `end_alert`
+
+```python
+end_alert(alertName: str, event: Event = None)
+```
+
+```text
+end an alert and emit its event
+(event: None for end the alert without event)
+```
+
+Renvoie : bool (False if the alert is not in progress)
+
+#### `check_component_value`
+
+```python
+check_component_value(alertName: str, component: SystemComponent, stateName: str, value: float, limit: float, normalLimit: float, startClass, endClass, subEvent: str = '', duration: float = 0)
+```
+
+```text
+check a value of a component, and start or end its alert
+    - stateName: name of the value, written in the event
+    - startClass, endClass: classes of the events of the beginning and of the end of the alert (endClass: None for no event)
+```
+
+Renvoie : bool (True if there is no alert)
+
+#### `end_removed_stockage_alerts`
+
+```python
+end_removed_stockage_alerts()
+```
+
+```text
+end the alerts of the unplugged stockages: their usage will never be normal again
+```
+
+Renvoie : list of str (paths of these stockages)
+
+**Méthodes de ses mères réécrites par cette classe** : `run_checks`, `execute_check`, `get_event_classes`, `get_event_text`, `get_event_log_level`, `update`, `to_dict`, `from_dict`
