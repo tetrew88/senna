@@ -355,7 +355,7 @@ class Test_applicationMonitor_u(ApplicationTests, CommonClassTests_u, unittest.T
         self.wait_log(application, "work")
         assert self.monitor.check() == True
         assert self.monitor.get_process_state("weather") == PROCESS_RUNNING
-        assert self.monitor.get_application("weather").applicationProcess.processPid == application.applicationProcess.processPid
+        assert self.is_same_program(self.monitor.get_application("weather").applicationProcess.processPid, application.applicationProcess.processPid) == True
         assert self.take_events() == [(ApplicationRegistered, "weather")]
 
     def test_start_application(self):

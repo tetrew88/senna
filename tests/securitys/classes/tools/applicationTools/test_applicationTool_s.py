@@ -1,6 +1,7 @@
 """extra import"""
 import json
 import os
+import threading
 import unittest
 
 """core imports"""
@@ -22,6 +23,7 @@ class Test_applicationTool_s(ApplicationTests, unittest.TestCase):
                 5. A file added near the code removes the authorization
                 6. A false file of the program in progress never names another program
                 7. The errors of a sheet never contain its values
+                8. Several threads authorize applications at the same time: no authorization is lost
     """
 
     def test_security_readonly_bypass_attempts(self):
@@ -101,3 +103,27 @@ class Test_applicationTool_s(ApplicationTests, unittest.TestCase):
         errors = ApplicationTool.get_sheet_errors(sheet)
         assert len(errors) == 6
         assert "valeur-secrete" not in str(errors)
+
+    def test_security_authorizations_of_several_threads(self):
+        paths = [self.create_folder(f"application{number}") for number in range(8)]
+        readyThreads = threading.Barrier(len(paths))
+        results = []
+
+        def authorize_several_times(path: str):
+            checksum = ApplicationTool.get_application_checksum(path)
+            readyThreads.wait(30)
+
+            for number in range(5):
+                results.append(ApplicationTool.authorize_application(path, checksum))
+
+                # the authorization is never lost, even during the changes of the others
+                results.append(ApplicationTool.is_application_authorized(path))
+
+        threads = [threading.Thread(target=authorize_several_times, args=(path,), daemon=True) for path in paths]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(60)
+
+        assert results == [True] * 80
+        assert len(ApplicationTool.read_authorizations()) == len(paths)

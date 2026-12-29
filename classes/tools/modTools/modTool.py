@@ -5,6 +5,7 @@ import importlib.machinery
 import inspect
 import os
 import sys
+import threading
 import traceback
 import types
 
@@ -149,6 +150,7 @@ class ModTool(Tool):
 
             attributes shared by all the instances:
                 authorizationsPath: path of the file which keeps the authorizations, see set_authorizations_path (str ("": file in the folder of the user))
+                authorizationsLock: lock of this file, for the threads of the program (threading.RLock)
 
             methods:
                 __init__: init of the class, raise an error if a value is not conform
@@ -211,6 +213,9 @@ class ModTool(Tool):
 
     # shared by all the instances, see the descriptor
     authorizationsPath = ""
+
+    # the authorizations can be read by a monitor while the user changes them
+    authorizationsLock = threading.RLock()
 
     def __init__(self, toolId: int = 1, toolType: str = "modTool", toolName: str = "ModTool", toolVersion: str = "1.0.0", toolConfig: dict = None, id: int = 0, readOnly: bool = True, classType: str = "ModTool", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "ModTool", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
@@ -639,9 +644,11 @@ class ModTool(Tool):
 
         if ModTool.check_attribute_type_conformity(checksum, str) and checksum != "":
             if ModTool.is_mod_conform(modDirectory) and ModTool.get_mod_checksum(modDirectory) == checksum:
-                authorizations = ModTool.read_authorizations()
-                authorizations[ModTool.get_authorization_name(modDirectory)] = {"checksum": checksum, "isEnabledAtStart": True}
-                success = ModTool.write_authorizations(authorizations)
+                # lock: without it, two changes at the same time could lose one of them
+                with ModTool.authorizationsLock:
+                    authorizations = ModTool.read_authorizations()
+                    authorizations[ModTool.get_authorization_name(modDirectory)] = {"checksum": checksum, "isEnabledAtStart": True}
+                    success = ModTool.write_authorizations(authorizations)
 
         return success
 
@@ -654,12 +661,15 @@ class ModTool(Tool):
                     bool (False if it was not authorized or if the file can not be written)
         """
         success = False
-        authorizations = ModTool.read_authorizations()
-        name = ModTool.get_authorization_name(modDirectory)
 
-        if name in authorizations:
-            del authorizations[name]
-            success = ModTool.write_authorizations(authorizations)
+        # lock: without it, two changes at the same time could lose one of them
+        with ModTool.authorizationsLock:
+            authorizations = ModTool.read_authorizations()
+            name = ModTool.get_authorization_name(modDirectory)
+
+            if name in authorizations:
+                del authorizations[name]
+                success = ModTool.write_authorizations(authorizations)
 
         return success
 
@@ -691,11 +701,14 @@ class ModTool(Tool):
         """
         success = False
         name = ModTool.get_authorization_name(modDirectory)
-        authorizations = ModTool.read_authorizations()
 
-        if ModTool.check_attribute_type_conformity(isEnabledAtStart, bool) and name in authorizations:
-            authorizations[name]["isEnabledAtStart"] = isEnabledAtStart
-            success = ModTool.write_authorizations(authorizations)
+        # lock: without it, two changes at the same time could lose one of them
+        with ModTool.authorizationsLock:
+            authorizations = ModTool.read_authorizations()
+
+            if ModTool.check_attribute_type_conformity(isEnabledAtStart, bool) and name in authorizations:
+                authorizations[name]["isEnabledAtStart"] = isEnabledAtStart
+                success = ModTool.write_authorizations(authorizations)
 
         return success
 
@@ -708,7 +721,10 @@ class ModTool(Tool):
                     dict ({} if the file does not exist or if it is damaged: nothing is then authorized)
         """
         authorizations = {}
-        data = JsonFileTool.read_json_file(ModTool.get_authorizations_path())
+
+        # lock: Windows refuses to replace a file which is read at the same time
+        with ModTool.authorizationsLock:
+            data = JsonFileTool.read_json_file(ModTool.get_authorizations_path())
 
         if ModTool.check_attribute_type_conformity(data, dict):
             for name, authorization in data.items():
@@ -741,7 +757,9 @@ class ModTool(Tool):
                 # the disk does not know the permissions (example: usb key), the file is still written
                 pass
 
-        return JsonFileTool.write_json_file(path, authorizations)
+        # lock: Windows refuses to replace a file which is read at the same time
+        with ModTool.authorizationsLock:
+            return JsonFileTool.write_json_file(path, authorizations)
 
     """load methods"""
     @staticmethod

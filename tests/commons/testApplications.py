@@ -17,6 +17,7 @@ import time
 from globalValues import *
 from classes.applications.application import Application
 from classes.tools.applicationTools.applicationTool import ApplicationTool
+from classes.tools.processTools.processTool import ProcessTool
 
 WAITING_CODE = """
 from classes.applications.application import Application
@@ -101,6 +102,16 @@ class ApplicationTests:
 
         if application.applicationState == APPLICATION_RUNNING:
             assert application.applicationProcess.kill() == True
+
+    def is_same_program(self, foundPid: int, startedPid: int):
+        """
+            method used for know if a program found again is the one started before
+            (in a virtual environment of Windows, the python started by senna starts itself the real python: the application gives the number of the child)
+
+                return:
+                    bool
+        """
+        return startedPid in (foundPid, ProcessTool.get_process_parent(foundPid))
 
     def read_log(self, application: Application):
         """

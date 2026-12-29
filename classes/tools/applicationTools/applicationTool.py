@@ -5,6 +5,7 @@ import inspect
 import json
 import os
 import sys
+import threading
 import traceback
 from pathlib import Path
 
@@ -141,6 +142,7 @@ class ApplicationTool(Tool):
 
             attributes shared by all the instances:
                 authorizationsPath: path of the file which keeps the authorizations, see set_authorizations_path (str ("": file in the folder of the user))
+                authorizationsLock: lock of this file, for the threads of the program (threading.RLock)
 
             methods:
                 __init__: init of the class, raise an error if a value is not conform
@@ -208,6 +210,9 @@ class ApplicationTool(Tool):
 
     # shared by all the instances, see the descriptor
     authorizationsPath = ""
+
+    # the authorizations can be read by a monitor while the user changes them
+    authorizationsLock = threading.RLock()
 
     def __init__(self, toolId: int = 1, toolType: str = "applicationTool", toolName: str = "ApplicationTool", toolVersion: str = "1.0.0", toolConfig: dict = None, id: int = 0, readOnly: bool = True, classType: str = "ApplicationTool", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "ApplicationTool", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
@@ -722,9 +727,11 @@ class ApplicationTool(Tool):
 
         if ApplicationTool.check_attribute_type_conformity(checksum, str) and checksum != "":
             if ApplicationTool.is_application_conform(applicationDirectory) and ApplicationTool.get_application_checksum(applicationDirectory) == checksum:
-                authorizations = ApplicationTool.read_authorizations()
-                authorizations[ApplicationTool.get_authorization_name(applicationDirectory)] = checksum
-                success = ApplicationTool.write_authorizations(authorizations)
+                # lock: without it, two changes at the same time could lose one of them
+                with ApplicationTool.authorizationsLock:
+                    authorizations = ApplicationTool.read_authorizations()
+                    authorizations[ApplicationTool.get_authorization_name(applicationDirectory)] = checksum
+                    success = ApplicationTool.write_authorizations(authorizations)
 
         return success
 
@@ -737,12 +744,15 @@ class ApplicationTool(Tool):
                     bool (False if it was not authorized or if the file can not be written)
         """
         success = False
-        authorizations = ApplicationTool.read_authorizations()
-        name = ApplicationTool.get_authorization_name(applicationDirectory)
 
-        if name in authorizations:
-            del authorizations[name]
-            success = ApplicationTool.write_authorizations(authorizations)
+        # lock: without it, two changes at the same time could lose one of them
+        with ApplicationTool.authorizationsLock:
+            authorizations = ApplicationTool.read_authorizations()
+            name = ApplicationTool.get_authorization_name(applicationDirectory)
+
+            if name in authorizations:
+                del authorizations[name]
+                success = ApplicationTool.write_authorizations(authorizations)
 
         return success
 
@@ -755,7 +765,10 @@ class ApplicationTool(Tool):
                     dict ({} if the file does not exist or if it is damaged: nothing is then authorized)
         """
         authorizations = {}
-        data = JsonFileTool.read_json_file(ApplicationTool.get_authorizations_path())
+
+        # lock: Windows refuses to replace a file which is read at the same time
+        with ApplicationTool.authorizationsLock:
+            data = JsonFileTool.read_json_file(ApplicationTool.get_authorizations_path())
 
         if ApplicationTool.check_attribute_type_conformity(data, dict):
             authorizations = {name: checksum for name, checksum in data.items() if ApplicationTool.check_attribute_type_conformity(checksum, str)}
@@ -781,7 +794,9 @@ class ApplicationTool(Tool):
                 # the disk does not know the permissions (example: usb key), the file is still written
                 pass
 
-        return JsonFileTool.write_json_file(path, authorizations)
+        # lock: Windows refuses to replace a file which is read at the same time
+        with ApplicationTool.authorizationsLock:
+            return JsonFileTool.write_json_file(path, authorizations)
 
     """methods used by the program of the application"""
     @staticmethod

@@ -65,7 +65,7 @@ class Test_applicationMonitor_f(ApplicationTests, unittest.TestCase):
         secondMonitor = ApplicationMonitor.__init_from_json__(firstMonitor.to_json())
         assert secondMonitor.get_application_names() == []
         assert secondMonitor.check() == True
-        assert secondMonitor.get_process("weather").processPid == process.processPid
+        assert self.is_same_program(secondMonitor.get_process("weather").processPid, process.processPid) == True
         assert secondMonitor.get_process_state("weather") == PROCESS_RUNNING
 
         assert secondMonitor.stop_application("weather", 30) == True

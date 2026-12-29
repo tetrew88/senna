@@ -3,6 +3,7 @@ import importlib.util
 import json
 import os
 import py_compile
+import threading
 import unittest
 
 """core imports"""
@@ -25,6 +26,7 @@ class Test_modTool_s(ModTests, unittest.TestCase):
                 6. The python files of the data folder are not imported
                 7. A false compiled file is not executed
                 8. The errors of a sheet never contain its values
+                9. Several threads authorize mods at the same time: no authorization is lost
     """
 
     def create_proof(self, code: str = ""):
@@ -129,3 +131,27 @@ class Test_modTool_s(ModTests, unittest.TestCase):
         errors = ModTool.get_sheet_errors(sheet)
         assert len(errors) == 7
         assert "valeur-secrete" not in str(errors)
+
+    def test_security_authorizations_of_several_threads(self):
+        paths = [self.create_folder(f"mod{number}") for number in range(8)]
+        readyThreads = threading.Barrier(len(paths))
+        results = []
+
+        def authorize_several_times(path: str):
+            checksum = ModTool.get_mod_checksum(path)
+            readyThreads.wait(30)
+
+            for number in range(5):
+                results.append(ModTool.authorize_mod(path, checksum))
+
+                # the authorization is never lost, even during the changes of the others
+                results.append(ModTool.is_mod_authorized(path))
+
+        threads = [threading.Thread(target=authorize_several_times, args=(path,), daemon=True) for path in paths]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(60)
+
+        assert results == [True] * 80
+        assert len(ModTool.read_authorizations()) == len(paths)
