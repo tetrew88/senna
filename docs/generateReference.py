@@ -46,6 +46,7 @@ CLASSES_PAGES = [
     ("programmes.md", "Programmes", ["classes/utils/processes/", "classes/tools/processTools/"]),
     ("surveillance.md", "Surveillance", ["classes/monitors/"]),
     ("reseau.md", "Réseau", ["classes/messages/", "classes/networks/", "classes/tools/networkTools/"]),
+    ("graphique.md", "Interface graphique et tactile", ["classes/graphics/", "classes/tools/qtTools/", "classes/tools/touchTools/"]),
     ("autres.md", "Autres classes", ["classes/"])
 ]
 

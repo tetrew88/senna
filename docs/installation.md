@@ -10,6 +10,7 @@
 | `psutil` | lire les informations de l'ordinateur et des programmes |
 | `babel` | écrire les dates et les durées en français |
 | `cryptography` | chiffrer les messages et les fichiers |
+| `PySide6-Essentials` | facultatif : ouvrir des fenêtres, voir [Interface graphique](#interface-graphique) |
 | `tzdata` | seulement sur Windows : la liste des fuseaux horaires, que Windows ne fournit pas à Python |
 
 Pour connaître ta version de Python :
@@ -55,6 +56,17 @@ cd senna
 python3 -m venv .venv
 .venv/bin/python -m pip install psutil babel cryptography
 ```
+
+## Interface graphique
+
+Pour ouvrir des fenêtres, ajoute Qt (environ 85 Mo à télécharger, 250 Mo une fois installé) :
+
+```bash
+.venv/bin/python -m pip install PySide6-Essentials        # Linux, macOS, Raspberry Pi
+.venv\Scripts\python -m pip install PySide6-Essentials    # Windows
+```
+
+Sur un Raspberry Pi, le système doit être en 64 bits : `uname -m` affiche alors `aarch64`. Sur macOS, il faut la version 14 ou plus récente. Une machine sans écran n'en a pas besoin.
 
 ## Vérifier l'installation
 

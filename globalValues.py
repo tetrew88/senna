@@ -225,6 +225,101 @@ MOD_ENABLED = "enabled"
 MOD_CRASHED = "crashed"
 MOD_STATES = [MOD_DISABLED, MOD_ENABLED, MOD_CRASHED]
 
+"""graphic values"""
+# size of a window if nothing is asked, in pixels: it is reduced on a small screen
+GRAPHIC_WINDOW_WIDTH = 1280
+GRAPHIC_WINDOW_HEIGHT = 800
+
+# biggest size and position accepted for a drawing, in pixels
+MAX_GRAPHIC_SIZE = 1000000
+
+# places of a text in its area
+GRAPHIC_ALIGNMENTS = ["left", "center", "right"]
+
+# size in degrees of the line of a round gauge (open at the bottom), and of a complete circle
+GRAPHIC_GAUGE_ANGLE = 270
+GRAPHIC_FULL_CIRCLE = 360
+
+# opacity (0 to 100) of each of the rectangles which make a soft shadow
+GRAPHIC_SHADOW_OPACITY = 6
+
+# code given when the windows can not be shown
+GRAPHIC_FAILURE_CODE = 1
+
+"""graphic theme values"""
+# basic theme of senna: dark background, rounded cards, orange light
+BASIC_THEME_NAME = "cards"
+
+GRAPHIC_THEME_COLORS = {
+    "background": "#0b0c0f",
+    "secondBackground": "#14171c",
+    "card": "#24272e",
+    "secondCard": "#1a1c21",
+    "line": "#343943",
+    "text": "#f3f5f7",
+    "quietText": "#a2a9b3",
+    "accent": "#ff8a3d",
+    "accentText": "#101215",
+    "secondAccent": "#3fa9f5",
+    "track": "#3a3f48",
+    "good": "#5fd38d",
+    "warning": "#ffc247",
+    "error": "#ff7583"
+}
+
+# fonts by order of preference: the first one found on the computer is used
+GRAPHIC_THEME_FONTS = {
+    "text": ["Inter", "Segoe UI", "DejaVu Sans", "Helvetica Neue"],
+    "title": ["Inter", "Segoe UI", "DejaVu Sans", "Helvetica Neue"]
+}
+
+# sizes in pixels
+GRAPHIC_THEME_SIZES = {
+    "text": 15,
+    "smallText": 13,
+    "title": 18,
+    "bigText": 36,
+    "radius": 20,
+    "border": 1,
+    "margin": 18,
+    "gauge": 13
+}
+
+# decorations: soft shadow under the cards, light in the cards, thin border, luminous corners, titles in capital letters
+GRAPHIC_THEME_OPTIONS = {
+    "shadow": True,
+    "light": True,
+    "border": False,
+    "corners": False,
+    "upperTitle": False
+}
+
+# percentages from which a gauge takes the warning color, then the error color
+GRAPHIC_WARNING_PERCENTAGE = 75
+GRAPHIC_ERROR_PERCENTAGE = 90
+
+"""touch values"""
+# distance in pixels from which a finger moves: under it, the finger only trembles
+TOUCH_MOVEMENT_DISTANCE = 12
+
+# duration in seconds of a long press
+TOUCH_LONG_PRESS_DURATION = 0.6
+
+# a swipe is a movement at least this long (in pixels), done in at most this duration (in seconds)
+TOUCH_SWIPE_DISTANCE = 60
+TOUCH_SWIPE_DURATION = 0.4
+
+# minimum width and height of an element for be touched easily with a finger, in pixels
+MINIMUM_TOUCH_SIZE = 44
+
+# gestures given to the elements: the finger arrives, moves, leaves, and the recognized gestures
+TOUCH_PRESS = "press"
+TOUCH_DRAG = "drag"
+TOUCH_RELEASE = "release"
+TOUCH_TAP = "tap"
+TOUCH_LONG_PRESS = "longPress"
+TOUCH_SWIPES = {"left": "swipeLeft", "right": "swipeRight", "up": "swipeUp", "down": "swipeDown"}
+
 """network values"""
 # port which is not known, and highest port accepted by the computers
 UNKNOWN_NETWORK_PORT = -1

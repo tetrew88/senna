@@ -4,7 +4,7 @@
 
 [Sommaire de la documentation](../README.md)
 
-Cette référence décrit les 73 classes du core, puis ses 4924 events et erreurs. Les descriptions viennent directement du code : elles sont donc en anglais.
+Cette référence décrit les 76 classes du core, puis ses 4928 events et erreurs. Les descriptions viennent directement du code : elles sont donc en anglais.
 
 Pour comprendre une partie avant d'en lire tous les détails, commence par les [pages du core](../README.md).
 
@@ -23,6 +23,7 @@ Pour comprendre une partie avant d'en lire tous les détails, commence par les [
 | [Programmes](classes/programmes.md) | [`Process`](classes/programmes.md#process), [`ExternalProcess`](classes/programmes.md#externalprocess), [`ProcessTool`](classes/programmes.md#processtool), [`SennaProcess`](classes/programmes.md#sennaprocess), [`MainProcess`](classes/programmes.md#mainprocess) |
 | [Surveillance](classes/surveillance.md) | [`Monitor`](classes/surveillance.md#monitor), [`ModMonitor`](classes/surveillance.md#modmonitor), [`NetworkMonitor`](classes/surveillance.md#networkmonitor), [`ProcessMonitor`](classes/surveillance.md#processmonitor), [`SystemMonitor`](classes/surveillance.md#systemmonitor), [`ApplicationMonitor`](classes/surveillance.md#applicationmonitor) |
 | [Réseau](classes/reseau.md) | [`Host`](classes/reseau.md#host), [`Message`](classes/reseau.md#message), [`NetworkClient`](classes/reseau.md#networkclient), [`NetworkServer`](classes/reseau.md#networkserver), [`ServerClient`](classes/reseau.md#serverclient), [`ExternalHost`](classes/reseau.md#externalhost), [`NetworkTool`](classes/reseau.md#networktool), [`SennaHost`](classes/reseau.md#sennahost), [`NetworkDiscoveryTool`](classes/reseau.md#networkdiscoverytool) |
+| [Interface graphique et tactile](classes/graphique.md) | [`GraphicTheme`](classes/graphique.md#graphictheme), [`QtTool`](classes/graphique.md#qttool), [`TouchTool`](classes/graphique.md#touchtool) |
 
 ## Valeurs partagées
 
@@ -82,6 +83,7 @@ Pour comprendre une partie avant d'en lire tous les détails, commence par les [
 | [`processTool`](events/processTool.md) | 1 | 1 |
 | [`processor`](events/processor.md) | 46 | 53 |
 | [`processorTool`](events/processorTool.md) | 1 | 1 |
+| [`qtTool`](events/qtTool.md) | 1 | 1 |
 | [`ram`](events/ram.md) | 44 | 54 |
 | [`ramTool`](events/ramTool.md) | 1 | 1 |
 | [`secretKey`](events/secretKey.md) | 44 | 55 |
@@ -98,3 +100,4 @@ Pour comprendre une partie avant d'en lire tous les détails, commence par les [
 | [`systemTool`](events/systemTool.md) | 1 | 1 |
 | [`timeTool`](events/timeTool.md) | 1 | 1 |
 | [`tool`](events/tool.md) | 43 | 53 |
+| [`touchTool`](events/touchTool.md) | 1 | 1 |

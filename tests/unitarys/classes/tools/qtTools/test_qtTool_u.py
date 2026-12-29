@@ -1,0 +1,533 @@
+"""extra import"""
+import importlib.util
+import os
+import sys
+import threading
+import unittest
+from unittest import mock
+
+"""core imports"""
+from tests.commons.testGraphics import *
+from tests.commons.commonClassTests_u import *
+
+@unittest.skipIf(QT_IS_INSTALLED == False, QT_MISSING_TEXT)
+class Test_qtTool_u(GraphicTests, CommonClassTests_u, unittest.TestCase):
+    """
+        testing class of the QtTool
+
+            heritage:
+                GraphicTests
+                CommonClassTests_u
+
+            test list (in addition to the inherited tests):
+                class conformity
+                creation
+                check methods
+                is methods
+                get methods
+                error methods
+                create_application
+                run_application and stop_application
+                call_in_window
+                timers
+                widgets
+                windows
+                deleted widget
+                save_widget_picture
+                touch gestures
+                touch cancelled
+                touch scroll
+                draw_rectangle
+                draw_shadow and draw_light
+                draw_text
+                draw_line and draw_circle
+                draw_arc
+                pictures
+                other threads
+                Qt not installed
+    """
+
+    coreClass = QtTool
+
+    def setUp(self):
+        GraphicTests.setUp(self)
+        self.instance = QtTool(id=1, toolId=10, toolConfig={"timeout": 5}, readOnly=False, description="testDescription", tags=["testTag"], priority=2)
+
+    def test_class_conformity(self):
+        assert isinstance(self.instance, Tool)
+        assert (self.instance.classType, self.instance.className, self.instance.toolType, self.instance.toolName) == ("QtTool", "QtTool", "qtTool", "QtTool")
+        assert self.instance.isConform == True
+
+    def test_creation(self):
+        tool = QtTool()
+        assert tool.readOnly == True
+        assert (tool.toolVersion, tool.description) == ("1.0.0", "instance of qt tool")
+
+        with self.assertRaises(TypeError):
+            QtTool(toolName=1)
+
+    def test_check_methods(self):
+        for value, isConform in [(1, True), (-2.5, True), (True, False), ("1", False), (float("nan"), False), (float("inf"), False), (MAX_GRAPHIC_SIZE + 1, False)]:
+            assert QtTool.check_number_conformity(value) == isConform, value
+        for value, isConform in [("#ff8a3d", True), ("#FF8A3D", True), ("ff8a3d", False), ("#ff8a3", False), ("#ff8a3g", False), ("red", False), ("#ff8a3d\n", False), (None, False)]:
+            assert QtTool.check_color_conformity(value) == isConform, value
+        for value, isConform in [(0, True), (100, True), (-1, False), (101, False), ("50", False)]:
+            assert QtTool.check_opacity_conformity(value) == isConform, value
+        for value, isConform in [((0, 0, 0, 0), True), ([-5, 2.5, 10, 10], True), ((0, 0, -1, 5), False), ((0, 0, 5, -1), False), ((0, 0, 5), False), ((0, 0, "5", 5), False), (None, False)]:
+            assert QtTool.check_area_conformity(value) == isConform, value
+        for value, isConform in [(1, True), (0, False), (-1, False), (None, False)]:
+            assert QtTool.check_size_conformity(value) == isConform, value
+
+        assert QtTool.check_widget_conformity(QtTool.create_widget()) == True
+        assert QtTool.check_widget_conformity("widget") == False
+        assert QtTool.check_painter_conformity(QPainter()) == False
+        assert QtTool.check_painter_conformity(None) == False
+
+    def test_is_methods(self):
+        assert QtTool.is_qt_installed() == True
+        assert QtTool.is_application_created() == True
+        assert QtTool.is_window_thread() == True
+        assert QtTool.is_touch_screen_available() in (True, False)
+
+        with mock.patch.object(sys, "platform", "win32"), mock.patch.dict(os.environ, {}, clear=True):
+            assert QtTool.is_screen_available() == True
+        with mock.patch.object(sys, "platform", "linux"):
+            with mock.patch.dict(os.environ, {}, clear=True):
+                assert QtTool.is_screen_available() == False
+            for name in ("DISPLAY", "WAYLAND_DISPLAY", "QT_QPA_PLATFORM"):
+                with mock.patch.dict(os.environ, {name: "value"}, clear=True):
+                    assert QtTool.is_screen_available() == True
+
+    def test_get_methods(self):
+        assert QtTool.get_qt_version().startswith("6.")
+        assert min(QtTool.get_screen_size()) > 0
+        assert QtTool.get_widget_size(None) == (0, 0)
+
+        with mock.patch.object(QFontDatabase, "families", return_value=["First", "Second"]):
+            assert QtTool.get_font_family(["Unknown", "Second", "First"]) == "Second"
+            assert QtTool.get_font_family(["Unknown"]) == ""
+            assert QtTool.get_font(12, ["Second"]).family() == "Second"
+        assert QtTool.get_font_family(None) == ""
+
+        font = QtTool.get_font(0.2, isBold=True)
+        assert (font.pixelSize(), font.bold()) == (1, True)
+        for values in ((0,), ("12",), (12, None, "yes")):
+            assert QtTool.get_font(*values) is None
+
+        assert QtTool.get_text_size("a text", 20)[1] > QtTool.get_text_size("a text", 10)[1] > 0
+        assert QtTool.get_text_size("a text", 0) == (0, 0)
+        assert QtTool.get_text_size(None, 10) == (0, 0)
+
+        assert QtTool.get_color("#ff8a3d").name() == "#ff8a3d"
+        assert round(QtTool.get_color("#ff8a3d", 50).alphaF(), 1) == 0.5
+        assert QtTool.get_color("orange") is None
+        assert QtTool.get_color("#ff8a3d", 200) is None
+
+    def test_error_methods(self):
+        def fail(*values):
+            raise ValueError("bad method")
+
+        assert QtTool.execute_method(None) == True
+        assert QtTool.execute_method(self.keep_gesture, "tap", (1, 2)) == True
+        assert self.gestures == [("tap", (1, 2))]
+        assert QtTool.execute_method(fail, 1) == False
+        assert [str(error) for error in self.receivedErrors] == ["bad method"]
+
+        assert QtTool.set_error_method("method") == False
+
+        with mock.patch("traceback.print_exception") as terminal:
+            assert QtTool.set_error_method(None) == True
+            assert QtTool.execute_method(fail) == False
+            assert terminal.call_count == 1
+
+        with mock.patch("traceback.print_exc") as terminal:
+            QtTool.set_error_method(fail)
+            assert QtTool.execute_method(fail) == False
+            assert terminal.call_count == 1
+
+    def test_create_application(self):
+        application = QApplication.instance()
+        assert QtTool.create_application("other") == True
+        assert QApplication.instance() is application
+
+        # the application is only simulated: Qt accepts only one by program
+        with mock.patch.object(QtTool, "is_application_created", return_value=False), mock.patch("classes.tools.qtTools.qtTool.QApplication") as simulatedApplication:
+            savedCaller = QtTool.caller
+            assert QtTool.create_application("my program") == True
+            QtTool.caller = savedCaller
+            simulatedApplication.assert_called_once_with(["my program"])
+            simulatedApplication.return_value.setApplicationName.assert_called_once_with("my program")
+
+            assert QtTool.create_application(1) == False
+            with mock.patch.object(QtTool, "is_screen_available", return_value=False):
+                assert QtTool.create_application() == False
+            with mock.patch("threading.current_thread"):
+                assert QtTool.create_application() == False
+
+            assert QtTool.run_application() == GRAPHIC_FAILURE_CODE
+            assert QtTool.stop_application() == False
+            assert QtTool.refresh_application() == False
+            assert QtTool.call_in_window(print) == False
+            assert QtTool.get_screen_size() == (0, 0)
+            assert QtTool.is_touch_screen_available() == False
+
+    def test_run_and_stop_application(self):
+        timer = QtTool.start_timer(lambda: QtTool.stop_application(3), 0.01, isRepeated=False)
+        assert timer is not None
+        assert QtTool.run_application() == 3
+        assert QtTool.stop_application("3") == False
+
+    def test_call_in_window(self):
+        assert QtTool.call_in_window(self.keep_gesture, "tap", (1, 2)) == True
+        # queued: nothing is done before the windows work
+        assert self.gestures == []
+        assert self.wait_for(lambda: self.gestures == [("tap", (1, 2))]) == True
+        assert QtTool.call_in_window("method") == False
+
+    def test_timers(self):
+        calls = []
+        timer = QtTool.start_timer(lambda: calls.append(1), 0.005)
+        assert self.wait_for(lambda: len(calls) >= 3) == True
+        assert QtTool.stop_timer(timer) == True
+        assert timer.isActive() == False
+
+        singleTimer = QtTool.start_timer(lambda: calls.clear(), 0, isRepeated=False)
+        assert self.wait_for(lambda: calls == []) == True
+        assert singleTimer.isActive() == False
+
+        for values in ((None, 1), (print, -1), (print, "1"), (print, 1, "yes")):
+            assert QtTool.start_timer(*values) is None
+        assert QtTool.stop_timer("timer") == False
+
+    def test_widgets(self):
+        drawings = []
+        widget = QtTool.create_widget(drawMethod=lambda painter, width, height: drawings.append((width, height)))
+        assert QtTool.place_widget(widget, (5, 6, 120.4, 80)) == True
+        assert QtTool.get_widget_size(widget) == (120, 80)
+        assert QtTool.show_widget(widget) == True
+        assert self.wait_for(lambda: (120, 80) in drawings) == True
+
+        drawings.clear()
+        assert QtTool.redraw_widget(widget) == True
+        assert self.wait_for(lambda: len(drawings) == 1) == True
+        assert QtTool.hide_widget(widget) == True
+        assert widget.isVisible() == False
+
+        child = QtTool.create_widget(widget)
+        assert child.parent() is widget
+        assert QtTool.show_widget(child) == True
+
+        assert QtTool.create_widget("parent") is None
+        assert QtTool.create_widget(drawMethod="draw") is None
+        assert QtTool.create_widget(closeMethod=1) is None
+        assert QtTool.place_widget(widget, (1, 2)) == False
+        assert QtTool.show_widget(widget, isFullScreen=1) == False
+        for method in (QtTool.show_widget, QtTool.hide_widget, QtTool.close_widget, QtTool.redraw_widget, QtTool.stop_listen_touch, QtTool.enable_touch_scroll):
+            assert method(None) == False
+
+    def test_windows(self):
+        closed = []
+        window = QtTool.create_window("my window", 300, 200, closeMethod=lambda: closed.append(True))
+        assert (window.windowTitle(), QtTool.get_widget_size(window)) == ("my window", (300, 200))
+        assert QtTool.show_widget(window, isFullScreen=True) == True
+        assert window.isFullScreen() == True
+        assert QtTool.close_widget(window) == True
+        assert closed == [True]
+
+        # never bigger than the screen
+        assert QtTool.get_widget_size(QtTool.create_window("big", 100000, 100000)) == QtTool.get_screen_size()
+
+        for values in ((1,), ("window", 0), ("window", 10, "10"), ("window", 10, 10, "draw")):
+            assert QtTool.create_window(*values) is None
+
+    def test_deleted_widget(self):
+        parent = QtTool.create_widget()
+        child = QtTool.create_widget(parent)
+        parent.deleteLater()
+        QApplication.sendPostedEvents(parent, 52)
+        assert QtTool.check_widget_conformity(child) == False
+        assert QtTool.redraw_widget(child) == False
+        assert QtTool.get_widget_size(child) == (0, 0)
+
+    def test_save_widget_picture(self):
+        widget = QtTool.create_widget(drawMethod=lambda painter, width, height: QtTool.draw_rectangle(painter, (0, 0, width, height), "#ff8a3d"))
+        QtTool.place_widget(widget, (0, 0, 50, 40))
+        path = os.path.join(self.directory, "widget.png")
+        assert QtTool.save_widget_picture(widget, path) == True
+        picture = QtTool.load_picture(path).toImage()
+        assert (picture.width(), picture.height(), picture.pixelColor(25, 20).name()) == (50, 40, "#ff8a3d")
+        assert QtTool.save_widget_picture(widget, os.path.join(self.directory, "unknown", "widget.png")) == False
+        assert QtTool.save_widget_picture(widget, None) == False
+
+    def create_listened_widget(self):
+        widget = QtTool.create_widget()
+        QtTool.place_widget(widget, (0, 0, 300, 200))
+        QtTool.show_widget(widget)
+        assert QtTool.listen_touch(widget, self.keep_gesture) == True
+
+        return widget
+
+    def test_touch_gestures(self):
+        widget = self.create_listened_widget()
+        leftButton = Qt.MouseButton.LeftButton
+
+        QTest.mouseClick(widget, leftButton, pos=QPointF(10, 20).toPoint())
+        assert self.gestures == [("press", (10, 20)), ("tap", (10, 20)), ("release", (10, 20))]
+
+        # second press of a double click
+        self.gestures.clear()
+        QTest.mouseDClick(widget, leftButton)
+        QTest.mouseRelease(widget, leftButton)
+        assert self.get_gestures_names()[-3:] == ["press", "tap", "release"]
+
+        # quick movement
+        self.gestures.clear()
+        QTest.mousePress(widget, leftButton, pos=QPointF(10, 20).toPoint())
+        QTest.mouseMove(widget, QPointF(12, 20).toPoint())
+        QTest.mouseMove(widget, QPointF(150, 20).toPoint())
+        QTest.mouseRelease(widget, leftButton, pos=QPointF(150, 20).toPoint())
+        assert self.get_gestures_names() == ["press", "drag", "swipeRight", "release"]
+
+        # the finger comes back to its start: nothing is recognized
+        self.gestures.clear()
+        QTest.mousePress(widget, leftButton, pos=QPointF(10, 20).toPoint())
+        QTest.mouseMove(widget, QPointF(150, 20).toPoint())
+        QTest.mouseMove(widget, QPointF(10, 20).toPoint())
+        QTest.mouseRelease(widget, leftButton, pos=QPointF(10, 20).toPoint())
+        assert self.get_gestures_names() == ["press", "drag", "drag", "release"]
+
+        # long press: given before the finger leaves, then no tap
+        self.gestures.clear()
+        QTest.mousePress(widget, leftButton, pos=QPointF(10, 20).toPoint())
+        assert self.wait_for(lambda: len(self.gestures) == 2) == True
+        QTest.mouseRelease(widget, leftButton, pos=QPointF(10, 20).toPoint())
+        assert self.get_gestures_names() == ["press", "longPress", "release"]
+
+        # the other buttons and the movements without press are ignored
+        self.gestures.clear()
+        QTest.mouseClick(widget, Qt.MouseButton.RightButton)
+        QTest.mouseMove(widget, QPointF(30, 30).toPoint())
+        assert self.gestures == []
+
+    def test_touch_cancelled(self):
+        widget = self.create_listened_widget()
+        assert QtTool.listen_touch(widget, "method") == False
+
+        # the new method replaces the old one
+        otherGestures = []
+        assert QtTool.listen_touch(widget, lambda gesture, point: otherGestures.append(gesture)) == True
+        QTest.mouseClick(widget, Qt.MouseButton.LeftButton)
+        assert (self.gestures, otherGestures) == ([], ["press", "tap", "release"])
+
+        # the widget disappears under the finger
+        otherGestures.clear()
+        QTest.mousePress(widget, Qt.MouseButton.LeftButton)
+        listener = widget.sennaTouchListener
+        QtTool.hide_widget(widget)
+        assert listener.startPoint is None
+        listener.end_long_press_wait()
+        assert otherGestures == ["press"]
+
+        assert QtTool.stop_listen_touch(widget) == True
+        assert QtTool.stop_listen_touch(widget) == False
+        QTest.mouseClick(widget, Qt.MouseButton.LeftButton)
+        assert otherGestures == ["press"]
+
+    def test_touch_scroll(self):
+        widget = QtTool.create_widget()
+        assert QtTool.enable_touch_scroll(widget) == True
+        assert QScroller.hasScroller(widget) == True
+
+    def test_draw_rectangle(self):
+        image = self.draw_in_picture(lambda painter, width, height: QtTool.draw_rectangle(painter, (10, 10, 80, 80), "#ff0000", radius=20))
+        assert image.pixelColor(50, 50).name() == "#ff0000"
+        # outside, then in the rounded corner
+        assert image.pixelColor(5, 5).alpha() == image.pixelColor(11, 11).alpha() == 0
+
+        image = self.draw_in_picture(lambda painter, width, height: QtTool.draw_rectangle(painter, (0, 0, 100, 100), "#000000", secondColor="#ffffff", borderColor="#00ff00", borderWidth=4))
+        assert image.pixelColor(50, 20).red() < image.pixelColor(50, 80).red()
+        assert image.pixelColor(1, 50).name() == "#00ff00"
+
+        image = self.draw_in_picture(lambda painter, width, height: QtTool.draw_rectangle(painter, (0, 0, 100, 100), "#ff0000", opacity=50))
+        assert 126 <= image.pixelColor(50, 50).alpha() <= 129
+
+        def draw_bad(painter, width, height):
+            area = (0, 0, 10, 10)
+            assert QtTool.draw_rectangle(None, area, "#ff0000") == False
+            assert QtTool.draw_rectangle(painter, None, "#ff0000") == False
+            for values in ({"color": "red"}, {"secondColor": "red"}, {"borderColor": "red"}, {"radius": -1}, {"opacity": 101}, {"borderWidth": 0}):
+                assert QtTool.draw_rectangle(painter, area, **{"color": "#ff0000", **values}) == False, values
+
+        self.draw_in_picture(draw_bad)
+
+    def test_draw_shadow_and_light(self):
+        image = self.draw_in_picture(lambda painter, width, height: QtTool.draw_shadow(painter, (20, 20, 60, 60), radius=5, size=20))
+        assert image.pixelColor(50, 50).alpha() > image.pixelColor(50, 90).alpha() > 0
+        assert image.pixelColor(1, 1).alpha() == 0
+
+        image = self.draw_in_picture(lambda painter, width, height: QtTool.draw_light(painter, (0, 0, width, height), "#ff8a3d", opacity=80))
+        assert image.pixelColor(50, 50).alpha() > image.pixelColor(75, 50).alpha() > image.pixelColor(98, 50).alpha()
+
+        def draw_bad(painter, width, height):
+            assert QtTool.draw_shadow(painter, (0, 0, 10, 10), size=0) == False
+            assert QtTool.draw_shadow(painter, (0, 0, 10, 10), radius=-1) == False
+            assert QtTool.draw_light(painter, (0, 0, 10, 10), "red") == False
+            assert QtTool.draw_light(painter, (0, 0, 10), "#ff0000") == False
+
+        self.draw_in_picture(draw_bad)
+
+    def test_draw_text(self):
+        def get_columns(image):
+            # columns of the picture which contain a part of the text
+            return [x for x in range(image.width()) if any(image.pixelColor(x, y).alpha() > 0 for y in range(image.height()))]
+
+        columns = {}
+
+        for alignment in GRAPHIC_ALIGNMENTS:
+            image = self.draw_in_picture(lambda painter, width, height: QtTool.draw_text(painter, (0, 0, width, height), "ab", "#ffffff", size=20, alignment=alignment), 200, 40)
+            columns[alignment] = get_columns(image)
+
+        assert columns["left"][0] < 10 and columns["left"][-1] < 100
+        assert columns["center"][0] > 70 and columns["center"][-1] < 130
+        assert columns["right"][0] > 100 and columns["right"][-1] > 190
+
+        # a too long text stays in its area
+        image = self.draw_in_picture(lambda painter, width, height: QtTool.draw_text(painter, (0, 0, 80, height), "a very long text\non two lines", "#ffffff", size=20), 200, 40)
+        assert get_columns(image)[-1] < 82
+
+        def draw_bad(painter, width, height):
+            area = (0, 0, 10, 10)
+            assert QtTool.draw_text(painter, area, 1, "#ffffff") == False
+            assert QtTool.draw_text(painter, area, "a", "white") == False
+            assert QtTool.draw_text(painter, area, "a", "#ffffff", size=0) == False
+            assert QtTool.draw_text(painter, area, "a", "#ffffff", alignment="top") == False
+            assert QtTool.draw_text(painter, None, "a", "#ffffff") == False
+
+        self.draw_in_picture(draw_bad)
+
+    def test_draw_line_and_circle(self):
+        image = self.draw_in_picture(lambda painter, width, height: QtTool.draw_line(painter, [(10, 50), (90, 50), (90, 90)], "#00ff00", width=6))
+        assert image.pixelColor(50, 50).name() == image.pixelColor(90, 70).name() == "#00ff00"
+        assert image.pixelColor(50, 70).alpha() == 0
+
+        image = self.draw_in_picture(lambda painter, width, height: QtTool.draw_circle(painter, (50, 50), 20, "#0000ff"))
+        assert image.pixelColor(50, 50).name() == "#0000ff"
+        assert image.pixelColor(50, 75).alpha() == 0
+
+        def draw_bad(painter, width, height):
+            for points in ([(0, 0)], None, [(0, 0), "b"], "ab"):
+                assert QtTool.draw_line(painter, points, "#00ff00") == False
+            assert QtTool.draw_line(painter, [(0, 0), (1, 1)], "#00ff00", width=0) == False
+            assert QtTool.draw_line(painter, [(0, 0), (1, 1)], "green") == False
+            assert QtTool.draw_circle(painter, (0, 0), 0, "#0000ff") == False
+            assert QtTool.draw_circle(painter, None, 5, "#0000ff") == False
+            assert QtTool.draw_circle(painter, (0, 0), 5, "blue") == False
+
+        self.draw_in_picture(draw_bad)
+
+    def test_draw_arc(self):
+        def draw_gauge(percentage, **values):
+            return self.draw_in_picture(lambda painter, width, height: QtTool.draw_arc(painter, (0, 0, width, height), "#ff8a3d", percentage, **values))
+
+        # half of the gauge: the left is drawn, not the right, and the bottom is open
+        image = draw_gauge(50)
+        assert image.pixelColor(5, 50).name() == "#ff8a3d"
+        assert image.pixelColor(94, 50).alpha() == image.pixelColor(50, 94).alpha() == 0
+        assert draw_gauge(100).pixelColor(94, 50).name() == "#ff8a3d"
+        assert draw_gauge(100, angle=360).pixelColor(50, 94).name() == "#ff8a3d"
+
+        image = draw_gauge(0)
+        assert all(image.pixelColor(x, y).alpha() == 0 for x in range(100) for y in range(100))
+
+        def draw_bad(painter, width, height):
+            area = (0, 0, 10, 10)
+            for values in ({"percentage": 101}, {"percentage": "5"}, {"width": 0}, {"angle": 361}, {"angle": 0}, {"color": "red"}, {"area": None}):
+                assert QtTool.draw_arc(painter, **{"area": area, "color": "#ff8a3d", **values}) == False, values
+
+        self.draw_in_picture(draw_bad)
+
+    def test_pictures(self):
+        picture = QtTool.create_picture(20, 10, lambda painter, width, height: QtTool.draw_rectangle(painter, (0, 0, width, height), "#ff0000"), pixelRatio=2)
+        assert (picture.width(), picture.height(), picture.devicePixelRatio()) == (40, 20, 2)
+
+        # stretched to the size of the area
+        image = self.draw_in_picture(lambda painter, width, height: QtTool.draw_picture(painter, (0, 0, width, height), picture))
+        assert image.pixelColor(95, 95).name() == "#ff0000"
+        image = self.draw_in_picture(lambda painter, width, height: QtTool.draw_picture(painter, (0, 0, width, height), picture, opacity=50))
+        assert 126 <= image.pixelColor(50, 50).alpha() <= 129
+
+        def fail(painter, width, height):
+            raise ValueError("bad drawing")
+
+        assert QtTool.create_picture(20, 10, fail) is None
+        assert [str(error) for error in self.receivedErrors] == ["bad drawing"]
+        assert QtTool.create_picture(0, 10, print) is None
+        assert QtTool.create_picture(10, 10, None) is None
+
+        # not enough memory
+        with mock.patch.object(QPixmap, "isNull", return_value=True):
+            assert QtTool.create_picture(10, 10, print) is None
+
+        path = os.path.join(self.directory, "bad.png")
+        with open(path, "w") as file:
+            file.write("not a picture")
+        for badPath in (path, "unknown.png", self.directory, None):
+            assert QtTool.load_picture(badPath) is None
+
+        def draw_bad(painter, width, height):
+            assert QtTool.draw_picture(painter, (0, 0, 10, 10), None) == False
+            assert QtTool.draw_picture(painter, None, picture) == False
+            assert QtTool.draw_picture(painter, (0, 0, 10, 10), picture, opacity=-1) == False
+
+        self.draw_in_picture(draw_bad)
+
+    def test_other_threads(self):
+        widget = QtTool.create_widget()
+        results = []
+
+        def use_window():
+            results.append(QtTool.is_window_thread())
+            results.append(QtTool.redraw_widget(widget))
+            results.append(QtTool.create_widget())
+            results.append(QtTool.start_timer(print, 1))
+            results.append(QtTool.call_in_window(self.keep_gesture, "thread", threading.current_thread().name))
+
+        thread = threading.Thread(target=use_window, name="worker")
+        thread.start()
+        thread.join()
+        assert results == [False, False, None, None, True]
+        assert self.wait_for(lambda: self.gestures == [("thread", "worker")]) == True
+
+
+class Test_qtTool_without_qt_u(unittest.TestCase):
+    """
+        testing class of the QtTool on a computer without Qt
+
+            test list:
+                failure values
+    """
+
+    def test_failure_values(self):
+        # the file is loaded a second time, under another name: python can not find PySide6
+        path = sys.modules[QtTool.__module__].__file__
+        specification = importlib.util.spec_from_file_location("qtToolWithoutQt", path)
+        module = importlib.util.module_from_spec(specification)
+
+        with mock.patch.dict(sys.modules, {"PySide6": None}):
+            specification.loader.exec_module(module)
+
+        tool = module.QtTool
+        assert tool().isConform == True
+        assert tool.is_qt_installed() == False
+        assert tool.get_qt_version() == ""
+        assert tool.create_application() == False
+        assert tool.run_application() == GRAPHIC_FAILURE_CODE
+        assert (tool.get_screen_size(), tool.get_widget_size(None), tool.get_text_size("a", 10)) == ((0, 0), (0, 0), (0, 0))
+        assert tool.get_font_family(["a"]) == ""
+
+        for result in (tool.is_application_created(), tool.is_window_thread(), tool.is_touch_screen_available(), tool.stop_application(), tool.refresh_application(),
+                       tool.call_in_window(print), tool.stop_timer(None), tool.show_widget(None), tool.listen_touch(None, print), tool.draw_rectangle(None, (0, 0, 1, 1), "#ffffff"),
+                       tool.draw_text(None, (0, 0, 1, 1), "a", "#ffffff"), tool.draw_picture(None, (0, 0, 1, 1), None), tool.check_painter_conformity(None), tool.check_widget_conformity(None)):
+            assert result == False
+        for result in (tool.create_widget(), tool.create_window("a"), tool.start_timer(print, 1), tool.create_picture(1, 1, print), tool.load_picture(path), tool.get_color("#ffffff"), tool.get_font(10)):
+            assert result is None

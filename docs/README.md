@@ -42,6 +42,7 @@ Les pages se lisent dans cet ordre, mais chacune peut se lire seule.
 11. [Registre des classes](core/registre.md) : `ClassRegistry`
 12. [Applications](core/applications.md) : `Application`, `ApplicationTool`
 13. [Mods](core/mods.md) : `Mod`, `ModTool`, `ModManager`
+14. [Interface graphique et tactile](core/graphique.md) : `QtTool`, `TouchTool`, `GraphicTheme`
 
 ## Aller plus loin
 

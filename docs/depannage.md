@@ -7,6 +7,8 @@
 | Message | Solution |
 | --- | --- |
 | `ModuleNotFoundError: No module named 'psutil'` (ou `babel`, `cryptography`) | tu n'utilises pas le Python de `.venv`, ou les bibliothèques ne sont pas installées : voir [Installation](installation.md) |
+| `QtTool.create_application()` renvoie `False` | Qt n'est pas installé, il n'y a pas d'écran (connexion SSH), ou ce n'est pas le thread principal : voir [Interface graphique](core/graphique.md) |
+| `libxcb-cursor0 is needed` sur Linux | installe la bibliothèque : `sudo apt install libxcb-cursor0` |
 | `ModuleNotFoundError: No module named 'classes'` ou `'globalValues'` | Python ne trouve pas senna : voir [Utiliser senna depuis ton programme](installation.md#utiliser-senna-depuis-ton-programme) |
 | `error: externally-managed-environment` | `pip` est lancé en dehors de l'environnement virtuel : utilise `.venv/bin/python -m pip` |
 | `TypeError` avec `onexc` | Python est trop ancien : il faut la version 3.12 ou plus |

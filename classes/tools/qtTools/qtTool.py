@@ -1,0 +1,1300 @@
+"""extra import"""
+import math
+import os
+import re
+import sys
+import threading
+import time
+import traceback
+
+"""graphic import"""
+# Qt draws the windows: a computer without screen (example: a small server) can use senna without it
+try:
+    import PySide6
+    from PySide6.QtCore import QObject, QPointF, QRectF, Qt, QThread, QTimer, Signal
+    from PySide6.QtGui import QColor, QFont, QFontDatabase, QFontMetricsF, QInputDevice, QLinearGradient, QPainter, QPen, QPixmap, QPolygonF, QRadialGradient
+    from PySide6.QtWidgets import QApplication, QScroller, QWidget
+    QT_IS_INSTALLED = True
+except ImportError:
+    QT_IS_INSTALLED = False
+
+"""core imports"""
+from globalValues import GRAPHIC_ALIGNMENTS
+from globalValues import GRAPHIC_FAILURE_CODE
+from globalValues import GRAPHIC_FULL_CIRCLE
+from globalValues import GRAPHIC_GAUGE_ANGLE
+from globalValues import GRAPHIC_SHADOW_OPACITY
+from globalValues import GRAPHIC_WINDOW_HEIGHT
+from globalValues import GRAPHIC_WINDOW_WIDTH
+from globalValues import MAX_GRAPHIC_SIZE
+from globalValues import TOUCH_DRAG
+from globalValues import TOUCH_LONG_PRESS
+from globalValues import TOUCH_LONG_PRESS_DURATION
+from globalValues import TOUCH_PRESS
+from globalValues import TOUCH_RELEASE
+from classes.tools.tool import *
+from classes.tools.touchTools.touchTool import TouchTool
+
+"""basic values"""
+BASIC_DESCRIPTION = "instance of qt tool"
+BASIC_CLASS_DESCRIPTION = "class contained all basic information/functinality of a qt tool"
+
+if QT_IS_INSTALLED:
+    class QtCaller(QObject):
+        """
+            messenger between the threads: Qt only accepts that the main thread changes a window
+        """
+        callAsked = Signal(object, tuple)
+
+        def __init__(self):
+            QObject.__init__(self)
+            # queued: the method is executed later, by the thread which created the messenger
+            self.callAsked.connect(self.call, Qt.ConnectionType.QueuedConnection)
+
+        def call(self, method, values: tuple):
+            QtTool.execute_method(method, *values)
+
+
+    class QtDrawnWidget(QWidget):
+        """
+            widget drawn by a method of senna, created by create_widget and create_window of the QtTool
+        """
+        def __init__(self, parent=None, drawMethod=None, closeMethod=None):
+            QWidget.__init__(self, parent)
+            self.drawMethod = drawMethod
+            self.closeMethod = closeMethod
+
+        def paintEvent(self, event):
+            if self.drawMethod is not None:
+                painter = QPainter(self)
+                painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+                painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+                QtTool.execute_method(self.drawMethod, painter, self.width(), self.height())
+                # always ended, even after an error: a painter forgotten blocks the widget
+                painter.end()
+
+        def mousePressEvent(self, event):
+            # a listened widget keeps the touch: without it, the widget which contains it would receive the gesture
+            if event.button() == Qt.MouseButton.LeftButton and getattr(self, "sennaTouchListener", None) is not None:
+                event.accept()
+            else:
+                event.ignore()
+
+        def closeEvent(self, event):
+            QtTool.execute_method(self.closeMethod)
+            event.accept()
+
+
+    class QtTouchListener(QObject):
+        """
+            listener of the finger (or of the mouse) on a widget: it gives each gesture to a method of senna
+            (Qt gives the first finger of a touch screen as a mouse: the two are listened in the same way)
+        """
+        def __init__(self, widget: QWidget, gestureMethod):
+            QObject.__init__(self, widget)
+            self.gestureMethod = gestureMethod
+            self.startPoint = None
+            self.startTime = 0
+            self.lastPoint = None
+            self.isMoving = False
+            self.isLongPress = False
+            self.longPressTimer = QTimer(self)
+            self.longPressTimer.setSingleShot(True)
+            self.longPressTimer.timeout.connect(self.end_long_press_wait)
+            widget.installEventFilter(self)
+
+        def give_gesture(self, gesture: str, point: tuple):
+            QtTool.execute_method(self.gestureMethod, gesture, point)
+
+        def eventFilter(self, widget, event):
+            # False at the end: the event is not blocked, the widget receives it too
+            # (getattr: at the end of the program, python can empty the listener before Qt deletes the widget)
+            touchIsInProgress = getattr(self, "startPoint", None) is not None
+
+            if event.type() == event.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
+                self.start_touch(event.position().toTuple())
+            # double click: Qt gives it in place of the second press
+            elif event.type() == event.Type.MouseButtonDblClick and event.button() == Qt.MouseButton.LeftButton:
+                self.start_touch(event.position().toTuple())
+            elif event.type() == event.Type.MouseMove and touchIsInProgress:
+                self.move_touch(event.position().toTuple())
+            elif event.type() == event.Type.MouseButtonRelease and event.button() == Qt.MouseButton.LeftButton and touchIsInProgress:
+                self.end_touch(event.position().toTuple())
+            elif event.type() == event.Type.Hide and touchIsInProgress:
+                # the widget disappears under the finger: the touch is finished without gesture
+                self.cancel_touch()
+
+            return False
+
+        def start_touch(self, point: tuple):
+            self.startPoint = point
+            self.lastPoint = point
+            self.startTime = time.monotonic()
+            self.isMoving = False
+            self.isLongPress = False
+            self.longPressTimer.start(int(TOUCH_LONG_PRESS_DURATION * 1000))
+            self.give_gesture(TOUCH_PRESS, point)
+
+        def move_touch(self, point: tuple):
+            self.lastPoint = point
+
+            if self.isMoving == False and TouchTool.is_movement(self.startPoint, point):
+                self.isMoving = True
+                self.longPressTimer.stop()
+
+            if self.isMoving:
+                self.give_gesture(TOUCH_DRAG, point)
+
+        def end_long_press_wait(self):
+            if self.startPoint is not None and self.isMoving == False:
+                self.isLongPress = True
+                self.give_gesture(TOUCH_LONG_PRESS, self.lastPoint)
+
+        def end_touch(self, point: tuple):
+            gesture = TouchTool.get_gesture(self.startPoint, point, time.monotonic() - self.startTime)
+            canGiveGesture = self.isLongPress == False and gesture not in ("", TOUCH_DRAG)
+
+            # a finger which moved then came back did not tap
+            if self.isMoving and TouchTool.is_movement(self.startPoint, point) == False:
+                canGiveGesture = False
+
+            self.cancel_touch()
+
+            if canGiveGesture:
+                self.give_gesture(gesture, point)
+
+            self.give_gesture(TOUCH_RELEASE, point)
+
+        def cancel_touch(self):
+            self.longPressTimer.stop()
+            self.startPoint = None
+
+class QtTool(Tool):
+    """
+        class contained all basic information/functionality of a qt tool: the only class of senna which speaks to Qt, the library which draws the windows:
+
+            example of use:
+                def draw(painter, width, height):
+                    QtTool.draw_rectangle(painter, (0, 0, width, height), "#0b0c0f")
+                    QtTool.draw_text(painter, (0, 0, width, height), "hello", "#ffffff", size=30, alignment="center")
+
+                QtTool.create_application("my program")
+                window = QtTool.create_window("my window", drawMethod=draw)
+                QtTool.show_widget(window)
+                QtTool.run_application()
+
+            common values:
+                area: place of a drawing in its widget, in pixels (tuple: (left, top, width, height))
+                color: text with a # and 6 hexadecimal characters: red, green, blue (example: "#ff8a3d")
+                opacity: from 0 (invisible) to 100 (nothing is visible behind)
+                painter: pencil given by Qt to the drawMethod, it can not be used after the end of the drawMethod
+
+            rules:
+                - only the main thread of the program can use the windows: another thread uses call_in_window
+                - the methods given to the tool (drawMethod, gestureMethod...) can raise an error: the window continues, and the error is given to the method chosen with set_error_method
+                - without Qt or without screen, the methods return their failure value (None, False...): senna continues
+
+            heritage:
+                MainClass
+                Tool
+
+            parameters:
+                id: int
+                readOnly: bool
+                isActive: bool
+                instanceVersion: int
+                classId: int
+                classCode: int
+                classLevel: int (0: default, 1: low, 2: medium, 3: high)
+                className: str
+                classDescription: str
+                classType: str
+                description: str
+                extraData: dict
+                tags: list
+                sourceName: str
+                timeToLive: int (in seconds, 0: immortal)
+                priority: int (0: default, 1: low, 2: medium, 3: high)
+
+                toolId: int
+                toolType: str
+                toolName: str
+                toolVersion: str
+                toolConfig: dict
+
+            properties:
+                readOnly: allow to know if the class is locked, a locked class can not be modified (bool)
+
+                identifications informations:
+                    id: id of the element (int)
+                    uuid: unique identifier of the element, created automatically (str) (readonly)
+                    sourceName: identification of the source of the class (str)
+
+                life cycle of the class:
+                    timeToLive: duration of validity of the element in seconds, counted since the last modification (int (0: immortal))
+                    instantiationDatetime: datetime of the creation of the class, in UTC (datetime) (readonly)
+                    strInstantiationDatetime: text in the local time of the computer (str) (readonly)
+                    instantiationDatetimeIsoFormat: iso text in UTC, used for save and transmit the datetime (str) (readonly)
+
+                    update informations:
+                        instanceVersion: version of the instance, increased by 1 at each modification (int)
+                        lastModificationDatetime: datetime of the last modification of the class, in UTC (datetime)
+                        strLastModificationDatetime: text in the local time of the computer (str) (readonly)
+                        lastModificationDatetimeIsoFormat: iso text in UTC, used for save and transmit the datetime (str) (readonly)
+
+                main class informations:
+                    classType: type of class (str)
+                    classId: id of the class (int)
+                    classCode: code of the class (int(hexa))
+                    classLevel: level of the class (int (0: default, 1: low, 2: medium, 3: high))
+                    className: name of the class (str)
+                    classDescription: description of the class (str)
+
+                tool informations:
+                    toolId: id of the tool (int)
+                    toolType: category/type of the tool (str: qtTool)
+                    toolName: name of the tool (str: QtTool)
+                    toolVersion: version of the tool (str)
+                    toolConfig: configuration dictionary of the tool (dict)
+
+                extra:
+                    description: description of the element (str)
+                    extraData: used for store extra data of the element, the keys must be str (dict)
+                    tags: list of tag (list(str))
+                    checksum: fingerprint of the content of the class, it changes if an attribute changes (str) (readonly)
+                    priority: priority of the element (int (0: default, 1: low, 2: medium, 3: high))
+
+                status informations:
+                    isActive: allow to know if the element is active (bool)
+                    isConform: allow to know if the class is conform, all its attributes have an awaited value (bool) (readonly)
+                    isExpired: allow to know if the class is expired, its timeToLive is exceeded (bool) (readonly)
+
+            attributes shared by all the instances:
+                authorizationsPath: path of the file which keeps the authorizations, see set_authorizations_path (str ("": file in the folder of the user))
+                authorizationsLock: lock of this file, for the threads of the program (threading.RLock)
+
+            attributes shared by all the instances:
+                errorMethod: method which receives the errors of the methods given to the tool, see set_error_method (method (None: the errors are written in the terminal))
+                caller: messenger used by call_in_window, created by create_application (QtCaller)
+
+            methods:
+                __init__: init of the class, raise an error if a value is not conform
+
+                static methods:
+                    init methods:
+                        __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: QtTool)
+                        __init_from_json__: method used for initialize the class from json value, written in MainClass (return: QtTool)
+                        __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: QtTool)
+
+                    check methods:
+                        check_attribute_type_conformity: method used for check if an attribute has the awaited type (return: bool)
+                        check_number_conformity: method used for check if a value is a usable number: infinite and "not a number" are refused, like True and False (return: bool)
+                        check_color_conformity: method used for check if a text is a color: # and 6 hexadecimal characters (example: "#ff8a3d") (return: bool)
+                        check_opacity_conformity: method used for check if a value is an opacity: a number from 0 (invisible) to 100 (nothing is visible behind) (return: bool)
+                        check_area_conformity: method used for check if a value is an area: (left, top, width, height), the width and the height can not be negative (return: bool)
+                        check_size_conformity: method used for check if a value is a size in pixels: a positive number (return: bool)
+                        check_widget_conformity: method used for check if a value is a widget of Qt which still exists (return: bool)
+                        check_painter_conformity: method used for check if a value is a painter which can draw now (return: bool)
+
+                    is methods:
+                        is_qt_installed: method used for know if Qt (PySide6) is installed on the computer (return: bool)
+                        is_screen_available: method used for know if the program can open a window: on Linux, a program started by SSH has no screen (return: bool)
+                        is_application_created: method used for know if create_application was called in this program (return: bool)
+                        is_window_thread: method used for know if the current thread can use the windows: only the one which called create_application can do it (return: bool)
+                        is_touch_screen_available: method used for know if the computer has a touch screen (return: bool)
+
+                    get methods:
+                        get_qt_version: method used for get the version of Qt (PySide6) (return: str ("" if Qt is not installed))
+                        get_screen_size: method used for get the size of the main screen, without the bar of the system (return: tuple ((width, height), (0, 0) if there is no application))
+                        get_widget_size: method used for get the size of a widget (return: tuple ((width, height), (0, 0) if the widget is not conform))
+                        get_font_family: method used for get the first font of a list which exists on the computer: the fonts are not the same on Windows, Linux and macOS (return: str ("" if none is found: Qt then uses the font of the computer))
+                        get_font: method used for create a font, its size is in pixels: a text keeps the same place on all the screens (return: QFont (None if there is no application or if a value is not conform))
+                        get_text_size: method used for get the place taken by a text on one line, before drawing it (return: tuple ((width, height), (0, 0) if the text can not be measured))
+                        get_color: method used by the draw methods for create a color of Qt (return: QColor (None if a value is not conform))
+
+                    error methods:
+                        set_error_method: method used for choose the method which receives the errors of the methods given to the tool (example: write it in a log) (return: bool (False if the value is not a method))
+                        execute_method: method used by the tool for call a method given by the program: an error never stops the window (return: bool (False if the method raised an error))
+
+                    application methods:
+                        create_application: method used for prepare Qt, before the creation of the first window: call it in the main thread of the program (return: bool (False if Qt is not installed, if there is no screen, or if it is not the main thread))
+                        run_application: method used for show the windows until stop_application, or until the last window is closed: the program waits here (return: int (code given to stop_application, 0 by default, GRAPHIC_FAILURE_CODE if there is no application))
+                        stop_application: method used for end run_application, any thread can use it (return: bool (False if there is no application))
+                        refresh_application: method used for let the windows work once, during a long work of the main thread (return: bool)
+
+                    thread and time methods:
+                        call_in_window: method used for ask to the main thread to call a method: the other threads must use it for change a window (return: bool (False if there is no application or if the value is not a method))
+                        start_timer: method used for call a method later, again and again until stop_timer, or only one time with isRepeated=False (return: QTimer (None if the timer can not be started, keep it: the timer stops when nobody uses it))
+                        stop_timer: method used for stop a timer created by start_timer (return: bool (False if the value is not a timer))
+
+                    widget methods:
+                        create_widget: method used for create an empty widget (return: QtDrawnWidget (None if the widget can not be created))
+                        create_window: method used for create a window, never bigger than the screen: show_widget shows it (return: QtDrawnWidget (None if the window can not be created))
+                        show_widget: method used for show a widget or a window, on all the screen with isFullScreen=True (example: a tablet on a wall) (return: bool)
+                        hide_widget: method used for hide a widget, show_widget shows it again (return: bool)
+                        close_widget: method used for close a window, like the user does (return: bool)
+                        place_widget: method used for place a widget in its parent, or a window on the screen (return: bool)
+                        redraw_widget: method used for ask a new drawing of a widget, when a value changed: Qt calls the drawMethod a little later (return: bool)
+                        save_widget_picture: method used for save a picture of a widget in a file (.png, .jpg), its folder must exist (return: bool)
+
+                    touch methods:
+                        listen_touch: method used for receive the gestures of the finger, or of the mouse, on a widget (see the touch values of globalValues.py) (return: bool)
+                        stop_listen_touch: method used for stop receiving the gestures of a widget (return: bool (False if the widget was not listened))
+                        enable_touch_scroll: method used for scroll the content of a scroll area with the finger, like on a phone (return: bool)
+
+                    draw methods:
+                        draw_rectangle: method used for draw a full rectangle (return: bool)
+                        draw_shadow: method used for draw a soft shadow around an area, before drawing the area (return: bool)
+                        draw_light: method used for draw a light in the center of an area, it disappears softly before the borders (return: bool)
+                        draw_text: method used for draw a text on one line, in the middle of the height of an area: a too long text ends with "..." (return: bool)
+                        draw_line: method used for draw a line which goes through several points: [(x, y), (x, y)...] (return: bool)
+                        draw_circle: method used for draw a full circle (return: bool)
+                        draw_arc: method used for draw the line of a round gauge, open at the bottom (return: bool)
+
+                    picture methods:
+                        create_picture: method used for draw in memory: a heavy drawing is done one time, then draw_picture shows it quickly (return: QPixmap (None if the picture can not be created or if the drawMethod raised an error))
+                        load_picture: method used for read a picture in a file (.png, .jpg...) (return: QPixmap (None if the file is not found or is not a picture))
+                        draw_picture: method used for draw a picture given by create_picture or load_picture, stretched to the size of the area (return: bool)
+    """
+
+    errorMethod = None
+    caller = None
+
+    def __init__(self, toolId: int = 1, toolType: str = "qtTool", toolName: str = "QtTool", toolVersion: str = "1.0.0", toolConfig: dict = None, id: int = 0, readOnly: bool = True, classType: str = "QtTool", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "QtTool", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
+        try:
+            Tool.__init__(self,
+                          toolId=toolId,
+                          toolType=toolType,
+                          toolName=toolName,
+                          toolVersion=toolVersion,
+                          toolConfig=toolConfig,
+                          id=id,
+                          readOnly=readOnly,
+                          classType=classType,
+                          description=description,
+                          extraData=extraData,
+                          classId=classId,
+                          classLevel=classLevel,
+                          classCode=classCode,
+                          className=className,
+                          isActive=isActive,
+                          instanceVersion=instanceVersion,
+                          classDescription=classDescription,
+                          tags=tags,
+                          sourceName=sourceName,
+                          timeToLive=timeToLive,
+                          priority=priority
+                          )
+        except Exception as error:
+            raise error
+
+    ###static methods###
+    """init methods"""
+    """check methods"""
+    @staticmethod
+    def check_number_conformity(value):
+        """
+            method used for check if a value is a usable number: infinite and "not a number" are refused, like True and False
+
+                return:
+                    bool
+        """
+        numberIsConform = False
+
+        if QtTool.check_attribute_type_conformity(value, (int, float)) and QtTool.check_attribute_type_conformity(value, bool) == False:
+            # the size is limited: Qt does not accept the very big numbers
+            if -MAX_GRAPHIC_SIZE <= value <= MAX_GRAPHIC_SIZE:
+                numberIsConform = True
+
+        return numberIsConform
+
+    @staticmethod
+    def check_color_conformity(color: str):
+        """
+            method used for check if a text is a color: # and 6 hexadecimal characters (example: "#ff8a3d")
+
+                return:
+                    bool
+        """
+        colorIsConform = False
+
+        if QtTool.check_attribute_type_conformity(color, str) and re.fullmatch("#[0-9a-fA-F]{6}", color) is not None:
+            colorIsConform = True
+
+        return colorIsConform
+
+    @staticmethod
+    def check_opacity_conformity(opacity):
+        """
+            method used for check if a value is an opacity: a number from 0 (invisible) to 100 (nothing is visible behind)
+
+                return:
+                    bool
+        """
+        return QtTool.check_number_conformity(opacity) and 0 <= opacity <= 100
+
+    @staticmethod
+    def check_area_conformity(area: tuple):
+        """
+            method used for check if a value is an area: (left, top, width, height), the width and the height can not be negative
+
+                return:
+                    bool
+        """
+        areaIsConform = False
+
+        if QtTool.check_attribute_type_conformity(area, (tuple, list)) and len(area) == 4:
+            if all(QtTool.check_number_conformity(value) for value in area) and area[2] >= 0 and area[3] >= 0:
+                areaIsConform = True
+
+        return areaIsConform
+
+    @staticmethod
+    def check_size_conformity(size):
+        """
+            method used for check if a value is a size in pixels: a positive number
+
+                return:
+                    bool
+        """
+        return QtTool.check_number_conformity(size) and size > 0
+
+    @staticmethod
+    def check_widget_conformity(widget):
+        """
+            method used for check if a value is a widget of Qt which still exists
+            (Qt can delete a widget, for example with its parent: python keeps an empty object)
+
+                return:
+                    bool
+        """
+        widgetIsConform = False
+
+        if QT_IS_INSTALLED and QtTool.check_attribute_type_conformity(widget, QWidget):
+            try:
+                widget.objectName()
+                widgetIsConform = True
+            except RuntimeError:
+                widgetIsConform = False
+
+        return widgetIsConform
+
+    @staticmethod
+    def check_painter_conformity(painter):
+        """
+            method used for check if a value is a painter which can draw now
+
+                return:
+                    bool
+        """
+        return QT_IS_INSTALLED and QtTool.check_attribute_type_conformity(painter, QPainter) and painter.isActive()
+
+    """is methods"""
+    @staticmethod
+    def is_qt_installed():
+        """
+            method used for know if Qt (PySide6) is installed on the computer
+
+                return:
+                    bool
+        """
+        return QT_IS_INSTALLED
+
+    @staticmethod
+    def is_screen_available():
+        """
+            method used for know if the program can open a window: on Linux, a program started by SSH has no screen
+
+                return:
+                    bool
+        """
+        screenIsAvailable = True
+
+        # QT_QPA_PLATFORM: screen chosen by the user for Qt (example: "offscreen", used by the tests)
+        if sys.platform not in ("win32", "darwin"):
+            screenIsAvailable = any(os.environ.get(name, "") != "" for name in ("DISPLAY", "WAYLAND_DISPLAY", "QT_QPA_PLATFORM"))
+
+        return screenIsAvailable
+
+    @staticmethod
+    def is_application_created():
+        """
+            method used for know if create_application was called in this program
+
+                return:
+                    bool
+        """
+        return QT_IS_INSTALLED and QtTool.check_attribute_type_conformity(QApplication.instance(), QApplication)
+
+    @staticmethod
+    def is_window_thread():
+        """
+            method used for know if the current thread can use the windows: only the one which called create_application can do it
+
+                return:
+                    bool
+        """
+        return QtTool.is_application_created() and QThread.currentThread() == QApplication.instance().thread()
+
+    @staticmethod
+    def is_touch_screen_available():
+        """
+            method used for know if the computer has a touch screen
+
+                return:
+                    bool
+        """
+        touchScreenIsAvailable = False
+
+        if QtTool.is_application_created():
+            touchScreenIsAvailable = any(device.type() == QInputDevice.DeviceType.TouchScreen for device in QInputDevice.devices())
+
+        return touchScreenIsAvailable
+
+    """get methods"""
+    @staticmethod
+    def get_qt_version():
+        """
+            method used for get the version of Qt (PySide6)
+
+                return:
+                    str ("" if Qt is not installed)
+        """
+        version = ""
+
+        if QT_IS_INSTALLED:
+            version = PySide6.__version__
+
+        return version
+
+    @staticmethod
+    def get_screen_size():
+        """
+            method used for get the size of the main screen, without the bar of the system
+
+                return:
+                    tuple ((width, height), (0, 0) if there is no application)
+        """
+        screenSize = (0, 0)
+
+        if QtTool.is_application_created() and QApplication.primaryScreen() is not None:
+            screenSize = QApplication.primaryScreen().availableGeometry().size().toTuple()
+
+        return screenSize
+
+    @staticmethod
+    def get_widget_size(widget):
+        """
+            method used for get the size of a widget
+
+                return:
+                    tuple ((width, height), (0, 0) if the widget is not conform)
+        """
+        widgetSize = (0, 0)
+
+        if QtTool.check_widget_conformity(widget):
+            widgetSize = widget.size().toTuple()
+
+        return widgetSize
+
+    @staticmethod
+    def get_font_family(families: list):
+        """
+            method used for get the first font of a list which exists on the computer: the fonts are not the same on Windows, Linux and macOS
+
+                return:
+                    str ("" if none is found: Qt then uses the font of the computer)
+        """
+        foundFamily = ""
+
+        if QtTool.is_application_created() and QtTool.check_attribute_type_conformity(families, (list, tuple)):
+            availableFamilies = QFontDatabase.families()
+
+            for family in families:
+                if foundFamily == "" and family in availableFamilies:
+                    foundFamily = family
+
+        return foundFamily
+
+    @staticmethod
+    def get_font(size, families: list = None, isBold: bool = False):
+        """
+            method used for create a font, its size is in pixels: a text keeps the same place on all the screens
+
+                return:
+                    QFont (None if there is no application or if a value is not conform)
+        """
+        font = None
+
+        if QtTool.is_application_created() and QtTool.check_size_conformity(size) and QtTool.check_attribute_type_conformity(isBold, bool):
+            font = QFont()
+            family = QtTool.get_font_family(families)
+
+            if family != "":
+                font.setFamily(family)
+
+            # Qt refuses a size of 0
+            font.setPixelSize(max(1, round(size)))
+            font.setBold(isBold)
+
+        return font
+
+    @staticmethod
+    def get_text_size(text: str, size, families: list = None, isBold: bool = False):
+        """
+            method used for get the place taken by a text on one line, before drawing it
+
+                return:
+                    tuple ((width, height), (0, 0) if the text can not be measured)
+        """
+        textSize = (0, 0)
+        font = QtTool.get_font(size, families, isBold)
+
+        if font is not None and QtTool.check_attribute_type_conformity(text, str):
+            measure = QFontMetricsF(font)
+            textSize = (measure.horizontalAdvance(text), measure.height())
+
+        return textSize
+
+    @staticmethod
+    def get_color(color: str, opacity=100):
+        """
+            method used by the draw methods for create a color of Qt
+
+                return:
+                    QColor (None if a value is not conform)
+        """
+        qtColor = None
+
+        if QT_IS_INSTALLED and QtTool.check_color_conformity(color) and QtTool.check_opacity_conformity(opacity):
+            qtColor = QColor(color)
+            qtColor.setAlphaF(opacity / 100)
+
+        return qtColor
+
+    """error methods"""
+    @staticmethod
+    def set_error_method(errorMethod):
+        """
+            method used for choose the method which receives the errors of the methods given to the tool (example: write it in a log)
+            (it receives the error; None: the errors are written in the terminal)
+
+                return:
+                    bool (False if the value is not a method)
+        """
+        success = False
+
+        if errorMethod is None or callable(errorMethod):
+            QtTool.errorMethod = errorMethod
+            success = True
+
+        return success
+
+    @staticmethod
+    def execute_method(method, *values):
+        """
+            method used by the tool for call a method given by the program: an error never stops the window
+            (None is accepted: nothing is called)
+
+                return:
+                    bool (False if the method raised an error)
+        """
+        success = False
+
+        try:
+            if method is not None:
+                method(*values)
+
+            success = True
+        except Exception as error:
+            try:
+                if QtTool.errorMethod is None:
+                    traceback.print_exception(error)
+                else:
+                    QtTool.errorMethod(error)
+            except Exception:
+                # the errorMethod has an error too: nobody can receive it, except the terminal
+                traceback.print_exc()
+
+        return success
+
+    """application methods"""
+    @staticmethod
+    def create_application(applicationName: str = "senna"):
+        """
+            method used for prepare Qt, before the creation of the first window: call it in the main thread of the program
+            (only one application can exist in a program: the next calls give True and change nothing)
+
+                return:
+                    bool (False if Qt is not installed, if there is no screen, or if it is not the main thread)
+        """
+        success = False
+
+        if QtTool.is_application_created():
+            success = True
+
+        # without screen, Qt stops the whole program: it must be checked before
+        elif QT_IS_INSTALLED and QtTool.is_screen_available() and QtTool.check_attribute_type_conformity(applicationName, str):
+            if threading.current_thread() is threading.main_thread():
+                application = QApplication([applicationName])
+                application.setApplicationName(applicationName)
+                QtTool.caller = QtCaller()
+                success = True
+
+        return success
+
+    @staticmethod
+    def run_application():
+        """
+            method used for show the windows until stop_application, or until the last window is closed: the program waits here
+
+                return:
+                    int (code given to stop_application, 0 by default, GRAPHIC_FAILURE_CODE if there is no application)
+        """
+        exitCode = GRAPHIC_FAILURE_CODE
+
+        if QtTool.is_window_thread():
+            exitCode = QApplication.exec()
+
+        return exitCode
+
+    @staticmethod
+    def stop_application(exitCode: int = 0):
+        """
+            method used for end run_application, any thread can use it
+
+                return:
+                    bool (False if there is no application)
+        """
+        success = False
+
+        if QtTool.is_application_created() and QtTool.check_attribute_type_conformity(exitCode, int):
+            success = QtTool.call_in_window(QApplication.exit, exitCode)
+
+        return success
+
+    @staticmethod
+    def refresh_application():
+        """
+            method used for let the windows work once, during a long work of the main thread
+            (a long work must rather be done in another thread, which uses call_in_window)
+
+                return:
+                    bool
+        """
+        success = False
+
+        if QtTool.is_window_thread():
+            QApplication.processEvents()
+            success = True
+
+        return success
+
+    """thread and time methods"""
+    @staticmethod
+    def call_in_window(method, *values):
+        """
+            method used for ask to the main thread to call a method: the other threads must use it for change a window
+            (the method is called a little later: its result is not given)
+
+                return:
+                    bool (False if there is no application or if the value is not a method)
+        """
+        success = False
+
+        if QtTool.is_application_created() and QtTool.caller is not None and callable(method):
+            QtTool.caller.callAsked.emit(method, values)
+            success = True
+
+        return success
+
+    @staticmethod
+    def start_timer(method, interval, isRepeated: bool = True):
+        """
+            method used for call a method later, again and again until stop_timer, or only one time with isRepeated=False
+            (interval: in seconds)
+
+                return:
+                    QTimer (None if the timer can not be started, keep it: the timer stops when nobody uses it)
+        """
+        timer = None
+
+        if QtTool.is_window_thread() and callable(method) and QtTool.check_number_conformity(interval) and interval >= 0:
+            if QtTool.check_attribute_type_conformity(isRepeated, bool):
+                timer = QTimer()
+                timer.setSingleShot(isRepeated == False)
+                timer.timeout.connect(lambda: QtTool.execute_method(method))
+                timer.start(round(interval * 1000))
+
+        return timer
+
+    @staticmethod
+    def stop_timer(timer):
+        """
+            method used for stop a timer created by start_timer
+
+                return:
+                    bool (False if the value is not a timer)
+        """
+        success = False
+
+        if QtTool.is_window_thread() and QtTool.check_attribute_type_conformity(timer, QTimer):
+            timer.stop()
+            success = True
+
+        return success
+
+    """widget methods"""
+    @staticmethod
+    def create_widget(parent=None, drawMethod=None, closeMethod=None):
+        """
+            method used for create an empty widget
+                - parent: widget which contains the new one (None: the widget is a window)
+                - drawMethod: method called each time the widget must be drawn, it receives (painter, width, height)
+                - closeMethod: method called when the user closes the window
+
+                return:
+                    QtDrawnWidget (None if the widget can not be created)
+        """
+        widget = None
+
+        if QtTool.is_window_thread() and (parent is None or QtTool.check_widget_conformity(parent)):
+            if all(method is None or callable(method) for method in (drawMethod, closeMethod)):
+                widget = QtDrawnWidget(parent, drawMethod, closeMethod)
+
+        return widget
+
+    @staticmethod
+    def create_window(title: str, width: int = GRAPHIC_WINDOW_WIDTH, height: int = GRAPHIC_WINDOW_HEIGHT, drawMethod=None, closeMethod=None):
+        """
+            method used for create a window, never bigger than the screen: show_widget shows it
+
+                return:
+                    QtDrawnWidget (None if the window can not be created)
+        """
+        window = None
+
+        if QtTool.check_attribute_type_conformity(title, str) and QtTool.check_size_conformity(width) and QtTool.check_size_conformity(height):
+            window = QtTool.create_widget(None, drawMethod, closeMethod)
+
+            if window is not None:
+                screenWidth, screenHeight = QtTool.get_screen_size()
+                window.setWindowTitle(title)
+                window.resize(round(min(width, screenWidth)), round(min(height, screenHeight)))
+
+        return window
+
+    @staticmethod
+    def show_widget(widget, isFullScreen: bool = False):
+        """
+            method used for show a widget or a window, on all the screen with isFullScreen=True (example: a tablet on a wall)
+
+                return:
+                    bool
+        """
+        success = False
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(widget) and QtTool.check_attribute_type_conformity(isFullScreen, bool):
+            if isFullScreen:
+                widget.showFullScreen()
+            else:
+                widget.show()
+
+            success = True
+
+        return success
+
+    @staticmethod
+    def hide_widget(widget):
+        """
+            method used for hide a widget, show_widget shows it again
+
+                return:
+                    bool
+        """
+        success = False
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(widget):
+            widget.hide()
+            success = True
+
+        return success
+
+    @staticmethod
+    def close_widget(widget):
+        """
+            method used for close a window, like the user does
+
+                return:
+                    bool
+        """
+        success = False
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(widget):
+            success = widget.close()
+
+        return success
+
+    @staticmethod
+    def place_widget(widget, area: tuple):
+        """
+            method used for place a widget in its parent, or a window on the screen
+
+                return:
+                    bool
+        """
+        success = False
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(widget) and QtTool.check_area_conformity(area):
+            widget.setGeometry(*[round(value) for value in area])
+            success = True
+
+        return success
+
+    @staticmethod
+    def redraw_widget(widget):
+        """
+            method used for ask a new drawing of a widget, when a value changed: Qt calls the drawMethod a little later
+
+                return:
+                    bool
+        """
+        success = False
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(widget):
+            widget.update()
+            success = True
+
+        return success
+
+    @staticmethod
+    def save_widget_picture(widget, filePath: str):
+        """
+            method used for save a picture of a widget in a file (.png, .jpg), its folder must exist
+
+                return:
+                    bool
+        """
+        success = False
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(widget) and QtTool.check_attribute_type_conformity(filePath, str):
+            success = widget.grab().save(filePath)
+
+        return success
+
+    """touch methods"""
+    @staticmethod
+    def listen_touch(widget, gestureMethod):
+        """
+            method used for receive the gestures of the finger, or of the mouse, on a widget (see the touch values of globalValues.py)
+            (gestureMethod receives the name of the gesture and its point: ("tap", (x, y)), its order is: press, drag..., gesture, release)
+
+                return:
+                    bool
+        """
+        success = False
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(widget) and callable(gestureMethod):
+            # only one method by widget: the new one replaces the old one
+            QtTool.stop_listen_touch(widget)
+            widget.sennaTouchListener = QtTouchListener(widget, gestureMethod)
+            success = True
+
+        return success
+
+    @staticmethod
+    def stop_listen_touch(widget):
+        """
+            method used for stop receiving the gestures of a widget
+
+                return:
+                    bool (False if the widget was not listened)
+        """
+        success = False
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(widget) and getattr(widget, "sennaTouchListener", None) is not None:
+            widget.removeEventFilter(widget.sennaTouchListener)
+            widget.sennaTouchListener.cancel_touch()
+            widget.sennaTouchListener.deleteLater()
+            widget.sennaTouchListener = None
+            success = True
+
+        return success
+
+    @staticmethod
+    def enable_touch_scroll(widget):
+        """
+            method used for scroll the content of a scroll area with the finger, like on a phone
+
+                return:
+                    bool
+        """
+        success = False
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(widget):
+            # left button: the finger and the mouse can both scroll
+            QScroller.grabGesture(widget, QScroller.ScrollerGestureType.LeftMouseButtonGesture)
+            success = QScroller.hasScroller(widget)
+
+        return success
+
+    """draw methods"""
+    @staticmethod
+    def draw_rectangle(painter, area: tuple, color: str, secondColor: str = "", radius=0, opacity=100, borderColor: str = "", borderWidth=1):
+        """
+            method used for draw a full rectangle
+                - secondColor: the color changes softly from color (top) to secondColor (bottom)
+                - radius: size of the rounded corners
+
+                return:
+                    bool
+        """
+        success = False
+        firstQtColor = QtTool.get_color(color, opacity)
+        secondQtColor = QtTool.get_color(secondColor if secondColor != "" else color, opacity)
+        borderQtColor = QtTool.get_color(borderColor if borderColor != "" else color, opacity)
+
+        if QtTool.check_painter_conformity(painter) and QtTool.check_area_conformity(area) and None not in (firstQtColor, secondQtColor, borderQtColor):
+            if QtTool.check_number_conformity(radius) and radius >= 0 and QtTool.check_size_conformity(borderWidth):
+                rectangle = QRectF(*area)
+                gradient = QLinearGradient(rectangle.topLeft(), rectangle.bottomLeft())
+                gradient.setColorAt(0, firstQtColor)
+                gradient.setColorAt(1, secondQtColor)
+
+                painter.save()
+                painter.setBrush(gradient)
+                painter.setPen(Qt.PenStyle.NoPen)
+
+                if borderColor != "":
+                    painter.setPen(QPen(borderQtColor, borderWidth))
+                    # half of the line is outside of a rectangle: without it, the border would be cut
+                    rectangle.adjust(borderWidth / 2, borderWidth / 2, -borderWidth / 2, -borderWidth / 2)
+
+                painter.drawRoundedRect(rectangle, radius, radius)
+                painter.restore()
+                success = True
+
+        return success
+
+    @staticmethod
+    def draw_shadow(painter, area: tuple, radius=0, size=10):
+        """
+            method used for draw a soft shadow around an area, before drawing the area
+            (it is heavy: draw it in a picture, see create_picture)
+
+                return:
+                    bool
+        """
+        success = False
+
+        if QtTool.check_painter_conformity(painter) and QtTool.check_area_conformity(area) and QtTool.check_number_conformity(radius) and radius >= 0 and QtTool.check_size_conformity(size):
+            painter.save()
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QtTool.get_color("#000000", GRAPHIC_SHADOW_OPACITY))
+
+            # several transparent rectangles, from the biggest to the smallest: the center is darker
+            for margin in range(math.ceil(size), 0, -2):
+                painter.drawRoundedRect(QRectF(*area).adjusted(-margin / 2, -margin / 4, margin / 2, margin), radius + margin / 2, radius + margin / 2)
+
+            painter.restore()
+            success = True
+
+        return success
+
+    @staticmethod
+    def draw_light(painter, area: tuple, color: str, opacity=25, radius=0):
+        """
+            method used for draw a light in the center of an area, it disappears softly before the borders
+
+                return:
+                    bool
+        """
+        success = False
+        lightColor = QtTool.get_color(color, opacity)
+        endColor = QtTool.get_color(color, 0)
+
+        if QtTool.check_painter_conformity(painter) and QtTool.check_area_conformity(area) and lightColor is not None and QtTool.check_number_conformity(radius) and radius >= 0:
+            rectangle = QRectF(*area)
+            gradient = QRadialGradient(rectangle.center(), max(1, area[2] / 2, area[3] / 2))
+            gradient.setColorAt(0, lightColor)
+            gradient.setColorAt(1, endColor)
+
+            painter.save()
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(gradient)
+            painter.drawRoundedRect(rectangle, radius, radius)
+            painter.restore()
+            success = True
+
+        return success
+
+    @staticmethod
+    def draw_text(painter, area: tuple, text: str, color: str, size=14, families: list = None, isBold: bool = False, alignment: str = "left", opacity=100):
+        """
+            method used for draw a text on one line, in the middle of the height of an area: a too long text ends with "..."
+            (alignment: left, center or right)
+
+                return:
+                    bool
+        """
+        success = False
+        font = QtTool.get_font(size, families, isBold)
+        textColor = QtTool.get_color(color, opacity)
+
+        if QtTool.check_painter_conformity(painter) and QtTool.check_area_conformity(area) and font is not None and textColor is not None:
+            if QtTool.check_attribute_type_conformity(text, str) and alignment in GRAPHIC_ALIGNMENTS:
+                qtAlignments = {"left": Qt.AlignmentFlag.AlignLeft, "center": Qt.AlignmentFlag.AlignHCenter, "right": Qt.AlignmentFlag.AlignRight}
+                visibleText = QFontMetricsF(font).elidedText(" ".join(text.splitlines()), Qt.TextElideMode.ElideRight, area[2])
+
+                painter.save()
+                painter.setFont(font)
+                painter.setPen(textColor)
+                painter.drawText(QRectF(*area), qtAlignments[alignment] | Qt.AlignmentFlag.AlignVCenter | Qt.TextFlag.TextSingleLine, visibleText)
+                painter.restore()
+                success = True
+
+        return success
+
+    @staticmethod
+    def draw_line(painter, points: list, color: str, width=1, opacity=100):
+        """
+            method used for draw a line which goes through several points: [(x, y), (x, y)...]
+
+                return:
+                    bool
+        """
+        success = False
+        lineColor = QtTool.get_color(color, opacity)
+
+        if QtTool.check_painter_conformity(painter) and lineColor is not None and QtTool.check_size_conformity(width):
+            if QtTool.check_attribute_type_conformity(points, (list, tuple)) and len(points) >= 2 and all(TouchTool.check_point_conformity(point) for point in points):
+                painter.save()
+                painter.setBrush(Qt.BrushStyle.NoBrush)
+                painter.setPen(QPen(lineColor, width, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+                painter.drawPolyline(QPolygonF([QPointF(*point) for point in points]))
+                painter.restore()
+                success = True
+
+        return success
+
+    @staticmethod
+    def draw_circle(painter, center: tuple, radius, color: str, opacity=100):
+        """
+            method used for draw a full circle
+
+                return:
+                    bool
+        """
+        success = False
+        circleColor = QtTool.get_color(color, opacity)
+
+        if QtTool.check_painter_conformity(painter) and circleColor is not None and TouchTool.check_point_conformity(center) and QtTool.check_size_conformity(radius):
+            painter.save()
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(circleColor)
+            painter.drawEllipse(QPointF(*center), radius, radius)
+            painter.restore()
+            success = True
+
+        return success
+
+    @staticmethod
+    def draw_arc(painter, area: tuple, color: str, percentage=100, width=10, angle=GRAPHIC_GAUGE_ANGLE, opacity=100):
+        """
+            method used for draw the line of a round gauge, open at the bottom
+                - percentage: part of the line which is drawn, from the left
+                - angle: size of the complete line in degrees (360: complete circle)
+
+                return:
+                    bool
+        """
+        success = False
+        arcColor = QtTool.get_color(color, opacity)
+
+        if QtTool.check_painter_conformity(painter) and QtTool.check_area_conformity(area) and arcColor is not None and QtTool.check_size_conformity(width):
+            if QtTool.check_opacity_conformity(percentage) and QtTool.check_size_conformity(angle) and angle <= GRAPHIC_FULL_CIRCLE:
+                # the line stays inside of the area, and the gauge stays round in a rectangle
+                size = max(0, min(area[2], area[3]) - width)
+                circle = QRectF(area[0] + (area[2] - size) / 2, area[1] + (area[3] - size) / 2, size, size)
+                # Qt: 0 degree on the right, it turns to the left, and its unit is 1/16 of a degree
+                startAngle = 90 + angle / 2
+
+                painter.save()
+                painter.setBrush(Qt.BrushStyle.NoBrush)
+                painter.setPen(QPen(arcColor, width, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+
+                # a round line of 0 degree would still draw a point
+                if percentage > 0:
+                    painter.drawArc(circle, round(startAngle * 16), round(-angle * percentage / 100 * 16))
+
+                painter.restore()
+                success = True
+
+        return success
+
+    """picture methods"""
+    @staticmethod
+    def create_picture(width, height, drawMethod, pixelRatio=1):
+        """
+            method used for draw in memory: a heavy drawing is done one time, then draw_picture shows it quickly
+            (pixelRatio: 2 for a very precise screen; drawMethod receives (painter, width, height))
+
+                return:
+                    QPixmap (None if the picture can not be created or if the drawMethod raised an error)
+        """
+        picture = None
+
+        if QtTool.is_window_thread() and callable(drawMethod) and all(QtTool.check_size_conformity(value) for value in (width, height, pixelRatio)):
+            newPicture = QPixmap(math.ceil(width * pixelRatio), math.ceil(height * pixelRatio))
+
+            # a too big picture is empty: there is not enough memory
+            if newPicture.isNull() == False:
+                newPicture.setDevicePixelRatio(pixelRatio)
+                newPicture.fill(Qt.GlobalColor.transparent)
+                painter = QPainter(newPicture)
+                painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+
+                if QtTool.execute_method(drawMethod, painter, width, height):
+                    picture = newPicture
+
+                painter.end()
+
+        return picture
+
+    @staticmethod
+    def load_picture(filePath: str):
+        """
+            method used for read a picture in a file (.png, .jpg...)
+
+                return:
+                    QPixmap (None if the file is not found or is not a picture)
+        """
+        picture = None
+
+        if QtTool.is_window_thread() and QtTool.check_attribute_type_conformity(filePath, str) and os.path.isfile(filePath):
+            newPicture = QPixmap(filePath)
+
+            if newPicture.isNull() == False:
+                picture = newPicture
+
+        return picture
+
+    @staticmethod
+    def draw_picture(painter, area: tuple, picture, opacity=100):
+        """
+            method used for draw a picture given by create_picture or load_picture, stretched to the size of the area
+
+                return:
+                    bool
+        """
+        success = False
+
+        if QtTool.check_painter_conformity(painter) and QtTool.check_area_conformity(area) and QtTool.check_opacity_conformity(opacity):
+            if QtTool.check_attribute_type_conformity(picture, QPixmap) and picture.isNull() == False:
+                painter.save()
+                painter.setOpacity(opacity / 100)
+                painter.drawPixmap(QRectF(*area), picture, QRectF(picture.rect()))
+                painter.restore()
+                success = True
+
+        return success
