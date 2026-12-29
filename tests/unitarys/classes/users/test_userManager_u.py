@@ -31,6 +31,7 @@ class Test_userManager_u(UsersTests, CommonClassTests_u, unittest.TestCase):
                 failed writing
                 login and logout
                 change password
+                waiting time is exact
                 login pauses and sessions
                 old fingerprint becomes stronger
                 category of a mod
@@ -107,6 +108,13 @@ class Test_userManager_u(UsersTests, CommonClassTests_u, unittest.TestCase):
 
     def test_first_administrator(self):
         assert self.instance.create_first_administrator("a", PASSWORD) == False
+
+    def test_waiting_time_is_exact(self):
+        # with this value of the clock, the computer finds a little more than 60 seconds
+        with mock.patch("classes.users.userManager.time.monotonic", return_value=32747.871107165625):
+            for index in range(5):
+                self.instance.login("lea", "wrong password")
+            assert self.instance.get_waiting_time("lea") == 60
 
     def test_login_pauses_and_sessions(self):
         assert (self.instance.get_login_pauses(), self.instance.read_sessions()) == ([], [])
