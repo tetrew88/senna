@@ -26,7 +26,7 @@ class TouchTool(Tool):
                 TouchTool.get_gesture((10, 10), (12, 11), 0.1) -> "tap"
                 TouchTool.get_gesture((10, 10), (200, 15), 0.2) -> "swipeRight"
 
-            gestures (see the touch values of globalValues.py):
+            gestures (see the touch values of globalValues):
                 tap: short touch, without movement
                 longPress: long touch, without movement
                 swipeLeft, swipeRight, swipeUp, swipeDown: quick movement in a direction

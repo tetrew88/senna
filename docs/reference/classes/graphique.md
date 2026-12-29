@@ -354,7 +354,7 @@ set_gesture_method(gesture: str, method)
 
 ```text
 choose the method called when the user does a gesture on the element, it receives the element
-(gesture: see the touch values of globalValues.py; None in place of the method: nothing is called)
+(gesture: see the touch values of globalValues; None in place of the method: nothing is called)
 ```
 
 Renvoie : bool (False if the gesture is unknown or if the value is not a method)
@@ -1453,7 +1453,7 @@ listen_touch(widget, gestureMethod)
 ```
 
 ```text
-receive the gestures of the finger, or of the mouse, on a widget (see the touch values of globalValues.py)
+receive the gestures of the finger, or of the mouse, on a widget (see the touch values of globalValues)
 (gestureMethod receives the name of the gesture and its point: ("tap", (x, y)), its order is: press, drag..., gesture, release)
 ```
 
@@ -1682,7 +1682,7 @@ class contained all basic information/functionality of a touch tool: it recogniz
         TouchTool.get_gesture((10, 10), (12, 11), 0.1) -> "tap"
         TouchTool.get_gesture((10, 10), (200, 15), 0.2) -> "swipeRight"
 
-    gestures (see the touch values of globalValues.py):
+    gestures (see the touch values of globalValues):
         tap: short touch, without movement
         longPress: long touch, without movement
         swipeLeft, swipeRight, swipeUp, swipeDown: quick movement in a direction

@@ -355,7 +355,7 @@ class QtTool(Tool):
                         set_text_field_text: method used for change the text of a field, the changeMethod is not called (return: bool)
 
                     touch methods:
-                        listen_touch: method used for receive the gestures of the finger, or of the mouse, on a widget (see the touch values of globalValues.py) (return: bool)
+                        listen_touch: method used for receive the gestures of the finger, or of the mouse, on a widget (see the touch values of globalValues) (return: bool)
                         stop_listen_touch: method used for stop receiving the gestures of a widget (return: bool (False if the widget was not listened))
                         create_scroll_area: method used for create an area whose content can be higher than itself: the finger or the wheel of the mouse scrolls it (return: QScrollArea (None if the area can not be created))
                         get_scroll_content: method used for get the widget which moves in a scroll area (return: QtDrawnWidget (None if the value is not a scroll area))
@@ -1118,7 +1118,7 @@ class QtTool(Tool):
     @staticmethod
     def listen_touch(widget, gestureMethod):
         """
-            method used for receive the gestures of the finger, or of the mouse, on a widget (see the touch values of globalValues.py)
+            method used for receive the gestures of the finger, or of the mouse, on a widget (see the touch values of globalValues)
             (gestureMethod receives the name of the gesture and its point: ("tap", (x, y)), its order is: press, drag..., gesture, release)
 
                 return:

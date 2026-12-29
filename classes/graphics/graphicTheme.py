@@ -96,7 +96,7 @@ class GraphicTheme(MainClass):
                     className: name of the class (str)
                     classDescription: description of the class (str)
 
-                theme informations (the names of the values are in the graphic theme values of globalValues.py):
+                theme informations (the names of the values are in the graphic theme values of globalValues):
                     themeName: name of the theme (str)
                     themeColors: colors of the theme (dict ({name: "#rrggbb"}))
                     themeFonts: fonts of the theme, by order of preference (dict ({name: list of str}))

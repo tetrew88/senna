@@ -20,7 +20,7 @@ Attributs ajoutés par `Event` :
 - `event` : short text of what happened, it is also the message of the exception (str)
 - `subEvent` : free text used for give more precision on the event (str)
 - `eventDatetime` : datetime of the event, in UTC (datetime) (readonly)
-- `eventCode` : code of the event, see the error code values of globalValues.py (int (0: no code))
+- `eventCode` : code of the event, see the error code values of globalValues (int (0: no code))
 - `eventLevel` : level of the event (int (0: default, 1: low, 2: medium, 3: high))
 - `processed` : allow to know if the event was processed, see treat and untreat (bool)
 - `strEventDatetime` : text in the local time of the computer (str) (readonly)

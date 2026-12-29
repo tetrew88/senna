@@ -856,7 +856,7 @@ class GraphicElement(MainClass):
     def set_gesture_method(self, gesture: str, method):
         """
             method used for choose the method called when the user does a gesture on the element, it receives the element
-            (gesture: see the touch values of globalValues.py; None in place of the method: nothing is called)
+            (gesture: see the touch values of globalValues; None in place of the method: nothing is called)
 
                 return:
                     bool (False if the gesture is unknown or if the value is not a method)
