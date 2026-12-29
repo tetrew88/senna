@@ -3327,6 +3327,54 @@ create the page which asks the name and the password, or creates the first admin
 
 Renvoie : None
 
+#### `add_first_user`
+
+```python
+add_first_user(card: GraphicElement)
+```
+
+```text
+propose the first account: the user of the computer with its password, or a name and a password chosen for senna
+```
+
+Renvoie : None
+
+#### `choose_first_user`
+
+```python
+choose_first_user()
+```
+
+```text
+choose a password for senna, in place of the one of the computer
+```
+
+Renvoie : None
+
+#### `ask_system_user`
+
+```python
+ask_system_user()
+```
+
+```text
+method called by the button which creates the first account with the user of the computer
+```
+
+Renvoie : None
+
+#### `create_system_user`
+
+```python
+create_system_user(password: str)
+```
+
+```text
+create the first administrator with the user of the computer: the computer checks the password, then senna only keeps its own fingerprint
+```
+
+Renvoie : bool
+
 #### `is_first_start`
 
 ```python

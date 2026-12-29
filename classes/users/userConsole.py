@@ -102,6 +102,7 @@ class UserConsole(MainClass):
                 terminal methods:
                     ask: method used for ask a text to the user (return: str)
                     ask_password: method used for ask a password two times, it is not shown (return: str ("" if it is not conform))
+                    ask_system_password: method used for ask the password of the user of the computer, for the first account (return: str ("" if the user wants to choose another one, or if it can not be used))
                     write: method used for write a text in the terminal (return: None)
     """
 
@@ -170,10 +171,17 @@ class UserConsole(MainClass):
                     bool
         """
         success = False
-        name = self.ask("name").strip()
+        name = PasswordTool.get_system_user_name()
+        password = ""
 
         if isFirst:
-            password = self.ask_password()
+            password = self.ask_system_password(manager, name)
+
+        if password == "":
+            name = self.ask("name").strip()
+
+        if isFirst:
+            password = password or self.ask_password()
             success = password != "" and manager.create_first_administrator(name, password)
         else:
             category = self.ask("category", ", ".join(manager.get_categories())).strip()
@@ -209,6 +217,21 @@ class UserConsole(MainClass):
                     str
         """
         return input(USER_CONSOLE_TEXTS[name].format(*values))
+
+    def ask_system_password(self, manager: UserManager, userName: str):
+        """
+            method used for ask the password of the user of the computer, for the first account
+
+                return:
+                    str ("" if the user wants to choose another one, or if it can not be used)
+        """
+        password = getpass.getpass(USER_CONSOLE_TEXTS["systemPassword"].format(userName))
+
+        if password != "" and (PasswordTool.check_password_conformity(password) == False or manager.check_system_password(password) is not True):
+            self.write("systemFailed")
+            password = ""
+
+        return password
 
     def ask_password(self):
         """

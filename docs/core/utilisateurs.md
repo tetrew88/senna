@@ -31,12 +31,17 @@ classDiagram
 
 ## Le premier compte
 
-Au premier démarrage, l'accueil demande de créer l'administrateur. Seul l'écran de la machine le permet, jamais le réseau ni le navigateur.
+Au premier démarrage, l'accueil propose un **compte de base** : le nom de ta session sur la machine (par exemple `senna` sur le Raspberry), en administrateur. Tape une fois le mot de passe de cette session. La machine le vérifie, puis senna crée le compte.
+
+- senna ne garde que sa propre empreinte. Si tu changes ensuite le mot de passe de la machine, celui de senna ne change pas.
+- Un code PIN n'est pas un mot de passe. Dans ce cas, ou si le mot de passe fait moins de 8 caractères, touche **Choisir un autre mot de passe**.
+
+Seul l'écran de la machine le permet, jamais le réseau ni le navigateur.
 
 Sur une machine sans écran, utilise le terminal :
 
 ```bash
-python userLauncher.py                    # crée l'administrateur, puis montre les comptes
+python userLauncher.py                    # crée le compte de base, puis montre les comptes
 python userLauncher.py create             # crée un autre compte
 python userLauncher.py password tetrew    # donne un nouveau mot de passe
 ```

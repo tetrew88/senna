@@ -16,6 +16,7 @@ class Test_homeApplicationUsers_u(HomeUsersTests, unittest.TestCase):
 
             test list:
                 page without accounts
+                user of the computer
                 category text
                 messages of a refused login
                 password of the account page
@@ -33,6 +34,22 @@ class Test_homeApplicationUsers_u(HomeUsersTests, unittest.TestCase):
         home.load_session()
         home.show_page("account")
         assert (home.get_window().windowPage, home.is_login_needed(), home.is_allowed("Admin")) == ("home", False, True)
+
+    def test_user_of_the_computer(self):
+        # password good for the computer, but too short for senna
+        self.systemAnswer = True
+        assert self.home.create_system_user("short") == False
+        assert (self.home._systemUserIsProposed, self.home.get_user_identifier().get_users()) == (False, [])
+
+        # name that senna can not use
+        self.home._systemUserIsProposed = True
+        with mock.patch.object(PasswordTool, "get_system_user_name", return_value="a" * 40):
+            self.open_home()
+            assert self.home.get_element("firstName").inputValue == ""
+
+        self.home._accountWorkInProgress = True
+        self.home.ask_system_user()
+        assert self.home.get_user_identifier().get_users() == []
 
     def test_category_text(self):
         assert self.home.get_category_text("Admin") == "Administrateur"

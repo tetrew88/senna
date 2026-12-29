@@ -16,11 +16,14 @@ class Test_homeApplicationUsers_f(HomeUsersTests, unittest.TestCase):
                 2. Stay connected: the next home page does not ask the password
                 3. Management of the accounts by the administrator
                 4. Change of its own password
+                5. First account with the user of the computer
+                6. Password that the computer can not check
     """
 
     def test_scenario_first_start(self):
         home = self.open_home()
         assert (home.get_window().windowPage, home.get_window().sideBarIsVisible) == ("login", False)
+        self.touch_choose_first()
 
         self.write_in(firstName="tetrew", firstPassword="motdepasse1", firstPasswordAgain="other")
         self.touch("createFirst")
@@ -47,6 +50,40 @@ class Test_homeApplicationUsers_f(HomeUsersTests, unittest.TestCase):
         assert (home.get_element("loginName").inputValue, home.get_element("loginPassword").inputValue) == ("tetrew", "")
         self.login("Tetrew", "motdepasse1")
         self.wait_page("settings")
+
+    def test_scenario_user_of_the_computer(self):
+        home = self.open_home()
+        assert home.get_element("systemUser").displayText == HOME_TEXTS["systemUser"].format("senna")
+
+        # wrong password, then too many ones
+        self.systemAnswer = False
+        for index in range(5):
+            self.write_in(systemPassword="wrong password")
+            self.touch("createSystem")
+            self.wait_message("login", "passwordFailed")
+        assert home._accountMessage["displayText"] == HOME_TEXTS["loginPaused"].format(60)
+        home.get_user_identifier()._loginErrors.clear()
+
+        self.systemAnswer = True
+        self.write_in(systemPassword="motdepasse1")
+        self.touch("createSystem")
+        self.wait_page("home")
+        assert (home._userSession.userName, home._userSession.userCategory) == ("senna", "Admin")
+        # then the account does not depend on the computer anymore
+        self.systemAnswer = False
+        assert home.get_user_identifier().login("senna", "motdepasse1") is not False
+
+    def test_scenario_password_that_the_computer_can_not_check(self):
+        home = self.open_home()
+        self.write_in(systemPassword="1234")
+        self.touch("createSystem")
+        self.wait_message("login", "passwordFailed")
+        # same name, other password
+        assert home.get_element("firstName").inputValue == "senna"
+        self.write_in(firstPassword="motdepasse1", firstPasswordAgain="motdepasse1")
+        self.touch("createFirst")
+        self.wait_page("home")
+        assert home._userSession.userName == "senna"
 
     def test_scenario_stay_connected(self):
         home = self.open_home()

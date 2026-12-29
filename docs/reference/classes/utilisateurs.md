@@ -203,6 +203,18 @@ ask a text to the user
 
 Renvoie : str
 
+#### `ask_system_password`
+
+```python
+ask_system_password(manager: UserManager, userName: str)
+```
+
+```text
+ask the password of the user of the computer, for the first account
+```
+
+Renvoie : str ("" if the user wants to choose another one, or if it can not be used)
+
 #### `ask_password`
 
 ```python
@@ -958,6 +970,56 @@ compute the fingerprint of a password (slow on purpose)
 
 Renvoie : bytes (b"" if it fails: not enough memory...)
 
+#### `get_system_user_name` *(statique)*
+
+```python
+get_system_user_name()
+```
+
+```text
+get the name of the user of the computer who executes this program
+```
+
+Renvoie : str ("" if it is not known)
+
+#### `check_system_password` *(statique)*
+
+```python
+check_system_password(password: str)
+```
+
+```text
+ask to the computer if a password is the one of the session of this user
+(the computer never gives this password, it only checks it. The answer can take a few seconds: call it in a thread if a window is open)
+```
+
+Renvoie : bool (None if the computer can not check it: PIN code, no password...)
+
+#### `check_pam_password` *(statique)*
+
+```python
+check_pam_password(userName: str, password: str)
+```
+
+```text
+method used by check_system_password on linux and macOS
+```
+
+Renvoie : bool (None if PAM can not check it)
+
+#### `check_windows_password` *(statique)*
+
+```python
+check_windows_password(userName: str, password: str)
+```
+
+```text
+method used by check_system_password on windows
+(a PIN code is not a password: windows refuses it)
+```
+
+Renvoie : bool (None if windows can not check it)
+
 ## SuperUser
 
 Fichier : [`classes/users/superUser.py`](../../../classes/users/superUser.py) · Hérite de : `User`
@@ -1154,6 +1216,19 @@ create the first account, only on the screen or in a terminal of this computer: 
 ```
 
 Renvoie : bool (False if an account already exists)
+
+#### `check_system_password`
+
+```python
+check_system_password(password: str)
+```
+
+```text
+method used before create_first_administrator: the first account can have the name and the password of the user of the computer
+(only for the first account, and with the same pauses as a login: nobody can use senna for guess the password of the computer)
+```
+
+Renvoie : bool (None if the computer can not check it, or if an account already exists)
 
 #### `create_user`
 

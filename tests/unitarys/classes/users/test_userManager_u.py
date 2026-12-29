@@ -23,6 +23,7 @@ class Test_userManager_u(UsersTests, CommonClassTests_u, unittest.TestCase):
                 open
                 users
                 first administrator
+                check system password
                 remove user
                 set user category
                 set user active
@@ -105,6 +106,22 @@ class Test_userManager_u(UsersTests, CommonClassTests_u, unittest.TestCase):
 
     def test_first_administrator(self):
         assert self.instance.create_first_administrator("a", PASSWORD) == False
+
+    def test_check_system_password(self):
+        with mock.patch.object(PasswordTool, "check_system_password", return_value=False) as check, mock.patch.object(PasswordTool, "get_system_user_name", return_value="senna"):
+            # an account exists: the computer is not asked
+            assert self.instance.check_system_password(PASSWORD) is None
+            assert check.called == False
+
+            manager = UserManager(readOnly=False)
+            assert manager.open(UserStorage()) == True
+            assert [manager.check_system_password(PASSWORD) for index in range(6)] == [False] * 6
+            assert (check.call_count, manager.get_waiting_time("senna")) == (5, 60)
+            manager._loginErrors.clear()
+
+            for answer in [True, None]:
+                check.return_value = answer
+                assert manager.check_system_password(PASSWORD) is answer
 
     def test_remove_user(self):
         session = self.instance.login("lea", OTHER_PASSWORD)

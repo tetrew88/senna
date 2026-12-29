@@ -147,6 +147,7 @@ class UserManager(UserIdentifier):
                     get_users: method used for get the accounts in the order of the alphabet, without the fingerprints of their passwords (return: list(User) (None if they can not be read))
                     get_user: method used for get an account, without the fingerprint of its password (return: User (None if it does not exist))
                     create_first_administrator: method used for create the first account, only on the screen or in a terminal of this computer: never from the network (return: bool (False if an account already exists))
+                    check_system_password: method used before create_first_administrator: the first account can have the name and the password of the user of the computer (return: bool (None if the computer can not check it, or if an account already exists))
                     create_user: method used for create an account (return: bool (False if the name is already used, or if a value is not conform))
                     remove_user: method used for remove an account and close its sessions (return: bool (False if it does not exist, or if it is the last administrator))
                     set_user_category: method used for change the rights of an account, its sessions receive them immediately (return: bool (False if it does not exist, or if it is the last administrator))
@@ -363,6 +364,30 @@ class UserManager(UserIdentifier):
         """
         with self._changeLock:
             return self.has_users() == False and self.create_user(userName, password, USER_CATEGORY_ADMIN)
+
+    def check_system_password(self, password: str):
+        """
+            method used before create_first_administrator: the first account can have the name and the password of the user of the computer
+            (only for the first account, and with the same pauses as a login: nobody can use senna for guess the password of the computer)
+
+                return:
+                    bool (None if the computer can not check it, or if an account already exists)
+        """
+        answer = None
+
+        with self._loginLock:
+            if self.has_users() == False:
+                userName = PasswordTool.get_system_user_name()
+                answer = False
+
+                if self.get_waiting_time(userName) == 0:
+                    answer = PasswordTool.check_system_password(password)
+
+                    if answer is False:
+                        self.add_login_error(userName, "")
+                        self.emit_user_event("failedLogin")
+
+        return answer
 
     def create_user(self, userName: str, password: str, userCategory: str = USER_CATEGORY_INVITED):
         """

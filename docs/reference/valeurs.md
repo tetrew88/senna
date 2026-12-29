@@ -542,9 +542,10 @@ HOME_TEXTS = {
     "categoryInvited": "Invit\u00e9",
     "categorySuperUser": "Habitant",
     "categoryUser": "Utilisateur",
-    "changePassword": "Changer le mot de passe",
     "changed": "Appli \u00e0 autoriser",
     "changedText": "\u00ab {} \u00bb : touche ici",
+    "changePassword": "Changer le mot de passe",
+    "chooseFirst": "Choisir un autre mot de passe",
     "color": "Couleur",
     "confirmRemoveUser": "Touche encore pour supprimer",
     "copied": "Ajout\u00e9 : {}",
@@ -599,6 +600,10 @@ HOME_TEXTS = {
     "stayConnected": "Rester connect\u00e9",
     "stop": "Arr\u00eater",
     "stopped": "Arr\u00eat\u00e9e",
+    "systemFailedText": "Choisis un mot de passe pour senna",
+    "systemPassword": "Mot de passe de cet ordinateur",
+    "systemRefused": "Ce n'est pas le mot de passe de cet ordinateur",
+    "systemUser": "Compte de base : {}",
     "themeFailed": "Couleur pas enregistr\u00e9e",
     "themeFailedText": "V\u00e9rifie graphicTheme.json",
     "title": "senna",
@@ -1220,7 +1225,23 @@ USER_CONSOLE_TEXTS = {
     "name": "Nom : ",
     "password": "Mot de passe ({} caractères ou plus, il ne s'affiche pas) : ",
     "passwordAgain": "Encore une fois : ",
+    "systemFailed": "Le mot de passe de cet ordinateur n'est pas utilisable ici : choisis-en un pour senna.",
+    "systemPassword": "Mot de passe de {} sur cet ordinateur (il ne s'affiche pas, vide pour en choisir un autre) : ",
     "unavailable": "Les comptes ne peuvent pas être lus : vérifie le dossier .senna/users.",
     "user": "- {} ({})"
 }
+
+# check of the password of the session of the computer (linux and macOS: PAM, windows: LogonUserW)
+# libraries and services of PAM tried one after the other, answers of PAM: success, wrong password
+PAM_LIBRARIES = ["libpam.so.0", "/usr/lib/libpam.2.dylib"]
+PAM_SERVICES_FOLDER = "/etc/pam.d"
+PAM_SERVICES = ["login", "checkpw", "common-auth", "system-auth"]
+PAM_SUCCESS_CODE = 0
+PAM_WRONG_PASSWORD_CODE = 7
+PAM_HIDDEN_QUESTION = 1
+
+# LogonUserW: a login "by the network" does not open a session, and answer of windows for a wrong password
+WINDOWS_LOGON_NETWORK = 3
+WINDOWS_LOGON_PROVIDER = 0
+WINDOWS_WRONG_PASSWORD_CODE = 1326
 ```

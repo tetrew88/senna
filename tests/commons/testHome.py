@@ -2,6 +2,9 @@
     tools shared by the tests of the home page: the folder of the user is a temporary folder
 """
 
+"""extra import"""
+from unittest import mock
+
 """core imports"""
 from tests.commons.testGraphicApplications import *
 from classes.applications.homeApplication import *
@@ -98,6 +101,12 @@ class HomeUsersTests(HomeTests):
     def setUp(self):
         HomeTests.setUp(self)
         HomeApplication.create_user_identifier = self.identifierMethod
+        # the real password of the computer is never checked by the tests
+        self.systemAnswer = None
+        for name, method in [("get_system_user_name", lambda: "senna"), ("check_system_password", lambda password: self.systemAnswer)]:
+            patch = mock.patch.object(PasswordTool, name, side_effect=method)
+            patch.start()
+            self.addCleanup(patch.stop)
         self.home = self.create_home()
 
     def write_in(self, **values):
@@ -125,10 +134,19 @@ class HomeUsersTests(HomeTests):
 
         assert self.wait_for(is_shown, 10) == True, self.home._accountMessage
 
+    def touch_choose_first(self):
+        """
+            method used for choose a password for senna, in place of the one of the computer
+        """
+        if self.home.get_element("firstName") is None:
+            self.touch("chooseFirst")
+            assert self.wait_for(lambda: self.home.get_element("firstName") is not None) == True
+
     def create_admin(self):
         """
             method used for create the first account on the login page
         """
+        self.touch_choose_first()
         self.write_in(firstName="tetrew", firstPassword="motdepasse1", firstPasswordAgain="motdepasse1")
         self.touch("createFirst")
         self.wait_page("home")

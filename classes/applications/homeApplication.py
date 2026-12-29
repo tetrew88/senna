@@ -62,6 +62,7 @@ from classes.tools.passwordTools.passwordTool import PasswordTool
 from classes.tools.processTools.processTool import ProcessTool
 from classes.tools.secretKeyTools.secretKeyTool import SecretKeyTool
 from classes.tools.timeTools.timeTool import TimeTool
+from classes.users.user import User
 from classes.users.userManager import UserManager
 
 """basic values"""
@@ -273,6 +274,10 @@ class HomeApplication(GraphicApplication):
                     is_first_start: method used for know if the first administrator must be created, only on the computer which keeps the accounts and on its own screen (return: bool)
                     ask_login: method called by the button of the login page: the check of a password is slow, a thread does it (return: None)
                     login_user: method used for login a user on the screen of this computer (return: bool)
+                    add_first_user: method used for propose the first account: the user of the computer with its password, or a name and a password chosen for senna (return: None)
+                    choose_first_user: method used for choose a password for senna, in place of the one of the computer (return: None)
+                    ask_system_user: method called by the button which creates the first account with the user of the computer (return: None)
+                    create_system_user: method used for create the first administrator with the user of the computer: the computer checks the password, then senna only keeps its own fingerprint (return: bool)
                     ask_first_user: method called by the button which creates the first administrator (return: None)
                     create_first_user: method used for create the first administrator, then login (return: bool)
                     check_new_password: method used for check a password written two times, a message tells what is wrong (return: bool)
@@ -314,6 +319,7 @@ class HomeApplication(GraphicApplication):
     _accountMessage = None
     _loginName = ""
     _loginStay = False
+    _systemUserIsProposed = True
     _shownUser = ""
     _removedUser = ""
 
@@ -661,7 +667,7 @@ class HomeApplication(GraphicApplication):
             modManager = self.get_mod_manager()
             state = [[(name, modManager.get_mod(name).modChecksum) for name in modManager.modsNames], modManager.get_unauthorized_mods(), message]
         elif page == "login":
-            state = [self.get_user_identifier().is_available(), self.is_first_start(), self._accountMessage]
+            state = [self.get_user_identifier().is_available(), self.is_first_start(), self._systemUserIsProposed, self._accountMessage]
         elif page == "account":
             state = [getattr(self._userSession, "userName", ""), getattr(self._userSession, "userCategory", ""), self._accountMessage]
         elif page == "users":
@@ -1496,11 +1502,7 @@ class HomeApplication(GraphicApplication):
         elif identifier.is_available() == False:
             card.add_element(self.create("Label", "loginText", displayText=self.get_text("loginUnavailable")))
         elif self.is_first_start():
-            card.cardTitle = self.get_text("firstUser")
-            card.add_element(self.create("TextInput", "firstName", inputText=self.get_text("userName"), inputMaxLength=MAX_USER_NAME_LENGTH))
-            card.add_element(self.create("PasswordInput", "firstPassword", inputText=self.get_text("newPassword", MIN_PASSWORD_LENGTH), inputMaxLength=MAX_PASSWORD_LENGTH))
-            card.add_element(self.create("PasswordInput", "firstPasswordAgain", inputText=self.get_text("passwordAgain"), inputMaxLength=MAX_PASSWORD_LENGTH))
-            card.add_element(self.create_button("createFirst", self.get_text("createUser"), lambda value: self.ask_first_user(), buttonIsMain=True))
+            self.add_first_user(card)
         else:
             card.add_element(self.create("TextInput", "loginName", inputText=self.get_text("userName"), inputMaxLength=MAX_USER_NAME_LENGTH, inputValue=self._loginName))
             card.add_element(self.create("PasswordInput", "loginPassword", inputText=self.get_text("password"), inputMaxLength=MAX_PASSWORD_LENGTH))
@@ -1508,6 +1510,78 @@ class HomeApplication(GraphicApplication):
             card.add_element(self.create_button("loginButton", self.get_text("loginButton"), lambda value: self.ask_login(), buttonIsMain=True))
 
         self.get_window().add_page_element("login", card)
+
+    def add_first_user(self, card: GraphicElement):
+        """
+            method used for propose the first account: the user of the computer with its password, or a name and a password chosen for senna
+
+                return:
+                    None
+        """
+        card.cardTitle = self.get_text("firstUser")
+        name = PasswordTool.get_system_user_name()
+
+        # a name that senna can not use is not proposed
+        if User.get_name_key(name) == "":
+            name = ""
+
+        if self._systemUserIsProposed and name != "":
+            card.add_element(self.create("Label", "systemUser", displayText=self.get_text("systemUser", name)))
+            card.add_element(self.create("PasswordInput", "systemPassword", inputText=self.get_text("systemPassword"), inputMaxLength=MAX_PASSWORD_LENGTH))
+            card.add_element(self.create_button("createSystem", self.get_text("createUser"), lambda value: self.ask_system_user(), buttonIsMain=True))
+            card.add_element(self.create_button("chooseFirst", self.get_text("chooseFirst"), lambda value: self.choose_first_user()))
+        else:
+            card.add_element(self.create("TextInput", "firstName", inputText=self.get_text("userName"), inputMaxLength=MAX_USER_NAME_LENGTH, inputValue=name))
+            card.add_element(self.create("PasswordInput", "firstPassword", inputText=self.get_text("newPassword", MIN_PASSWORD_LENGTH), inputMaxLength=MAX_PASSWORD_LENGTH))
+            card.add_element(self.create("PasswordInput", "firstPasswordAgain", inputText=self.get_text("passwordAgain"), inputMaxLength=MAX_PASSWORD_LENGTH))
+            card.add_element(self.create_button("createFirst", self.get_text("createUser"), lambda value: self.ask_first_user(), buttonIsMain=True))
+
+    def choose_first_user(self):
+        """
+            method used for choose a password for senna, in place of the one of the computer
+
+                return:
+                    None
+        """
+        self._systemUserIsProposed = False
+        self.ask_refresh()
+
+    def ask_system_user(self):
+        """
+            method called by the button which creates the first account with the user of the computer
+
+                return:
+                    None
+        """
+        if self._accountWorkInProgress == False:
+            self.execute_account_work(self.create_system_user, self.get_field_text("systemPassword", True))
+
+    def create_system_user(self, password: str):
+        """
+            method used for create the first administrator with the user of the computer: the computer checks the password, then senna only keeps its own fingerprint
+
+                return:
+                    bool
+        """
+        success = False
+
+        if self.is_first_start():
+            name = PasswordTool.get_system_user_name()
+            manager = self.get_user_identifier()
+            answer = manager.check_system_password(password)
+
+            if answer is None or (answer and PasswordTool.check_password_conformity(password) == False):
+                # PIN code, no password, or password too short for senna
+                self._systemUserIsProposed = False
+                self.show_account_message("passwordFailed", "systemFailedText", "error")
+            elif answer:
+                success = self.create_first_user(name, password)
+            elif manager.get_waiting_time(name) > 0:
+                self.show_account_message("passwordFailed", "loginPaused", "error", manager.get_waiting_time(name))
+            else:
+                self.show_account_message("passwordFailed", "systemRefused", "error")
+
+        return success
 
     def is_first_start(self):
         """

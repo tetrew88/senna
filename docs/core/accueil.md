@@ -14,7 +14,7 @@ Depuis le dossier de senna, avec le Python de `.venv` :
 python homeLauncher.py
 ```
 
-La première fois, il demande de créer l'administrateur. Ensuite, il demande un nom et un mot de passe : voir [Comptes des utilisateurs](utilisateurs.md).
+La première fois, il propose de créer ton compte avec le nom et le mot de passe de ta session sur la machine. Ensuite, il demande un nom et un mot de passe : voir [Comptes des utilisateurs](utilisateurs.md).
 
 Un seul accueil peut être ouvert à la fois. Si tu le fermes, les applis continuent, et le prochain accueil les retrouve.
 
