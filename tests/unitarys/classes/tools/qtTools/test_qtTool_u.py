@@ -35,6 +35,7 @@ class Test_qtTool_u(GraphicTests, CommonClassTests_u, unittest.TestCase):
                 resizeMethod
                 text fields
                 scroll area
+                touch ended by a scroll
                 draw_border
                 get_pixel_ratio
                 enable_widget and delete_widget
@@ -554,6 +555,17 @@ class Test_qtTool_u(GraphicTests, CommonClassTests_u, unittest.TestCase):
 
         assert (QtTool.create_scroll_area(None), QtTool.get_scroll_content(window), QtTool.set_scroll_height(None, 1)) == (None, None, False)
         QtTool.delete_widget(window)
+
+    def test_touch_ended_by_a_scroll(self):
+        widget = QtTool.create_window("test", 100, 100)
+        assert QtTool.listen_touch(widget, self.keep_gesture) == True
+        listener = widget.sennaTouchListener
+
+        # Qt ends the touch very far from the screen when the finger begins to scroll: it is not a swipe
+        listener.start_touch((50, 50))
+        listener.end_touch((-16777215, -16777215))
+        assert self.get_gestures_names() == ["press", "release"]
+        QtTool.delete_widget(widget)
 
     def test_draw_border(self):
         picture = self.draw_in_picture(lambda painter, width, height: QtTool.draw_border(painter, (0, 0, width, height), "#ff0000", 4))

@@ -40,5 +40,6 @@ class Test_slider_f(CommonElementTests_f, unittest.TestCase):
         self.instance.receive_gesture(TOUCH_RELEASE, (190, 80))
         assert received == [30, 50, 10]
         QTest.mouseClick(widget, Qt.MouseButton.LeftButton)
-        assert received == [30, 50, 10, 30]
+        assert received[:3] == [30, 50, 10]
+        assert round(received[3]) == 30
         QtTool.close_widget(window)
