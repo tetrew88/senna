@@ -16,6 +16,7 @@ from classes.graphics.elements.graphicElement import GraphicElement
 from classes.mods.modManager import ModManager
 from classes.tools.fileTools.fileTool import FileTool
 from classes.tools.qtTools.qtTool import QtTool
+from classes.users.userSession import UserSession
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of graphic application"
@@ -155,12 +156,21 @@ class GraphicApplication(Application):
                     close_window: method called when the user closes the window: the application stops (return: None)
                     end_window: method used for stop the timers, remove the window and disable the mods, at the end of the application (return: None)
 
+                user methods:
+                    create_user_identifier: method written again by an application which asks a login: the object which checks the accounts (return: UserIdentifier (None: the application does not ask a login))
+                    get_user_identifier: method used for get the object which checks the accounts, created the first time (return: UserIdentifier (None: the application does not ask a login))
+                    set_user_session_token: method used before run by the program which shows the application to a visitor of the network: the visitor is already connected (return: bool)
+                    get_user_session: method used for get the session of the connected user, with its current category (return: UserSession (False if nobody is connected))
+
                 tools methods:
                     get_user_theme_path: method used for get the path of the theme chosen by the user for all the applications (return: str)
     """
 
     # values which only exist in the current program, never saved
     _window = None
+    _userIdentifier = None
+    _userSessionToken = ""
+    _userIsVisitor = False
     _modManager = None
     _webWindow = None
 
@@ -460,6 +470,66 @@ class GraphicApplication(Application):
 
         self.get_mod_manager().disable_mods()
         QtTool.set_error_method(None)
+
+    """user methods"""
+    def create_user_identifier(self):
+        """
+            method written again by an application which asks a login: the object which checks the accounts
+            (UserManager on the computer which keeps the accounts, UserClient on the others)
+
+                return:
+                    UserIdentifier (None: the application does not ask a login)
+        """
+        return None
+
+    def get_user_identifier(self):
+        """
+            method used for get the object which checks the accounts, created the first time
+
+                return:
+                    UserIdentifier (None: the application does not ask a login)
+        """
+        if self._userIdentifier is None:
+            self._userIdentifier = self.create_user_identifier()
+
+        return self._userIdentifier
+
+    def set_user_session_token(self, sessionToken: str):
+        """
+            method used before run by the program which shows the application to a visitor of the network: the visitor is already connected
+            (then the application never asks a password itself, and it never keeps the token)
+
+                return:
+                    bool
+        """
+        success = False
+
+        if self.readOnly == False and UserSession.check_token_conformity(sessionToken):
+            self._userSessionToken = sessionToken
+            self._userIsVisitor = True
+            success = True
+
+        return success
+
+    def get_user_session(self):
+        """
+            method used for get the session of the connected user, with its current category
+
+                example:
+                    session = self.get_user_session()
+
+                    if session is not False and session.has_category("SuperUser"):
+                        ...
+
+                return:
+                    UserSession (False if nobody is connected)
+        """
+        session = False
+
+        if self._userSessionToken != "" and self.get_user_identifier() is not None:
+            session = self.get_user_identifier().check_session(self._userSessionToken)
+
+        return session
 
     """tools methods"""
     def get_user_theme_path(self):

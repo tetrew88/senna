@@ -116,6 +116,7 @@ class WebWindow(MainClass):
 
                 link methods:
                     set_link: method used for choose the application shown, and the two files which speak to the server (return: bool (False if the class is locked))
+                    receive_user: method used before the creation of the window: a visitor who has an account gives its session to the application (return: bool (False if the visitor has no account: its first message is kept for the window))
                     open: method called by the application when its window is ready: it is shown in the browser, not on a screen (return: bool (False if the visitor already left, or if the window can not be created))
                     receive_message: method used for wait the next message of the visitor (return: dict ({} if the visitor left))
                     listen_visitor: work of the thread which receives the messages of the visitor, until it leaves: the application then stops (return: None)
@@ -135,6 +136,9 @@ class WebWindow(MainClass):
     # files which speak to the server
     _inputFile = None
     _outputFile = None
+
+    # first message of a visitor without account, kept by receive_user for open
+    _firstMessage = None
 
     # state of the browser
     _waitingPictures = 0
@@ -190,6 +194,8 @@ class WebWindow(MainClass):
                     ProcessTool.set_senna_program_name(application.applicationName)
                     webWindow = WebWindow(readOnly=False)
                     webWindow.set_link(application, inputFile, outputFile)
+                    # before the content of the window: the application can use it
+                    webWindow.receive_user()
                     exitCode = application.run_for_visitor(webWindow)
                 except Exception as error:
                     # the __init__ written by the user has an error
@@ -233,6 +239,23 @@ class WebWindow(MainClass):
 
         return success
 
+    def receive_user(self):
+        """
+            method used before the creation of the window: a visitor who has an account gives its session to the application
+
+                return:
+                    bool (False if the visitor has no account: its first message is kept for the window)
+        """
+        success = False
+        message = self.receive_message()
+
+        if message.get("kind") == "user":
+            success = self._application.set_user_session_token(message["session"])
+        else:
+            self._firstMessage = message
+
+        return success
+
     def open(self, window):
         """
             method called by the application when its window is ready: it is shown in the browser, not on a screen
@@ -241,9 +264,11 @@ class WebWindow(MainClass):
                     bool (False if the visitor already left, or if the window can not be created)
         """
         success = False
-        # the first message is always the size of the screen of the visitor
-        size = self.receive_message()
+        # the first message is always the size of the screen of the visitor (after its session, see receive_user)
+        size = self._firstMessage
 
+        if size is None:
+            size = self.receive_message()
         if size.get("kind") == "size" and window.set_visitor_size(size["width"], size["height"]) and window.open():
             window.set_visitor_size(size["width"], size["height"])
             self._window = window

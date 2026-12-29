@@ -14,6 +14,7 @@
 | **Classe fille** | une classe qui reprend tout ce que sait faire une autre, sa **mère**, et y ajoute ou change quelque chose |
 | **Clé secrète** | le texte partagé par toutes tes machines, qui sert à signer et à chiffrer |
 | **Client** | un programme qui se connecte à un serveur |
+| **Compte** | un nom, un mot de passe et une catégorie, qui permettent de se connecter à senna |
 | **Core** | le cœur commun à tous les programmes : senna |
 | **Découverte** | la recherche automatique des machines du réseau |
 | **Descripteur** | le texte au début d'une classe, qui explique ce qu'elle contient |
@@ -33,6 +34,7 @@
 | **Réécrire** une méthode | écrire dans une classe fille une nouvelle version d'une méthode de sa mère |
 | **Rotation** | transformer un journal trop gros en archive, et en commencer un nouveau |
 | **Serveur** | un programme qui attend les connexions des autres |
+| **Session** | le temps pendant lequel un utilisateur reste connecté |
 | **Signer** | ajouter à un message la preuve de son origine |
 | **Uuid** | un identifiant unique, créé tout seul |
 | **UTC** | l'heure commune à toute la planète, sans fuseau ni heure d'été |

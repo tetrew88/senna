@@ -113,6 +113,7 @@ senna n'écrit rien pendant l'installation. Plus tard, un dossier `.senna` peut 
 
 | Fichier | Contenu | Créé quand |
 | --- | --- | --- |
+| `.senna/users/` | les [comptes des utilisateurs](core/utilisateurs.md), chiffrés, et leur clé | tu crées le premier compte |
 | `.senna/secret.key` | la [clé secrète](core/securite.md) partagée par tes programmes | un programme crée la clé |
 | `.senna/applicationAuthorizations.json` | les [applications](core/applications.md) que tu as autorisées | tu autorises une application |
 

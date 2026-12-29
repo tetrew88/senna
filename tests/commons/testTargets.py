@@ -72,13 +72,16 @@ from classes.utils.processes.externalProcess import ExternalProcess
 from classes.utils.processes.process import Process
 from classes.utils.processes.sennaProcess import SennaProcess
 from classes.utils.secretKeys.secretKey import SecretKey
+from classes.users.admin import Admin
+from classes.users.superUser import SuperUser
+from classes.users.user import User
 from tests.commons.testPrograms import *
 
 # secret key used by the tests for encrypt the files
 FILE_SECRET_KEY = "cle-des-fichiers-chiffres-des-tests-0123456789"
 
 # values written in the targets by the tests, they must never be in an event
-SECRETS = ["valeur-secrete", "jeton-secret", "compte-secret", "198.51.100.7", "02:00:00:aa:bb:01", FILE_SECRET_KEY]
+SECRETS = ["valeur-secrete", "jeton-secret", "compte-secret", "198.51.100.7", "02:00:00:aa:bb:01", FILE_SECRET_KEY, "cd" * 32]
 
 # first bytes of a png file
 PNG_CONTENT = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
@@ -493,6 +496,43 @@ class SecretKeyTarget(MainClassTarget):
 
     def get_secret_sources(self, directory: str):
         yield SecretKey(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, secretKeyValue=FILE_SECRET_KEY)
+
+
+"""user"""
+# fingerprint of a password only used by these tests
+USER_PASSWORD_HASH = "scrypt$4$8$1$" + "ab" * 16 + "$" + "cd" * 32
+
+class UserTarget(MainClassTarget):
+    """
+        target: the account of a user
+    """
+    targetClass = User
+    setTargetMethods = ["set_target_from_instance", "set_target_from_user"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetUserName": "userName",
+        "targetUserCategory": "userCategory"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetUserName": "",
+        "targetUserCategory": ""
+    }
+    corruptedAttributes = ["_id", "_userName", "_userPasswordHash"]
+
+    def build_source(self):
+        return User(**SOURCE_VALUES, userName="tetrew", userPasswordHash=USER_PASSWORD_HASH)
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), SecretKey(id=666), Message(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        yield "account without name", User(), {"targetUserName": "", "targetUserCategory": "User"}
+        yield "account of a person of the house", SuperUser(userName="lea"), {"targetUserName": "lea", "targetUserCategory": "SuperUser"}
+        yield "account of an administrator", Admin(userName="tetrew", userPasswordHash=USER_PASSWORD_HASH), {"targetUserName": "tetrew", "targetUserCategory": "Admin"}
+
+    def get_secret_sources(self, directory: str):
+        yield User(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, userName="tetrew", userPasswordHash=USER_PASSWORD_HASH)
 
 
 """network client"""

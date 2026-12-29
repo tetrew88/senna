@@ -13,6 +13,8 @@ from globalValues import APPLICATION_RUNNING_FILE_NAME
 from globalValues import BASIC_APPLICATION_START_FILE
 from globalValues import BASIC_APPLICATION_VERSION
 from globalValues import GRAPHIC_MODS_FOLDER_NAME
+from globalValues import HOME_ACCOUNT_PAGES
+from globalValues import HOME_ADMIN_PAGES
 from globalValues import HOME_APPLICATIONS_FOLDER_NAME
 from globalValues import HOME_APPLICATIONS_LOG_FILE_NAME
 from globalValues import HOME_CHOICES
@@ -32,8 +34,13 @@ from globalValues import HOME_MONTHS
 from globalValues import HOME_PAGES
 from globalValues import HOME_REFRESH_INTERVAL
 from globalValues import HOME_ROW_HEIGHT
+from globalValues import HOME_SESSION_FILE_NAME
+from globalValues import HOME_SESSION_INTERVAL
 from globalValues import HOME_TEXTS
 from globalValues import HOME_WIDGETS_INTERVAL
+from globalValues import MAX_PASSWORD_LENGTH
+from globalValues import MAX_USER_NAME_LENGTH
+from globalValues import MIN_PASSWORD_LENGTH
 from globalValues import PROCESS_ABANDONED
 from globalValues import PROCESS_RUNNING
 from globalValues import PROCESS_WAITING
@@ -41,6 +48,9 @@ from globalValues import SENNA_USER_FOLDER_NAME
 from globalValues import TOUCH_LONG_PRESS
 from globalValues import TOUCH_TAP
 from globalValues import UNKNOWN_PROCESS_PID
+from globalValues import USERS_FOLDER_NAME
+from globalValues import USER_CATEGORY_ADMIN
+from globalValues import USER_CATEGORY_SUPER_USER
 from classes.applications.graphicApplication import *
 from classes.applications.widgets.widgetClient import WidgetClient
 from classes.monitors.applicationMonitor import ApplicationMonitor
@@ -48,8 +58,11 @@ from classes.tools.applicationTools.applicationTool import ApplicationTool
 from classes.tools.fileTools.jsonFileTool import JsonFileTool
 from classes.tools.folderTools.folderTool import FolderTool
 from classes.tools.modTools.modTool import ModTool
+from classes.tools.passwordTools.passwordTool import PasswordTool
 from classes.tools.processTools.processTool import ProcessTool
+from classes.tools.secretKeyTools.secretKeyTool import SecretKeyTool
 from classes.tools.timeTools.timeTool import TimeTool
+from classes.users.userManager import UserManager
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of home application"
@@ -68,6 +81,11 @@ class HomeApplication(GraphicApplication):
                 widgets: choice of the widgets of the first page
                 mods: mods of the home page (~/.senna/home/data/mods)
                 settings: full screen, side bar, main color
+                login: name and password, the other pages are hidden before it
+                account: password and logout of the connected user
+                users, user: management of the accounts, only for an administrator
+
+            rights (see User): everybody uses the widgets, a SuperUser starts the applications, an Admin adds and authorizes them
 
             nothing dropped by the user is executed before his authorization, and each application stays in its own program
             the choices of the user are in data/home.json: they come back at the next start
@@ -232,9 +250,51 @@ class HomeApplication(GraphicApplication):
 
                 settings page methods:
                     create_settings_page: method used for create the page of the settings (return: None)
+                    create_colors_card: method used for create the card where the administrator chooses the main color (return: Card)
                     set_full_screen: method called when the user changes the size of the window: the choice is kept (return: None)
                     set_side_bar: method called when the user shows or hides the side bar in the settings (return: None)
                     set_accent_color: method used for change the main color of all the graphic applications: only this value changes in the theme of the user (return: bool (False if the file of the user is not conform: it is never replaced))
+
+                login methods:
+                    create_user_identifier: method used for choose who checks the accounts: here, the accounts are kept on this computer (return: UserIdentifier (None: the home page does not ask a login))
+                    is_login_needed: method used for know if the login page must hide the others (return: bool)
+                    is_allowed: method used for know if the person in front of the screen has the rights of a category of users (return: bool)
+                    load_session: method used at the start for find again the user who wanted to stay connected (return: None)
+                    check_user_session: method used for follow the account of the connected user: closed session, new category... (return: None)
+                    watch_user_session: method called regularly: a thread checks the session, the answer can come from another computer (return: None)
+                    end_session_check: method executed by the thread of watch_user_session (return: None)
+                    set_user_session: method used for show the home page to a user who has just logged in (return: None)
+                    forget_session: method used for show the login page: nobody is connected anymore (return: None)
+                    show_allowed_page: method used for show the login page if nobody is connected, and leave it after the login (return: None)
+                    get_field_text: method used for read a field of the page shown, a password is erased from the screen at the same time (return: str)
+                    show_account_message: method used for tell a result on the pages of the accounts: it stays until the next one, a page is never created again while the user writes (return: None)
+                    add_account_message: method used for add the last result to a page of the accounts (return: None)
+                    create_login_page: method used for create the page which asks the name and the password, or creates the first administrator (return: None)
+                    is_first_start: method used for know if the first administrator must be created, only on the computer which keeps the accounts and on its own screen (return: bool)
+                    ask_login: method called by the button of the login page: the check of a password is slow, a thread does it (return: None)
+                    login_user: method used for login a user on the screen of this computer (return: bool)
+                    ask_first_user: method called by the button which creates the first administrator (return: None)
+                    create_first_user: method used for create the first administrator, then login (return: bool)
+                    check_new_password: method used for check a password written two times, a message tells what is wrong (return: bool)
+                    execute_account_work: method used for execute in a thread a work on the accounts, only one at the same time (return: None)
+
+                account pages methods:
+                    get_category_text: method used for show a category of users, the one of a mod is shown with its own name (return: str)
+                    show_account_page: method used for show a page of the accounts, without the last message (return: None)
+                    create_account_page: method used for create the page of the connected user: its password, its logout (return: None)
+                    is_manager_shown: method used for know if the accounts can be managed here: by an administrator, on the computer which keeps them (return: bool)
+                    logout_user: method used for close the session of the connected user (return: None)
+                    ask_password_change: method called by the button which changes the password of the connected user (return: None)
+                    change_user_password: method used for change the password of the connected user (return: None)
+                    create_users_page: method used for create the page of all the accounts, only for an administrator (return: None)
+                    ask_new_user: method called by the button which creates an account (return: None)
+                    create_new_user: method used for create an account: it is Invited, its page allows to change its category (return: None)
+                    show_user: method used for show the page of an account (return: None)
+                    create_user_page: method used for create the page of an account: its category, its password, its removal (return: None)
+                    ask_user_removal: method called by the button which removes an account: the first touch asks a confirmation (return: None)
+                    ask_password_reset: method called by the button which gives a new password to an account (return: None)
+                    manage_user: method used for change the account shown (return: None)
+                    change_user: method executed by the thread of manage_user (return: None)
 
                 thread methods:
                     execute_in_thread: method used for a work which can be long (start, stop, copy): the window continues, and shows the result at the end (return: None)
@@ -248,6 +308,14 @@ class HomeApplication(GraphicApplication):
     _message = {}
     _messageTime = None
     _isEnded = False
+    _userSession = False
+    _sessionCheckInProgress = False
+    _accountWorkInProgress = False
+    _accountMessage = None
+    _loginName = ""
+    _loginStay = False
+    _shownUser = ""
+    _removedUser = ""
 
     def __init__(self, applicationDirectory: str = "", applicationName: str = "", applicationVersion: str = BASIC_APPLICATION_VERSION, applicationAuthor: str = "", applicationDescription: str = "", applicationStartFile: str = BASIC_APPLICATION_START_FILE, applicationStartsWithSenna: bool = False, id: int = 0, readOnly: bool = True, classType: str = "HomeApplication", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "HomeApplication", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
@@ -408,8 +476,10 @@ class HomeApplication(GraphicApplication):
         self._homeMonitor = self.create_monitor()
         self._homeMonitor.start()
 
+        self.load_session()
         self.show_page(self.get_choices()["page"])
         self.repeat(self.refresh, HOME_REFRESH_INTERVAL)
+        self.repeat(self.watch_user_session, HOME_SESSION_INTERVAL)
         self.repeat(self.refresh_widgets, HOME_WIDGETS_INTERVAL)
 
         # later: the window has no widget before its opening
@@ -481,7 +551,11 @@ class HomeApplication(GraphicApplication):
                     None
         """
         window = self.get_window()
-        self.set_choice("sideBarIsVisible", window.sideBarIsVisible)
+        self.show_allowed_page()
+
+        # the login page hides the bar: it is not a choice of the user
+        if window.windowPage != "login":
+            self.set_choice("sideBarIsVisible", window.sideBarIsVisible)
 
         # the message is about the last page
         if window.windowPage != self._lastPage:
@@ -512,6 +586,7 @@ class HomeApplication(GraphicApplication):
         # a thread can ask it after the end of the home page: nothing must be started again
         if self._isEnded == False:
             self.refresh_clients()
+            self.show_allowed_page()
             self.refresh_page(self.get_window().windowPage)
 
     def refresh_page(self, page: str):
@@ -527,8 +602,10 @@ class HomeApplication(GraphicApplication):
         # the application shown was removed from the computer
         if page == "application" and self._homeMonitor.get_application(self._shownApplication) is None:
             self.show_page("applications")
+        elif page == "user" and self.get_user_identifier().get_user(self._shownUser) is None:
+            self.show_page("users")
         else:
-            state = self.get_page_state(page)
+            state = [self.get_page_state(page), self.is_allowed(USER_CATEGORY_SUPER_USER), self.is_allowed(USER_CATEGORY_ADMIN)]
 
             if self._pagesStates.get(page) != state:
                 self._pagesStates[page] = state
@@ -551,7 +628,11 @@ class HomeApplication(GraphicApplication):
             "application": self.create_application_page,
             "widgets": self.create_widgets_page,
             "mods": self.create_mods_page,
-            "settings": self.create_settings_page
+            "settings": self.create_settings_page,
+            "login": self.create_login_page,
+            "account": self.create_account_page,
+            "users": self.create_users_page,
+            "user": self.create_user_page
         }
 
     def get_page_state(self, page: str):
@@ -579,6 +660,14 @@ class HomeApplication(GraphicApplication):
         elif page == "mods":
             modManager = self.get_mod_manager()
             state = [[(name, modManager.get_mod(name).modChecksum) for name in modManager.modsNames], modManager.get_unauthorized_mods(), message]
+        elif page == "login":
+            state = [self.get_user_identifier().is_available(), self.is_first_start(), self._accountMessage]
+        elif page == "account":
+            state = [getattr(self._userSession, "userName", ""), getattr(self._userSession, "userCategory", ""), self._accountMessage]
+        elif page == "users":
+            state = [[(user.userName, user.userCategory) for user in self.get_user_identifier().get_users() or []], self._accountMessage]
+        elif page == "user":
+            state = [self.get_user_identifier().get_user(self._shownUser).to_dict(), self._removedUser, self._accountMessage]
         else:
             state = [self.get_window().windowIsFullScreen, self.get_window().sideBarIsVisible, GraphicElement.get_graphic_theme().get_color("accent"), message]
 
@@ -652,11 +741,12 @@ class HomeApplication(GraphicApplication):
             banner.set_gesture_method(TOUCH_TAP, lambda element, name=name: self.show_application(name))
             window.add_page_element("home", banner)
 
-        card = self.create("Card", "addWidgetCard", containerColumns=1)
-        button = self.create("IconButton", "addWidget", buttonIcon="+", inputText=self.get_text("addWidget"))
-        button.set_change_method(lambda value: self.show_page("widgets"))
-        card.add_element(button)
-        window.add_page_element("home", card)
+        if self.is_allowed(USER_CATEGORY_SUPER_USER):
+            card = self.create("Card", "addWidgetCard", containerColumns=1)
+            button = self.create("IconButton", "addWidget", buttonIcon="+", inputText=self.get_text("addWidget"))
+            button.set_change_method(lambda value: self.show_page("widgets"))
+            card.add_element(button)
+            window.add_page_element("home", card)
 
         self.refresh_widgets()
 
@@ -844,9 +934,13 @@ class HomeApplication(GraphicApplication):
         if states.get_elements() == {}:
             states.add_element(self.create("Label", "noInProgress", displayText=self.get_text("noInProgress"), labelColor="quietText"))
 
-        grid.add_element(self.create_add_button("addApplication"))
+        if self.is_allowed(USER_CATEGORY_ADMIN):
+            grid.add_element(self.create_add_button("addApplication"))
         window.add_page_element("applications", grid)
-        window.add_page_element("applications", self.create_drop_banner("applicationsDrop", self.get_text("drop")))
+
+        if self.is_allowed(USER_CATEGORY_ADMIN):
+            window.add_page_element("applications", self.create_drop_banner("applicationsDrop", self.get_text("drop")))
+
         window.add_page_element("applications", states)
 
     def create_application_icon(self, name: str):
@@ -905,7 +999,7 @@ class HomeApplication(GraphicApplication):
                 return:
                     None
         """
-        if self.get_application_state(name) in ["stopped", "crashed"]:
+        if self.get_application_state(name) in ["stopped", "crashed"] and self.is_allowed(USER_CATEGORY_SUPER_USER):
             self.execute_in_thread(self._homeMonitor.start_application, name)
         else:
             self.show_application(name)
@@ -942,18 +1036,20 @@ class HomeApplication(GraphicApplication):
 
         actions = self.create_list("applicationActions")
 
-        if state == "unauthorized":
+        if state == "unauthorized" and self.is_allowed(USER_CATEGORY_ADMIN):
             # checksum: the files seen by the user now, refused if they change before the touch
             checksum = application.applicationChecksum
             actions.add_element(self.create_button("authorize", self.get_text("authorize"), lambda value: self.execute_in_thread(self._homeMonitor.authorize_application, name, checksum), buttonIsMain=True))
-        else:
+        elif state != "unauthorized" and self.is_allowed(USER_CATEGORY_SUPER_USER):
             if state in ["running", "waiting"]:
                 actions.add_element(self.create_button("stop", self.get_text("stop"), lambda value: self.execute_in_thread(self._homeMonitor.stop_application, name), buttonIsMain=True))
             else:
                 actions.add_element(self.create_button("start", self.get_text("start"), lambda value: self.execute_in_thread(self._homeMonitor.start_application, name), buttonIsMain=True))
 
             actions.add_element(self.create_widget_switch(name, self.get_text("widget")))
-            actions.add_element(self.create_button("revoke", self.get_text("revoke"), lambda value: self.execute_in_thread(self._homeMonitor.revoke_application_authorization, name)))
+
+            if self.is_allowed(USER_CATEGORY_ADMIN):
+                actions.add_element(self.create_button("revoke", self.get_text("revoke"), lambda value: self.execute_in_thread(self._homeMonitor.revoke_application_authorization, name)))
 
         actions.add_element(self.create_button("applicationBack", self.get_text("back"), lambda value: self.show_page("applications")))
         window.add_page_element("application", actions)
@@ -979,7 +1075,11 @@ class HomeApplication(GraphicApplication):
                 return:
                     None
         """
-        path = QtTool.choose_folder(self.get_text("askFolder"), self.get_window().get_widget())
+        path = ""
+
+        # a folder of this computer is never shown to a visitor of the network
+        if self.is_allowed(USER_CATEGORY_ADMIN) and self._userIsVisitor == False:
+            path = QtTool.choose_folder(self.get_text("askFolder"), self.get_window().get_widget())
 
         if path != "":
             self.import_dropped_folders([path])
@@ -991,7 +1091,9 @@ class HomeApplication(GraphicApplication):
                 return:
                     None
         """
-        self.execute_in_thread(self.import_folders, paths)
+        # the window also receives the folders when the login page is shown
+        if self.is_allowed(USER_CATEGORY_ADMIN):
+            self.execute_in_thread(self.import_folders, paths)
 
     def import_folders(self, paths: list):
         """
@@ -1070,14 +1172,19 @@ class HomeApplication(GraphicApplication):
             mod = modManager.get_mod(name)
             card = self.create_list(f"mod:{name}", cardTitle=name)
             self.add_texts(card, f"modText:{name}:", [self.get_text("author", mod.modAuthor or self.get_text("noAuthor")), self.get_text("version", mod.modVersion)], mod.modDescription)
-            # checksum: the files seen by the user now
-            card.add_element(self.create_switch(f"modSwitch:{name}", self.get_text("modAuthorized"), name not in unauthorizedMods, lambda isOn, name=name, checksum=mod.modChecksum: self.authorize_mod(name, checksum, isOn)))
+
+            if self.is_allowed(USER_CATEGORY_ADMIN):
+                # checksum: the files seen by the user now
+                card.add_element(self.create_switch(f"modSwitch:{name}", self.get_text("modAuthorized"), name not in unauthorizedMods, lambda isOn, name=name, checksum=mod.modChecksum: self.authorize_mod(name, checksum, isOn)))
+
             window.add_page_element("mods", card)
 
-        card = self.create("Card", "addModCard", cardTitle=self.get_text("mods"), containerColumns=1)
-        card.add_element(self.create_add_button("addMod"))
-        window.add_page_element("mods", card)
-        window.add_page_element("mods", self.create_drop_banner("modsDrop", self.get_text("dropMod")))
+        if self.is_allowed(USER_CATEGORY_ADMIN):
+            card = self.create("Card", "addModCard", cardTitle=self.get_text("mods"), containerColumns=1)
+            card.add_element(self.create_add_button("addMod"))
+            window.add_page_element("mods", card)
+            window.add_page_element("mods", self.create_drop_banner("modsDrop", self.get_text("dropMod")))
+
         window.add_page_element("mods", self.create("Banner", "modsRestart", bannerIcon="\u21bb", bannerTitle=self.get_text("modRestart"), displayText=self.get_text("modRestartText"), elementColumns=window.containerColumns))
 
     def authorize_mod(self, name: str, modChecksum: str, isAuthorized: bool):
@@ -1087,10 +1194,11 @@ class HomeApplication(GraphicApplication):
                 return:
                     None
         """
-        if isAuthorized:
-            self.get_mod_manager().authorize_mod(name, modChecksum)
-        else:
-            self.get_mod_manager().revoke_mod_authorization(name)
+        if self.is_allowed(USER_CATEGORY_ADMIN):
+            if isAuthorized:
+                self.get_mod_manager().authorize_mod(name, modChecksum)
+            else:
+                self.get_mod_manager().revoke_mod_authorization(name)
 
         self.get_mod_manager().find_mods()
         self.ask_refresh()
@@ -1105,11 +1213,35 @@ class HomeApplication(GraphicApplication):
         """
         window = self.get_window()
         display = self.create_list("displaySettings", cardTitle=self.get_text("display"))
-        display.add_element(self.create_switch("fullScreen", self.get_text("fullScreen"), window.windowIsFullScreen, self.set_full_screen))
+
+        session = self._userSession
+
+        if session is not False:
+            display.add_element(self.create_button("showAccount", self.get_text("account", session.userName), lambda value: self.show_account_page("account"), buttonIsMain=True))
+
+        if self.is_allowed(USER_CATEGORY_SUPER_USER):
+            display.add_element(self.create_switch("fullScreen", self.get_text("fullScreen"), window.windowIsFullScreen, self.set_full_screen))
+
         display.add_element(self.create_switch("barVisible", self.get_text("barVisible"), window.sideBarIsVisible, self.set_side_bar))
-        display.add_element(self.create_button("quit", self.get_text("quit"), lambda value: QtTool.call_in_window(self.close_window)))
+
+        if self.is_allowed(USER_CATEGORY_ADMIN):
+            display.add_element(self.create_button("quit", self.get_text("quit"), lambda value: QtTool.call_in_window(self.close_window)))
+
         window.add_page_element("settings", display)
 
+        if self.is_allowed(USER_CATEGORY_ADMIN):
+            window.add_page_element("settings", self.create_colors_card())
+
+        if self._messageTime is not None:
+            window.add_page_element("settings", self.create("AlertBanner", "settingsMessage", elementColumns=window.containerColumns, **self._message))
+
+    def create_colors_card(self):
+        """
+            method used for create the card where the administrator chooses the main color
+
+                return:
+                    Card
+        """
         colors = self.create("Card", "colorSettings", cardTitle=self.get_text("color"), containerColumns=3, elementColumns=2)
 
         for color in HOME_COLORS:
@@ -1121,10 +1253,7 @@ class HomeApplication(GraphicApplication):
             button.set_change_method(self.set_accent_color)
             colors.add_element(button)
 
-        window.add_page_element("settings", colors)
-
-        if self._messageTime is not None:
-            window.add_page_element("settings", self.create("AlertBanner", "settingsMessage", elementColumns=window.containerColumns, **self._message))
+        return colors
 
     def set_full_screen(self, isFullScreen: bool):
         """
@@ -1176,6 +1305,556 @@ class HomeApplication(GraphicApplication):
         self.ask_refresh()
 
         return success
+
+    """login methods"""
+    def create_user_identifier(self):
+        """
+            method used for choose who checks the accounts: here, the accounts are kept on this computer
+            (a home page of another computer writes it again and returns a UserClient: homeAutomationSystem checks the accounts)
+
+                return:
+                    UserIdentifier (None: the home page does not ask a login)
+        """
+        return UserManager.create_computer_manager(HomeApplication.get_user_path(USERS_FOLDER_NAME))
+
+    def is_login_needed(self):
+        """
+            method used for know if the login page must hide the others
+
+                return:
+                    bool
+        """
+        return self.get_user_identifier() is not None and self._userSession is False
+
+    def is_allowed(self, category: str):
+        """
+            method used for know if the person in front of the screen has the rights of a category of users
+
+                return:
+                    bool
+        """
+        return self.get_user_identifier() is None or (self._userSession is not False and self._userSession.has_category(category))
+
+    def load_session(self):
+        """
+            method used at the start for find again the user who wanted to stay connected
+
+                return:
+                    None
+        """
+        if self.get_user_identifier() is not None:
+            if self._userIsVisitor == False:
+                self._userSessionToken = SecretKeyTool.read_secret_key(self.get_data_path(HOME_SESSION_FILE_NAME))
+
+            self.check_user_session()
+
+    def check_user_session(self):
+        """
+            method used for follow the account of the connected user: closed session, new category...
+
+                return:
+                    None
+        """
+        token = self._userSessionToken
+
+        # homeAutomationSystem does not answer: nobody is disconnected because of a restart
+        if token != "" and self.get_user_identifier().is_available():
+            session = self.get_user_session()
+
+            # another user could have logged in during the check
+            if token == self._userSessionToken:
+                self._userSession = session
+
+                if session is False:
+                    self.forget_session()
+
+    def watch_user_session(self):
+        """
+            method called regularly: a thread checks the session, the answer can come from another computer
+
+                return:
+                    None
+        """
+        if self._sessionCheckInProgress == False and self._userSessionToken != "":
+            self._sessionCheckInProgress = True
+            self.execute_in_thread(self.end_session_check)
+
+    def end_session_check(self):
+        """
+            method executed by the thread of watch_user_session
+
+                return:
+                    None
+        """
+        try:
+            self.check_user_session()
+        finally:
+            self._sessionCheckInProgress = False
+
+    def set_user_session(self, session: UserSession, stayConnected: bool):
+        """
+            method used for show the home page to a user who has just logged in
+
+                return:
+                    None
+        """
+        self._userSession = session
+        self._userSessionToken = session.userSessionToken
+        self._accountMessage = None
+
+        if stayConnected:
+            SecretKeyTool.save_secret_key(session.userSessionToken, self.get_data_path(HOME_SESSION_FILE_NAME), overwrite=True)
+
+    def forget_session(self):
+        """
+            method used for show the login page: nobody is connected anymore
+
+                return:
+                    None
+        """
+        self._userSession = False
+        self._userSessionToken = ""
+
+        # a visitor of the network never changes the session of the screen
+        if self._userIsVisitor == False:
+            FileTool.delete_file(self.get_data_path(HOME_SESSION_FILE_NAME))
+
+    def show_allowed_page(self):
+        """
+            method used for show the login page if nobody is connected, and leave it after the login
+
+                return:
+                    None
+        """
+        window = self.get_window()
+
+        if self.is_login_needed():
+            if window.sideBarIsVisible:
+                window.show_side_bar(False)
+
+            if window.windowPage != "login":
+                window.show_page("login")
+        elif window.windowPage == "login":
+            window.show_side_bar(self.get_choices()["sideBarIsVisible"])
+            window.show_page(self.get_choices()["page"])
+        elif window.windowPage in HOME_ACCOUNT_PAGES and self._userSession is False:
+            # home page without accounts
+            window.show_page("home")
+        elif window.windowPage in HOME_ADMIN_PAGES and self.is_allowed(USER_CATEGORY_ADMIN) == False:
+            window.show_page("home")
+        elif window.windowPage == "widgets" and self.is_allowed(USER_CATEGORY_SUPER_USER) == False:
+            window.show_page("home")
+
+    def get_field_text(self, name: str, isPassword: bool = False):
+        """
+            method used for read a field of the page shown, a password is erased from the screen at the same time
+
+                return:
+                    str
+        """
+        field = self.get_element(name)
+        text = field.get_input()
+
+        if isPassword:
+            field.inputValue = ""
+
+        return text
+
+    def show_account_message(self, title: str, text: str, level: str, *values):
+        """
+            method used for tell a result on the pages of the accounts: it stays until the next one, a page is never created again while the user writes
+
+                return:
+                    None
+        """
+        self._accountMessage = {"bannerTitle": self.get_text(title), "displayText": self.get_text(text, *values), "alertLevel": level, "bannerIcon": HOME_MESSAGE_ICONS[level]}
+        self.ask_refresh()
+
+    def add_account_message(self, page: str):
+        """
+            method used for add the last result to a page of the accounts
+
+                return:
+                    None
+        """
+        if self._accountMessage is not None:
+            self.get_window().add_page_element(page, self.create("AlertBanner", f"{page}Message", elementColumns=self.get_window().containerColumns, **self._accountMessage))
+
+    def create_login_page(self):
+        """
+            method used for create the page which asks the name and the password, or creates the first administrator
+
+                return:
+                    None
+        """
+        self.add_account_message("login")
+        identifier = self.get_user_identifier()
+        card = self.create_list("loginCard", cardTitle=self.get_text("login"), elementColumns=2)
+
+        if self._userIsVisitor:
+            card.add_element(self.create("Label", "loginText", displayText=self.get_text("loginVisitor")))
+        elif identifier.is_available() == False:
+            card.add_element(self.create("Label", "loginText", displayText=self.get_text("loginUnavailable")))
+        elif self.is_first_start():
+            card.cardTitle = self.get_text("firstUser")
+            card.add_element(self.create("TextInput", "firstName", inputText=self.get_text("userName"), inputMaxLength=MAX_USER_NAME_LENGTH))
+            card.add_element(self.create("PasswordInput", "firstPassword", inputText=self.get_text("newPassword", MIN_PASSWORD_LENGTH), inputMaxLength=MAX_PASSWORD_LENGTH))
+            card.add_element(self.create("PasswordInput", "firstPasswordAgain", inputText=self.get_text("passwordAgain"), inputMaxLength=MAX_PASSWORD_LENGTH))
+            card.add_element(self.create_button("createFirst", self.get_text("createUser"), lambda value: self.ask_first_user(), buttonIsMain=True))
+        else:
+            card.add_element(self.create("TextInput", "loginName", inputText=self.get_text("userName"), inputMaxLength=MAX_USER_NAME_LENGTH, inputValue=self._loginName))
+            card.add_element(self.create("PasswordInput", "loginPassword", inputText=self.get_text("password"), inputMaxLength=MAX_PASSWORD_LENGTH))
+            card.add_element(self.create("SwitchButton", "loginStay", inputText=self.get_text("stayConnected"), switchIsOn=self._loginStay))
+            card.add_element(self.create_button("loginButton", self.get_text("loginButton"), lambda value: self.ask_login(), buttonIsMain=True))
+
+        self.get_window().add_page_element("login", card)
+
+    def is_first_start(self):
+        """
+            method used for know if the first administrator must be created, only on the computer which keeps the accounts and on its own screen
+
+                return:
+                    bool
+        """
+        identifier = self.get_user_identifier()
+
+        return self._userIsVisitor == False and self.check_attribute_type_conformity(identifier, UserManager) and identifier.has_users() == False
+
+    def ask_login(self):
+        """
+            method called by the button of the login page: the check of a password is slow, a thread does it
+
+                return:
+                    None
+        """
+        if self._accountWorkInProgress == False:
+            self._loginName = self.get_field_text("loginName").strip()
+            self._loginStay = self.get_element("loginStay").switchIsOn
+            self.execute_account_work(self.login_user, self._loginName, self.get_field_text("loginPassword", True), self._loginStay)
+
+    def login_user(self, userName: str, password: str, stayConnected: bool):
+        """
+            method used for login a user on the screen of this computer
+
+                return:
+                    bool
+        """
+        identifier = self.get_user_identifier()
+        session = identifier.login(userName, password, "", stayConnected)
+
+        if session is not False:
+            self._loginName = ""
+            self.set_user_session(session, stayConnected)
+        elif identifier.is_available() == False:
+            self.show_account_message("loginFailed", "loginUnavailable", "error")
+        elif identifier.get_waiting_time(userName) > 0:
+            self.show_account_message("loginFailed", "loginPaused", "error", identifier.get_waiting_time(userName))
+        else:
+            self.show_account_message("loginFailed", "loginFailedText", "error")
+
+        return session is not False
+
+    def ask_first_user(self):
+        """
+            method called by the button which creates the first administrator
+
+                return:
+                    None
+        """
+        if self._accountWorkInProgress == False:
+            password = self.get_field_text("firstPassword", True)
+
+            if self.check_new_password(password, self.get_field_text("firstPasswordAgain", True)):
+                self.execute_account_work(self.create_first_user, self.get_field_text("firstName").strip(), password)
+
+    def create_first_user(self, userName: str, password: str):
+        """
+            method used for create the first administrator, then login
+
+                return:
+                    bool
+        """
+        success = self.is_first_start() and self.get_user_identifier().create_first_administrator(userName, password)
+
+        if success:
+            self.login_user(userName, password, False)
+        else:
+            self.show_account_message("userFailed", "userFailedText", "error")
+
+        return success
+
+    def check_new_password(self, password: str, passwordAgain: str):
+        """
+            method used for check a password written two times, a message tells what is wrong
+
+                return:
+                    bool
+        """
+        success = False
+
+        if password != passwordAgain:
+            self.show_account_message("passwordFailed", "passwordDifferent", "error")
+        elif PasswordTool.check_password_conformity(password) == False:
+            self.show_account_message("passwordFailed", "passwordTooShort", "error", MIN_PASSWORD_LENGTH)
+        else:
+            success = True
+
+        return success
+
+    def execute_account_work(self, method, *values):
+        """
+            method used for execute in a thread a work on the accounts, only one at the same time
+
+                return:
+                    None
+        """
+        def work():
+            try:
+                method(*values)
+            finally:
+                self._accountWorkInProgress = False
+
+        if self._accountWorkInProgress == False:
+            self._accountWorkInProgress = True
+            self.execute_in_thread(work)
+
+    """account pages methods"""
+    def get_category_text(self, category: str):
+        """
+            method used for show a category of users, the one of a mod is shown with its own name
+
+                return:
+                    str
+        """
+        text = category
+
+        if f"category{category}" in HOME_TEXTS:
+            text = self.get_text(f"category{category}")
+
+        return text
+
+    def show_account_page(self, page: str):
+        """
+            method used for show a page of the accounts, without the last message
+
+                return:
+                    None
+        """
+        self._accountMessage = None
+        self._removedUser = ""
+        self.show_page(page)
+
+    def create_account_page(self):
+        """
+            method used for create the page of the connected user: its password, its logout
+
+                return:
+                    None
+        """
+        self.add_account_message("account")
+        # kept: a thread can close the session during the creation of the page
+        session = self._userSession or UserSession()
+        card = self.create_list("accountCard", cardTitle=session.userName)
+        card.add_element(self.create("Label", "accountCategory", displayText=self.get_category_text(session.userCategory)))
+
+        if self.is_manager_shown():
+            card.add_element(self.create_button("showUsers", self.get_text("users"), lambda value: self.show_account_page("users"), buttonIsMain=True))
+
+        card.add_element(self.create_button("logout", self.get_text("logout"), lambda value: self.execute_account_work(self.logout_user)))
+        card.add_element(self.create_button("accountBack", self.get_text("back"), lambda value: self.show_account_page("settings")))
+        self.get_window().add_page_element("account", card)
+
+        card = self.create_list("passwordCard", cardTitle=self.get_text("changePassword"), elementColumns=2)
+        card.add_element(self.create("PasswordInput", "oldPassword", inputText=self.get_text("oldPassword"), inputMaxLength=MAX_PASSWORD_LENGTH))
+        card.add_element(self.create("PasswordInput", "newPassword", inputText=self.get_text("newPassword", MIN_PASSWORD_LENGTH), inputMaxLength=MAX_PASSWORD_LENGTH))
+        card.add_element(self.create("PasswordInput", "newPasswordAgain", inputText=self.get_text("passwordAgain"), inputMaxLength=MAX_PASSWORD_LENGTH))
+        card.add_element(self.create_button("changePassword", self.get_text("changePassword"), lambda value: self.ask_password_change()))
+        self.get_window().add_page_element("account", card)
+
+    def is_manager_shown(self):
+        """
+            method used for know if the accounts can be managed here: by an administrator, on the computer which keeps them
+
+                return:
+                    bool
+        """
+        return self.is_allowed(USER_CATEGORY_ADMIN) and self.check_attribute_type_conformity(self.get_user_identifier(), UserManager)
+
+    def logout_user(self):
+        """
+            method used for close the session of the connected user
+
+                return:
+                    None
+        """
+        self.get_user_identifier().logout(self._userSessionToken)
+        self.forget_session()
+
+    def ask_password_change(self):
+        """
+            method called by the button which changes the password of the connected user
+
+                return:
+                    None
+        """
+        if self._accountWorkInProgress == False:
+            oldPassword = self.get_field_text("oldPassword", True)
+            newPassword = self.get_field_text("newPassword", True)
+
+            if self.check_new_password(newPassword, self.get_field_text("newPasswordAgain", True)):
+                self.execute_account_work(self.change_user_password, oldPassword, newPassword)
+
+    def change_user_password(self, oldPassword: str, newPassword: str):
+        """
+            method used for change the password of the connected user
+
+                return:
+                    None
+        """
+        if self.get_user_identifier().change_password(self._userSessionToken, oldPassword, newPassword):
+            self.show_account_message("passwordChanged", "passwordChangedText", "good")
+        else:
+            self.show_account_message("passwordFailed", "passwordRefused", "error")
+
+    def create_users_page(self):
+        """
+            method used for create the page of all the accounts, only for an administrator
+
+                return:
+                    None
+        """
+        self.add_account_message("users")
+        card = self.create_list("usersCard", cardTitle=self.get_text("users"))
+
+        for user in self.get_user_identifier().get_users() or []:
+            card.add_element(self.create_button(f"user:{user.userName}", self.get_text("userLine", user.userName, self.get_category_text(user.userCategory)), lambda value, name=user.userName: self.show_user(name)))
+
+        card.add_element(self.create_button("usersBack", self.get_text("back"), lambda value: self.show_account_page("account")))
+        self.get_window().add_page_element("users", card)
+
+        card = self.create_list("newUserCard", cardTitle=self.get_text("newUser"), elementColumns=2)
+        card.add_element(self.create("TextInput", "newUserName", inputText=self.get_text("userName"), inputMaxLength=MAX_USER_NAME_LENGTH))
+        card.add_element(self.create("PasswordInput", "newUserPassword", inputText=self.get_text("newPassword", MIN_PASSWORD_LENGTH), inputMaxLength=MAX_PASSWORD_LENGTH))
+        card.add_element(self.create("PasswordInput", "newUserPasswordAgain", inputText=self.get_text("passwordAgain"), inputMaxLength=MAX_PASSWORD_LENGTH))
+        card.add_element(self.create_button("createUser", self.get_text("createUser"), lambda value: self.ask_new_user(), buttonIsMain=True))
+        self.get_window().add_page_element("users", card)
+
+    def ask_new_user(self):
+        """
+            method called by the button which creates an account
+
+                return:
+                    None
+        """
+        if self._accountWorkInProgress == False:
+            password = self.get_field_text("newUserPassword", True)
+
+            if self.check_new_password(password, self.get_field_text("newUserPasswordAgain", True)):
+                self.execute_account_work(self.create_new_user, self.get_field_text("newUserName").strip(), password)
+
+    def create_new_user(self, userName: str, password: str):
+        """
+            method used for create an account: it is Invited, its page allows to change its category
+
+                return:
+                    None
+        """
+        if self.is_manager_shown() and self.get_user_identifier().create_user(userName, password):
+            self._shownUser = userName
+            self.show_account_message("userCreated", "userCreatedText", "good")
+        else:
+            self.show_account_message("userFailed", "userFailedText", "error")
+
+    def show_user(self, name: str):
+        """
+            method used for show the page of an account
+
+                return:
+                    None
+        """
+        self._shownUser = name
+        self.show_account_page("user")
+
+    def create_user_page(self):
+        """
+            method used for create the page of an account: its category, its password, its removal
+
+                return:
+                    None
+        """
+        self.add_account_message("user")
+        user = self.get_user_identifier().get_user(self._shownUser)
+        card = self.create_list("userCard", cardTitle=self._shownUser)
+
+        for category in self.get_user_identifier().get_categories():
+            card.add_element(self.create_button(f"category:{category}", self.get_category_text(category), lambda value, category=category: self.manage_user("set_user_category", category), buttonIsMain=category == user.userCategory))
+
+        card.add_element(self.create_switch("userIsActive", self.get_text("userIsActive"), user.isActive, lambda isOn: self.manage_user("set_user_active", isOn)))
+        text = "removeUser"
+
+        if self._removedUser == self._shownUser:
+            text = "confirmRemoveUser"
+
+        card.add_element(self.create_button("removeUser", self.get_text(text), lambda value: self.ask_user_removal()))
+        card.add_element(self.create_button("userBack", self.get_text("back"), lambda value: self.show_account_page("users")))
+        self.get_window().add_page_element("user", card)
+
+        card = self.create_list("resetCard", cardTitle=self.get_text("resetPassword"), elementColumns=2)
+        card.add_element(self.create("PasswordInput", "resetPassword", inputText=self.get_text("newPassword", MIN_PASSWORD_LENGTH), inputMaxLength=MAX_PASSWORD_LENGTH))
+        card.add_element(self.create("PasswordInput", "resetPasswordAgain", inputText=self.get_text("passwordAgain"), inputMaxLength=MAX_PASSWORD_LENGTH))
+        card.add_element(self.create_button("resetButton", self.get_text("resetPassword"), lambda value: self.ask_password_reset()))
+        self.get_window().add_page_element("user", card)
+
+    def ask_user_removal(self):
+        """
+            method called by the button which removes an account: the first touch asks a confirmation
+
+                return:
+                    None
+        """
+        if self._removedUser == self._shownUser:
+            self._removedUser = ""
+            self.manage_user("remove_user")
+        else:
+            self._removedUser = self._shownUser
+            self.ask_refresh()
+
+    def ask_password_reset(self):
+        """
+            method called by the button which gives a new password to an account
+
+                return:
+                    None
+        """
+        password = self.get_field_text("resetPassword", True)
+
+        if self.check_new_password(password, self.get_field_text("resetPasswordAgain", True)):
+            self.manage_user("reset_password", password)
+
+    def manage_user(self, action: str, *values):
+        """
+            method used for change the account shown
+            (action: name of the method of UserManager)
+
+                return:
+                    None
+        """
+        self.execute_account_work(self.change_user, action, self._shownUser, *values)
+
+    def change_user(self, action: str, userName: str, *values):
+        """
+            method executed by the thread of manage_user
+
+                return:
+                    None
+        """
+        if self.is_manager_shown() and getattr(self.get_user_identifier(), action)(userName, *values):
+            self.show_account_message("userChanged", "userChangedText", "good")
+        else:
+            self.show_account_message("userFailed", "userRefused", "error")
+
+        # the administrator can have changed its own account
+        self.check_user_session()
 
     """thread methods"""
     def execute_in_thread(self, method, *values):

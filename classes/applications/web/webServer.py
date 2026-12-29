@@ -14,6 +14,9 @@ from globalValues import BYTES_ENCODING
 from globalValues import MAX_WEB_SESSIONS
 from globalValues import MAX_WEB_VISITORS
 from globalValues import SENNA_PROCESS_MARK
+from globalValues import USER_CATEGORY_SUPER_USER
+from globalValues import WEB_ACCOUNTS_IN_USE_MARK
+from globalValues import WEB_ACCOUNTS_MARK
 from globalValues import WEB_ANSWER_TIMEOUT
 from globalValues import WEB_FAILURES_PAUSE
 from globalValues import WEB_HOUSE_ADDRESS
@@ -22,6 +25,7 @@ from globalValues import WEB_MAX_FAILURES
 from globalValues import WEB_PAGE_FILE_NAME
 from globalValues import WEB_PICTURE_MARK
 from globalValues import WEB_PORT
+from globalValues import WEB_SESSION_CHECK_INTERVAL
 from globalValues import WEB_SESSION_DURATION
 from globalValues import WEB_SESSION_SIZE
 from globalValues import WEB_STOP_TIMEOUT
@@ -32,6 +36,7 @@ from classes.tools.applicationTools.applicationTool import ApplicationTool
 from classes.tools.networkTools.networkTool import NetworkTool
 from classes.tools.processTools.processTool import ProcessTool
 from classes.tools.webTools.webTool import WebTool
+from classes.users.userIdentifier import UserIdentifier
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of web server"
@@ -148,6 +153,7 @@ class WebServer(MainClass):
                 set methods:
                     set_password_record: method used for choose the password of the visitors, see create_password_record of the WebTool (return: bool (False if the class is locked or if the value is not a dict))
                     set_certificate_path: method used for choose the certificate of the https, see create_certificate of the WebTool (return: bool (False if the class is locked or if the value is not a text))
+                    set_user_identifier: method used for give an account to each visitor: the password of the house is not used anymore (return: bool (False if the class is locked or if the value is not conform))
                     set_applications_method: method used for choose the method which gives the applications proposed to the visitors: a list of folders (return: bool (False if the class is locked or if the value is not a method))
 
                 server methods:
@@ -157,10 +163,12 @@ class WebServer(MainClass):
                     get_url: method used for get the address to write in a browser (return: str)
 
                 identification methods:
-                    check_visitor: method used for check a visitor, before any other work: a daughter can write it again with its own accounts (return: str (session given to the browser, "" if the visitor is refused))
+                    check_visitor: method used for check a visitor, before any other work: with its account, or with the password of the house (return: str (session given to the browser, "" if the visitor is refused))
                     get_waiting_time: method used for know how long a visitor must wait after too many wrong passwords (return: int (in seconds, 0 if it can try))
                     create_session: method used for remember a visitor: its browser does not ask again the password during WEB_SESSION_DURATION (return: str)
                     check_session: method used for recognize a visitor at each link (return: str (name of the user, "" if the session is unknown or finished))
+                    close_session: method used for forget a visitor who logs out (return: bool (False if the session is unknown))
+                    is_visitor_allowed: method used for know if a visitor can open the applications: a guest can not, as on the home page (return: bool)
 
                 visitors methods:
                     answer_request: method called before the opening of each link: it gives the page, or lets the page open its link (return: Response of websockets (None: the link can be opened))
@@ -196,6 +204,9 @@ class WebServer(MainClass):
     _passwordRecord = None
     _applicationsMethod = None
 
+    # object which checks the accounts (None: only one password for the house)
+    _userIdentifier = None
+
     def __init__(self, serverPort: int = WEB_PORT, serverIsOpen: bool = False, id: int = 0, readOnly: bool = True, classType: str = "WebServer", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "WebServer", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             MainClass.__init__(self,
@@ -229,6 +240,7 @@ class WebServer(MainClass):
             # visitors: opened links, sessions ({session: end}), wrong passwords ({address: (number, date)}) and number of windows
             self._lock = threading.RLock()
             self._connections = set()
+            self._visitorsSessions = {}
             self._sessions = {}
             self._failures = {}
             self._windowsCount = 0
@@ -315,6 +327,23 @@ class WebServer(MainClass):
 
         if self.readOnly == False and self.check_attribute_type_conformity(passwordRecord, dict):
             self._passwordRecord = passwordRecord
+            self._sessions.clear()
+            success = True
+
+        return success
+
+    def set_user_identifier(self, userIdentifier: UserIdentifier):
+        """
+            method used for give an account to each visitor: the password of the house is not used anymore
+            (userIdentifier: UserManager on the computer which keeps the accounts, UserClient on the others)
+
+                return:
+                    bool (False if the class is locked or if the value is not conform)
+        """
+        success = False
+
+        if self.readOnly == False and self.check_attribute_type_conformity(userIdentifier, UserIdentifier):
+            self._userIdentifier = userIdentifier
             self._sessions.clear()
             success = True
 
@@ -428,28 +457,35 @@ class WebServer(MainClass):
     """identification methods"""
     def check_visitor(self, userName: str, password: str, address: str):
         """
-            method used for check a visitor, before any other work: a daughter can write it again with its own accounts
-            (userName is not used here: there is only one password for the house)
+            method used for check a visitor, before any other work: with its account, or with the password of the house
+            (userName is only used with the accounts, see set_user_identifier)
 
                 return:
                     str (session given to the browser, "" if the visitor is refused)
         """
         session = ""
 
-        # one at a time: a program can not try a lot of passwords together
-        with self._lock:
-            if self.get_waiting_time(userName, address) == 0:
-                if WebTool.check_password(password, self._passwordRecord):
-                    self._failures.pop(address, None)
-                    session = self.create_session()
-                else:
-                    count = self._failures.get(address, (0, 0))[0]
+        if self._userIdentifier is not None:
+            # it counts the wrong passwords itself
+            userSession = self._userIdentifier.login(userName, password, address)
 
-                    # the pause is finished: the visitor has all its tries again
-                    if count >= WEB_MAX_FAILURES:
-                        count = 0
+            if userSession is not False:
+                session = userSession.userSessionToken
+        else:
+            # one at a time: a program can not try a lot of passwords together
+            with self._lock:
+                if self.get_waiting_time(userName, address) == 0:
+                    if WebTool.check_password(password, self._passwordRecord):
+                        self._failures.pop(address, None)
+                        session = self.create_session()
+                    else:
+                        count = self._failures.get(address, (0, 0))[0]
 
-                    self._failures[address] = (count + 1, time.monotonic())
+                        # the pause is finished: the visitor has all its tries again
+                        if count >= WEB_MAX_FAILURES:
+                            count = 0
+
+                        self._failures[address] = (count + 1, time.monotonic())
 
         return session
 
@@ -463,7 +499,9 @@ class WebServer(MainClass):
         waitingTime = 0
         count, date = self._failures.get(address, (0, 0))
 
-        if count >= WEB_MAX_FAILURES:
+        if self._userIdentifier is not None:
+            waitingTime = self._userIdentifier.get_waiting_time(userName, address)
+        elif count >= WEB_MAX_FAILURES:
             waitingTime = max(0, math.ceil(WEB_FAILURES_PAUSE - (time.monotonic() - date)))
 
         return waitingTime
@@ -494,10 +532,44 @@ class WebServer(MainClass):
         """
         userName = ""
 
-        if self.check_attribute_type_conformity(session, str) and time.monotonic() < self._sessions.get(session, 0):
+        if self._userIdentifier is not None:
+            userSession = self._userIdentifier.check_session(session)
+
+            if userSession is not False:
+                userName = userSession.userName
+        elif self.check_attribute_type_conformity(session, str) and time.monotonic() < self._sessions.get(session, 0):
             userName = "senna"
 
         return userName
+
+    def close_session(self, session: str):
+        """
+            method used for forget a visitor who logs out
+
+                return:
+                    bool (False if the session is unknown)
+        """
+        if self._userIdentifier is not None:
+            success = self._userIdentifier.logout(session)
+        else:
+            success = self._sessions.pop(session, None) is not None
+
+        return success
+
+    def is_visitor_allowed(self, session: str):
+        """
+            method used for know if a visitor can open the applications: a guest can not, as on the home page
+
+                return:
+                    bool
+        """
+        isAllowed = self.check_session(session) != ""
+
+        if isAllowed and self._userIdentifier is not None:
+            userSession = self._userIdentifier.check_session(session)
+            isAllowed = userSession is not False and userSession.has_category(USER_CATEGORY_SUPER_USER)
+
+        return isAllowed
 
     """visitors methods"""
     def answer_request(self, connection, request):
@@ -514,7 +586,12 @@ class WebServer(MainClass):
             answer = connection.respond(HTTPStatus.FORBIDDEN, "")
         elif path == "/":
             with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), WEB_PAGE_FILE_NAME), "rb") as pageFile:
-                answer = WebTool.create_page_answer(pageFile.read())
+                content = pageFile.read()
+
+            if self._userIdentifier is not None:
+                content = content.replace(WEB_ACCOUNTS_MARK, WEB_ACCOUNTS_IN_USE_MARK)
+
+            answer = WebTool.create_page_answer(content)
         elif path != "/link":
             answer = connection.respond(HTTPStatus.NOT_FOUND, "")
         # another web site, opened in the same browser, can not use the link
@@ -533,12 +610,19 @@ class WebServer(MainClass):
         self._connections.add(connection)
 
         try:
-            if self.identify_visitor(connection):
+            visitorIsKnown = self.identify_visitor(connection)
+
+            if visitorIsKnown and self.is_visitor_allowed(self._visitorsSessions[connection]) == False:
+                self.refuse(connection, "notAllowed")
+            elif visitorIsKnown:
                 applications = self.get_applications()
                 self.send_text(connection, {"applications": [{"name": name, "title": title} for name, (title, directory) in applications.items()]})
                 message = self.receive_message(connection, WEB_SESSION_DURATION)
 
-                if message.get("application") in applications:
+                if message.get("logout") is True:
+                    self.close_session(self._visitorsSessions[connection])
+                    self.refuse(connection, "loggedOut")
+                elif message.get("application") in applications:
                     self.open_window(connection, applications[message["application"]][1], WebTool.read_visitor_size(message))
                 elif message != {}:
                     self.refuse(connection, "unknownApplication")
@@ -548,6 +632,7 @@ class WebServer(MainClass):
         finally:
             connection.close()
             self._connections.discard(connection)
+            self._visitorsSessions.pop(connection, None)
 
     def identify_visitor(self, connection):
         """
@@ -561,7 +646,8 @@ class WebServer(MainClass):
         message = self.receive_message(connection, WEB_ANSWER_TIMEOUT)
 
         if "session" in message:
-            visitorIsKnown = self.check_session(message["session"]) != ""
+            session = message["session"]
+            visitorIsKnown = self.check_session(session) != ""
 
             if visitorIsKnown == False:
                 self.refuse(connection, "sessionEnded")
@@ -575,9 +661,16 @@ class WebServer(MainClass):
             if session != "":
                 visitorIsKnown = self.send_text(connection, {"session": session})
             elif self.get_waiting_time(userName, address) > 0:
-                self.refuse(connection, "tooManyFailures")
-            else:
+                self.refuse(connection, "tooManyFailures", self.get_waiting_time(userName, address))
+            elif self._userIdentifier is None:
                 self.refuse(connection, "badPassword")
+            elif self._userIdentifier.is_available():
+                self.refuse(connection, "badLogin")
+            else:
+                self.refuse(connection, "accountsUnavailable")
+
+        if visitorIsKnown:
+            self._visitorsSessions[connection] = session
 
         return visitorIsKnown
 
@@ -597,14 +690,14 @@ class WebServer(MainClass):
 
         return applications
 
-    def refuse(self, connection, textName: str):
+    def refuse(self, connection, textName: str, *values):
         """
             method used for tell to a visitor why it is refused
 
                 return:
                     bool (False if the visitor left)
         """
-        return self.send_text(connection, {"refused": WEB_TEXTS[textName], "reason": textName})
+        return self.send_text(connection, {"refused": WEB_TEXTS[textName].format(*values), "reason": textName})
 
     def send_text(self, connection, message: dict):
         """
@@ -715,9 +808,23 @@ class WebServer(MainClass):
                     None
         """
         message = {"kind": "size"} | size
+        session = self._visitorsSessions.get(connection, "")
+        lastCheck = time.monotonic()
+
+        # the application can know who uses it, see get_user_session of the GraphicApplication
+        if self._userIdentifier is not None:
+            WebTool.send_to_program(program.stdin, json.dumps({"kind": "user", "session": session}).encode(BYTES_ENCODING))
 
         while message != {} and WebTool.send_to_program(program.stdin, json.dumps(message).encode(BYTES_ENCODING)):
             message = WebTool.read_window_message(self.receive_message(connection))
+
+            # an account closed by an administrator does not keep its window
+            if self._userIdentifier is not None and time.monotonic() - lastCheck > WEB_SESSION_CHECK_INTERVAL:
+                lastCheck = time.monotonic()
+
+                if self.is_visitor_allowed(session) == False:
+                    self.refuse(connection, "sessionEnded")
+                    message = {}
 
     def give_pictures(self, program: subprocess.Popen, connection):
         """

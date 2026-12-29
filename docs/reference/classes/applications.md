@@ -536,6 +536,19 @@ choose the password of the visitors, see create_password_record of the WebTool
 
 Renvoie : bool (False if the class is locked or if the value is not a dict)
 
+#### `set_user_identifier`
+
+```python
+set_user_identifier(userIdentifier: UserIdentifier)
+```
+
+```text
+give an account to each visitor: the password of the house is not used anymore
+(userIdentifier: UserManager on the computer which keeps the accounts, UserClient on the others)
+```
+
+Renvoie : bool (False if the class is locked or if the value is not conform)
+
 #### `set_certificate_path`
 
 ```python
@@ -616,8 +629,8 @@ check_visitor(userName: str, password: str, address: str)
 ```
 
 ```text
-check a visitor, before any other work: a daughter can write it again with its own accounts
-(userName is not used here: there is only one password for the house)
+check a visitor, before any other work: with its account, or with the password of the house
+(userName is only used with the accounts, see set_user_identifier)
 ```
 
 Renvoie : str (session given to the browser, "" if the visitor is refused)
@@ -657,6 +670,30 @@ recognize a visitor at each link
 ```
 
 Renvoie : str (name of the user, "" if the session is unknown or finished)
+
+#### `close_session`
+
+```python
+close_session(session: str)
+```
+
+```text
+forget a visitor who logs out
+```
+
+Renvoie : bool (False if the session is unknown)
+
+#### `is_visitor_allowed`
+
+```python
+is_visitor_allowed(session: str)
+```
+
+```text
+know if a visitor can open the applications: a guest can not, as on the home page
+```
+
+Renvoie : bool
 
 #### `answer_request`
 
@@ -709,7 +746,7 @@ Renvoie : dict ({name of the folder: (name of the application, folder)})
 #### `refuse`
 
 ```python
-refuse(connection, textName: str)
+refuse(connection, textName: str, *values)
 ```
 
 ```text
@@ -877,6 +914,18 @@ choose the application shown, and the two files which speak to the server
 ```
 
 Renvoie : bool (False if the class is locked)
+
+#### `receive_user`
+
+```python
+receive_user()
+```
+
+```text
+method used before the creation of the window: a visitor who has an account gives its session to the application
+```
+
+Renvoie : bool (False if the visitor has no account: its first message is kept for the window)
 
 #### `open`
 
@@ -1765,6 +1814,62 @@ stop the timers, remove the window and disable the mods, at the end of the appli
 
 Renvoie : None
 
+#### `create_user_identifier`
+
+```python
+create_user_identifier()
+```
+
+```text
+method written again by an application which asks a login: the object which checks the accounts
+(UserManager on the computer which keeps the accounts, UserClient on the others)
+```
+
+Renvoie : UserIdentifier (None: the application does not ask a login)
+
+#### `get_user_identifier`
+
+```python
+get_user_identifier()
+```
+
+```text
+get the object which checks the accounts, created the first time
+```
+
+Renvoie : UserIdentifier (None: the application does not ask a login)
+
+#### `set_user_session_token`
+
+```python
+set_user_session_token(sessionToken: str)
+```
+
+```text
+method used before run by the program which shows the application to a visitor of the network: the visitor is already connected
+(then the application never asks a password itself, and it never keeps the token)
+```
+
+Renvoie : bool
+
+#### `get_user_session`
+
+```python
+get_user_session()
+```
+
+```text
+get the session of the connected user, with its current category
+
+    example:
+        session = self.get_user_session()
+
+        if session is not False and session.has_category("SuperUser"):
+            ...
+```
+
+Renvoie : UserSession (False if nobody is connected)
+
 #### `get_user_theme_path`
 
 ```python
@@ -1859,6 +1964,31 @@ get the certificate of the https, created again if it ends soon or if the addres
 
 Renvoie : str (path of the file, "" if it can not be created)
 
+#### `create_user_identifier`
+
+```python
+create_user_identifier()
+```
+
+```text
+choose who checks the accounts: here, the accounts are kept on this computer, the same as on the home page
+(another computer writes it again and returns a UserClient: homeAutomationSystem checks the accounts)
+```
+
+Renvoie : UserIdentifier (None: only one password for the house)
+
+#### `get_user_identifier`
+
+```python
+get_user_identifier()
+```
+
+```text
+get the object which checks the accounts, created the first time
+```
+
+Renvoie : UserIdentifier (None: no account exists, only one password for the house)
+
 #### `create_server`
 
 ```python
@@ -1866,7 +1996,7 @@ create_server()
 ```
 
 ```text
-create the server, a daughter can write it again (example: with other accounts, see check_visitor of the WebServer)
+create the server, a daughter can write it again
 ```
 
 Renvoie : WebServer
@@ -2408,6 +2538,11 @@ home page of senna, like the one of a phone: applications, widgets, mods and set
         widgets: choice of the widgets of the first page
         mods: mods of the home page (~/.senna/home/data/mods)
         settings: full screen, side bar, main color
+        login: name and password, the other pages are hidden before it
+        account: password and logout of the connected user
+        users, user: management of the accounts, only for an administrator
+
+    rights (see User): everybody uses the widgets, a SuperUser starts the applications, an Admin adds and authorizes them
 
     nothing dropped by the user is executed before his authorization, and each application stays in its own program
     the choices of the user are in data/home.json: they come back at the next start
@@ -2987,6 +3122,18 @@ create the page of the settings
 
 Renvoie : None
 
+#### `create_colors_card`
+
+```python
+create_colors_card()
+```
+
+```text
+create the card where the administrator chooses the main color
+```
+
+Renvoie : Card
+
 #### `set_full_screen`
 
 ```python
@@ -3024,6 +3171,439 @@ change the main color of all the graphic applications: only this value changes i
 
 Renvoie : bool (False if the file of the user is not conform: it is never replaced)
 
+#### `is_login_needed`
+
+```python
+is_login_needed()
+```
+
+```text
+know if the login page must hide the others
+```
+
+Renvoie : bool
+
+#### `is_allowed`
+
+```python
+is_allowed(category: str)
+```
+
+```text
+know if the person in front of the screen has the rights of a category of users
+```
+
+Renvoie : bool
+
+#### `load_session`
+
+```python
+load_session()
+```
+
+```text
+method used at the start for find again the user who wanted to stay connected
+```
+
+Renvoie : None
+
+#### `check_user_session`
+
+```python
+check_user_session()
+```
+
+```text
+follow the account of the connected user: closed session, new category...
+```
+
+Renvoie : None
+
+#### `watch_user_session`
+
+```python
+watch_user_session()
+```
+
+```text
+method called regularly: a thread checks the session, the answer can come from another computer
+```
+
+Renvoie : None
+
+#### `end_session_check`
+
+```python
+end_session_check()
+```
+
+```text
+method executed by the thread of watch_user_session
+```
+
+Renvoie : None
+
+#### `set_user_session`
+
+```python
+set_user_session(session: UserSession, stayConnected: bool)
+```
+
+```text
+show the home page to a user who has just logged in
+```
+
+Renvoie : None
+
+#### `forget_session`
+
+```python
+forget_session()
+```
+
+```text
+show the login page: nobody is connected anymore
+```
+
+Renvoie : None
+
+#### `show_allowed_page`
+
+```python
+show_allowed_page()
+```
+
+```text
+show the login page if nobody is connected, and leave it after the login
+```
+
+Renvoie : None
+
+#### `get_field_text`
+
+```python
+get_field_text(name: str, isPassword: bool = False)
+```
+
+```text
+read a field of the page shown, a password is erased from the screen at the same time
+```
+
+Renvoie : str
+
+#### `show_account_message`
+
+```python
+show_account_message(title: str, text: str, level: str, *values)
+```
+
+```text
+tell a result on the pages of the accounts: it stays until the next one, a page is never created again while the user writes
+```
+
+Renvoie : None
+
+#### `add_account_message`
+
+```python
+add_account_message(page: str)
+```
+
+```text
+add the last result to a page of the accounts
+```
+
+Renvoie : None
+
+#### `create_login_page`
+
+```python
+create_login_page()
+```
+
+```text
+create the page which asks the name and the password, or creates the first administrator
+```
+
+Renvoie : None
+
+#### `is_first_start`
+
+```python
+is_first_start()
+```
+
+```text
+know if the first administrator must be created, only on the computer which keeps the accounts and on its own screen
+```
+
+Renvoie : bool
+
+#### `ask_login`
+
+```python
+ask_login()
+```
+
+```text
+method called by the button of the login page: the check of a password is slow, a thread does it
+```
+
+Renvoie : None
+
+#### `login_user`
+
+```python
+login_user(userName: str, password: str, stayConnected: bool)
+```
+
+```text
+login a user on the screen of this computer
+```
+
+Renvoie : bool
+
+#### `ask_first_user`
+
+```python
+ask_first_user()
+```
+
+```text
+method called by the button which creates the first administrator
+```
+
+Renvoie : None
+
+#### `create_first_user`
+
+```python
+create_first_user(userName: str, password: str)
+```
+
+```text
+create the first administrator, then login
+```
+
+Renvoie : bool
+
+#### `check_new_password`
+
+```python
+check_new_password(password: str, passwordAgain: str)
+```
+
+```text
+check a password written two times, a message tells what is wrong
+```
+
+Renvoie : bool
+
+#### `execute_account_work`
+
+```python
+execute_account_work(method, *values)
+```
+
+```text
+execute in a thread a work on the accounts, only one at the same time
+```
+
+Renvoie : None
+
+#### `get_category_text`
+
+```python
+get_category_text(category: str)
+```
+
+```text
+show a category of users, the one of a mod is shown with its own name
+```
+
+Renvoie : str
+
+#### `show_account_page`
+
+```python
+show_account_page(page: str)
+```
+
+```text
+show a page of the accounts, without the last message
+```
+
+Renvoie : None
+
+#### `create_account_page`
+
+```python
+create_account_page()
+```
+
+```text
+create the page of the connected user: its password, its logout
+```
+
+Renvoie : None
+
+#### `is_manager_shown`
+
+```python
+is_manager_shown()
+```
+
+```text
+know if the accounts can be managed here: by an administrator, on the computer which keeps them
+```
+
+Renvoie : bool
+
+#### `logout_user`
+
+```python
+logout_user()
+```
+
+```text
+close the session of the connected user
+```
+
+Renvoie : None
+
+#### `ask_password_change`
+
+```python
+ask_password_change()
+```
+
+```text
+method called by the button which changes the password of the connected user
+```
+
+Renvoie : None
+
+#### `change_user_password`
+
+```python
+change_user_password(oldPassword: str, newPassword: str)
+```
+
+```text
+change the password of the connected user
+```
+
+Renvoie : None
+
+#### `create_users_page`
+
+```python
+create_users_page()
+```
+
+```text
+create the page of all the accounts, only for an administrator
+```
+
+Renvoie : None
+
+#### `ask_new_user`
+
+```python
+ask_new_user()
+```
+
+```text
+method called by the button which creates an account
+```
+
+Renvoie : None
+
+#### `create_new_user`
+
+```python
+create_new_user(userName: str, password: str)
+```
+
+```text
+create an account: it is Invited, its page allows to change its category
+```
+
+Renvoie : None
+
+#### `show_user`
+
+```python
+show_user(name: str)
+```
+
+```text
+show the page of an account
+```
+
+Renvoie : None
+
+#### `create_user_page`
+
+```python
+create_user_page()
+```
+
+```text
+create the page of an account: its category, its password, its removal
+```
+
+Renvoie : None
+
+#### `ask_user_removal`
+
+```python
+ask_user_removal()
+```
+
+```text
+method called by the button which removes an account: the first touch asks a confirmation
+```
+
+Renvoie : None
+
+#### `ask_password_reset`
+
+```python
+ask_password_reset()
+```
+
+```text
+method called by the button which gives a new password to an account
+```
+
+Renvoie : None
+
+#### `manage_user`
+
+```python
+manage_user(action: str, *values)
+```
+
+```text
+change the account shown
+(action: name of the method of UserManager)
+```
+
+Renvoie : None
+
+#### `change_user`
+
+```python
+change_user(action: str, userName: str, *values)
+```
+
+```text
+method executed by the thread of manage_user
+```
+
+Renvoie : None
+
 #### `execute_in_thread`
 
 ```python
@@ -3036,4 +3616,4 @@ a work which can be long (start, stop, copy): the window continues, and shows th
 
 Renvoie : None
 
-**Méthodes de ses mères réécrites par cette classe** : `create_window`, `create_content`, `on_stop`, `refresh`
+**Méthodes de ses mères réécrites par cette classe** : `create_window`, `create_content`, `on_stop`, `refresh`, `create_user_identifier`

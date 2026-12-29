@@ -1,0 +1,160 @@
+# Les comptes des utilisateurs
+
+[Sommaire](../README.md) · [Référence](../reference/classes/utilisateurs.md) · Avant cette page : [Réseau](reseau.md) et [Accueil](accueil.md)
+
+senna demande un nom et un mot de passe avant de montrer l'accueil, et aussi dans le [navigateur](web.md). Les comptes sont gardés sur **une seule machine**, homeAutomationSystem. Les autres programmes les lui demandent par le réseau.
+
+![La page de connexion](../images/connexion.png)
+
+## Les catégories
+
+Chaque catégorie est une classe. Une classe fille a les droits de sa mère.
+
+```mermaid
+classDiagram
+    MainClass <|-- User
+    User <|-- Invited
+    User <|-- SuperUser
+    SuperUser <|-- Admin
+```
+
+| Sur l'accueil | `Invited` (invité) | `SuperUser` (habitant) | `Admin` (administrateur) |
+| --- | --- | --- | --- |
+| Utiliser les widgets | oui | oui | oui |
+| Changer son mot de passe | oui | oui | oui |
+| Lancer et arrêter les applis | | oui | oui |
+| Choisir les widgets, plein écran | | oui | oui |
+| Ajouter et autoriser une appli ou un mod | | | oui |
+| Ouvrir une appli dans un [navigateur](web.md) | | oui | oui |
+| Changer la couleur, quitter l'accueil | | | oui |
+| Gérer les comptes | | | oui |
+
+## Le premier compte
+
+Au premier démarrage, l'accueil demande de créer l'administrateur. Seul l'écran de la machine le permet, jamais le réseau ni le navigateur.
+
+Sur une machine sans écran, utilise le terminal :
+
+```bash
+python userLauncher.py                    # crée l'administrateur, puis montre les comptes
+python userLauncher.py create             # crée un autre compte
+python userLauncher.py password tetrew    # donne un nouveau mot de passe
+```
+
+Ensuite, un administrateur gère les comptes dans **Réglages**, puis **Mon compte**, puis **Comptes**. Le dernier administrateur ne peut être ni supprimé, ni désactivé, ni changé de catégorie.
+
+## Demander qui est connecté
+
+Dans une application avec une fenêtre :
+
+```python
+session = self.get_user_session()
+
+if session is not False and session.has_category("SuperUser"):
+    ...   # un habitant ou un administrateur
+```
+
+L'application choisit qui vérifie les comptes en réécrivant `create_user_identifier`. Elle renvoie :
+
+- un `UserManager` sur la machine qui garde les comptes ;
+- un `UserClient` sur les autres.
+
+Dans un navigateur, le visiteur est déjà connecté : l'application reçoit sa session toute seule.
+
+Les deux ont les mêmes méthodes : `login`, `check_session`, `logout`, `change_password`, `get_waiting_time`.
+
+## Avec le UserManager
+
+```python
+from classes.users.encryptedUserStorage import EncryptedUserStorage
+from classes.users.userManager import UserManager
+
+storage = EncryptedUserStorage(storagePath="essai/users.sen", readOnly=False)
+manager = UserManager(readOnly=False)
+
+if storage.open() and manager.open(storage):
+    manager.create_first_administrator("tetrew", "un long mot de passe")
+    manager.create_user("lea", "un autre mot de passe", "Invited")
+
+    session = manager.login("lea", "un autre mot de passe")
+    print(session.userName, session.userCategory)                         # lea Invited
+    print(manager.check_session(session.userSessionToken) is not False)   # True
+    manager.logout(session.userSessionToken)
+```
+
+`on_event` reçoit chaque event : `UserLoggedIn`, `FailedLoginUser`, `UserLoginPaused`... Réécris-la pour réagir.
+
+## Par le réseau
+
+```mermaid
+sequenceDiagram
+    participant I as Interface
+    participant C as UserClient
+    participant S as UserServer (homeAutomationSystem)
+    participant M as UserManager
+    I->>C: login(nom, mot de passe)
+    C->>S: message chiffré et signé
+    S->>M: login
+    M-->>S: session
+    S-->>C: message chiffré et signé
+    C-->>I: UserSession
+```
+
+Sur homeAutomationSystem :
+
+```python
+class HomeServer(NetworkServer):
+    def on_message(self, message):
+        if userServer.receive_message(message) == False:
+            ...   # le message ne parle pas des comptes
+
+userServer.start(manager, server)
+```
+
+Sur les autres machines :
+
+```python
+class MediaClient(NetworkClient):
+    def on_message(self, message):
+        if userClient.receive_message(message) == False:
+            ...
+
+userClient.start(client)
+session = userClient.login("tetrew", "un long mot de passe")
+```
+
+- Par le réseau, on peut se connecter, se déconnecter et changer son propre mot de passe. On ne peut pas créer ni modifier un compte.
+- N'appelle jamais une méthode du `UserClient` dans `on_message` : la réponse ne pourrait pas arriver.
+
+## Changer l'endroit où sont les comptes
+
+Tout passe par un `UserStorage`. Pour utiliser une base de données, écris une classe fille avec ces méthodes, et donne-la à `manager.open`. Le reste ne change pas.
+
+| Méthode | Travail |
+| --- | --- |
+| `is_ready()` | dire si la base peut être utilisée |
+| `read_users()` | donner tous les comptes, ou `None` s'ils ne peuvent pas être lus |
+| `save_user(user)`, `remove_user(userName)` | ajouter ou remplacer, supprimer avec les sessions du compte |
+| `read_sessions()` | donner toutes les sessions, ou `None` |
+| `save_session(session)`, `remove_session(sessionFingerprint)` | ajouter, supprimer |
+
+`user.get_saved_data()` donne ce qu'il faut enregistrer, `build_user(data)` recrée le compte. Renvoie bien `None`, et pas une liste vide, si la base ne répond pas : une liste vide permettrait de créer un nouvel administrateur.
+
+## Ajouter une catégorie
+
+Un mod peut ajouter une classe, par exemple `class Child(Invited)`. Quand elle est dans le [registre](registre.md) donné au stockage par `set_class_registry`, elle apparaît parmi les catégories. Si le mod est enlevé, le compte devient `Invited` : il ne gagne jamais de droits.
+
+## Ce qui protège les comptes
+
+- Le mot de passe n'est jamais gardé. senna garde une empreinte lente à calculer (scrypt), avec un sel différent pour chaque compte.
+- Il n'apparaît jamais dans un event, une erreur ou un journal.
+- Après 5 erreurs, il faut attendre une minute, puis de plus en plus longtemps. Des erreurs faites depuis le réseau ne bloquent pas l'écran de la maison.
+- Un nom inconnu et un mauvais mot de passe donnent la même réponse, après le même travail.
+- Une session dure 12 heures, ou 30 jours avec **Rester connecté**. Elle est fermée si le mot de passe change.
+- Le fichier `.senna/users/users.sen` est chiffré avec sa propre clé, `users.key`, dans le même dossier. **Sauvegarde les deux ensemble** : sans la clé, les comptes sont perdus.
+
+## Limites
+
+- Il n'y a pas de clavier à l'écran : un écran tactile seul a besoin d'un clavier pour se connecter.
+- Quelqu'un qui a accès aux fichiers de ton utilisateur sur la machine peut lire la clé des comptes.
+- Une appli lancée ne connaît pas toute seule la personne connectée à l'accueil.

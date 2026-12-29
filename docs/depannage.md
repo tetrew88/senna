@@ -58,6 +58,15 @@ class MyClient(NetworkClient):
 | `save_secret_key()` renvoie `False` | une clé existe déjà. La remplacer rend illisibles les fichiers chiffrés avec l'ancienne |
 | `decrypt_data()` renvoie `None` | mauvaise clé, ou donnée modifiée |
 
+## Comptes
+
+| Problème | Explication |
+| --- | --- |
+| « Trop d'essais » | attends le temps indiqué : un redémarrage de l'accueil n'est pas nécessaire |
+| Mot de passe oublié | un administrateur en donne un nouveau dans **Comptes** |
+| Mot de passe du seul administrateur oublié | sur la machine qui garde les comptes : `python userLauncher.py password NOM` |
+| Les comptes ne peuvent pas être lus | `users.sen` et `users.key` doivent être tous les deux dans `.senna/users`. Remets ta sauvegarde |
+
 ## Programmes, applications et mods
 
 | Problème | Explication |

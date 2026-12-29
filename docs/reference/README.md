@@ -4,7 +4,7 @@
 
 [Sommaire de la documentation](../README.md)
 
-Cette référence décrit les 119 classes du core, puis ses 4928 events et erreurs. Les descriptions viennent directement du code : elles sont donc en anglais.
+Cette référence décrit les 132 classes du core, puis ses 5034 events et erreurs. Les descriptions viennent directement du code : elles sont donc en anglais.
 
 Pour comprendre une partie avant d'en lire tous les détails, commence par les [pages du core](../README.md).
 
@@ -13,6 +13,7 @@ Pour comprendre une partie avant d'en lire tous les détails, commence par les [
 | Page | Classes |
 | --- | --- |
 | [Classes de base](classes/base.md) | [`MainClass`](classes/base.md#mainclass), [`ClassRegistry`](classes/base.md#classregistry), [`Tool`](classes/base.md#tool) |
+| [Utilisateurs et mots de passe](classes/utilisateurs.md) | [`User`](classes/utilisateurs.md#user), [`UserConsole`](classes/utilisateurs.md#userconsole), [`UserIdentifier`](classes/utilisateurs.md#useridentifier), [`UserServer`](classes/utilisateurs.md#userserver), [`UserSession`](classes/utilisateurs.md#usersession), [`UserStorage`](classes/utilisateurs.md#userstorage), [`EncryptedUserStorage`](classes/utilisateurs.md#encrypteduserstorage), [`Invited`](classes/utilisateurs.md#invited), [`PasswordTool`](classes/utilisateurs.md#passwordtool), [`SuperUser`](classes/utilisateurs.md#superuser), [`UserClient`](classes/utilisateurs.md#userclient), [`UserManager`](classes/utilisateurs.md#usermanager), [`Admin`](classes/utilisateurs.md#admin) |
 | [Applications](classes/applications.md) | [`Application`](classes/applications.md#application), [`WebServer`](classes/applications.md#webserver), [`WebWindow`](classes/applications.md#webwindow), [`WidgetLink`](classes/applications.md#widgetlink), [`ApplicationTool`](classes/applications.md#applicationtool), [`GraphicApplication`](classes/applications.md#graphicapplication), [`WebApplication`](classes/applications.md#webapplication), [`WebTool`](classes/applications.md#webtool), [`WidgetClient`](classes/applications.md#widgetclient), [`WidgetServer`](classes/applications.md#widgetserver), [`ApplicationProcess`](classes/applications.md#applicationprocess), [`HomeApplication`](classes/applications.md#homeapplication) |
 | [Mods](classes/mods.md) | [`Mod`](classes/mods.md#mod), [`ModManager`](classes/mods.md#modmanager), [`ModTool`](classes/mods.md#modtool) |
 | [Sécurité et chiffrement](classes/securite.md) | [`SecretKey`](classes/securite.md#secretkey), [`EncryptionTool`](classes/securite.md#encryptiontool), [`SecretKeyFile`](classes/securite.md#secretkeyfile), [`SecretKeyTool`](classes/securite.md#secretkeytool) |
@@ -78,6 +79,7 @@ Pour comprendre une partie avant d'en lire tous les détails, commence par les [
 | [`networkTool`](events/networkTool.md) | 1 | 1 |
 | [`operatingSystem`](events/operatingSystem.md) | 42 | 53 |
 | [`operatingSystemTool`](events/operatingSystemTool.md) | 1 | 1 |
+| [`passwordTool`](events/passwordTool.md) | 1 | 1 |
 | [`process`](events/process.md) | 50 | 67 |
 | [`processMonitor`](events/processMonitor.md) | 44 | 55 |
 | [`processTool`](events/processTool.md) | 1 | 1 |
@@ -101,3 +103,5 @@ Pour comprendre une partie avant d'en lire tous les détails, commence par les [
 | [`timeTool`](events/timeTool.md) | 1 | 1 |
 | [`tool`](events/tool.md) | 43 | 53 |
 | [`touchTool`](events/touchTool.md) | 1 | 1 |
+| [`user`](events/user.md) | 41 | 53 |
+| [`userStorage`](events/userStorage.md) | 5 | 5 |

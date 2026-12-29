@@ -22,6 +22,7 @@ class Test_webWindow_u(WebTests, CommonClassTests_u, unittest.TestCase):
             test list (in addition to the inherited tests):
                 creation
                 set_link
+                session of a visitor
                 open refused
                 window of a visitor
                 server ended
@@ -93,6 +94,17 @@ class Test_webWindow_u(WebTests, CommonClassTests_u, unittest.TestCase):
     def test_set_link(self):
         assert self.instance.set_link(None, None, None) == True
         assert WebWindow().set_link(None, None, None) == False
+
+    def test_receive_user(self):
+        application = self.create_graphic_application()
+        self.instance.set_link(application, self.create_input({"kind": "user", "session": "token"}, SIZE), io.BytesIO())
+        assert self.instance.receive_user() == True
+        assert (application._userSessionToken, self.instance.receive_message()) == ("token", SIZE)
+
+        # without account, the first message is kept for the window
+        self.instance.set_link(application, self.create_input(SIZE), io.BytesIO())
+        assert self.instance.receive_user() == False
+        assert self.instance._firstMessage == SIZE
 
     def test_open_refused(self):
         for messages in ([], [{"kind": "seen"}]):

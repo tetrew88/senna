@@ -1,0 +1,1434 @@
+# Référence : Utilisateurs et mots de passe
+
+> Page générée par [`docs/generateReference.py`](https://github.com/tetrew88/senna/blob/master/docs/generateReference.py) : ne pas la modifier à la main.
+
+[Sommaire de la référence](../README.md)
+
+Classes de cette page : [`User`](#user) · [`UserConsole`](#userconsole) · [`UserIdentifier`](#useridentifier) · [`UserServer`](#userserver) · [`UserSession`](#usersession) · [`UserStorage`](#userstorage) · [`EncryptedUserStorage`](#encrypteduserstorage) · [`Invited`](#invited) · [`PasswordTool`](#passwordtool) · [`SuperUser`](#superuser) · [`UserClient`](#userclient) · [`UserManager`](#usermanager) · [`Admin`](#admin)
+
+## User
+
+Fichier : [`classes/users/user.py`](../../../classes/users/user.py) · Hérite de : `MainClass`
+
+```text
+class which describes the account of a user, without its password
+
+    the same account is used by all the programs of the project
+
+    the password is never known: only its fingerprint is (see PasswordTool)
+        it is never in to_dict, to_json, to_bytes, in the text of the class, in an event or in an error
+        only get_saved_data gives it, for the class which saves the accounts (see UserStorage)
+
+    the category of a user is its class, it has all the rights of its mothers:
+        User: rights common to all the users: looks at the home page and uses the widgets
+            Invited(User): guest
+            SuperUser(User): person who lives in the house: starts and stops the applications, chooses the widgets
+                Admin(SuperUser): adds applications and mods, manages the accounts
+
+    a mod can add its own category: a daughter of one of these classes, registered in the ClassRegistry
+
+    an account with isActive False can not login
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `userName: str = ''`
+- `userPasswordHash: str = ''`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `userName` | oui | name of the account, "" if it is not chosen (str) |
+| `userPasswordHash` | oui | fingerprint of the password, "" if it is not known by this instance (str) |
+| `userCategory` | non | category of the user: name of its class (str) |
+| `userCategories` | non | category of the user, then its mothers: the user has the rights of all of them (list(str)) |
+| `userHasPassword` | non | allow to know if the fingerprint of the password is known by this instance (bool) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_name_key` *(statique)*
+
+```python
+get_name_key(name: str)
+```
+
+```text
+compare two names: "Tetrew" and "tetrew" are the same account
+```
+
+Renvoie : str ("" if the name is not conform)
+
+#### `has_category`
+
+```python
+has_category(category: str)
+```
+
+```text
+know if the user has the rights of a category
+
+    example:
+        user.has_category("SuperUser")   # True for a SuperUser and for an Admin
+```
+
+Renvoie : bool (False if the account is disabled)
+
+#### `change_category`
+
+```python
+change_category(userClass: type)
+```
+
+```text
+create the same account in another category: same name, same password
+```
+
+Renvoie : instance of userClass (False if it is not a class of user)
+
+#### `set_password`
+
+```python
+set_password(password: str)
+```
+
+```text
+choose the password of the user: only its fingerprint is kept
+```
+
+Renvoie : bool (False if the class is locked or if the password is not conform)
+
+#### `check_password`
+
+```python
+check_password(password: str)
+```
+
+```text
+check the password of the user
+```
+
+Renvoie : bool
+
+#### `get_saved_data`
+
+```python
+get_saved_data()
+```
+
+```text
+method used by the class which saves the accounts: the data of to_dict, with the fingerprint of the password
+```
+
+Renvoie : dict ({} if the class is not conform)
+
+#### `set_saved_data`
+
+```python
+set_saved_data(data: dict)
+```
+
+```text
+method used by the class which saves the accounts: take back the fingerprint of the password, after __init_from_dict__
+```
+
+Renvoie : bool (False if the data is not conform)
+
+**Méthodes de ses mères réécrites par cette classe** : `get_restored_attributes_names`, `clone`, `update`, `to_dict`, `from_dict`
+
+## UserConsole
+
+Fichier : [`classes/users/userConsole.py`](../../../classes/users/userConsole.py) · Hérite de : `MainClass`
+
+```text
+class which manages the accounts in a terminal, for a computer without screen
+
+    used by userLauncher.py, on the computer which keeps the accounts (example: a Raspberry Pi used by ssh)
+
+        python userLauncher.py                    creates the first administrator, then shows the accounts
+        python userLauncher.py create             creates an account
+        python userLauncher.py password tetrew    gives a new password, for an administrator who has lost it
+
+    the password is asked by the program, it is never written in the command: the commands stay in the history of the terminal
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `run`
+
+```python
+run(arguments: list, storagePath: str = '')
+```
+
+```text
+method used by userLauncher.py for execute a command
+(storagePath: "" for the usual accounts)
+```
+
+Renvoie : int (exit code of the program, 0: success)
+
+#### `create_user`
+
+```python
+create_user(manager: UserManager, isFirst: bool)
+```
+
+```text
+ask the values of an account and create it
+```
+
+Renvoie : bool
+
+#### `reset_password`
+
+```python
+reset_password(manager: UserManager, userName: str)
+```
+
+```text
+ask a new password and give it to an account
+```
+
+Renvoie : bool
+
+#### `ask`
+
+```python
+ask(name: str, *values)
+```
+
+```text
+ask a text to the user
+```
+
+Renvoie : str
+
+#### `ask_password`
+
+```python
+ask_password()
+```
+
+```text
+ask a password two times, it is not shown
+```
+
+Renvoie : str ("" if it is not conform)
+
+#### `write`
+
+```python
+write(name: str, *values)
+```
+
+```text
+write a text in the terminal
+```
+
+Renvoie : None
+
+## UserIdentifier
+
+Fichier : [`classes/users/userIdentifier.py`](../../../classes/users/userIdentifier.py) · Hérite de : `MainClass`
+
+```text
+mother of the classes which login the users: the interfaces only know these methods
+
+    two daughters:
+        UserManager: the accounts are on this computer (homeAutomationSystem)
+        UserClient: the accounts are on homeAutomationSystem, this program asks it by the network
+
+    an interface (window, web page...) works with the two, without know which one it uses
+
+    example:
+        session = identifier.login("tetrew", "my long password")
+
+        if session is not False:
+            session.has_category("SuperUser")
+            identifier.check_session(session.userSessionToken)
+            identifier.logout(session.userSessionToken)
+
+    login and change_password are slow on purpose: never call them in the thread of a window
+    no method raises an exception
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `is_available`
+
+```python
+is_available()
+```
+
+```text
+know if the accounts can be asked now: if not, a refused login does not mean that the password is wrong
+```
+
+Renvoie : bool
+
+#### `login`
+
+```python
+login(userName: str, password: str, userAddress: str = '', stayConnected: bool = False)
+```
+
+```text
+open a session with a name and a password
+(userAddress: address of the visitor, "" for the screen of this computer)
+```
+
+Renvoie : UserSession (with its token, False if the login is refused)
+
+#### `check_session`
+
+```python
+check_session(sessionToken: str)
+```
+
+```text
+find again the session of a token, with the current category of its user
+```
+
+Renvoie : UserSession (False if the session is expired, closed, or if the account is removed or disabled)
+
+#### `logout`
+
+```python
+logout(sessionToken: str)
+```
+
+```text
+close a session
+```
+
+Renvoie : bool (False if the session does not exist)
+
+#### `get_waiting_time`
+
+```python
+get_waiting_time(userName: str, userAddress: str = '')
+```
+
+```text
+know how long a user must wait before a new try, after too many wrong passwords
+```
+
+Renvoie : int (in seconds, 0: no wait)
+
+#### `change_password`
+
+```python
+change_password(sessionToken: str, password: str, newPassword: str)
+```
+
+```text
+method used by a connected user for change its own password: its other sessions are closed
+```
+
+Renvoie : bool (False if the current password is wrong or if the new one is not conform)
+
+## UserServer
+
+Fichier : [`classes/users/userServer.py`](../../../classes/users/userServer.py) · Hérite de : `MainClass`
+
+```text
+class which answers to the other programs about the accounts, on homeAutomationSystem
+
+    it uses the NetworkServer of the program: the messages are already encrypted and signed, and their sender is known
+    the answers are given by a thread: a login is slow, and the other messages do not wait for it
+
+    the other programs can login, check, close a session and change the password of a connected user
+    they can not create accounts or change categories: it is done on homeAutomationSystem
+
+    example:
+        class HomeServer(NetworkServer):
+            def on_message(self, message):
+                if userServer.receive_message(message) == False:
+                    ...   # the message does not speak about the accounts
+
+        userServer.start(manager, server)
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `start`
+
+```python
+start(userIdentifier: UserIdentifier, networkServer: NetworkServer)
+```
+
+```text
+start to answer
+(userIdentifier: usually the UserManager, networkServer: used for send the answers)
+```
+
+Renvoie : bool (False if it is already started, or if a value is not conform)
+
+#### `stop`
+
+```python
+stop()
+```
+
+```text
+stop to answer, after the requests in progress
+```
+
+Renvoie : bool (False if it is not started)
+
+#### `is_running`
+
+```python
+is_running()
+```
+
+```text
+know if the class answers to the other programs
+```
+
+Renvoie : bool
+
+#### `receive_message`
+
+```python
+receive_message(message: Message)
+```
+
+```text
+method used in on_message of the server: a request about the accounts waits its turn
+```
+
+Renvoie : bool (False if the message does not speak about the accounts)
+
+#### `answer_requests`
+
+```python
+answer_requests(requests: Queue)
+```
+
+```text
+method executed by the thread: it answers to the requests, one after the other
+```
+
+#### `get_answer`
+
+```python
+get_answer(clientName: str, action: str, values: dict)
+```
+
+```text
+execute a request
+(clientName: name of the program which asks: two programs never share the same address, and never have the one of the screen of this computer)
+```
+
+Renvoie : dict or bool or int (None if the request is not conform)
+
+#### `get_session_answer`
+
+```python
+get_session_answer(session)
+```
+
+```text
+write a session in an answer, with its token
+```
+
+Renvoie : dict (False without session)
+
+## UserSession
+
+Fichier : [`classes/users/userSession.py`](../../../classes/users/userSession.py) · Hérite de : `MainClass`
+
+```text
+class which describes the connection of a user to a program, from its login to its logout
+
+    the session has a token: a long random text given only to the program of the user, it replaces the password after the login
+        it is never in to_dict, to_json, to_bytes, in the text of the class, in an event or in an error
+        only its fingerprint is saved: somebody who reads the saved sessions can not use them
+
+    the end of the session is given by timeToLive (see isExpired)
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `userSessionToken: str = ''`
+- `userName: str = ''`
+- `userCategories: list = None`
+- `userAddress: str = ''`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `userSessionToken` | oui | secret text of the session, "" if it is not known by this instance (str) |
+| `userName` | oui | name of the connected user (str) |
+| `userCategories` | oui | category of the user at the last check, then its mothers: the user has the rights of all of them (list) |
+| `userAddress` | oui | where the user is connected, "" for the screen of this computer (str) |
+| `userSessionFingerprint` | non | fingerprint of the token, it allows to recognize the session without show the token (str) |
+| `userCategory` | non | category of the user, "" if it is not known (str) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `create_session_token` *(statique)*
+
+```python
+create_session_token()
+```
+
+```text
+create a new token
+```
+
+Renvoie : str
+
+#### `get_token_fingerprint` *(statique)*
+
+```python
+get_token_fingerprint(sessionToken: str)
+```
+
+```text
+get the fingerprint of a token
+(a token is long and random: this fingerprint does not need to be slow, unlike the one of a password)
+```
+
+Renvoie : str ("" if the token is empty or not conform)
+
+#### `set_session_token`
+
+```python
+set_session_token(value: str)
+```
+
+```text
+set the token and its fingerprint
+```
+
+#### `has_category`
+
+```python
+has_category(category: str)
+```
+
+```text
+know if the connected user has the rights of a category
+```
+
+Renvoie : bool (False if the session is expired)
+
+**Méthodes de ses mères réécrites par cette classe** : `get_restored_attributes_names`, `restore_informations`, `clone`, `update`, `to_dict`, `from_dict`
+
+## UserStorage
+
+Fichier : [`classes/users/userStorage.py`](../../../classes/users/userStorage.py) · Hérite de : `MainClass`
+
+```text
+class which keeps the accounts and the sessions, in the memory of the program
+
+    everything is lost at the end of the program: for keep the accounts, a daughter writes them somewhere (see EncryptedUserStorage)
+
+    for write a daughter, two ways:
+        one file or one text: write again read_data, write_data and is_ready
+        a database: write again is_ready, read_users, save_user, remove_user, read_sessions, save_session and remove_session
+
+    UserManager only uses these methods: nothing else has to be modified
+
+    no method raises an exception, they return None or False if the accounts can not be read or written
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_class_registry`
+
+```python
+get_class_registry()
+```
+
+```text
+get the registry which knows the categories of users
+```
+
+Renvoie : ClassRegistry
+
+#### `set_class_registry`
+
+```python
+set_class_registry(registry: ClassRegistry)
+```
+
+```text
+give the registry of the mods, if one of them adds a category of users
+```
+
+Renvoie : bool
+
+#### `is_ready`
+
+```python
+is_ready()
+```
+
+```text
+know if the accounts can be read and written now
+```
+
+Renvoie : bool
+
+#### `read_data`
+
+```python
+read_data()
+```
+
+```text
+read all the accounts and all the sessions
+```
+
+Renvoie : dict ({"users": list(dict), "sessions": list(dict)}, None if they can not be read)
+
+#### `write_data`
+
+```python
+write_data(data: dict)
+```
+
+```text
+write all the accounts and all the sessions
+```
+
+Renvoie : bool
+
+#### `change_data`
+
+```python
+change_data(method, *values)
+```
+
+```text
+read the data, change it and write it, without another change at the same time
+(method: it receives the data then the values, and returns True if the data must be written)
+```
+
+Renvoie : bool (False if nothing is written)
+
+#### `read_users`
+
+```python
+read_users()
+```
+
+```text
+read the accounts, with the fingerprints of their passwords
+```
+
+Renvoie : list(User) (None if they can not be read: it does not mean that there is no account)
+
+#### `build_user`
+
+```python
+build_user(userData: dict)
+```
+
+```text
+method used by read_users for create an account from its saved data, in the class of its category
+(category of a mod which is not here anymore: the account becomes Invited, never more rights than expected)
+```
+
+Renvoie : User (None if the data is not conform)
+
+#### `save_user`
+
+```python
+save_user(user: User)
+```
+
+```text
+add an account, or replace the one with the same name
+```
+
+Renvoie : bool
+
+#### `remove_user`
+
+```python
+remove_user(userName: str)
+```
+
+```text
+remove an account and its sessions
+```
+
+Renvoie : bool (False if the account does not exist)
+
+#### `put_user`
+
+```python
+put_user(data: dict, userData: dict)
+```
+
+```text
+method used by save_user for change the data
+```
+
+Renvoie : bool
+
+#### `take_user`
+
+```python
+take_user(data: dict, key: str)
+```
+
+```text
+method used by remove_user for change the data
+```
+
+Renvoie : bool
+
+#### `read_sessions`
+
+```python
+read_sessions()
+```
+
+```text
+read the sessions, without their tokens
+```
+
+Renvoie : list(UserSession) (None if they can not be read)
+
+#### `save_session`
+
+```python
+save_session(session: UserSession)
+```
+
+```text
+add a session, the expired ones are removed at the same time
+```
+
+Renvoie : bool
+
+#### `remove_session`
+
+```python
+remove_session(sessionFingerprint: str)
+```
+
+```text
+remove a session
+```
+
+Renvoie : bool (False if the session does not exist)
+
+#### `put_session`
+
+```python
+put_session(data: dict, sessionData: dict, expiredFingerprints: list)
+```
+
+```text
+method used by save_session for change the data
+```
+
+Renvoie : bool
+
+#### `take_session`
+
+```python
+take_session(data: dict, sessionFingerprint: str)
+```
+
+```text
+method used by remove_session for change the data
+```
+
+Renvoie : bool
+
+## EncryptedUserStorage
+
+Fichier : [`classes/users/encryptedUserStorage.py`](../../../classes/users/encryptedUserStorage.py) · Hérite de : `UserStorage`
+
+```text
+class which keeps the accounts and the sessions in an encrypted file
+
+    the accounts are kept on only one computer (homeAutomationSystem): the other programs ask it with UserClient
+
+    the file is encrypted with its own key, in the same folder: the secret key of the network can be changed without lose the accounts
+    several programs of the same computer can use the same file: only one changes it at the same time
+
+    example:
+        storage = EncryptedUserStorage(storagePath=EncryptedUserStorage.get_users_path())
+        storage.open()
+
+        manager = UserManager(readOnly=False)
+        manager.open(storage)
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `storagePath: str = ''`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `storagePath` | oui | path of the encrypted file (str) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_users_path` *(statique)*
+
+```python
+get_users_path(name: str = 'sen')
+```
+
+```text
+get the path of the file of the accounts, or of another file of its folder
+
+    example:
+        "/home/tetrew/.senna/users/users.sen"
+```
+
+Renvoie : str
+
+#### `lock_file` *(statique)*
+
+```python
+lock_file(openedFile)
+```
+
+```text
+forbid a file to the other programs, until it is closed
+```
+
+Renvoie : bool (False if another program uses it)
+
+#### `open`
+
+```python
+open(secretKey: str = None)
+```
+
+```text
+give the key of the file, the first time the folder and the key are created
+(secretKey: None for the key written beside the file)
+```
+
+Renvoie : bool (False if the key is missing or if the file can not be read with it)
+
+#### `load_key`
+
+```python
+load_key(keyPath: str)
+```
+
+```text
+read the key of the file, or create it if there is no account yet
+```
+
+Renvoie : str ("" if the key is missing)
+
+#### `try_read_data`
+
+```python
+try_read_data()
+```
+
+```text
+method used by read_data for read the file once
+```
+
+Renvoie : dict ({"users": list(dict), "sessions": list(dict)}, None if they can not be read)
+
+#### `lock_storage`
+
+```python
+lock_storage()
+```
+
+```text
+wait the end of the change of another program, then forbid the others
+```
+
+Renvoie : file (None if another program is too long)
+
+**Méthodes de ses mères réécrites par cette classe** : `is_ready`, `read_data`, `write_data`, `change_data`, `update`, `to_dict`, `from_dict`
+
+## Invited
+
+Fichier : [`classes/users/invited.py`](../../../classes/users/invited.py) · Hérite de : `User`
+
+```text
+class which describes the account of a guest
+
+    the guest looks at the home page and uses the widgets, for more rights see SuperUser
+```
+
+## PasswordTool
+
+Fichier : [`classes/tools/passwordTools/passwordTool.py`](../../../classes/tools/passwordTools/passwordTool.py) · Hérite de : `Tool`
+
+```text
+class contained all basic information/functinality of a password tool
+
+    (a password is never saved: only its fingerprint is, and nobody can find the password again from it)
+    (the fingerprint is slow to compute on purpose, about half a second on a Raspberry Pi: call it in a thread if a window is open)
+
+    example:
+        passwordHash = PasswordTool.create_password_hash("my long password")
+
+        PasswordTool.check_password("my long password", passwordHash)   # True
+        PasswordTool.check_password("other password", passwordHash)     # False
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_password_bytes` *(statique)*
+
+```python
+get_password_bytes(password: str)
+```
+
+```text
+get the bytes of a password, the same on all the computers: an accent can be written in two ways
+```
+
+Renvoie : bytes (b"" if the text can not be written in bytes)
+
+#### `create_password_hash` *(statique)*
+
+```python
+create_password_hash(password: str)
+```
+
+```text
+create the fingerprint of a password: the only value to save
+
+    example:
+        "scrypt$15$8$3$<salt>$<fingerprint>"
+```
+
+Renvoie : str ("" if the password is not conform)
+
+#### `check_password` *(statique)*
+
+```python
+check_password(password: str, passwordHash: str)
+```
+
+```text
+check if a password is the one of a fingerprint
+```
+
+Renvoie : bool
+
+#### `is_password_hash_old` *(statique)*
+
+```python
+is_password_hash_old(passwordHash: str)
+```
+
+```text
+know if a fingerprint was created with other values than the current ones: it must be created again at the next login
+```
+
+Renvoie : bool (False if the text is not a fingerprint)
+
+#### `read_password_hash` *(statique)*
+
+```python
+read_password_hash(passwordHash: str)
+```
+
+```text
+read the values of a fingerprint
+```
+
+Renvoie : dict ({"cost": int, "blocks": int, "passes": int, "salt": bytes, "result": bytes}, {} if the text is not a fingerprint)
+
+#### `compute_password_hash` *(statique)*
+
+```python
+compute_password_hash(password: str, salt: bytes, cost: int, blocks: int, passes: int)
+```
+
+```text
+compute the fingerprint of a password (slow on purpose)
+```
+
+Renvoie : bytes (b"" if it fails: not enough memory...)
+
+## SuperUser
+
+Fichier : [`classes/users/superUser.py`](../../../classes/users/superUser.py) · Hérite de : `User`
+
+```text
+class which describes the account of a person who lives in the house
+
+    this person also starts and stops the applications, and chooses the widgets
+```
+
+## UserClient
+
+Fichier : [`classes/users/userClient.py`](../../../classes/users/userClient.py) · Hérite de : `UserIdentifier`
+
+```text
+class which asks to homeAutomationSystem to login the users, by the network
+
+    it has the same methods as UserManager: an interface works in the same way on all the computers of the project
+    it uses the NetworkClient of the program: the messages are encrypted and signed
+
+    never call its methods in on_message or on_event of the client: the answer could not be received
+
+    example:
+        class MediaClient(NetworkClient):
+            def on_message(self, message):
+                if userClient.receive_message(message) == False:
+                    ...   # the message does not speak about the accounts
+
+        userClient.start(client)
+        session = userClient.login("tetrew", "my long password")
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `start`
+
+```python
+start(networkClient: NetworkClient)
+```
+
+```text
+choose the client which sends the requests
+```
+
+Renvoie : bool
+
+#### `receive_message`
+
+```python
+receive_message(message: Message)
+```
+
+```text
+method used in on_message of the client: the answer is given to the method which waits for it
+```
+
+Renvoie : bool (False if the message does not speak about the accounts)
+
+#### `ask`
+
+```python
+ask(action: str, values: dict)
+```
+
+```text
+send a request and wait its answer
+```
+
+Renvoie : dict or bool or int (None without answer)
+
+#### `read_session`
+
+```python
+read_session(answer)
+```
+
+```text
+create the session described by an answer
+```
+
+Renvoie : UserSession (False if the answer does not contain a session)
+
+**Méthodes de ses mères réécrites par cette classe** : `is_available`, `login`, `check_session`, `logout`, `get_waiting_time`, `change_password`
+
+## UserManager
+
+Fichier : [`classes/users/userManager.py`](../../../classes/users/userManager.py) · Hérite de : `UserIdentifier`
+
+```text
+class which manages the accounts: creation, login, sessions, categories
+
+    it works on the computer which keeps the accounts (homeAutomationSystem), the other programs use UserClient
+    the accounts are written by a UserStorage, given to open: another storage (database...) does not change this class
+
+    security:
+        a password is never kept, written in a log, in an event or in an error
+        after too many wrong passwords, the next tries are refused during a pause, longer at each new error
+        an unknown name and a wrong password give the same answer, after the same duration
+        the last administrator can not be removed, disabled, or lose its category
+
+    the methods of the accounts (create_user, set_user_category...) do not check who calls them: the interface must check it with session.has_category
+
+    example:
+        manager = UserManager(readOnly=False)
+        manager.open(storage)
+
+        if manager.has_users() == False:
+            manager.create_first_administrator("tetrew", "my long password")
+
+        session = manager.login("tetrew", "my long password")
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `logFilePath: str = ''`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `logFilePath` | oui | path of the log of the logins and of the changes of the accounts, "" for no log (str) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `create_computer_manager` *(statique)*
+
+```python
+create_computer_manager(usersDirectory: str)
+```
+
+```text
+method used by the interfaces (home page, browser) for manage the accounts kept in a folder of this computer
+(if the accounts can not be read, nobody is accepted: see is_available)
+```
+
+Renvoie : UserManager
+
+#### `open`
+
+```python
+open(storage: UserStorage)
+```
+
+```text
+choose where the accounts are kept
+```
+
+Renvoie : bool (False if the class is locked or if the storage is not ready)
+
+#### `has_users`
+
+```python
+has_users()
+```
+
+```text
+know if an account exists, if not the first administrator must be created
+```
+
+Renvoie : bool (True if the accounts can not be read: nobody can become the first administrator because of a damaged file)
+
+#### `get_users`
+
+```python
+get_users()
+```
+
+```text
+get the accounts in the order of the alphabet, without the fingerprints of their passwords
+```
+
+Renvoie : list(User) (None if they can not be read)
+
+#### `get_user`
+
+```python
+get_user(userName: str)
+```
+
+```text
+get an account, without the fingerprint of its password
+```
+
+Renvoie : User (None if it does not exist)
+
+#### `create_first_administrator`
+
+```python
+create_first_administrator(userName: str, password: str)
+```
+
+```text
+create the first account, only on the screen or in a terminal of this computer: never from the network
+```
+
+Renvoie : bool (False if an account already exists)
+
+#### `create_user`
+
+```python
+create_user(userName: str, password: str, userCategory: str = 'Invited')
+```
+
+```text
+create an account
+```
+
+Renvoie : bool (False if the name is already used, or if a value is not conform)
+
+#### `remove_user`
+
+```python
+remove_user(userName: str)
+```
+
+```text
+remove an account and close its sessions
+```
+
+Renvoie : bool (False if it does not exist, or if it is the last administrator)
+
+#### `set_user_category`
+
+```python
+set_user_category(userName: str, userCategory: str)
+```
+
+```text
+change the rights of an account, its sessions receive them immediately
+```
+
+Renvoie : bool (False if it does not exist, or if it is the last administrator)
+
+#### `set_user_active`
+
+```python
+set_user_active(userName: str, isActive: bool)
+```
+
+```text
+allow or forbid the login of an account without remove it, the sessions of a disabled account are closed
+```
+
+Renvoie : bool (False if it does not exist, or if it is the last administrator)
+
+#### `reset_password`
+
+```python
+reset_password(userName: str, newPassword: str)
+```
+
+```text
+method used by an administrator when a user has lost its password: all the sessions of this user are closed
+```
+
+Renvoie : bool
+
+#### `get_categories`
+
+```python
+get_categories()
+```
+
+```text
+get the categories proposed for an account: the ones of the core, then the ones of the mods
+```
+
+Renvoie : list(str)
+
+#### `get_category_class`
+
+```python
+get_category_class(category: str)
+```
+
+```text
+get the class of a category
+```
+
+Renvoie : type (None if it is not one of get\_categories)
+
+#### `hide_password`
+
+```python
+hide_password(user: User)
+```
+
+```text
+get the copy of an account that an interface can receive, without the fingerprint of the password
+```
+
+Renvoie : User (in the class of its category)
+
+#### `is_last_administrator`
+
+```python
+is_last_administrator(user: User)
+```
+
+```text
+know if nobody could manage the accounts without this user
+```
+
+Renvoie : bool
+
+#### `read_users`
+
+```python
+read_users()
+```
+
+```text
+read the accounts with the fingerprints of their passwords, never give them to an interface
+```
+
+Renvoie : list(User) (None if they can not be read)
+
+#### `find_user`
+
+```python
+find_user(userName: str)
+```
+
+```text
+find an account with the fingerprint of its password, never give it to an interface
+```
+
+Renvoie : User (which can be modified, None if it does not exist)
+
+#### `save_password`
+
+```python
+save_password(user: User, newPassword: str, keptFingerprint: str = '')
+```
+
+```text
+change the password of an account, then close its sessions
+(keptFingerprint: session which stays open)
+```
+
+Renvoie : bool
+
+#### `check_user_password`
+
+```python
+check_user_password(userName: str, password: str, userAddress: str)
+```
+
+```text
+check the password of an account, and count the errors
+```
+
+Renvoie : User (None if it is refused)
+
+#### `get_false_hash`
+
+```python
+get_false_hash()
+```
+
+```text
+get a fingerprint which is the one of nobody
+```
+
+Renvoie : str
+
+#### `get_errors_limits`
+
+```python
+get_errors_limits(userName: str, userAddress: str)
+```
+
+```text
+get the counters of errors of a try, with the number of errors that each one accepts
+```
+
+Renvoie : dict ({counter: int})
+
+#### `add_login_error`
+
+```python
+add_login_error(userName: str, userAddress: str)
+```
+
+```text
+count a wrong password, and start a pause if there are too many
+```
+
+#### `open_session`
+
+```python
+open_session(user: User, userAddress: str, stayConnected: bool)
+```
+
+```text
+method used by login for create and save a session
+```
+
+Renvoie : UserSession (with its token, False if it can not be saved)
+
+#### `close_sessions`
+
+```python
+close_sessions(user: User, keptFingerprint: str = '')
+```
+
+```text
+close the sessions of an account
+(keptFingerprint: session which stays open)
+```
+
+#### `on_event`
+
+```python
+on_event(event: Event)
+```
+
+```text
+method called for each event and each error, a daughter writes it again for react (alert, send to the other programs...)
+(the event never contains a password, a token or an address)
+```
+
+#### `get_event_classes`
+
+```python
+get_event_classes()
+```
+
+```text
+get the classes of the events and of the errors created by the manager
+(imported here: these classes import User)
+```
+
+Renvoie : dict ({operation: class})
+
+#### `emit_user_event`
+
+```python
+emit_user_event(operation: str, user: User = None, subEvent: str = '')
+```
+
+```text
+create an event, write it in the log and give it to on_event
+(without user, the name written by the visitor is not kept: some people write their password in place of their name)
+```
+
+Renvoie : bool (False if on\_event failed)
+
+#### `write_log`
+
+```python
+write_log(message: str, level: str = 'INFO')
+```
+
+```text
+write a message in the log of the manager
+(the folder of the log is created if it does not exist, and a log too big becomes an archive)
+```
+
+Renvoie : bool (False if the manager has no log, or if the log can not be written)
+
+**Méthodes de ses mères réécrites par cette classe** : `is_available`, `login`, `change_password`, `get_waiting_time`, `check_session`, `logout`, `update`, `to_dict`, `from_dict`
+
+## Admin
+
+Fichier : [`classes/users/admin.py`](../../../classes/users/admin.py) · Hérite de : `SuperUser`
+
+```text
+class which describes the account of an administrator
+
+    the administrator has the rights of a SuperUser, adds applications and mods, changes the settings and manages the accounts
+
+    the last administrator can not be removed (see UserManager)
+```

@@ -117,7 +117,7 @@ class Test_homeApplication_u(HomeTests, CommonClassTests_u, unittest.TestCase):
         self.open_home()
 
         for name in HOME_PAGES:
-            if name != "application":
+            if name not in ["application", "login", *HOME_ACCOUNT_PAGES]:
                 self.home.show_page(name)
                 assert self.home.get_window().get_page(name)["elements"] != []
 
@@ -127,6 +127,11 @@ class Test_homeApplication_u(HomeTests, CommonClassTests_u, unittest.TestCase):
         element = self.home.get_element("fullScreen")
         self.home.refresh()
         assert self.home.get_element("fullScreen") is element
+
+        # without accounts, their pages are never shown
+        for name in ["login", *HOME_ACCOUNT_PAGES]:
+            self.home.show_page(name)
+            assert self.home.get_window().windowPage in ["settings", "home"]
 
         # an application which does not exist anymore
         self.home.show_application("unknown")
@@ -217,6 +222,8 @@ class Test_homeApplication_u(HomeTests, CommonClassTests_u, unittest.TestCase):
         self.home.show_page("settings")
         self.touch("quit")
         assert self.wait_for(self.home.is_stop_asked) == True
+        # the end of Qt is executed now: it must not close the window of the next test
+        QtTool.refresh_application()
 
     def test_end_without_start(self):
         assert self.home.on_stop() is None

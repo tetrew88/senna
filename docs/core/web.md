@@ -28,15 +28,20 @@ Depuis le dossier de senna, avec le Python de `.venv` :
 | `python webLauncher.py --new-password` | pareil que la première, avec un nouveau mot de passe |
 | `python webLauncher.py --port 9000` | pareil que la première, sur un autre port |
 
-Le terminal affiche l'adresse à ouvrir. Le mot de passe est créé et affiché **au premier lancement seulement** : note-le.
+Le terminal affiche l'adresse à ouvrir.
+
+- Si des [comptes](utilisateurs.md) existent, le navigateur demande **le nom et le mot de passe de ton compte**, les mêmes que sur l'accueil.
+- Sinon, un seul mot de passe sert à toute la maison. Il est créé et affiché **au premier lancement seulement** : note-le. Si tu crées ensuite des comptes, relance `webLauncher.py`.
 
 Avec `--house`, le navigateur affiche un avertissement la première fois. C'est normal : le certificat est créé par ta machine, aucune entreprise ne le garantit.
 
 ## S'en servir
 
-1. Ouvre l'adresse, donne le mot de passe.
+1. Ouvre l'adresse, connecte-toi.
 2. Choisis une appli. La liste montre celles de l'accueil (`.senna/applications`) que tu as **autorisées**.
 3. Le bouton « retour » du navigateur ferme l'appli et revient à la liste.
+
+Avec les comptes, un habitant ou un administrateur ouvre les applis. Un invité ne le peut pas, comme sur l'accueil.
 
 Une appli sans fenêtre est dans la liste, mais ne peut pas être montrée : un message le dit.
 
@@ -70,10 +75,11 @@ Pour qu'une lampe ait le même état partout, l'état doit être gardé à un se
 - **Fermé par défaut** : sans `--house`, seule la machine elle-même peut entrer.
 - Une adresse d'internet est toujours refusée. N'ouvre pas ce port dans ta box.
 - Rien n'est lancé avant le mot de passe.
-- Après 5 mauvais mots de passe, l'adresse attend une minute.
+- Après 5 mauvais mots de passe, il faut attendre une minute.
+- Un compte désactivé par un administrateur perd sa fenêtre.
 - Le mot de passe n'est jamais écrit : seule son empreinte l'est, dans `.senna/web/data`.
 - Un mot de passe tapé dans une appli (`PasswordInput`) n'est jamais renvoyé au navigateur.
-- Le navigateur reste connecté 12 heures, ou jusqu'à la fermeture de l'onglet.
+- Le navigateur reste connecté 12 heures, ou jusqu'à la fermeture de l'onglet, ou jusqu'à **Se déconnecter**.
 
 ## L'utiliser dans ton programme
 
@@ -89,7 +95,9 @@ if server.start():
     print(server.get_url())
 ```
 
-Pour d'autres comptes, hérite de `WebServer` et réécris `check_visitor`, `check_session` et `get_waiting_time`. Hérite ensuite de `WebApplication` et réécris `create_server`.
+Pour utiliser les comptes, donne un `UserManager` ou un `UserClient` à `server.set_user_identifier`. Dans une classe fille de `WebApplication`, réécris `create_user_identifier`.
+
+Ton appli peut savoir qui l'utilise : voir [Demander qui est connecté](utilisateurs.md#demander-qui-est-connecté).
 
 ## Limites
 

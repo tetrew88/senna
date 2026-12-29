@@ -18,6 +18,11 @@ class HomeTests(GraphicApplicationTests):
         self.userPathMethod = originalMethod
         HomeApplication.get_user_path = staticmethod(lambda name: os.path.join(self.userDirectory, name))
         self.addCleanup(setattr, HomeApplication, "get_user_path", staticmethod(originalMethod))
+        # without accounts: the tests of the login use HomeUsersTests
+        identifierMethod = HomeApplication.create_user_identifier
+        self.identifierMethod = identifierMethod
+        HomeApplication.create_user_identifier = lambda home: None
+        self.addCleanup(setattr, HomeApplication, "create_user_identifier", identifierMethod)
         self.sourcePath = self.create_folder("music", WIDGET_CODE, author="tetrew", version="2.0.0", description=" ".join(["Plays the music of the house."] * 20))
         self.home = self.create_home()
 
@@ -84,3 +89,77 @@ class HomeTests(GraphicApplicationTests):
             assert monitor.authorize_application("music", monitor.get_application("music").applicationChecksum) == True
 
         self.home.refresh()
+
+
+class HomeUsersTests(HomeTests):
+    """
+        mother of the tests of the login page: the accounts are in the temporary folder of the user
+    """
+    def setUp(self):
+        HomeTests.setUp(self)
+        HomeApplication.create_user_identifier = self.identifierMethod
+        self.home = self.create_home()
+
+    def write_in(self, **values):
+        """
+            method used for write in the fields of the page shown, as the user does
+        """
+        for name, value in values.items():
+            assert self.home.get_element(name) is not None, name
+            self.home.get_element(name).receive_text(value)
+
+    def wait_page(self, page: str):
+        """
+            method used for wait until a page is shown
+        """
+        assert self.wait_for(lambda: self.home.get_window().windowPage == page, 10) == True, self.home.get_window().windowPage
+
+    def wait_message(self, page: str, title: str):
+        """
+            method used for wait until a page of the accounts shows a message
+        """
+        def is_shown():
+            element = self.home.get_element(f"{page}Message")
+
+            return element is not None and element.bannerTitle == HOME_TEXTS[title] and self.home._accountWorkInProgress == False
+
+        assert self.wait_for(is_shown, 10) == True, self.home._accountMessage
+
+    def create_admin(self):
+        """
+            method used for create the first account on the login page
+        """
+        self.write_in(firstName="tetrew", firstPassword="motdepasse1", firstPasswordAgain="motdepasse1")
+        self.touch("createFirst")
+        self.wait_page("home")
+        assert self.wait_for(lambda: self.home._accountWorkInProgress == False) == True
+
+    def login(self, name: str, password: str):
+        """
+            method used for login on the login page
+        """
+        self.write_in(loginName=name, loginPassword=password)
+        self.touch("loginButton")
+
+    def connect(self, category: str, isVisitor: bool = False):
+        """
+            method used for open the home page with a connected user of a category (return: HomeApplication)
+        """
+        manager = self.home.get_user_identifier()
+
+        if manager.has_users() == False:
+            assert manager.create_first_administrator("tetrew", "motdepasse1") == True
+
+        assert manager.create_user("lea", "motdepasse2", category) == True
+        session = manager.login("lea", "motdepasse2")
+
+        if isVisitor:
+            assert self.home.set_user_session_token(session.userSessionToken) == True
+
+        home = self.open_home()
+
+        if isVisitor == False:
+            home.set_user_session(session, False)
+            home.refresh()
+
+        return home

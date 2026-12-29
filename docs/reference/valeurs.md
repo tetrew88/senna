@@ -487,8 +487,20 @@ HOME_PAGES = {
     "mods": "\u2726",
     "settings": "\u2699",
     "application": "",
-    "widgets": ""
+    "widgets": "",
+    "login": "",
+    "account": "",
+    "users": "",
+    "user": ""
 }
+
+# pages shown only to a connected user, and only to an administrator
+HOME_ACCOUNT_PAGES = ["account", "users", "user"]
+HOME_ADMIN_PAGES = ["users", "user"]
+
+# file of the data folder which keeps the session of the user who wants to stay connected, and duration in seconds between two checks of the session
+HOME_SESSION_FILE_NAME = "session.key"
+HOME_SESSION_INTERVAL = 5
 
 # durations in seconds: between two looks at the applications, between two looks at the widgets, and life of a message
 HOME_REFRESH_INTERVAL = 1
@@ -517,7 +529,7 @@ HOME_COLORS = ["#ff8a3d", "#5cc8ff", "#5fd38d", "#ffc857", "#ff7a90", "#c59bff"]
 HOME_DAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
 HOME_MONTHS = ["janvier", "f\u00e9vrier", "mars", "avril", "mai", "juin", "juillet", "ao\u00fbt", "septembre", "octobre", "novembre", "d\u00e9cembre"]
 HOME_TEXTS = {
-    "title": "senna",
+    "account": "Mon compte : {}",
     "add": "Ajouter",
     "addWidget": "Ajouter un widget",
     "applications": "Mes applis",
@@ -526,12 +538,19 @@ HOME_TEXTS = {
     "authorize": "Autoriser",
     "back": "Retour",
     "barVisible": "Barre sur le c\u00f4t\u00e9",
+    "categoryAdmin": "Administrateur",
+    "categoryInvited": "Invit\u00e9",
+    "categorySuperUser": "Habitant",
+    "categoryUser": "Utilisateur",
+    "changePassword": "Changer le mot de passe",
     "changed": "Appli \u00e0 autoriser",
     "changedText": "\u00ab {} \u00bb : touche ici",
     "color": "Couleur",
+    "confirmRemoveUser": "Touche encore pour supprimer",
     "copied": "Ajout\u00e9 : {}",
     "copiedText": "V\u00e9rifie son auteur",
     "crashed": "Plant\u00e9e",
+    "createUser": "Cr\u00e9er le compte",
     "display": "Affichage",
     "drop": "D\u00e9pose une appli ici",
     "dropMod": "D\u00e9pose un mod ici",
@@ -541,27 +560,62 @@ HOME_TEXTS = {
     "failed": "Impossible d'ajouter : {}",
     "failedCopy": "La copie a \u00e9chou\u00e9",
     "failedFolder": "Ni appli, ni mod senna",
+    "firstUser": "Premier compte : administrateur",
     "fullScreen": "Plein \u00e9cran",
     "inProgress": "En cours",
+    "login": "Connexion",
+    "loginButton": "Se connecter",
+    "loginFailed": "Connexion refus\u00e9e",
+    "loginFailedText": "Nom ou mot de passe faux",
+    "loginPaused": "Trop d'essais, attends {} s",
+    "loginUnavailable": "Comptes indisponibles",
+    "loginVisitor": "Session termin\u00e9e, recharge la page",
+    "logout": "Se d\u00e9connecter",
     "modAuthorized": "Autoris\u00e9",
     "modRestart": "Red\u00e9marre l'accueil",
     "modRestartText": "apr\u00e8s un changement",
     "mods": "Mods de l'accueil",
+    "newPassword": "Nouveau, {} caract\u00e8res ou plus",
+    "newUser": "Nouveau compte",
     "noAuthor": "inconnu",
     "noInProgress": "Aucune appli en cours",
     "noWidget": "{} n'a pas de widget",
+    "oldPassword": "Mot de passe actuel",
+    "password": "Mot de passe",
+    "passwordAgain": "Encore une fois",
+    "passwordChanged": "Mot de passe chang\u00e9",
+    "passwordChangedText": "Tes autres sessions sont ferm\u00e9es",
+    "passwordDifferent": "Les deux textes sont diff\u00e9rents",
+    "passwordFailed": "Mot de passe refus\u00e9",
+    "passwordRefused": "V\u00e9rifie le mot de passe actuel",
+    "passwordTooShort": "{} caract\u00e8res ou plus",
     "quit": "Quitter l'accueil",
+    "removeUser": "Supprimer le compte",
+    "resetPassword": "Donner un mot de passe",
     "revoke": "Retirer l'autorisation",
     "running": "En cours",
     "start": "Lancer",
     "state": "\u00c9tat : {}",
+    "stayConnected": "Rester connect\u00e9",
     "stop": "Arr\u00eater",
     "stopped": "Arr\u00eat\u00e9e",
     "themeFailed": "Couleur pas enregistr\u00e9e",
     "themeFailedText": "V\u00e9rifie graphicTheme.json",
+    "title": "senna",
     "touchToStart": "Lancer {}",
     "unauthorized": "Pas autoris\u00e9e",
     "unauthorizedText": "Connais-tu son auteur ?",
+    "userChanged": "Compte modifi\u00e9",
+    "userChangedText": "C'est enregistr\u00e9",
+    "userCreated": "Compte cr\u00e9\u00e9",
+    "userCreatedText": "Touche son nom pour ses droits",
+    "userFailed": "Compte refus\u00e9",
+    "userFailedText": "Nom vide ou d\u00e9j\u00e0 utilis\u00e9",
+    "userIsActive": "Peut se connecter",
+    "userLine": "{} ({})",
+    "userName": "Nom",
+    "userRefused": "Impossible, dernier admin ?",
+    "users": "Comptes",
     "version": "Version : {}",
     "waiting": "Red\u00e9marre",
     "widget": "Widget sur l'accueil",
@@ -976,11 +1030,22 @@ MAX_WEB_WAITING_PICTURES = 2
 WEB_PICTURE_MARK = b"P"
 WEB_TEXT_MARK = b"T"
 
+# mark of the page: true if the visitors have accounts, the page then also asks their name
+WEB_ACCOUNTS_MARK = b'data-accounts="false"'
+WEB_ACCOUNTS_IN_USE_MARK = b'data-accounts="true"'
+
+# duration in seconds between two checks of the account of a visitor who uses a window
+WEB_SESSION_CHECK_INTERVAL = 5
+
 # messages shown in the browser
 WEB_TEXTS = {
+    "accountsUnavailable": "Les comptes ne peuvent pas \u00eatre lus, regarde l'accueil de senna.",
+    "badLogin": "Nom ou mot de passe incorrect.",
     "badPassword": "Mot de passe incorrect.",
+    "loggedOut": "Tu es d\u00e9connect\u00e9.",
+    "notAllowed": "Un invit\u00e9 ne peut pas ouvrir les applis.",
     "sessionEnded": "Donne encore ton mot de passe.",
-    "tooManyFailures": "Trop d'essais, attends une minute.",
+    "tooManyFailures": "Trop d'essais, attends {} s.",
     "tooManyVisitors": "Trop de fen\u00eatres ouvertes en m\u00eame temps.",
     "unknownApplication": "Cette appli n'existe pas, ou n'est pas autoris\u00e9e.",
     "windowFailed": "Cette appli n'a pas de fen\u00eatre, ou elle s'est arr\u00eat\u00e9e."
@@ -1060,4 +1125,102 @@ HOST_STATES = [HOST_UNKNOWN, HOST_REACHABLE, HOST_SLOW, HOST_UNREACHABLE]
 ALERT_STARTED = "started"
 ALERT_ENDED = "ended"
 ALERT_UNCHANGED = "unchanged"
+```
+
+## user values
+
+Fichier : [`userValues.py`](../../globalValues/userValues.py)
+
+```python
+# categories of users: names of the classes, a category has all the rights of its mothers
+# User: common to all, Invited: guest, SuperUser: person who lives in the house, Admin: SuperUser who manages senna
+USER_CATEGORY_BASIC = "User"
+USER_CATEGORY_INVITED = "Invited"
+USER_CATEGORY_SUPER_USER = "SuperUser"
+USER_CATEGORY_ADMIN = "Admin"
+
+# categories proposed for a new account
+USER_CATEGORIES = [USER_CATEGORY_INVITED, USER_CATEGORY_SUPER_USER, USER_CATEGORY_ADMIN]
+
+# maximum number of characters of the name of an account
+MAX_USER_NAME_LENGTH = 32
+
+# number of characters of a password: a longer text is refused before any work
+MIN_PASSWORD_LENGTH = 8
+MAX_PASSWORD_LENGTH = 128
+
+# fingerprint of a password (scrypt): slow on purpose, somebody who steals the accounts can only try few passwords by second
+# cost 2 ** 15, 8 blocks: 32 MB of memory, 3 passes. A new account uses these values, the old ones keep their own until the next login
+PASSWORD_HASH_NAME = "scrypt"
+PASSWORD_HASH_COST = 15
+PASSWORD_HASH_BLOCKS = 8
+PASSWORD_HASH_PASSES = 3
+PASSWORD_HASH_LENGTH = 32
+PASSWORD_SALT_LENGTH = 16
+
+# biggest values accepted in a fingerprint read in a file: a modified file can not block the computer
+MAX_PASSWORD_HASH_COST = 17
+MAX_PASSWORD_HASH_BLOCKS = 16
+MAX_PASSWORD_HASH_PASSES = 8
+MAX_PASSWORD_HASH_MEMORY = 300 * 1024 * 1024
+
+# size (in bytes) of the token of a session: nobody can guess it
+USER_SESSION_TOKEN_SIZE = 32
+
+# maximum number of characters of a received token, and of the address of a visitor
+MAX_USER_TOKEN_LENGTH = 200
+MAX_USER_ADDRESS_LENGTH = 200
+
+# life (in seconds) of a session: 12 hours, or 30 days if the user wants to stay connected
+USER_SESSION_DURATION = 12 * 3600
+USER_LONG_SESSION_DURATION = 30 * 24 * 3600
+
+# number of wrong passwords accepted before a pause: for one name from one address, for all the names from one address, for one name from all the addresses
+MAX_LOGIN_ERRORS = 5
+MAX_ADDRESS_LOGIN_ERRORS = 20
+MAX_NAME_LOGIN_ERRORS = 50
+
+# pause (in seconds) after too many wrong passwords: it is doubled at each new error, until its maximum
+LOGIN_PAUSE_DURATION = 60
+MAX_LOGIN_PAUSE_DURATION = 3600
+
+# duration (in seconds) after which the old wrong passwords are forgotten, and maximum number of names and addresses watched
+LOGIN_ERRORS_DURATION = 2 * 3600
+MAX_LOGIN_ERRORS_RECORDS = 10000
+
+# folder of the accounts in the folder .senna of the user, with their file and the key which encrypts it
+USERS_FOLDER_NAME = "users"
+USERS_FILE_NAME = "users.sen"
+USERS_KEY_FILE_NAME = "users.key"
+USERS_LOG_FILE_NAME = "users.log"
+USERS_LOCK_EXTENSION = ".lock"
+
+# duration (in seconds) given to another program for end its own change of the accounts, and between two tries
+USERS_LOCK_TIMEOUT = 5.0
+USERS_LOCK_INTERVAL = 0.02
+
+# duration (in seconds) of the tries for read the file of the accounts
+USERS_READ_DURATION = 0.2
+
+# messages used by the other programs for ask a login to homeAutomationSystem
+USER_REQUEST_SUBJECT = "userRequest"
+USER_ANSWER_SUBJECT = "userAnswer"
+
+# duration (in seconds) given to homeAutomationSystem for answer, and maximum number of requests which wait
+USER_REQUEST_TIMEOUT = 15.0
+MAX_USER_REQUESTS = 64
+
+# texts of the management of the accounts in a terminal (see UserConsole)
+USER_CONSOLE_TEXTS = {
+    "badPassword": "Mot de passe trop court, ou les deux textes sont différents.",
+    "category": "Catégorie ({}) : ",
+    "failed": "Refusé : vérifie le nom, la catégorie et le mot de passe.",
+    "firstUser": "Aucun compte : crée le premier administrateur.",
+    "help": "Commandes : userLauncher.py, userLauncher.py create, userLauncher.py password NOM",
+    "name": "Nom : ",
+    "password": "Mot de passe ({} caractères ou plus, il ne s'affiche pas) : ",
+    "passwordAgain": "Encore une fois : ",
+    "unavailable": "Les comptes ne peuvent pas être lus : vérifie le dossier .senna/users.",
+    "user": "- {} ({})"
+}
 ```

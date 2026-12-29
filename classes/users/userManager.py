@@ -1,0 +1,983 @@
+"""extra import"""
+import math
+import os
+import threading
+import time
+
+"""core imports"""
+from globalValues import BASIC_LOG_LEVEL
+from globalValues import LOGIN_ERRORS_DURATION
+from globalValues import LOGIN_PAUSE_DURATION
+from globalValues import MAX_ADDRESS_LOGIN_ERRORS
+from globalValues import MAX_LOGIN_ERRORS
+from globalValues import MAX_LOGIN_ERRORS_RECORDS
+from globalValues import MAX_LOGIN_PAUSE_DURATION
+from globalValues import MAX_LOG_SIZE
+from globalValues import MAX_NAME_LOGIN_ERRORS
+from globalValues import USERS_FILE_NAME
+from globalValues import USERS_LOG_FILE_NAME
+from globalValues import USER_CATEGORIES
+from globalValues import USER_CATEGORY_ADMIN
+from globalValues import USER_CATEGORY_INVITED
+from globalValues import USER_LONG_SESSION_DURATION
+from globalValues import USER_SESSION_DURATION
+from classes.events.errors.error import Error
+from classes.events.event import Event
+from classes.tools.fileTools.logFileTools.logFileTool import LogFileTool
+from classes.tools.folderTools.folderTool import FolderTool
+from classes.tools.passwordTools.passwordTool import PasswordTool
+from classes.users.encryptedUserStorage import EncryptedUserStorage
+from classes.users.userStorage import UserStorage
+from classes.users.userIdentifier import *
+
+"""basic values"""
+BASIC_DESCRIPTION = "instance of user manager"
+BASIC_CLASS_DESCRIPTION = "class which manages the accounts: creation, login, sessions, categories"
+
+class UserManager(UserIdentifier):
+    """
+        class which manages the accounts: creation, login, sessions, categories
+
+            it works on the computer which keeps the accounts (homeAutomationSystem), the other programs use UserClient
+            the accounts are written by a UserStorage, given to open: another storage (database...) does not change this class
+
+            security:
+                a password is never kept, written in a log, in an event or in an error
+                after too many wrong passwords, the next tries are refused during a pause, longer at each new error
+                an unknown name and a wrong password give the same answer, after the same duration
+                the last administrator can not be removed, disabled, or lose its category
+
+            the methods of the accounts (create_user, set_user_category...) do not check who calls them: the interface must check it with session.has_category
+
+            example:
+                manager = UserManager(readOnly=False)
+                manager.open(storage)
+
+                if manager.has_users() == False:
+                    manager.create_first_administrator("tetrew", "my long password")
+
+                session = manager.login("tetrew", "my long password")
+
+            heritage:
+                MainClass
+                UserIdentifier
+
+            parameters:
+                id: int
+                readOnly: bool
+                isActive: bool
+                instanceVersion: int
+                classId: int
+                classCode: int
+                classLevel: int (0: default, 1: low, 2: medium, 3: high)
+                className: str
+                classDescription: str
+                classType: str
+                description: str
+                extraData: dict
+                tags: list
+                sourceName: str
+                timeToLive: int (in seconds, 0: immortal)
+                priority: int (0: default, 1: low, 2: medium, 3: high)
+
+                logFilePath: str
+
+            properties:
+                readOnly: allow to know if the class is locked, a locked class can not be modified (bool)
+
+                identifications informations:
+                    id: id of the element (int)
+                    uuid: unique identifier of the element, created automatically (str) (readonly)
+                    sourceName: identification of the source of the class (str)
+
+                life cycle of the class:
+                    timeToLive: duration of validity of the element in seconds, counted since the last modification (int (0: immortal))
+                    instantiationDatetime: datetime of the creation of the class, in UTC (datetime) (readonly)
+                    strInstantiationDatetime: text in the local time of the computer (str) (readonly)
+                    instantiationDatetimeIsoFormat: iso text in UTC, used for save and transmit the datetime (str) (readonly)
+
+                    update informations:
+                        instanceVersion: version of the instance, increased by 1 at each modification (int)
+                        lastModificationDatetime: datetime of the last modification of the class, in UTC (datetime)
+                        strLastModificationDatetime: text in the local time of the computer (str) (readonly)
+                        lastModificationDatetimeIsoFormat: iso text in UTC, used for save and transmit the datetime (str) (readonly)
+
+                main class informations:
+                    classType: type of class (str)
+                    classId: id of the class (int)
+                    classCode: code of the class (int(hexa))
+                    classLevel: level of the class (int (0: default, 1: low, 2: medium, 3: high))
+                    className: name of the class (str)
+                    classDescription: description of the class (str)
+
+                manager informations:
+                    logFilePath: path of the log of the logins and of the changes of the accounts, "" for no log (str)
+
+                extra:
+                    description: description of the element (str)
+                    extraData: used for store extra data of the element, the keys must be str (dict)
+                    tags: list of tag (list(str))
+                    checksum: fingerprint of the content of the class, it changes if an attribute changes (str) (readonly)
+                    priority: priority of the element (int (0: default, 1: low, 2: medium, 3: high))
+
+                status informations:
+                    isActive: allow to know if the element is active (bool)
+                    isConform: allow to know if the class is conform, all its attributes have an awaited value (bool) (readonly)
+                    isExpired: allow to know if the class is expired, its timeToLive is exceeded (bool) (readonly)
+
+            methods:
+                __init__: init of the class, raise an error if a value is not conform
+
+                static methods:
+                    __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: UserManager)
+                    __init_from_json__: method used for initialize the class from json value, written in MainClass (return: UserManager)
+                    __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: UserManager)
+                    create_computer_manager: method used by the interfaces (home page, browser) for manage the accounts kept in a folder of this computer (return: UserManager)
+
+                check methods:
+                    check_logFilePath_conformity: method used for check the conformity of the logFilePath attribute (return: bool)
+                    check_attributes_conformity: method used for check the conformity of all attributes of the class (return: bool)
+
+                opening methods:
+                    open: method used for choose where the accounts are kept (return: bool (False if the class is locked or if the storage is not ready))
+                    is_available: method used for know if the accounts can be read now (return: bool)
+
+                accounts methods:
+                    has_users: method used for know if an account exists, if not the first administrator must be created (return: bool (True if the accounts can not be read: nobody can become the first administrator because of a damaged file))
+                    get_users: method used for get the accounts in the order of the alphabet, without the fingerprints of their passwords (return: list(User) (None if they can not be read))
+                    get_user: method used for get an account, without the fingerprint of its password (return: User (None if it does not exist))
+                    create_first_administrator: method used for create the first account, only on the screen or in a terminal of this computer: never from the network (return: bool (False if an account already exists))
+                    create_user: method used for create an account (return: bool (False if the name is already used, or if a value is not conform))
+                    remove_user: method used for remove an account and close its sessions (return: bool (False if it does not exist, or if it is the last administrator))
+                    set_user_category: method used for change the rights of an account, its sessions receive them immediately (return: bool (False if it does not exist, or if it is the last administrator))
+                    set_user_active: method used for allow or forbid the login of an account without remove it, the sessions of a disabled account are closed (return: bool (False if it does not exist, or if it is the last administrator))
+                    reset_password: method used by an administrator when a user has lost its password: all the sessions of this user are closed (return: bool)
+                    get_categories: method used for get the categories proposed for an account: the ones of the core, then the ones of the mods (return: list(str))
+                    get_category_class: method used for get the class of a category (return: type (None if it is not one of get_categories))
+                    hide_password: method used for get the copy of an account that an interface can receive, without the fingerprint of the password (return: User (in the class of its category))
+                    is_last_administrator: method used for know if nobody could manage the accounts without this user (return: bool)
+                    read_users: method used for read the accounts with the fingerprints of their passwords, never give them to an interface (return: list(User) (None if they can not be read))
+                    find_user: method used for find an account with the fingerprint of its password, never give it to an interface (return: User (which can be modified, None if it does not exist))
+                    save_password: method used for change the password of an account, then close its sessions (return: bool)
+
+                login methods:
+                    login: method used for open a session with a name and a password (return: UserSession (with its token, False if the login is refused))
+                    check_user_password: method used for check the password of an account, and count the errors (return: User (None if it is refused))
+                    get_false_hash: method used for get a fingerprint which is the one of nobody (return: str)
+                    change_password: method used by a connected user for change its own password: its other sessions are closed (return: bool (False if the current password is wrong or if the new one is not conform))
+
+                pause methods:
+                    get_waiting_time: method used for know how long a user must wait before a new try, after too many wrong passwords (return: int (in seconds, 0: no wait))
+                    get_errors_limits: method used for get the counters of errors of a try, with the number of errors that each one accepts (return: dict ({counter: int}))
+                    add_login_error: method used for count a wrong password, and start a pause if there are too many (return: None)
+
+                sessions methods:
+                    open_session: method used by login for create and save a session (return: UserSession (with its token, False if it can not be saved))
+                    check_session: method used for find again the session of a token, with the current category of its user (return: UserSession (False if the session is expired, closed, or if the account is removed or disabled))
+                    logout: method used for close a session (return: bool (False if the session does not exist))
+                    close_sessions: method used for close the sessions of an account (return: None)
+
+                event methods:
+                    on_event: method called for each event and each error, a daughter writes it again for react (alert, send to the other programs...) (return: None)
+                    get_event_classes: method used for get the classes of the events and of the errors created by the manager (return: dict ({operation: class}))
+                    emit_user_event: method used for create an event, write it in the log and give it to on_event (return: bool (False if on_event failed))
+
+                log methods:
+                    write_log: method used for write a message in the log of the manager (return: bool (False if the manager has no log, or if the log can not be written))
+
+                update methods:
+                    update: method used for update the class from a dict: the keys are the names of the attributes, the unknown keys are ignored (return: bool)
+
+                trans type methods:
+                    to_dict: method used for trans type the class in dict (return: dict ({} if the class is not conform))
+                    from_dict: method used for set the class from dict, the class does not change if a data is bad (return: bool)
+
+                base methods:
+                    __str__: method used for get the text of the class (return: str (NOT_CONFORM_TEXT if the class is not conform))
+    """
+
+    def __init__(self, logFilePath: str = "", id: int = 0, readOnly: bool = True, classType: str = "UserManager", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "UserManager", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
+        try:
+            UserIdentifier.__init__(self,
+                                    id=id,
+                                    readOnly=readOnly,
+                                    classType=classType,
+                                    description=description,
+                                    extraData=extraData,
+                                    classId=classId,
+                                    classLevel=classLevel,
+                                    classCode=classCode,
+                                    className=className,
+                                    isActive=isActive,
+                                    instanceVersion=instanceVersion,
+                                    classDescription=classDescription,
+                                    tags=tags,
+                                    sourceName=sourceName,
+                                    timeToLive=timeToLive,
+                                    priority=priority
+                                    )
+
+            if self.check_attribute_type_conformity(logFilePath, str):
+                self._logFilePath = logFilePath
+                # values which only exist in the current program, never saved
+                self._userStorage = None
+                self._falseHash = ""
+                self._loginErrors = {}
+                self._loginLock = threading.RLock()
+                self._changeLock = threading.RLock()
+                self._errorsLock = threading.RLock()
+                self._logLock = threading.RLock()
+            else:
+                raise TypeError("logFilePath must be str")
+
+        except Exception as error:
+            raise error
+
+    @staticmethod
+    def create_computer_manager(usersDirectory: str):
+        """
+            method used by the interfaces (home page, browser) for manage the accounts kept in a folder of this computer
+            (if the accounts can not be read, nobody is accepted: see is_available)
+
+                return:
+                    UserManager
+        """
+        storage = EncryptedUserStorage(storagePath=os.path.join(usersDirectory, USERS_FILE_NAME))
+        manager = UserManager(logFilePath=os.path.join(usersDirectory, USERS_LOG_FILE_NAME), readOnly=False)
+        storage.open()
+        manager.open(storage)
+
+        return manager
+
+    ###Properties###
+    @property
+    def logFilePath(self):
+        return self._logFilePath
+
+    @logFilePath.setter
+    def logFilePath(self, value):
+        if self.readOnly == False:
+            if self.check_attribute_type_conformity(value, str):
+                self._logFilePath = value
+                self.update_update_informations()
+            else:
+                raise TypeError("logFilePath must be str")
+        else:
+            raise PermissionError("readOnly class")
+
+    ###methods###
+    """check methods"""
+    def check_logFilePath_conformity(self):
+        """
+            method used for check the logFilePath attribute conformity
+
+                return:
+                    bool
+        """
+        logFilePathIsConform = False
+
+        if self.check_attribute_type_conformity(self.logFilePath, str):
+            logFilePathIsConform = True
+
+        return logFilePathIsConform
+
+    def check_attributes_conformity(self):
+        attributesAreConform = False
+
+        if UserIdentifier.check_attributes_conformity(self):
+            if (self.check_logFilePath_conformity()):
+                attributesAreConform = True
+
+        return attributesAreConform
+
+    """opening methods"""
+    def open(self, storage: UserStorage):
+        """
+            method used for choose where the accounts are kept
+
+                return:
+                    bool (False if the class is locked or if the storage is not ready)
+        """
+        success = False
+
+        if self.readOnly == False and self.check_attribute_type_conformity(storage, UserStorage):
+            if storage.is_ready():
+                self._userStorage = storage
+                success = True
+
+        return success
+
+    def is_available(self):
+        """
+            method used for know if the accounts can be read now
+
+                return:
+                    bool
+        """
+        return self._userStorage is not None and self._userStorage.is_ready()
+
+    """accounts methods"""
+    def has_users(self):
+        """
+            method used for know if an account exists, if not the first administrator must be created
+
+                return:
+                    bool (True if the accounts can not be read: nobody can become the first administrator because of a damaged file)
+        """
+        return self.get_users() != []
+
+    def get_users(self):
+        """
+            method used for get the accounts in the order of the alphabet, without the fingerprints of their passwords
+
+                return:
+                    list(User) (None if they can not be read)
+        """
+        users = self.read_users()
+
+        if users is not None:
+            users = sorted([self.hide_password(user) for user in users], key=lambda user: User.get_name_key(user.userName))
+
+        return users
+
+    def get_user(self, userName: str):
+        """
+            method used for get an account, without the fingerprint of its password
+
+                return:
+                    User (None if it does not exist)
+        """
+        user = self.find_user(userName)
+
+        if user is not None:
+            user = self.hide_password(user)
+
+        return user
+
+    def create_first_administrator(self, userName: str, password: str):
+        """
+            method used for create the first account, only on the screen or in a terminal of this computer: never from the network
+
+                return:
+                    bool (False if an account already exists)
+        """
+        with self._changeLock:
+            return self.has_users() == False and self.create_user(userName, password, USER_CATEGORY_ADMIN)
+
+    def create_user(self, userName: str, password: str, userCategory: str = USER_CATEGORY_INVITED):
+        """
+            method used for create an account
+
+                return:
+                    bool (False if the name is already used, or if a value is not conform)
+        """
+        success = False
+        failure = ""
+
+        with self._changeLock:
+            if User.get_name_key(userName) == "" or self.get_category_class(userCategory) is None or PasswordTool.check_password_conformity(password) == False:
+                failure = "value not conform"
+            elif self.read_users() is None:
+                failure = "accounts not available"
+            elif self.find_user(userName) is not None:
+                self.emit_user_event("alreadyExists", self.find_user(userName))
+            else:
+                user = self.get_category_class(userCategory)(userName=userName, readOnly=False)
+
+                if user.set_password(password) and self._userStorage.save_user(user):
+                    success = True
+                    self.emit_user_event("registered", user)
+                else:
+                    failure = "account not saved"
+
+            if failure != "":
+                self.emit_user_event("failedRegister", None, failure)
+
+        return success
+
+    def remove_user(self, userName: str):
+        """
+            method used for remove an account and close its sessions
+
+                return:
+                    bool (False if it does not exist, or if it is the last administrator)
+        """
+        success = False
+
+        with self._changeLock:
+            user = self.find_user(userName)
+
+            if user is None:
+                self.emit_user_event("notFound")
+            elif self.is_last_administrator(user):
+                self.emit_user_event("failedUnregister", user, "last administrator")
+            elif self._userStorage.remove_user(userName):
+                success = True
+                self.emit_user_event("unregistered", user)
+            else:
+                self.emit_user_event("failedUnregister", user, "account not saved")
+
+        return success
+
+    def set_user_category(self, userName: str, userCategory: str):
+        """
+            method used for change the rights of an account, its sessions receive them immediately
+
+                return:
+                    bool (False if it does not exist, or if it is the last administrator)
+        """
+        success = False
+
+        with self._changeLock:
+            user = self.find_user(userName)
+
+            if user is None:
+                self.emit_user_event("notFound")
+            elif self.get_category_class(userCategory) is None:
+                self.emit_user_event("failedChangeCategory", user, "value not conform")
+            elif userCategory != USER_CATEGORY_ADMIN and self.is_last_administrator(user):
+                self.emit_user_event("failedChangeCategory", user, "last administrator")
+            else:
+                user = user.change_category(self.get_category_class(userCategory))
+                success = self._userStorage.save_user(user)
+
+                if success:
+                    self.emit_user_event("categoryChanged", user)
+                else:
+                    self.emit_user_event("failedChangeCategory", user, "account not saved")
+
+        return success
+
+    def set_user_active(self, userName: str, isActive: bool):
+        """
+            method used for allow or forbid the login of an account without remove it, the sessions of a disabled account are closed
+
+                return:
+                    bool (False if it does not exist, or if it is the last administrator)
+        """
+        success = False
+
+        with self._changeLock:
+            user = self.find_user(userName)
+
+            if user is None:
+                self.emit_user_event("notFound")
+            elif self.check_attribute_type_conformity(isActive, bool) == False:
+                self.emit_user_event("failedChangeState", user, "value not conform")
+            elif isActive == False and self.is_last_administrator(user):
+                self.emit_user_event("failedChangeState", user, "last administrator")
+            else:
+                user.isActive = isActive
+                success = self._userStorage.save_user(user)
+
+                if success == False:
+                    self.emit_user_event("failedChangeState", user, "account not saved")
+                elif isActive:
+                    self.emit_user_event("activated", user)
+                else:
+                    self.close_sessions(user)
+                    self.emit_user_event("disabled", user)
+
+        return success
+
+    def reset_password(self, userName: str, newPassword: str):
+        """
+            method used by an administrator when a user has lost its password: all the sessions of this user are closed
+
+                return:
+                    bool
+        """
+        with self._changeLock:
+            user = self.find_user(userName)
+
+            if user is None:
+                self.emit_user_event("notFound")
+
+            return user is not None and self.save_password(user, newPassword)
+
+    def get_categories(self):
+        """
+            method used for get the categories proposed for an account: the ones of the core, then the ones of the mods
+
+                return:
+                    list(str)
+        """
+        categories = list(USER_CATEGORIES)
+
+        if self._userStorage is not None:
+            for name, modClass in self._userStorage.get_class_registry().modClasses.items():
+                if issubclass(modClass, User) and name not in [*categories, "User"]:
+                    categories.append(name)
+
+        return categories
+
+    def get_category_class(self, category: str):
+        """
+            method used for get the class of a category
+
+                return:
+                    type (None if it is not one of get_categories)
+        """
+        categoryClass = None
+
+        if self._userStorage is not None and category in self.get_categories():
+            categoryClass = self._userStorage.get_class_registry().get_class(category)
+
+        return categoryClass
+
+    def hide_password(self, user: User):
+        """
+            method used for get the copy of an account that an interface can receive, without the fingerprint of the password
+
+                return:
+                    User (in the class of its category)
+        """
+        return type(user).__init_from_dict__(user.to_dict())
+
+    def is_last_administrator(self, user: User):
+        """
+            method used for know if nobody could manage the accounts without this user
+
+                return:
+                    bool
+        """
+        administrators = [User.get_name_key(savedUser.userName) for savedUser in self.read_users() or [] if savedUser.has_category(USER_CATEGORY_ADMIN)]
+
+        return administrators == [User.get_name_key(user.userName)]
+
+    def read_users(self):
+        """
+            method used for read the accounts with the fingerprints of their passwords, never give them to an interface
+
+                return:
+                    list(User) (None if they can not be read)
+        """
+        users = None
+
+        if self._userStorage is not None:
+            users = self._userStorage.read_users()
+
+        return users
+
+    def find_user(self, userName: str):
+        """
+            method used for find an account with the fingerprint of its password, never give it to an interface
+
+                return:
+                    User (which can be modified, None if it does not exist)
+        """
+        foundUser = None
+        key = User.get_name_key(userName)
+
+        for user in self.read_users() or []:
+            if key != "" and User.get_name_key(user.userName) == key:
+                foundUser = user.clone(readOnly=False)
+
+        return foundUser
+
+    def save_password(self, user: User, newPassword: str, keptFingerprint: str = ""):
+        """
+            method used for change the password of an account, then close its sessions
+            (keptFingerprint: session which stays open)
+
+                return:
+                    bool
+        """
+        success = user.set_password(newPassword) and self._userStorage.save_user(user)
+
+        if success:
+            self.close_sessions(user, keptFingerprint)
+            self.emit_user_event("passwordChanged", user)
+        else:
+            self.emit_user_event("failedChangePassword", user, "value not conform or account not saved")
+
+        return success
+
+    """login methods"""
+    def login(self, userName: str, password: str, userAddress: str = "", stayConnected: bool = False):
+        """
+            method used for open a session with a name and a password
+            (userAddress: address of the visitor, "" for the screen of this computer)
+
+                return:
+                    UserSession (with its token, False if the login is refused)
+        """
+        session = False
+
+        if UserSession.check_address_conformity(userAddress) and self.check_attribute_type_conformity(stayConnected, bool):
+            user = self.check_user_password(userName, password, userAddress)
+
+            if user is not None:
+                session = self.open_session(user, userAddress, stayConnected)
+
+        return session
+
+    def check_user_password(self, userName: str, password: str, userAddress: str):
+        """
+            method used for check the password of an account, and count the errors
+
+                return:
+                    User (None if it is refused)
+        """
+        acceptedUser = None
+
+        # only one check at the same time: several tries sent together can not avoid the pause
+        with self._loginLock:
+            if self.is_available():
+                user = self.find_user(userName)
+
+                if self.get_waiting_time(userName, userAddress) > 0:
+                    self.emit_user_event("loginPaused", user)
+                else:
+                    passwordHash = self.get_false_hash()
+
+                    if user is not None and user.isActive and user.userHasPassword:
+                        passwordHash = user.userPasswordHash
+
+                    # an unknown name takes the same time as a wrong password: the names can not be guessed
+                    if PasswordTool.check_password(password, passwordHash) and passwordHash != self.get_false_hash():
+                        acceptedUser = user
+                        self._loginErrors.pop(("both", User.get_name_key(userName), userAddress), None)
+
+                        # the fingerprints become stronger with the versions of senna
+                        if PasswordTool.is_password_hash_old(passwordHash) and user.set_password(password):
+                            self._userStorage.save_user(user)
+                    else:
+                        self.add_login_error(userName, userAddress)
+                        self.emit_user_event("failedLogin", user)
+
+        return acceptedUser
+
+    def get_false_hash(self):
+        """
+            method used for get a fingerprint which is the one of nobody
+
+                return:
+                    str
+        """
+        if self._falseHash == "":
+            self._falseHash = PasswordTool.create_password_hash(UserSession.create_session_token())
+
+        return self._falseHash
+
+    def change_password(self, sessionToken: str, password: str, newPassword: str):
+        """
+            method used by a connected user for change its own password: its other sessions are closed
+
+                return:
+                    bool (False if the current password is wrong or if the new one is not conform)
+        """
+        success = False
+        session = self.check_session(sessionToken)
+
+        if session is not False and PasswordTool.check_password_conformity(newPassword):
+            user = self.check_user_password(session.userName, password, session.userAddress)
+
+            if user is not None:
+                with self._changeLock:
+                    # read again: an administrator could have changed it during the check
+                    user = self.find_user(session.userName)
+                    success = user is not None and self.save_password(user, newPassword, session.userSessionFingerprint)
+
+        return success
+
+    """pause methods"""
+    def get_waiting_time(self, userName: str, userAddress: str = ""):
+        """
+            method used for know how long a user must wait before a new try, after too many wrong passwords
+
+                return:
+                    int (in seconds, 0: no wait)
+        """
+        waitingTime = 0
+
+        with self._errorsLock:
+            for key in self.get_errors_limits(userName, userAddress):
+                if key in self._loginErrors:
+                    waitingTime = max(waitingTime, self._loginErrors[key]["pauseEnd"] - time.monotonic())
+
+        return math.ceil(waitingTime)
+
+    def get_errors_limits(self, userName: str, userAddress: str):
+        """
+            method used for get the counters of errors of a try, with the number of errors that each one accepts
+
+                return:
+                    dict ({counter: int})
+        """
+        key = User.get_name_key(userName)
+        limits = {("both", key, str(userAddress)): MAX_LOGIN_ERRORS}
+
+        # the screen of this computer only has the first counter: somebody else on the network can not block it
+        if userAddress != "":
+            limits[("address", str(userAddress))] = MAX_ADDRESS_LOGIN_ERRORS
+
+            if key != "":
+                limits[("name", key)] = MAX_NAME_LOGIN_ERRORS
+
+        return limits
+
+    def add_login_error(self, userName: str, userAddress: str):
+        """
+            method used for count a wrong password, and start a pause if there are too many
+        """
+        with self._errorsLock:
+            now = time.monotonic()
+
+            for key in list(self._loginErrors):
+                if now - self._loginErrors[key]["lastError"] > LOGIN_ERRORS_DURATION:
+                    del self._loginErrors[key]
+
+            for key, limit in self.get_errors_limits(userName, userAddress).items():
+                record = self._loginErrors.pop(key, {"count": 0, "lastError": now, "pauseEnd": now})
+                record["count"] += 1
+                record["lastError"] = now
+
+                if record["count"] >= limit:
+                    # min: the power never becomes a too big number
+                    record["pauseEnd"] = now + min(LOGIN_PAUSE_DURATION * 2 ** min(record["count"] - limit, 10), MAX_LOGIN_PAUSE_DURATION)
+
+                self._loginErrors[key] = record
+
+            # the oldest errors are forgotten: a lot of false names can not fill the memory
+            while len(self._loginErrors) > MAX_LOGIN_ERRORS_RECORDS:
+                del self._loginErrors[next(iter(self._loginErrors))]
+
+    """sessions methods"""
+    def open_session(self, user: User, userAddress: str, stayConnected: bool):
+        """
+            method used by login for create and save a session
+
+                return:
+                    UserSession (with its token, False if it can not be saved)
+        """
+        duration = USER_SESSION_DURATION
+
+        if stayConnected:
+            duration = USER_LONG_SESSION_DURATION
+
+        session = UserSession(userSessionToken=UserSession.create_session_token(), userName=user.userName, userCategories=user.userCategories, userAddress=userAddress, timeToLive=duration)
+
+        if self._userStorage.save_session(session):
+            self.emit_user_event("loggedIn", user)
+        else:
+            session = False
+            self.emit_user_event("failedLogin", user, "session not saved")
+
+        return session
+
+    def check_session(self, sessionToken: str):
+        """
+            method used for find again the session of a token, with the current category of its user
+
+                return:
+                    UserSession (False if the session is expired, closed, or if the account is removed or disabled)
+        """
+        foundSession = False
+        fingerprint = UserSession.get_token_fingerprint(sessionToken)
+
+        if fingerprint != "" and self._userStorage is not None:
+            for session in self._userStorage.read_sessions() or []:
+                if session.userSessionFingerprint == fingerprint and session.isExpired == False:
+                    user = self.find_user(session.userName)
+
+                    if user is not None and user.isActive:
+                        foundSession = UserSession.__init_from_dict__({**session.to_dict(), "userCategories": user.userCategories})
+                        foundSession._userSessionToken = sessionToken
+
+        return foundSession
+
+    def logout(self, sessionToken: str):
+        """
+            method used for close a session
+
+                return:
+                    bool (False if the session does not exist)
+        """
+        success = False
+        session = self.check_session(sessionToken)
+
+        if session is not False and self._userStorage.remove_session(session.userSessionFingerprint):
+            success = True
+            self.emit_user_event("loggedOut", self.find_user(session.userName))
+
+        return success
+
+    def close_sessions(self, user: User, keptFingerprint: str = ""):
+        """
+            method used for close the sessions of an account
+            (keptFingerprint: session which stays open)
+        """
+        for session in self._userStorage.read_sessions() or []:
+            if User.get_name_key(session.userName) == User.get_name_key(user.userName) and session.userSessionFingerprint != keptFingerprint:
+                self._userStorage.remove_session(session.userSessionFingerprint)
+
+    """event methods"""
+    def on_event(self, event: Event):
+        """
+            method called for each event and each error, a daughter writes it again for react (alert, send to the other programs...)
+            (the event never contains a password, a token or an address)
+        """
+        pass
+
+    def get_event_classes(self):
+        """
+            method used for get the classes of the events and of the errors created by the manager
+            (imported here: these classes import User)
+
+                return:
+                    dict ({operation: class})
+        """
+        from classes.events.userEvents.userOperationEvents.userLoggedIn import UserLoggedIn
+        from classes.events.userEvents.userOperationEvents.userLoggedOut import UserLoggedOut
+        from classes.events.userEvents.userOperationEvents.userPasswordChanged import UserPasswordChanged
+        from classes.events.userEvents.userOperationEvents.userCategoryChanged import UserCategoryChanged
+        from classes.events.userEvents.userStateEvents.userActivated import UserActivated
+        from classes.events.userEvents.userStateEvents.userDisabled import UserDisabled
+        from classes.events.userEvents.userStorageEvents.userRegistered import UserRegistered
+        from classes.events.userEvents.userStorageEvents.userUnregistered import UserUnregistered
+        from classes.events.errors.userErrors.userOperationErrors.failedChangeUserPassword import FailedChangeUserPassword
+        from classes.events.errors.userErrors.userOperationErrors.failedChangeUserCategory import FailedChangeUserCategory
+        from classes.events.errors.userErrors.userOperationErrors.failedLoginUser import FailedLoginUser
+        from classes.events.errors.userErrors.userOperationErrors.userAlreadyExists import UserAlreadyExists
+        from classes.events.errors.userErrors.userOperationErrors.userLoginPaused import UserLoginPaused
+        from classes.events.errors.userErrors.userOperationErrors.userNotFound import UserNotFound
+        from classes.events.errors.userErrors.userStateErrors.failedChangeUserState import FailedChangeUserState
+        from classes.events.errors.userErrors.userStorageErrors.failedRegisterUser import FailedRegisterUser
+        from classes.events.errors.userErrors.userStorageErrors.failedUnregisterUser import FailedUnregisterUser
+
+        return {
+            "loggedIn": UserLoggedIn,
+            "loggedOut": UserLoggedOut,
+            "passwordChanged": UserPasswordChanged,
+            "categoryChanged": UserCategoryChanged,
+            "activated": UserActivated,
+            "disabled": UserDisabled,
+            "registered": UserRegistered,
+            "unregistered": UserUnregistered,
+            "failedChangePassword": FailedChangeUserPassword,
+            "failedChangeCategory": FailedChangeUserCategory,
+            "failedLogin": FailedLoginUser,
+            "alreadyExists": UserAlreadyExists,
+            "loginPaused": UserLoginPaused,
+            "notFound": UserNotFound,
+            "failedChangeState": FailedChangeUserState,
+            "failedRegister": FailedRegisterUser,
+            "failedUnregister": FailedUnregisterUser
+        }
+
+    def emit_user_event(self, operation: str, user: User = None, subEvent: str = ""):
+        """
+            method used for create an event, write it in the log and give it to on_event
+            (without user, the name written by the visitor is not kept: some people write their password in place of their name)
+
+                return:
+                    bool (False if on_event failed)
+        """
+        success = False
+        event = self.get_event_classes()[operation](subEvent=subEvent, sourceName=self.sourceName, readOnly=False)
+        level = BASIC_LOG_LEVEL
+
+        if user is not None:
+            event.set_target_from_user(user)
+
+        if self.check_attribute_type_conformity(event, Error):
+            level = "ERROR"
+
+        self.write_log(": ".join(text for text in [event.event, event.targetUserName, event.subEvent] if text != ""), level)
+
+        try:
+            self.on_event(event)
+            success = True
+        except Exception as error:
+            self.write_log(f"on_event failed: {type(error).__name__}", "ERROR")
+
+        return success
+
+    """log methods"""
+    def write_log(self, message: str, level: str = BASIC_LOG_LEVEL):
+        """
+            method used for write a message in the log of the manager
+            (the folder of the log is created if it does not exist, and a log too big becomes an archive)
+
+                return:
+                    bool (False if the manager has no log, or if the log can not be written)
+        """
+        success = False
+
+        if self.logFilePath != "":
+            with self._logLock:
+                if LogFileTool.is_log_rotation_needed(self.logFilePath, MAX_LOG_SIZE):
+                    LogFileTool.rotate_log_file(self.logFilePath)
+
+                success = LogFileTool.append_log_entry(self.logFilePath, message, level, self.className)
+
+                if success == False:
+                    if FolderTool.create_folder(os.path.dirname(self.logFilePath), createParents=True):
+                        success = LogFileTool.append_log_entry(self.logFilePath, message, level, self.className)
+
+        return success
+
+    """update methods"""
+    def update(self, updateData: dict):
+        success = False
+
+        if self.readOnly == False:
+            if self.check_attribute_type_conformity(updateData, dict):
+                if "logFilePath" in updateData.keys():
+                    self.logFilePath = updateData["logFilePath"]
+                    success = True
+
+                # the mother updates its own attributes
+                if UserIdentifier.update(self, updateData):
+                    success = True
+
+        return success
+
+    """trans type methods"""
+    def to_dict(self, excludeChecksum: bool = False):
+        superData = False
+        data = {}
+
+        if self.check_conformity():
+            superData = UserIdentifier.to_dict(self, excludeChecksum)
+
+            if self.check_attribute_type_conformity(superData, dict):
+                data = {
+                    'logFilePath': self.logFilePath
+                }
+
+                # add the attributes of the mother
+                data.update(superData)
+
+        return data
+
+    def from_dict(self, data: dict):
+        success = False
+
+        if self.check_attribute_type_conformity(data, dict):
+            if self.readOnly == False:
+                # if a data is bad, the class takes back these values
+                backup = self.__dict__.copy()
+
+                try:
+                    self.logFilePath = data['logFilePath']
+
+                    if UserIdentifier.from_dict(self, data):
+                        success = True
+
+                except Exception as error:
+                    success = False
+
+                if not success:
+                    self.__dict__.update(backup)
+
+        return success
+
+    """base methods"""
+    def __str__(self):
+        if self.check_conformity():
+            return (f"{UserIdentifier.__str__(self)}\
+                logFilePath: {self.logFilePath}\n")
+        else:
+            return NOT_CONFORM_TEXT

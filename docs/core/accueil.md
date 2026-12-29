@@ -14,6 +14,8 @@ Depuis le dossier de senna, avec le Python de `.venv` :
 python homeLauncher.py
 ```
 
+La première fois, il demande de créer l'administrateur. Ensuite, il demande un nom et un mot de passe : voir [Comptes des utilisateurs](utilisateurs.md).
+
 Un seul accueil peut être ouvert à la fois. Si tu le fermes, les applis continuent, et le prochain accueil les retrouve.
 
 ## Les pages
@@ -23,7 +25,9 @@ Un seul accueil peut être ouvert à la fois. Si tu le fermes, les applis contin
 | ⌂ | Accueil | l'heure, les widgets, les applis à autoriser |
 | ▦ | Applis | les icônes, l'endroit où déposer un dossier, les applis en cours |
 | ✦ | Mods | les mods de l'accueil |
-| ⚙ | Réglages | plein écran, barre, couleur, quitter |
+| ⚙ | Réglages | mon compte, plein écran, barre, couleur, quitter |
+
+Ce que tu vois dépend de [ta catégorie](utilisateurs.md#les-catégories) : un invité n'utilise que les widgets.
 
 Le bouton ≡, en haut de la barre, la cache. Pour la revoir, touche la languette au bord gauche, ou glisse le doigt vers la droite depuis ce bord.
 
@@ -41,6 +45,7 @@ flowchart TD
     authorize --> start["Lancer"]
 ```
 
+- Seul un administrateur peut ajouter et autoriser.
 - Rien n'est exécuté avant ton autorisation.
 - Si les fichiers changent ensuite, l'appli doit être autorisée de nouveau.
 - Un dossier déjà installé n'est jamais remplacé : enlève d'abord l'ancien de `.senna/applications`.

@@ -14,8 +14,8 @@ button{cursor:pointer}form button{background:#3d7bfd;border-color:#3d7bfd;color:
 #message{min-height:1.4em;max-width:320px;margin:0 auto;padding:0 24px;color:#ff9d94}
 h1{font-size:20px;margin:0}[hidden]{display:none!important}
 </style></head><body>
-<form id="door"><label for="password">Mot de passe de senna</label><input id="password" type="password" autocomplete="current-password" autofocus><button>Entrer</button></form>
-<div id="choice" hidden><h1>Mes applis</h1><div id="applications" style="display:grid;gap:12px"></div></div>
+<form id="door" data-accounts="false"><label for="password">Mot de passe de senna</label><input id="userName" placeholder="Nom" aria-label="Nom" maxlength="32" autocomplete="username" autocapitalize="none" hidden><input id="password" type="password" autocomplete="current-password" autofocus><button>Entrer</button></form>
+<div id="choice" hidden><h1>Mes applis</h1><div id="applications" style="display:grid;gap:12px"></div><button id="logout">Se déconnecter</button></div>
 <div id="screen" hidden><canvas id="picture"></canvas><canvas id="fixed"></canvas></div>
 <div id="message" role="alert"></div>
 <script>
@@ -56,7 +56,10 @@ function connect(identity){
     if(isLeaving||refusal&&wasOpen&&session){isLeaving=false;connect({session})}else show(door);
   };
 }
-door.addEventListener("submit",event=>{event.preventDefault();message.textContent="";connect({password:get("password").value});get("password").value=""});
+/* with accounts, the page also asks the name */
+if(door.dataset.accounts==="true"){get("userName").hidden=false;get("userName").focus();get("password").placeholder="Mot de passe";door.firstChild.textContent="Connexion à senna"}
+door.addEventListener("submit",event=>{event.preventDefault();message.textContent="";connect({userName:get("userName").value.trim(),password:get("password").value});get("password").value=""});
+get("logout").addEventListener("click",()=>{send({logout:true});keepSession("")});
 
 function showApplications(applications){
   const box=get("applications");box.replaceChildren();

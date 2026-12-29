@@ -4,6 +4,8 @@ from unittest import mock
 
 """core imports"""
 from classes.applications.graphicApplication import *
+from classes.users.userManager import UserManager
+from classes.users.userStorage import UserStorage
 from tests.commons.commonClassTests_u import *
 from tests.commons.testGraphicApplications import *
 
@@ -26,6 +28,7 @@ class Test_graphicApplication_u(GraphicApplicationTests, CommonClassTests_u, uni
                 stop asked before the opening
                 no screen
                 get_user_theme_path
+                user session
                 run_for_visitor
     """
 
@@ -107,6 +110,26 @@ class Test_graphicApplication_u(GraphicApplicationTests, CommonClassTests_u, uni
         path = self.userThemeMethod(self.instance)
         assert os.path.basename(path) == GRAPHIC_THEME_FILE_NAME
         assert os.path.basename(os.path.dirname(path)) == SENNA_USER_FOLDER_NAME
+
+    def test_user_session(self):
+        application = self.instance
+        assert (application.create_user_identifier(), application.get_user_identifier(), application.get_user_session()) == (None, None, False)
+
+        manager = UserManager(readOnly=False)
+        assert manager.open(UserStorage()) == True
+        assert manager.create_first_administrator("tetrew", "motdepasse") == True
+        token = manager.login("tetrew", "motdepasse").userSessionToken
+
+        # the visitor is connected, but this application does not ask a login
+        assert application.set_user_session_token(token) == True
+        assert application.get_user_session() == False
+
+        with mock.patch.object(application, "create_user_identifier", return_value=manager) as create:
+            assert application.get_user_session().has_category("SuperUser") == True
+            assert application.get_user_identifier() is manager
+        create.assert_called_once_with()
+        assert application.set_user_session_token(1) == GraphicApplication().set_user_session_token(token) == False
+        assert token not in str(application) + application.to_json()
 
     def test_run_for_visitor(self):
         # the visitor leaves immediately

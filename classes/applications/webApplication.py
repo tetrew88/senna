@@ -13,6 +13,7 @@ from globalValues import BASIC_APPLICATION_VERSION
 from globalValues import BYTES_ENCODING
 from globalValues import HOME_APPLICATIONS_FOLDER_NAME
 from globalValues import SENNA_USER_FOLDER_NAME
+from globalValues import USERS_FOLDER_NAME
 from globalValues import WEB_CERTIFICATE_FILE_NAME
 from globalValues import WEB_FOLDER_NAME
 from globalValues import WEB_PASSWORD_FILE_NAME
@@ -26,6 +27,7 @@ from classes.tools.folderTools.folderTool import FolderTool
 from classes.tools.networkTools.networkTool import NetworkTool
 from classes.tools.processTools.processTool import ProcessTool
 from classes.tools.webTools.webTool import WebTool
+from classes.users.userManager import UserManager
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of web application"
@@ -141,7 +143,9 @@ class WebApplication(Application):
                     set_start_choices: method used for choose who can enter: only this computer, or all the computers and phones of the house (return: bool (False if the class is locked or if a value is not conform))
                     prepare_password: method used for create the password of the visitors, the first time or if the user asks a new one (return: str (new password, "" if the old one is kept or if the file can not be written))
                     prepare_certificate: method used for get the certificate of the https, created again if it ends soon or if the address of the computer changed (return: str (path of the file, "" if it can not be created))
-                    create_server: method used for create the server, a daughter can write it again (example: with other accounts, see check_visitor of the WebServer) (return: WebServer)
+                    create_user_identifier: method used for choose who checks the accounts: here, the accounts are kept on this computer, the same as on the home page (return: UserIdentifier (None: only one password for the house))
+                    get_user_identifier: method used for get the object which checks the accounts, created the first time (return: UserIdentifier (None: no account exists, only one password for the house))
+                    create_server: method used for create the server, a daughter can write it again (return: WebServer)
                     find_applications: method used for find the applications of the user, the same as on the home page (return: list of str (folders))
 
                 application methods:
@@ -151,6 +155,9 @@ class WebApplication(Application):
 
     # server of the application, created by create_server, never saved
     _webServer = None
+
+    # object which checks the accounts, see get_user_identifier, never saved
+    _userIdentifier = None
 
     # choices of the start, see launch_web
     _isOpenToTheHouse = False
@@ -211,7 +218,13 @@ class WebApplication(Application):
             FolderTool.create_folder(ApplicationTool.join_path(webDirectory, APPLICATION_DATA_FOLDER_NAME), createParents=True)
             application = WebApplication(applicationDirectory=webDirectory, applicationName="senna web", readOnly=False)
             application.set_start_choices(isOpenToTheHouse, port)
-            password = application.prepare_password(newPasswordIsAsked)
+            password = ""
+
+            if application.get_user_identifier() is None:
+                print("Aucun compte : un seul mot de passe pour la maison. Pour créer des comptes : python userLauncher.py")
+                password = application.prepare_password(newPasswordIsAsked)
+            else:
+                print("Connexion avec les comptes de senna (nom et mot de passe).")
 
             # shown one time: only its fingerprint is kept
             if password != "":
@@ -286,9 +299,35 @@ class WebApplication(Application):
 
         return path
 
+    def create_user_identifier(self):
+        """
+            method used for choose who checks the accounts: here, the accounts are kept on this computer, the same as on the home page
+            (another computer writes it again and returns a UserClient: homeAutomationSystem checks the accounts)
+
+                return:
+                    UserIdentifier (None: only one password for the house)
+        """
+        return UserManager.create_computer_manager(self.get_user_path(USERS_FOLDER_NAME))
+
+    def get_user_identifier(self):
+        """
+            method used for get the object which checks the accounts, created the first time
+
+                return:
+                    UserIdentifier (None: no account exists, only one password for the house)
+        """
+        if self._userIdentifier is None:
+            identifier = self.create_user_identifier()
+
+            # accounts which can not be read are never replaced by the password of the house, see has_users
+            if self.check_attribute_type_conformity(identifier, UserManager) == False or identifier.has_users():
+                self._userIdentifier = identifier
+
+        return self._userIdentifier
+
     def create_server(self):
         """
-            method used for create the server, a daughter can write it again (example: with other accounts, see check_visitor of the WebServer)
+            method used for create the server, a daughter can write it again
 
                 return:
                     WebServer
@@ -318,6 +357,9 @@ class WebApplication(Application):
         self._webServer = self.create_server()
         self._webServer.set_password_record(JsonFileTool.read_json_file(self.get_data_path(WEB_PASSWORD_FILE_NAME), defaultValue={}))
         self._webServer.set_applications_method(self.find_applications)
+
+        if self.get_user_identifier() is not None:
+            self._webServer.set_user_identifier(self.get_user_identifier())
 
         # on the computer itself, nobody can listen: the browser must not warn for nothing
         if self._webServer.serverIsOpen:

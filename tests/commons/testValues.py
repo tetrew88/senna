@@ -55,6 +55,10 @@ TEST_VALUES = {
     "targetSecretKeyIsValid": (True, False),
     "targetSecretKeyFileIsProtected": (True, False),
 
+    # target values: user
+    "targetUserName": ("testUser", "otherUser"),
+    "targetUserCategory": ("SuperUser", "Invited"),
+
     # target values: config file
     "targetConfigIsValid": (True, False),
     "targetConfigFormat": ("testTargetConfigFormat", "otherTargetConfigFormat"),
@@ -215,6 +219,8 @@ TEST_VALUES = {
     "networkServerAction": ("testNetworkServerAction", "otherNetworkServerAction"),
     "networkServerClientName": ("testNetworkServerClientName", "otherNetworkServerClientName"),
     "networkAction": ("testNetworkAction", "otherNetworkAction"),
+    "userAction": ("testUserAction", "otherUserAction"),
+    "passwordAction": ("testPasswordAction", "otherPasswordAction"),
     "secretKeyAction": ("testSecretKeyAction", "otherSecretKeyAction"),
     "encryptionAction": ("testEncryptionAction", "otherEncryptionAction"),
     "operatingSystemValue": ("testOperatingSystemValue", "otherOperatingSystemValue"),

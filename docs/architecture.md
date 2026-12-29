@@ -83,6 +83,9 @@ classDiagram
     MainClass <|-- ServerClient
     MainClass <|-- Host
     MainClass <|-- SecretKey
+    MainClass <|-- User
+    MainClass <|-- UserIdentifier
+    MainClass <|-- UserStorage
     MainClass <|-- ClassRegistry
     MainClass <|-- Application
     MainClass <|-- Mod
@@ -98,6 +101,7 @@ Chaque branche a son propre dessin dans sa page.
 senna/
 ├── globalValues/              valeurs partagées (durées, limites, ports...), un fichier par thème
 ├── applicationLauncher.py     programme qui exécute une application
+├── userLauncher.py            gère les comptes dans un terminal
 ├── homeLauncher.py            ouvre l'accueil : applis, widgets, mods, réglages
 ├── webLauncher.py             montre les applis dans un navigateur
 ├── webWindowLauncher.py       lancé par senna : la fenêtre d'un visiteur
@@ -113,6 +117,7 @@ senna/
 │   ├── registries/            ClassRegistry
 │   ├── systems/               l'ordinateur et ses composants
 │   ├── tools/                 tous les outils
+│   ├── users/                 les comptes des utilisateurs
 │   └── utils/                 fichiers, dossiers, programmes, clé secrète
 ├── tests/                     trois fichiers de tests par classe
 └── docs/                      cette documentation

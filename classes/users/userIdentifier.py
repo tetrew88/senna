@@ -1,0 +1,187 @@
+"""core imports"""
+from classes.users.user import User
+from classes.users.userSession import UserSession
+from classes.mainClass import *
+
+"""basic values"""
+BASIC_DESCRIPTION = "instance of user identifier"
+BASIC_CLASS_DESCRIPTION = "mother of the classes which login the users: the interfaces only know these methods"
+
+class UserIdentifier(MainClass):
+    """
+        mother of the classes which login the users: the interfaces only know these methods
+
+            two daughters:
+                UserManager: the accounts are on this computer (homeAutomationSystem)
+                UserClient: the accounts are on homeAutomationSystem, this program asks it by the network
+
+            an interface (window, web page...) works with the two, without know which one it uses
+
+            example:
+                session = identifier.login("tetrew", "my long password")
+
+                if session is not False:
+                    session.has_category("SuperUser")
+                    identifier.check_session(session.userSessionToken)
+                    identifier.logout(session.userSessionToken)
+
+            login and change_password are slow on purpose: never call them in the thread of a window
+            no method raises an exception
+
+            heritage:
+                MainClass
+
+            parameters:
+                id: int
+                readOnly: bool
+                isActive: bool
+                instanceVersion: int
+                classId: int
+                classCode: int
+                classLevel: int (0: default, 1: low, 2: medium, 3: high)
+                className: str
+                classDescription: str
+                classType: str
+                description: str
+                extraData: dict
+                tags: list
+                sourceName: str
+                timeToLive: int (in seconds, 0: immortal)
+                priority: int (0: default, 1: low, 2: medium, 3: high)
+
+            properties:
+                readOnly: allow to know if the class is locked, a locked class can not be modified (bool)
+
+                identifications informations:
+                    id: id of the element (int)
+                    uuid: unique identifier of the element, created automatically (str) (readonly)
+                    sourceName: identification of the source of the class (str)
+
+                life cycle of the class:
+                    timeToLive: duration of validity of the element in seconds, counted since the last modification (int (0: immortal))
+                    instantiationDatetime: datetime of the creation of the class, in UTC (datetime) (readonly)
+                    strInstantiationDatetime: text in the local time of the computer (str) (readonly)
+                    instantiationDatetimeIsoFormat: iso text in UTC, used for save and transmit the datetime (str) (readonly)
+
+                    update informations:
+                        instanceVersion: version of the instance, increased by 1 at each modification (int)
+                        lastModificationDatetime: datetime of the last modification of the class, in UTC (datetime)
+                        strLastModificationDatetime: text in the local time of the computer (str) (readonly)
+                        lastModificationDatetimeIsoFormat: iso text in UTC, used for save and transmit the datetime (str) (readonly)
+
+                main class informations:
+                    classType: type of class (str)
+                    classId: id of the class (int)
+                    classCode: code of the class (int(hexa))
+                    classLevel: level of the class (int (0: default, 1: low, 2: medium, 3: high))
+                    className: name of the class (str)
+                    classDescription: description of the class (str)
+
+                extra:
+                    description: description of the element (str)
+                    extraData: used for store extra data of the element, the keys must be str (dict)
+                    tags: list of tag (list(str))
+                    checksum: fingerprint of the content of the class, it changes if an attribute changes (str) (readonly)
+                    priority: priority of the element (int (0: default, 1: low, 2: medium, 3: high))
+
+                status informations:
+                    isActive: allow to know if the element is active (bool)
+                    isConform: allow to know if the class is conform, all its attributes have an awaited value (bool) (readonly)
+                    isExpired: allow to know if the class is expired, its timeToLive is exceeded (bool) (readonly)
+
+            methods:
+                __init__: init of the class, raise an error if a value is not conform
+
+                static methods:
+                    __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: UserIdentifier)
+                    __init_from_json__: method used for initialize the class from json value, written in MainClass (return: UserIdentifier)
+                    __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: UserIdentifier)
+
+                methods written again by the daughters:
+                    is_available: method used for know if the accounts can be asked now: if not, a refused login does not mean that the password is wrong (return: bool)
+                    login: method used for open a session with a name and a password (return: UserSession (with its token, False if the login is refused))
+                    check_session: method used for find again the session of a token, with the current category of its user (return: UserSession (False if the session is expired, closed, or if the account is removed or disabled))
+                    logout: method used for close a session (return: bool (False if the session does not exist))
+                    get_waiting_time: method used for know how long a user must wait before a new try, after too many wrong passwords (return: int (in seconds, 0: no wait))
+                    change_password: method used by a connected user for change its own password: its other sessions are closed (return: bool (False if the current password is wrong or if the new one is not conform))
+    """
+
+    def __init__(self, id: int = 0, readOnly: bool = True, classType: str = "UserIdentifier", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "UserIdentifier", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
+        try:
+            MainClass.__init__(self,
+                               id=id,
+                               readOnly=readOnly,
+                               classType=classType,
+                               description=description,
+                               extraData=extraData,
+                               classId=classId,
+                               classLevel=classLevel,
+                               classCode=classCode,
+                               className=className,
+                               isActive=isActive,
+                               instanceVersion=instanceVersion,
+                               classDescription=classDescription,
+                               tags=tags,
+                               sourceName=sourceName,
+                               timeToLive=timeToLive,
+                               priority=priority
+                               )
+        except Exception as error:
+            raise error
+
+    ###methods###
+    """methods written again by the daughters"""
+    def is_available(self):
+        """
+            method used for know if the accounts can be asked now: if not, a refused login does not mean that the password is wrong
+
+                return:
+                    bool
+        """
+        return False
+
+    def login(self, userName: str, password: str, userAddress: str = "", stayConnected: bool = False):
+        """
+            method used for open a session with a name and a password
+            (userAddress: address of the visitor, "" for the screen of this computer)
+
+                return:
+                    UserSession (with its token, False if the login is refused)
+        """
+        return False
+
+    def check_session(self, sessionToken: str):
+        """
+            method used for find again the session of a token, with the current category of its user
+
+                return:
+                    UserSession (False if the session is expired, closed, or if the account is removed or disabled)
+        """
+        return False
+
+    def logout(self, sessionToken: str):
+        """
+            method used for close a session
+
+                return:
+                    bool (False if the session does not exist)
+        """
+        return False
+
+    def get_waiting_time(self, userName: str, userAddress: str = ""):
+        """
+            method used for know how long a user must wait before a new try, after too many wrong passwords
+
+                return:
+                    int (in seconds, 0: no wait)
+        """
+        return 0
+
+    def change_password(self, sessionToken: str, password: str, newPassword: str):
+        """
+            method used by a connected user for change its own password: its other sessions are closed
+
+                return:
+                    bool (False if the current password is wrong or if the new one is not conform)
+        """
+        return False

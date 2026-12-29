@@ -16,6 +16,7 @@ from classes.applications.web.webServer import WebServer
 from classes.applications.web.webWindow import WebWindow
 from classes.applications.webApplication import WebApplication
 from classes.tools.webTools.webTool import *
+from classes.users.userManager import UserManager
 
 if WEB_IS_INSTALLED:
     from websockets.exceptions import ConnectionClosed, InvalidStatus
@@ -93,14 +94,14 @@ class Visitor:
 
         return result
 
-    def enter(self, password: str = TESTED_PASSWORD):
+    def enter(self, password: str = TESTED_PASSWORD, userName: str = ""):
         """
             method used for give the password
 
                 return:
                     dict ({name: title} of the applications)
         """
-        self.send(password=password)
+        self.send(password=password, userName=userName)
         self.session = self.receive("session")
 
         return {one["name"]: one["title"] for one in self.receive("applications")}
@@ -118,6 +119,11 @@ class WebTests(GraphicApplicationTests):
     def setUp(self):
         GraphicApplicationTests.setUp(self)
         self.folders = []
+        # the accounts of the user are never touched: the ones of the tests are in the temporary folder
+        self.usersDirectory = os.path.join(self.directory, "users")
+        patch = mock.patch.object(WebApplication, "create_user_identifier", lambda application: UserManager.create_computer_manager(self.usersDirectory))
+        patch.start()
+        self.addCleanup(patch.stop)
 
     def create_web_application_folder(self, name: str = "weather", code: str = WEB_CODE, isAuthorized: bool = True):
         application = self.create_application(name, code, isAuthorized)
@@ -138,6 +144,21 @@ class WebTests(GraphicApplicationTests):
             assert server.start() == True
 
         return server
+
+    def create_accounts(self):
+        """
+            method used for create an administrator (tetrew), a resident (lea) and a guest (tom), with the password of the tests
+
+                return:
+                    UserManager
+        """
+        manager = UserManager.create_computer_manager(self.usersDirectory)
+        assert manager.create_first_administrator("tetrew", TESTED_PASSWORD) == True
+
+        for name, category in [("lea", "SuperUser"), ("tom", "Invited")]:
+            assert manager.create_user(name, TESTED_PASSWORD, category) == True
+
+        return manager
 
     def create_visitor(self, server, **options):
         visitor = Visitor(server.serverPort, **options)

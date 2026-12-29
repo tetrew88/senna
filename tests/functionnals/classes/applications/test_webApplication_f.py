@@ -23,11 +23,12 @@ class Test_webApplication_f(WebTests, unittest.TestCase):
         program = subprocess.Popen([sys.executable, launcher, "--port", str(port)], stdout=subprocess.PIPE, env=environment, encoding="utf-8")
 
         try:
-            lines = [program.stdout.readline() for number in range(3)]
-            assert lines[0].startswith("Mot de passe : ")
-            assert lines[2] == f"Adresse : http://127.0.0.1:{port}\n"
+            lines = [program.stdout.readline() for number in range(4)]
+            assert lines[0].startswith("Aucun compte")
+            assert lines[1].startswith("Mot de passe : ")
+            assert lines[3] == f"Adresse : http://127.0.0.1:{port}\n"
             visitor = Visitor(port)
-            assert visitor.enter(lines[0].split(" : ")[1].strip()) == {}
+            assert visitor.enter(lines[1].split(" : ")[1].strip()) == {}
             visitor.close()
         finally:
             program.kill()

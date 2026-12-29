@@ -76,11 +76,22 @@ MAX_WEB_WAITING_PICTURES = 2
 WEB_PICTURE_MARK = b"P"
 WEB_TEXT_MARK = b"T"
 
+# mark of the page: true if the visitors have accounts, the page then also asks their name
+WEB_ACCOUNTS_MARK = b'data-accounts="false"'
+WEB_ACCOUNTS_IN_USE_MARK = b'data-accounts="true"'
+
+# duration in seconds between two checks of the account of a visitor who uses a window
+WEB_SESSION_CHECK_INTERVAL = 5
+
 # messages shown in the browser
 WEB_TEXTS = {
+    "accountsUnavailable": "Les comptes ne peuvent pas \u00eatre lus, regarde l'accueil de senna.",
+    "badLogin": "Nom ou mot de passe incorrect.",
     "badPassword": "Mot de passe incorrect.",
+    "loggedOut": "Tu es d\u00e9connect\u00e9.",
+    "notAllowed": "Un invit\u00e9 ne peut pas ouvrir les applis.",
     "sessionEnded": "Donne encore ton mot de passe.",
-    "tooManyFailures": "Trop d'essais, attends une minute.",
+    "tooManyFailures": "Trop d'essais, attends {} s.",
     "tooManyVisitors": "Trop de fen\u00eatres ouvertes en m\u00eame temps.",
     "unknownApplication": "Cette appli n'existe pas, ou n'est pas autoris\u00e9e.",
     "windowFailed": "Cette appli n'a pas de fen\u00eatre, ou elle s'est arr\u00eat\u00e9e."
