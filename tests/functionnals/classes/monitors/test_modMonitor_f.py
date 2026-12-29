@@ -68,7 +68,14 @@ class Test_modMonitor_f(ModTests, unittest.TestCase):
         assert manager.call_mod("weather", "divide", 0) == 0
         assert monitor.stop() == True
 
-        assert [entry["message"] for entry in LogFileTool.read_log_entries(monitor.logFilePath)] == [
+        # a file read while it is written is signaled two times: the same text can be repeated
+        messages = []
+
+        for entry in LogFileTool.read_log_entries(monitor.logFilePath):
+            if messages == [] or messages[-1] != entry["message"]:
+                messages.append(entry["message"])
+
+        assert messages == [
             "mod monitor started", "mod discovered: weather", "mod crashed: weather (ZeroDivisionError)",
             "mod files changed: weather", "mod monitor stopped"
         ]

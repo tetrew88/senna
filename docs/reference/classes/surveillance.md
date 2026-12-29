@@ -336,6 +336,7 @@ check_mod_files(mod: Mod, watched: dict)
 ```text
 method used by check_mod for signal a new mod, or a mod whose files are not the authorized ones anymore
 (an authorization given or removed by the user is not signaled: the ModManager already does it)
+(a file can be read while it is written: the mod is signaled again if its content changes after the event, the authorization of the first content is refused)
 ```
 
 Renvoie : bool (True if the mod is authorized)
@@ -1607,6 +1608,7 @@ check_application_authorization(name: str)
 
 ```text
 know if the files of an application are the authorized ones, and signal a change with one event
+(a file can be read while it is written: the application is signaled again if its content changes after the event, the authorization of the first content is refused)
 ```
 
 Renvoie : bool (True if the application is authorized)

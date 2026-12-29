@@ -139,7 +139,7 @@ monitor.wait()
 ```mermaid
 flowchart TD
     found["Application trouvée"] --> ok{"Autorisée ?"}
-    ok -->|non| signal["Signalée une seule fois,<br/>elle attend l'utilisateur"]
+    ok -->|non| signal["Signalée une fois<br/>par contenu, elle attend l'utilisateur"]
     signal -->|"authorize_application"| ok
     ok -->|oui| starts{"startsWithSenna,<br/>ou déjà en cours ?"}
     starts -->|non| ready["Prête : start_application(nom)"]
@@ -196,8 +196,8 @@ monitor.stop()
 
 | Event | Quand |
 | --- | --- |
-| `ModDiscovered` | un nouveau mod, jamais autorisé |
-| `ModFilesChanged` | un fichier n'est plus celui que l'utilisateur a autorisé |
+| `ModDiscovered` | un nouveau mod, jamais autorisé. De nouveau si ses fichiers changent avant ton accord |
+| `ModFilesChanged` | un fichier n'est plus celui que l'utilisateur a autorisé. De nouveau à chaque nouveau contenu |
 | `ModCrashed` | un mod a planté. Il reste désactivé jusqu'à `manager.enable_mod(nom)` |
 | `ModRemoved` | le dossier du mod n'existe plus |
 

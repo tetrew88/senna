@@ -34,6 +34,7 @@ class Test_applicationMonitor_u(ApplicationTests, CommonClassTests_u, unittest.T
                 get methods
                 new application
                 changed application
+                application read while it is written
                 unchanged files are not read again
                 application known before the start of the monitor
                 authorization changed by another program
@@ -162,10 +163,13 @@ class Test_applicationMonitor_u(ApplicationTests, CommonClassTests_u, unittest.T
         assert self.monitor.check() == False
         assert self.take_events() == [(ApplicationDiscovered, "weather")]
 
-        # signaled only one time, even if its files change before the authorization
-        self.change_code(path, FAILING_CODE)
+        # the same content is signaled only one time, a new content is signaled again
         assert self.monitor.check() == False
         assert self.events == []
+        self.change_code(path, FAILING_CODE)
+        assert self.monitor.check() == False
+        assert self.monitor.check() == False
+        assert self.take_events() == [(ApplicationDiscovered, "weather")]
 
         # the new files are read
         assert self.monitor.get_application("weather").applicationChecksum == ApplicationTool.get_application_checksum(path)
@@ -187,7 +191,32 @@ class Test_applicationMonitor_u(ApplicationTests, CommonClassTests_u, unittest.T
         self.write_file(os.path.join(path, APPLICATION_SHEET_FILE_NAME), "{")
         assert self.monitor.check() == False
         assert self.monitor.get_application("weather").applicationVersion == "2.0.0"
-        assert self.events == []
+        assert self.take_events() == [(ApplicationFilesChanged, "weather")]
+
+    def test_application_read_while_it_is_written(self):
+        path = self.create_folder("weather")
+        self.authorize_folder(path)
+        assert self.monitor.check() == True
+        contents = ["# complete"]
+
+        def accept(event):
+            # the end of the file is written after the check, before the answer of the user
+            if isinstance(event, ApplicationFilesChanged):
+                checksum = self.monitor.get_application("weather").applicationChecksum
+
+                if contents != []:
+                    self.change_code(path, contents.pop())
+
+                self.monitor.authorize_application("weather", checksum)
+
+        self.monitor.on_event = accept
+        self.change_code(path, FAILING_CODE)
+        assert self.monitor.check() == False
+        assert self.monitor.get_unauthorized_applications() == ["weather"]
+
+        # signaled again with its complete content: the user can accept it
+        assert self.monitor.check() == True
+        assert ApplicationTool.get_authorized_checksum(path) == ApplicationTool.get_application_checksum(path)
 
     def test_unchanged_files_are_not_read_again(self):
         self.authorize_folder(self.create_folder("weather"))
@@ -304,6 +333,7 @@ class Test_applicationMonitor_u(ApplicationTests, CommonClassTests_u, unittest.T
         # the files change after they were shown to the user, and the monitor reads them again
         self.change_code(path, FAILING_CODE)
         self.monitor.check()
+        assert self.take_events() == [(ApplicationDiscovered, "weather")]
         assert self.monitor.authorize_application("weather", shownChecksum) == False
         assert self.take_events() == [(FailedAuthorizeApplication, "weather")]
 
@@ -311,9 +341,9 @@ class Test_applicationMonitor_u(ApplicationTests, CommonClassTests_u, unittest.T
         newChecksum = self.monitor.get_application("weather").applicationChecksum
         self.change_code(path, WAITING_CODE + "# changed")
         assert self.monitor.authorize_application("weather", newChecksum) == False
+        self.monitor.check()
         self.take_events()
 
-        self.monitor.check()
         assert self.monitor.authorize_application("weather", self.monitor.get_application("weather").applicationChecksum) == True
         assert self.take_events() == [(ApplicationAuthorized, "weather")]
         assert self.monitor.get_unauthorized_applications() == []
