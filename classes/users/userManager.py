@@ -724,7 +724,8 @@ class UserManager(UserIdentifier):
                 if key in self._loginErrors:
                     waitingTime = max(waitingTime, self._loginErrors[key]["pauseEnd"] - time.monotonic())
 
-        return math.ceil(waitingTime)
+        # round: the computer can find 60.00000000001 in place of 60, which would become 61
+        return math.ceil(round(waitingTime, 3))
 
     def get_login_pauses(self):
         """
