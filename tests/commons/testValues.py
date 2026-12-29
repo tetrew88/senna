@@ -103,6 +103,8 @@ TEST_VALUES = {
     "targetMonitorReachableHostCount": (1, 2),
     "targetMonitorModCount": (3, 4),
     "targetMonitorEnabledModCount": (1, 2),
+    "targetMonitorUserCount": (3, 4),
+    "targetMonitorConnectedUserCount": (1, 2),
     "targetRegistryClassesCount": (2800, 2900),
     "targetRegistryModClassesCount": (1, 2),
     "targetRegistryIsLocked": (True, False),

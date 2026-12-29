@@ -5,6 +5,7 @@ import threading
 from globalValues import USER_ANSWER_SUBJECT
 from globalValues import USER_REQUEST_SUBJECT
 from globalValues import USER_REQUEST_TIMEOUT
+from classes.tools.userTools.userTool import UserTool
 from classes.messages.message import Message
 from classes.networks.networkClient import NetworkClient
 from classes.users.userIdentifier import *
@@ -220,7 +221,7 @@ class UserClient(UserIdentifier):
             newSession = UserSession.__init_from_dict__(answer["session"])
 
             # the fingerprint proves that the token is the one of this session
-            if newSession.userSessionFingerprint == UserSession.get_token_fingerprint(answer["token"]) != "":
+            if newSession.userSessionFingerprint == UserTool.get_token_fingerprint(answer["token"]) != "":
                 newSession._userSessionToken = answer["token"]
                 session = newSession
         except Exception as error:

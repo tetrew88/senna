@@ -28,7 +28,7 @@ class Test_userConsole_f(UsersTests, unittest.TestCase):
         return code, "\n".join(call.args[0] for call in show.call_args_list)
 
     def test_scenario_user_of_the_computer(self):
-        with mock.patch.object(PasswordTool, "get_system_user_name", return_value="senna"), mock.patch.object(PasswordTool, "check_system_password", return_value=False) as check:
+        with mock.patch.object(UserTool, "get_system_user_name", return_value="senna"), mock.patch.object(UserTool, "check_system_password", return_value=False) as check:
             # refused by the computer, then too short for senna
             assert self.execute([], [""], [PASSWORD, PASSWORD, PASSWORD])[0] == 1
             check.return_value = True

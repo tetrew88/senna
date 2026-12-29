@@ -87,7 +87,24 @@ if storage.open() and manager.open(storage):
     manager.logout(session.userSessionToken)
 ```
 
-`on_event` reçoit chaque event : `UserLoggedIn`, `FailedLoginUser`, `UserLoginPaused`... Réécris-la pour réagir.
+`on_event` reçoit chaque event : `UserLoggedIn`, `FailedLoginUser`, `UserLoginPaused`... Réécris-la pour réagir. Pour suivre les comptes en arrière-plan et savoir qui est connecté, utilise le [`UserMonitor`](surveillance.md#usermonitor--les-comptes).
+
+## Les deux outils
+
+| Outil | Travail |
+| --- | --- |
+| `UserTool` | trouver l'utilisateur de la machine et vérifier son mot de passe, vérifier un nom, créer le jeton d'une session et son empreinte |
+| `PasswordTool` | créer l'empreinte lente d'un mot de passe, et vérifier un mot de passe |
+
+Ils ne gardent rien et ne connaissent pas les comptes. Se connecter, se déconnecter et gérer les comptes restent le travail du `UserManager`.
+
+```python
+from classes.tools.userTools.userTool import UserTool
+
+UserTool.get_system_user_name()                 # "senna"
+UserTool.check_user_name_conformity("tetrew")   # True
+UserTool.get_user_name_key("Tetrew") == UserTool.get_user_name_key("tetrew")   # True : le même compte
+```
 
 ## Par le réseau
 

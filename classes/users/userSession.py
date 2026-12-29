@@ -1,12 +1,5 @@
-"""extra import"""
-import hashlib
-import secrets
-
 """core imports"""
-from globalValues import MAX_USER_ADDRESS_LENGTH
-from globalValues import MAX_USER_TOKEN_LENGTH
-from globalValues import USER_SESSION_TOKEN_SIZE
-from classes.users.user import User
+from classes.tools.userTools.userTool import UserTool
 from classes.mainClass import *
 
 """basic values"""
@@ -101,11 +94,7 @@ class UserSession(MainClass):
                 __init__: init of the class, raise an error if a value is not conform
 
                 static methods:
-                    check_token_conformity: method used for check if a text can be a token (an empty token is allowed: it is not known) (return: bool)
-                    check_address_conformity: method used for check if a text can be the address of a user (return: bool)
                     check_categories_conformity: method used for check the categories of a user (None: not known) (return: bool)
-                    create_session_token: method used for create a new token (return: str)
-                    get_token_fingerprint: method used for get the fingerprint of a token (return: str ("" if the token is empty or not conform))
                     get_restored_attributes_names: method used for get the names of the attributes which are not given to the __init__ by __init_from_dict__ (return: list(str))
                     __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: UserSession)
                     __init_from_json__: method used for initialize the class from json value, written in MainClass (return: UserSession)
@@ -162,10 +151,10 @@ class UserSession(MainClass):
                                priority=priority
                                )
 
-            if UserSession.check_token_conformity(userSessionToken):
-                if User.check_name_conformity(userName):
+            if UserTool.check_token_conformity(userSessionToken):
+                if UserTool.check_user_name_conformity(userName):
                     if UserSession.check_categories_conformity(userCategories):
-                        if UserSession.check_address_conformity(userAddress):
+                        if UserTool.check_user_address_conformity(userAddress):
                             self.set_session_token(userSessionToken)
                             self._userName = userName
                             self._userCategories = list(userCategories or [])
@@ -185,26 +174,6 @@ class UserSession(MainClass):
     ###static methods###
     """check methods"""
     @staticmethod
-    def check_token_conformity(sessionToken: str):
-        """
-            method used for check if a text can be a token (an empty token is allowed: it is not known)
-
-                return:
-                    bool
-        """
-        return MainClass.check_attribute_type_conformity(sessionToken, str) and len(sessionToken) <= MAX_USER_TOKEN_LENGTH
-
-    @staticmethod
-    def check_address_conformity(address: str):
-        """
-            method used for check if a text can be the address of a user
-
-                return:
-                    bool
-        """
-        return MainClass.check_attribute_type_conformity(address, str) and len(address) <= MAX_USER_ADDRESS_LENGTH
-
-    @staticmethod
     def check_categories_conformity(categories: list):
         """
             method used for check the categories of a user (None: not known)
@@ -213,33 +182,6 @@ class UserSession(MainClass):
                     bool
         """
         return categories is None or (MainClass.check_attribute_type_conformity(categories, list) and all(MainClass.check_attribute_type_conformity(category, str) for category in categories))
-
-    """token methods"""
-    @staticmethod
-    def create_session_token():
-        """
-            method used for create a new token
-
-                return:
-                    str
-        """
-        return secrets.token_urlsafe(USER_SESSION_TOKEN_SIZE)
-
-    @staticmethod
-    def get_token_fingerprint(sessionToken: str):
-        """
-            method used for get the fingerprint of a token
-            (a token is long and random: this fingerprint does not need to be slow, unlike the one of a password)
-
-                return:
-                    str ("" if the token is empty or not conform)
-        """
-        fingerprint = ""
-
-        if UserSession.check_token_conformity(sessionToken) and sessionToken != "":
-            fingerprint = hashlib.sha256(sessionToken.encode(BYTES_ENCODING, "surrogatepass")).hexdigest()
-
-        return fingerprint
 
     """init methods"""
     @staticmethod
@@ -261,7 +203,7 @@ class UserSession(MainClass):
     @userSessionToken.setter
     def userSessionToken(self, value):
         if self.readOnly == False:
-            if UserSession.check_token_conformity(value):
+            if UserTool.check_token_conformity(value):
                 self.set_session_token(value)
                 self.update_update_informations()
             else:
@@ -276,7 +218,7 @@ class UserSession(MainClass):
     @userName.setter
     def userName(self, value):
         if self.readOnly == False:
-            if User.check_name_conformity(value):
+            if UserTool.check_user_name_conformity(value):
                 self._userName = value
                 self.update_update_informations()
             else:
@@ -306,7 +248,7 @@ class UserSession(MainClass):
     @userAddress.setter
     def userAddress(self, value):
         if self.readOnly == False:
-            if UserSession.check_address_conformity(value):
+            if UserTool.check_user_address_conformity(value):
                 self._userAddress = value
                 self.update_update_informations()
             else:
@@ -341,7 +283,7 @@ class UserSession(MainClass):
         """
         userSessionTokenIsConform = False
 
-        if UserSession.check_token_conformity(self.userSessionToken):
+        if UserTool.check_token_conformity(self.userSessionToken):
             userSessionTokenIsConform = True
 
         return userSessionTokenIsConform
@@ -355,7 +297,7 @@ class UserSession(MainClass):
         """
         userNameIsConform = False
 
-        if User.check_name_conformity(self.userName):
+        if UserTool.check_user_name_conformity(self.userName):
             userNameIsConform = True
 
         return userNameIsConform
@@ -383,7 +325,7 @@ class UserSession(MainClass):
         """
         userAddressIsConform = False
 
-        if UserSession.check_address_conformity(self.userAddress):
+        if UserTool.check_user_address_conformity(self.userAddress):
             userAddressIsConform = True
 
         return userAddressIsConform
@@ -436,7 +378,7 @@ class UserSession(MainClass):
             method used for set the token and its fingerprint
         """
         self._userSessionToken = value
-        self._userSessionFingerprint = UserSession.get_token_fingerprint(value)
+        self._userSessionFingerprint = UserTool.get_token_fingerprint(value)
 
     def has_category(self, category: str):
         """

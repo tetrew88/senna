@@ -1,10 +1,6 @@
 """extra import"""
-import ctypes
-import getpass
 import hashlib
 import hmac
-import os
-import platform
 import re
 import secrets
 import unicodedata
@@ -16,41 +12,17 @@ from globalValues import MAX_PASSWORD_HASH_MEMORY
 from globalValues import MAX_PASSWORD_HASH_PASSES
 from globalValues import MAX_PASSWORD_LENGTH
 from globalValues import MIN_PASSWORD_LENGTH
-from globalValues import PAM_HIDDEN_QUESTION
-from globalValues import PAM_LIBRARIES
-from globalValues import PAM_SERVICES
-from globalValues import PAM_SERVICES_FOLDER
-from globalValues import PAM_SUCCESS_CODE
-from globalValues import PAM_WRONG_PASSWORD_CODE
 from globalValues import PASSWORD_HASH_BLOCKS
 from globalValues import PASSWORD_HASH_COST
 from globalValues import PASSWORD_HASH_LENGTH
 from globalValues import PASSWORD_HASH_NAME
 from globalValues import PASSWORD_HASH_PASSES
 from globalValues import PASSWORD_SALT_LENGTH
-from globalValues import WINDOWS_LOGON_NETWORK
-from globalValues import WINDOWS_LOGON_PROVIDER
-from globalValues import WINDOWS_WRONG_PASSWORD_CODE
 from classes.tools.tool import *
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of password tool"
 BASIC_CLASS_DESCRIPTION = "class contained all basic information/functinality of a password tool"
-
-class PamMessage(ctypes.Structure):
-    """question asked by PAM, the system of passwords of linux and macOS"""
-    _fields_ = [("kind", ctypes.c_int), ("text", ctypes.c_char_p)]
-
-class PamAnswer(ctypes.Structure):
-    """answer to a question of PAM: PAM erases it itself"""
-    _fields_ = [("text", ctypes.c_void_p), ("code", ctypes.c_int)]
-
-# method called by PAM when it asks the password
-PAM_METHOD = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_int, ctypes.POINTER(ctypes.POINTER(PamMessage)), ctypes.POINTER(ctypes.POINTER(PamAnswer)), ctypes.c_void_p)
-
-class PamConversation(ctypes.Structure):
-    """method given to PAM"""
-    _fields_ = [("method", PAM_METHOD), ("data", ctypes.c_void_p)]
 
 class PasswordTool(Tool):
     """
@@ -152,10 +124,6 @@ class PasswordTool(Tool):
                     is_password_hash_old: method used for know if a fingerprint was created with other values than the current ones: it must be created again at the next login (return: bool (False if the text is not a fingerprint))
                     read_password_hash: method used for read the values of a fingerprint (return: dict ({"cost": int, "blocks": int, "passes": int, "salt": bytes, "result": bytes}, {} if the text is not a fingerprint))
                     compute_password_hash: method used for compute the fingerprint of a password (slow on purpose) (return: bytes (b"" if it fails: not enough memory...))
-                    get_system_user_name: method used for get the name of the user of the computer who executes this program (return: str ("" if it is not known))
-                    check_system_password: method used for ask to the computer if a password is the one of the session of this user (return: bool (None if the computer can not check it: PIN code, no password...))
-                    check_pam_password: method used by check_system_password on linux and macOS (return: bool (None if PAM can not check it))
-                    check_windows_password: method used by check_system_password on windows (return: bool (None if windows can not check it))
                     __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: PasswordTool)
                     __init_from_json__: method used for initialize the class from json value, written in MainClass (return: PasswordTool)
                     __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: PasswordTool)
@@ -323,130 +291,3 @@ class PasswordTool(Tool):
             result = b""
 
         return result
-
-    """system password methods"""
-    @staticmethod
-    def get_system_user_name():
-        """
-            method used for get the name of the user of the computer who executes this program
-
-                return:
-                    str ("" if it is not known)
-        """
-        name = ""
-
-        try:
-            if platform.system() == "Windows":
-                name = getpass.getuser()
-            else:
-                # the variables of the terminal could give another name
-                import pwd
-                name = pwd.getpwuid(os.getuid()).pw_name
-        except Exception as error:
-            name = ""
-
-        return name
-
-    @staticmethod
-    def check_system_password(password: str):
-        """
-            method used for ask to the computer if a password is the one of the session of this user
-            (the computer never gives this password, it only checks it. The answer can take a few seconds: call it in a thread if a window is open)
-
-                return:
-                    bool (None if the computer can not check it: PIN code, no password...)
-        """
-        answer = None
-        userName = PasswordTool.get_system_user_name()
-
-        # an empty password or a hidden end of text is never sent
-        if userName != "" and PasswordTool.check_attribute_type_conformity(password, str) and password != "" and "\0" not in password:
-            try:
-                if platform.system() == "Windows":
-                    answer = PasswordTool.check_windows_password(userName, password)
-                else:
-                    answer = PasswordTool.check_pam_password(userName, password)
-            except Exception as error:
-                answer = None
-
-        return answer
-
-    @staticmethod
-    def check_pam_password(userName: str, password: str):
-        """
-            method used by check_system_password on linux and macOS
-
-                return:
-                    bool (None if PAM can not check it)
-        """
-        answer = None
-        pam = None
-        services = [name for name in PAM_SERVICES if os.path.isfile(os.path.join(PAM_SERVICES_FOLDER, name))]
-        passwordBytes = password.encode()
-
-        for path in PAM_LIBRARIES:
-            if pam is None:
-                try:
-                    pam = ctypes.CDLL(path)
-                except OSError:
-                    pam = None
-
-        if pam is not None and services != []:
-            # memory given to PAM: it must come from the library of the system, because PAM frees it
-            system = ctypes.CDLL(None)
-            system.calloc.restype = ctypes.c_void_p
-            system.calloc.argtypes = [ctypes.c_size_t, ctypes.c_size_t]
-            pam.pam_start.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.POINTER(PamConversation), ctypes.POINTER(ctypes.c_void_p)]
-            pam.pam_authenticate.argtypes = [ctypes.c_void_p, ctypes.c_int]
-            pam.pam_end.argtypes = [ctypes.c_void_p, ctypes.c_int]
-
-            def answer_pam(count, messages, answers, data):
-                """method called by PAM: only a hidden question receives the password"""
-                memory = system.calloc(count, ctypes.sizeof(PamAnswer))
-                answers[0] = ctypes.cast(memory, ctypes.POINTER(PamAnswer))
-
-                for index in range(count):
-                    if messages[index].contents.kind == PAM_HIDDEN_QUESTION:
-                        text = system.calloc(len(passwordBytes) + 1, 1)
-                        ctypes.memmove(text, passwordBytes, len(passwordBytes))
-                        answers[0][index].text = text
-
-                return PAM_SUCCESS_CODE
-
-            handle = ctypes.c_void_p()
-            # kept in a variable: PAM uses it until pam_end
-            conversation = PamConversation(PAM_METHOD(answer_pam), None)
-
-            if pam.pam_start(services[0].encode(), userName.encode(), ctypes.byref(conversation), ctypes.byref(handle)) == PAM_SUCCESS_CODE:
-                code = pam.pam_authenticate(handle, 0)
-                pam.pam_end(handle, code)
-
-                if code in [PAM_SUCCESS_CODE, PAM_WRONG_PASSWORD_CODE]:
-                    answer = code == PAM_SUCCESS_CODE
-
-        return answer
-
-    @staticmethod
-    def check_windows_password(userName: str, password: str):
-        """
-            method used by check_system_password on windows
-            (a PIN code is not a password: windows refuses it)
-
-                return:
-                    bool (None if windows can not check it)
-        """
-        answer = None
-        token = ctypes.c_void_p()
-        security = ctypes.WinDLL("advapi32", use_last_error=True)
-        security.LogonUserW.argtypes = [ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_uint32, ctypes.c_uint32, ctypes.POINTER(ctypes.c_void_p)]
-
-        # ".": the accounts of this computer
-        if security.LogonUserW(userName, os.environ.get("USERDOMAIN", "."), password, WINDOWS_LOGON_NETWORK, WINDOWS_LOGON_PROVIDER, ctypes.byref(token)):
-            system = ctypes.WinDLL("kernel32")
-            system.CloseHandle.argtypes = [ctypes.c_void_p]
-            system.CloseHandle(token)
-            answer = True
-        elif ctypes.get_last_error() == WINDOWS_WRONG_PASSWORD_CODE:
-            answer = False
-
-        return answer

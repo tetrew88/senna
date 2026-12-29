@@ -31,6 +31,7 @@ class Test_userManager_u(UsersTests, CommonClassTests_u, unittest.TestCase):
                 failed writing
                 login and logout
                 change password
+                login pauses and sessions
                 old fingerprint becomes stronger
                 category of a mod
                 log
@@ -107,8 +108,19 @@ class Test_userManager_u(UsersTests, CommonClassTests_u, unittest.TestCase):
     def test_first_administrator(self):
         assert self.instance.create_first_administrator("a", PASSWORD) == False
 
+    def test_login_pauses_and_sessions(self):
+        assert (self.instance.get_login_pauses(), self.instance.read_sessions()) == ([], [])
+
+        for index in range(5):
+            self.instance.login("LEA", "wrong password")
+        pauses = self.instance.get_login_pauses()
+        assert [(pause["errorCount"], pause["user"].userName) for pause in pauses] == [(5, "lea")]
+        self.instance.login("tetrew", PASSWORD)
+        assert [session.userName for session in self.instance.read_sessions()] == ["tetrew"]
+        assert UserManager().read_sessions() is None
+
     def test_check_system_password(self):
-        with mock.patch.object(PasswordTool, "check_system_password", return_value=False) as check, mock.patch.object(PasswordTool, "get_system_user_name", return_value="senna"):
+        with mock.patch.object(UserTool, "check_system_password", return_value=False) as check, mock.patch.object(UserTool, "get_system_user_name", return_value="senna"):
             # an account exists: the computer is not asked
             assert self.instance.check_system_password(PASSWORD) is None
             assert check.called == False

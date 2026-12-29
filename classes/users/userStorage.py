@@ -4,6 +4,7 @@ import threading
 
 """core imports"""
 from globalValues import USER_CATEGORY_INVITED
+from classes.tools.userTools.userTool import UserTool
 from classes.registries.classRegistry import ClassRegistry
 from classes.users.user import User
 from classes.users.userSession import UserSession
@@ -291,7 +292,7 @@ class UserStorage(MainClass):
                 return:
                     bool (False if the account does not exist)
         """
-        return User.get_name_key(userName) != "" and self.change_data(self.take_user, User.get_name_key(userName))
+        return UserTool.get_user_name_key(userName) != "" and self.change_data(self.take_user, UserTool.get_user_name_key(userName))
 
     def put_user(self, data: dict, userData: dict):
         """
@@ -300,8 +301,8 @@ class UserStorage(MainClass):
                 return:
                     bool
         """
-        key = User.get_name_key(userData["userName"])
-        names = [User.get_name_key(savedData["userName"]) for savedData in data["users"]]
+        key = UserTool.get_user_name_key(userData["userName"])
+        names = [UserTool.get_user_name_key(savedData["userName"]) for savedData in data["users"]]
 
         if key in names:
             data["users"][names.index(key)] = userData
@@ -318,8 +319,8 @@ class UserStorage(MainClass):
                     bool
         """
         usersCount = len(data["users"])
-        data["users"] = [userData for userData in data["users"] if User.get_name_key(userData["userName"]) != key]
-        data["sessions"] = [sessionData for sessionData in data["sessions"] if User.get_name_key(sessionData["userName"]) != key]
+        data["users"] = [userData for userData in data["users"] if UserTool.get_user_name_key(userData["userName"]) != key]
+        data["sessions"] = [sessionData for sessionData in data["sessions"] if UserTool.get_user_name_key(sessionData["userName"]) != key]
 
         return len(data["users"]) < usersCount
 

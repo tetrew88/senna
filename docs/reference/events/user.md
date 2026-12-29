@@ -88,6 +88,7 @@ Attributs ajoutés par `UserTimeToLiveUpdated` :
 | [`UserLoggedIn`](../../../classes/events/userEvents/userOperationEvents/userLoggedIn.py) | `UserOperationEvent` | user logged in |  | 0 |
 | [`UserLoggedOut`](../../../classes/events/userEvents/userOperationEvents/userLoggedOut.py) | `UserOperationEvent` | user logged out |  | 0 |
 | [`UserPasswordChanged`](../../../classes/events/userEvents/userOperationEvents/userPasswordChanged.py) | `UserOperationEvent` | user password changed |  | 0 |
+| [`UserSessionExpired`](../../../classes/events/userEvents/userOperationEvents/userSessionExpired.py) | `UserOperationEvent` | user session expired |  | 0 |
 
 Attributs ajoutés par `UserOperationEvent` :
 

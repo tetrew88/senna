@@ -104,7 +104,7 @@ class HomeUsersTests(HomeTests):
         # the real password of the computer is never checked by the tests
         self.systemAnswer = None
         for name, method in [("get_system_user_name", lambda: "senna"), ("check_system_password", lambda password: self.systemAnswer)]:
-            patch = mock.patch.object(PasswordTool, name, side_effect=method)
+            patch = mock.patch.object(UserTool, name, side_effect=method)
             patch.start()
             self.addCleanup(patch.stop)
         self.home = self.create_home()

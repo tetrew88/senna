@@ -101,7 +101,7 @@ class Test_homeApplicationUsers_s(HomeUsersTests, unittest.TestCase):
         self.systemAnswer = True
         assert home.create_first_user("thief", "motdepasse1") == home.create_system_user("motdepasse1") == False
         assert home.get_user_identifier().get_users() == []
-        assert PasswordTool.check_system_password.called == False
+        assert UserTool.check_system_password.called == False
 
     def test_closed_session_of_a_visitor(self):
         path = self.home.get_data_path(HOME_SESSION_FILE_NAME)

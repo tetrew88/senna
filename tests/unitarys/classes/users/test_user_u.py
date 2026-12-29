@@ -22,7 +22,6 @@ class Test_user_u(UsersTests, CommonClassTests_u, unittest.TestCase):
                 creation
                 properties
                 check methods
-                get name key
                 has category
                 change category
                 password
@@ -80,11 +79,6 @@ class Test_user_u(UsersTests, CommonClassTests_u, unittest.TestCase):
 
         self.instance._id = "bad"
         assert self.instance.check_attributes_conformity() == False
-
-    def test_get_name_key(self):
-        assert User.get_name_key("Tetrew") == User.get_name_key("tetrew") == "tetrew"
-        assert User.get_name_key("L\u00c9A") == User.get_name_key("le\u0301a")
-        assert User.get_name_key("a\n") == User.get_name_key(None) == ""
 
     def test_has_category(self):
         assert (self.instance.has_category("User"), self.instance.has_category("SuperUser"), self.instance.has_category(None)) == (True, False, False)

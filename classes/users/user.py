@@ -1,9 +1,6 @@
-"""extra import"""
-import unicodedata
-
 """core imports"""
-from globalValues import MAX_USER_NAME_LENGTH
 from classes.tools.passwordTools.passwordTool import PasswordTool
+from classes.tools.userTools.userTool import UserTool
 from classes.mainClass import *
 
 """basic values"""
@@ -105,9 +102,7 @@ class User(MainClass):
                 __init__: init of the class, raise an error if a value is not conform
 
                 static methods:
-                    check_name_conformity: method used for check if a text can be the name of an account (an empty name is allowed: it is not chosen yet) (return: bool)
                     check_hash_conformity: method used for check if a text can be the fingerprint of the password of an account (return: bool)
-                    get_name_key: method used for compare two names: "Tetrew" and "tetrew" are the same account (return: str ("" if the name is not conform))
                     get_restored_attributes_names: method used for get the names of the attributes which are not given to the __init__ by __init_from_dict__ (return: list(str))
                     __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: User)
                     __init_from_json__: method used for initialize the class from json value, written in MainClass (return: User)
@@ -168,7 +163,7 @@ class User(MainClass):
                                priority=priority
                                )
 
-            if User.check_name_conformity(userName):
+            if UserTool.check_user_name_conformity(userName):
                 if User.check_hash_conformity(userPasswordHash):
                     self._userName = userName
                     self._userPasswordHash = userPasswordHash
@@ -183,21 +178,6 @@ class User(MainClass):
     ###static methods###
     """check methods"""
     @staticmethod
-    def check_name_conformity(name: str):
-        """
-            method used for check if a text can be the name of an account (an empty name is allowed: it is not chosen yet)
-
-                return:
-                    bool
-        """
-        nameIsConform = False
-
-        if MainClass.check_attribute_type_conformity(name, str) and len(name) <= MAX_USER_NAME_LENGTH:
-            nameIsConform = name == "" or (name.isprintable() and name.strip() == name)
-
-        return nameIsConform
-
-    @staticmethod
     def check_hash_conformity(passwordHash: str):
         """
             method used for check if a text can be the fingerprint of the password of an account
@@ -206,22 +186,6 @@ class User(MainClass):
                     bool
         """
         return MainClass.check_attribute_type_conformity(passwordHash, str) and (passwordHash == "" or PasswordTool.check_password_hash_conformity(passwordHash))
-
-    """name methods"""
-    @staticmethod
-    def get_name_key(name: str):
-        """
-            method used for compare two names: "Tetrew" and "tetrew" are the same account
-
-                return:
-                    str ("" if the name is not conform)
-        """
-        key = ""
-
-        if User.check_name_conformity(name):
-            key = unicodedata.normalize("NFKC", unicodedata.normalize("NFKC", name).casefold())
-
-        return key
 
     """init methods"""
     @staticmethod
@@ -243,7 +207,7 @@ class User(MainClass):
     @userName.setter
     def userName(self, value):
         if self.readOnly == False:
-            if User.check_name_conformity(value):
+            if UserTool.check_user_name_conformity(value):
                 self._userName = value
                 self.update_update_informations()
             else:
@@ -301,7 +265,7 @@ class User(MainClass):
         """
         userNameIsConform = False
 
-        if User.check_name_conformity(self.userName):
+        if UserTool.check_user_name_conformity(self.userName):
             userNameIsConform = True
 
         return userNameIsConform
