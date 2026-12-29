@@ -1,6 +1,5 @@
 """extra import"""
 import os
-import traceback
 
 """core imports"""
 from globalValues import APPLICATION_STOP_CHECK_INTERVAL
@@ -140,6 +139,10 @@ class GraphicApplication(Application):
                     get_class_registry: method used for get the registry of the application, which contains the classes of its mods (return: ClassRegistry)
                     enable_mods: method used for enable the mods authorized by the user, before the creation of the window (return: None)
 
+                widget methods:
+                    prepare_start: method used by run before on_start: the widget is created later by on_start, it can need the mods (return: None)
+                    receive_widget_change: method called when the user touches the widget on the home page: the main thread does the work, as for a touch on the window (return: None)
+
                 window methods:
                     on_start: work of the application: it enables the mods, creates the window, and shows it until its closing or the request of senna (return: None (RuntimeError if there is no screen, or if Qt is not installed: senna writes it in the log of the application))
                     check_stop: method called regularly during the life of the window: it closes it if senna asks to the application to stop (return: None)
@@ -147,7 +150,6 @@ class GraphicApplication(Application):
                     end_window: method used for stop the timers, remove the window and disable the mods, at the end of the application (return: None)
 
                 tools methods:
-                    write_error: method called when a method used by the window raises an error: the window continues, the error is in the log (return: bool)
                     get_user_theme_path: method used for get the path of the theme chosen by the user for all the applications (return: str)
     """
 
@@ -318,6 +320,25 @@ class GraphicApplication(Application):
         for name in modManager.get_unauthorized_mods():
             self.write_log(f"mod not authorized: {name}", "WARNING")
 
+    """widget methods"""
+    def prepare_start(self):
+        """
+            method used by run before on_start: the widget is created later by on_start, it can need the mods
+
+                return:
+                    None
+        """
+        pass
+
+    def receive_widget_change(self, element, value):
+        """
+            method called when the user touches the widget on the home page: the main thread does the work, as for a touch on the window
+
+                return:
+                    None
+        """
+        QtTool.call_in_window(element.receive_change, value)
+
     """window methods"""
     def on_start(self):
         """
@@ -337,6 +358,8 @@ class GraphicApplication(Application):
             GraphicElement.set_class_registry(self.get_class_registry())
             GraphicElement.set_graphic_theme(self.create_theme())
 
+            # before the content: an element of the window can use those of the widget
+            self.start_widget()
             self._window = self.create_window()
             self.create_content(self._window)
             self._window.set_close_method(self.close_window)
@@ -388,15 +411,6 @@ class GraphicApplication(Application):
         QtTool.set_error_method(None)
 
     """tools methods"""
-    def write_error(self, error):
-        """
-            method called when a method used by the window raises an error: the window continues, the error is in the log
-
-                return:
-                    bool
-        """
-        return self.write_log("".join(traceback.format_exception(error)), "ERROR")
-
     def get_user_theme_path(self):
         """
             method used for get the path of the theme chosen by the user for all the applications

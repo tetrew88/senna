@@ -123,6 +123,10 @@ class Slider(GraphicInput):
                     create_parts: method used for create the line, the part of the value and the handle (return: None)
                     place_parts: method used for place the handle at the place of the value (return: None)
 
+                widget methods:
+                    get_change_value: method used by a widget for get the value to send to the program of the application (return: int or float)
+                    receive_change: method used by a widget when the user changed the element in another program (return: bool (False if the value is refused))
+
                 touch methods:
                     on_press: method called when the finger arrives: the value does not change yet, the finger may want to scroll the window (return: None)
                     on_drag: method called at each movement: the value follows the finger if the movement began horizontally (return: None)
@@ -338,6 +342,33 @@ class Slider(GraphicInput):
         self.get_part("track").update({"elementArea": [0, top, width, lineHeight], "partRadius": lineHeight / 2})
         self.get_part("value").update({"elementArea": [0, top, handleLeft + handleSize / 2, lineHeight], "partRadius": lineHeight / 2})
         self.get_part("handle").update({"elementArea": [handleLeft, (height - handleSize) / 2, handleSize, handleSize]})
+
+    """widget methods"""
+    def get_change_value(self):
+        """
+            method used by a widget for get the value to send to the program of the application
+
+                return:
+                    int or float
+        """
+        return self.sliderValue
+
+    def receive_change(self, value):
+        """
+            method used by a widget when the user changed the element in another program
+
+                return:
+                    bool (False if the value is refused)
+        """
+        success = False
+
+        if self.readOnly == False and QtTool.check_number_conformity(value):
+            # a value out of the limits never reaches the program
+            self.sliderValue = min(self.sliderMaximum, max(self.sliderMinimum, value))
+            self.give_change(self.sliderValue)
+            success = True
+
+        return success
 
     """touch methods"""
     def on_press(self, point: tuple):

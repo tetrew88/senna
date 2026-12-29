@@ -14,4 +14,4 @@ class Test_iconButton_s(CommonElementTests_s, unittest.TestCase):
     """
 
     coreClass = IconButton
-    values = {"buttonIcon": "A", "buttonPicturePath": ""}
+    values = {"buttonIcon": "A", "buttonPicturePath": "", "buttonIconColor": "good"}

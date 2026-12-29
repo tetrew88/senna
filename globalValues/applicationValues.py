@@ -41,3 +41,23 @@ APPLICATION_STATES = [APPLICATION_STOPPED, APPLICATION_RUNNING, APPLICATION_CRAS
 APPLICATION_SUCCESS_CODE = 0
 APPLICATION_FAILURE_CODE = 1
 APPLICATION_REFUSED_CODE = 2
+
+# link between the widget of an application and the home page: file of the data folder which contains its port and its key
+APPLICATION_WIDGET_FILE_NAME = "application.widget.json"
+
+# the link never leaves the computer
+WIDGET_ADDRESS = "127.0.0.1"
+WIDGET_KEY_SIZE = 32
+
+# only the user can read the file (windows: the folder of the user already protects it)
+WIDGET_FILE_PERMISSIONS = 0o600
+
+# maximum size (in bytes) of the description of a widget: 1 MB
+MAX_WIDGET_MESSAGE_SIZE = 1048576
+
+# durations in seconds: between two looks at the widget by the application, between two sendings of the touches of the user,
+# between two searches of a stopped application, and maximum duration of the end of the link
+WIDGET_REFRESH_INTERVAL = 0.1
+WIDGET_CHANGE_INTERVAL = 0.03
+WIDGET_CONNECTION_INTERVAL = 0.5
+WIDGET_STOP_TIMEOUT = 3

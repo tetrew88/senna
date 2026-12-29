@@ -45,6 +45,7 @@ Les pages se lisent dans cet ordre, mais chacune peut se lire seule.
 13. [Mods](core/mods.md) : `Mod`, `ModTool`, `ModManager`
 14. [Interface graphique et tactile](core/graphique.md) : `QtTool`, `TouchTool`, `GraphicTheme`
 15. [Éléments graphiques](core/elements-graphiques.md) : boutons, champs, jauges, bannières, cartes
+16. [Accueil et widgets](core/accueil.md) : `HomeApplication`, `ApplicationWidget`, `PagedWindow`
 
 ## Aller plus loin
 

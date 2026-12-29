@@ -36,6 +36,14 @@ GRAPHIC_HANDLE_SIZE = 24
 GRAPHIC_LIGHT_SIZE = 12
 GRAPHIC_FIELD_MARGIN = 12
 
+# thin bar on the side of a window, and smallest icon of a grid, in pixels
+GRAPHIC_SIDE_BAR_WIDTH = 56
+GRAPHIC_ICON_SIZE = 110
+
+# button which hides the side bar: its name, which can not be the name of a page, and its icon
+GRAPHIC_MENU_NAME = "sideBarMenu"
+GRAPHIC_MENU_ICON = "\u2261"
+
 # limits of the scale of the elements: the size of the window compared to GRAPHIC_WINDOW_WIDTH and GRAPHIC_WINDOW_HEIGHT
 GRAPHIC_MINIMUM_SCALE = 0.85
 GRAPHIC_MAXIMUM_SCALE = 3
@@ -61,3 +69,12 @@ GRAPHIC_ALERT_LEVELS = ["good", "warning", "error"]
 
 # code given when the windows can not be shown
 GRAPHIC_FAILURE_CODE = 1
+
+# name of the container received from an application, in the card of its widget
+GRAPHIC_WIDGET_NAME = "applicationWidget"
+
+# maximum number of containers one in the other in a widget: a received description is never read without end
+GRAPHIC_WIDGET_MAX_DEPTH = 10
+
+# duration (in seconds) after a touch during which the values received from the application wait: they are older than the finger
+GRAPHIC_WIDGET_TOUCH_PAUSE = 0.6

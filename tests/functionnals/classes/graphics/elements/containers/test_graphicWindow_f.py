@@ -70,11 +70,16 @@ class Test_graphicWindow_f(CommonElementTests_f, unittest.TestCase):
         point = self.instance.get_element("0").get_widget().rect().center()
         QTest.mousePress(screen, Qt.MouseButton.LeftButton, pos=point)
 
-        for distance in range(5, 120, 5):
-            QTest.mouseMove(screen, QPoint(point.x(), point.y() - distance), 5)
+        # the finger stays on the screen until the content follows it: on a slow computer, a too fast movement would be seen as only one point
+        distance = 0
 
-        QTest.mouseRelease(screen, Qt.MouseButton.LeftButton, pos=QPoint(point.x(), point.y() - 115))
-        assert self.wait_for(lambda: content.y() < 0) == True
+        while content.y() == 0 and distance < 1000:
+            distance += 5
+            QTest.mouseMove(screen, QPoint(point.x(), point.y() - distance))
+            QTest.qWait(20)
+
+        assert content.y() < 0
+        QTest.mouseRelease(screen, Qt.MouseButton.LeftButton, pos=QPoint(point.x(), point.y() - distance))
         assert received == []
 
     def test_scenario_slider_in_a_scrolled_window(self):

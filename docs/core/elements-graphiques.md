@@ -21,7 +21,8 @@ flowchart TD
     inputs --> inputs2["IconButton, SwitchButton<br/>PasswordInput, NumberInput"]
     display --> displays["Label, StatusLight<br/>Banner, Gauge"]
     displays --> displays2["AlertBanner<br/>RoundGauge, BarGauge"]
-    container --> containers["Card, GraphicWindow"]
+    container --> containers["Card, GraphicWindow, SideBar"]
+    containers --> containers2["ElementGrid, ApplicationWidget<br/>PagedWindow"]
 ```
 
 | Élément | Ce qu'il fait | Ce que reçoit sa méthode |
@@ -36,7 +37,10 @@ flowchart TD
 | `Banner`, `AlertBanner` | une bannière : icône, titre, texte | |
 | `RoundGauge`, `BarGauge` | une jauge ronde ou horizontale | |
 | `Card` | une carte arrondie avec un titre | |
+| `ElementGrid` | une carte qui grandit avec le nombre de ses éléments | |
+| `ApplicationWidget` | une carte qui montre le widget d'une autre application, voir [Accueil et widgets](accueil.md) | |
 | `GraphicWindow` | la fenêtre | |
+| `PagedWindow` | une fenêtre avec des pages et une barre d'icônes (`SideBar`) que l'on peut cacher | |
 
 ## Un exemple complet
 
@@ -70,6 +74,8 @@ if window.open():
 
 Change simplement la valeur (`gauge.gaugeValue = 80`) : l'élément se redessine tout seul, même si c'est un autre thread qui la change.
 
+Un élément qui ne change pas est gardé en mémoire : seul ce qui change est dessiné de nouveau, ce qui reste léger pour un Raspberry.
+
 > N'oublie pas `readOnly=False`, sinon l'élément est verrouillé et ne change jamais.
 
 ## Placer les éléments
@@ -89,7 +95,7 @@ La fenêtre s'adapte toute seule, du téléphone à l'écran 4K, et aussi quand 
 | colonnes trop étroites | elle utilise moins de colonnes, et les éléments s'élargissent pour boucher les trous |
 | lignes trop basses | le contenu dépasse, et on le fait défiler au doigt ou à la molette |
 
-Tu n'as rien à écrire. Pour changer les limites d'une fenêtre, utilise `containerColumnWidth` (largeur minimum d'une colonne) et `containerRowHeight` (hauteur minimum d'une ligne). Les limites communes sont dans `globalValues/graphicValues.py`.
+Tu n'as rien à écrire. Pour changer les limites d'une fenêtre, utilise `containerColumnWidth` (largeur minimum d'une colonne) et `containerRowHeight` (hauteur minimum d'une ligne). Avec `containerMaximumRowHeight`, les lignes ne s'étirent pas au-delà d'une hauteur : les éléments restent en haut. Les limites communes sont dans `globalValues/graphicValues.py`.
 
 Si tu crées ton propre élément, demande les tailles avec `GraphicElement.get_theme_size("margin")` ou `GraphicElement.scale(20)` : elles suivent alors l'écran.
 

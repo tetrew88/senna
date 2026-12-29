@@ -117,6 +117,10 @@ class SwitchButton(Button):
                     create_parts: method used for create the text, the line and the handle (return: None)
                     place_parts: method used for place the text on the left and the switch on the right (return: None)
 
+                widget methods:
+                    get_change_value: method used by a widget for get the value to send to the program of the application (return: bool)
+                    receive_change: method used by a widget when the user changed the element in another program (return: bool (False if the value is refused))
+
                 touch methods:
                     on_tap: method called after a short touch: the state changes, then it is given to the program (return: None)
 
@@ -248,6 +252,32 @@ class SwitchButton(Button):
         self.get_part("text").update({"elementArea": [0, 0, max(0, left - 8), height], "partText": self.inputText})
         self.get_part("track").update({"elementArea": [left, top, trackWidth, trackHeight], "partColor": color, "partRadius": trackHeight / 2})
         self.get_part("handle").update({"elementArea": [handleLeft + 3, top + 3, max(0, trackHeight - 6), max(0, trackHeight - 6)]})
+
+    """widget methods"""
+    def get_change_value(self):
+        """
+            method used by a widget for get the value to send to the program of the application
+
+                return:
+                    bool
+        """
+        return self.switchIsOn
+
+    def receive_change(self, value):
+        """
+            method used by a widget when the user changed the element in another program
+
+                return:
+                    bool (False if the value is refused)
+        """
+        success = False
+
+        if self.readOnly == False and self.check_attribute_type_conformity(value, bool):
+            self.switchIsOn = value
+            self.give_change(value)
+            success = True
+
+        return success
 
     """touch methods"""
     def on_tap(self, point: tuple):

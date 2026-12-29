@@ -50,6 +50,7 @@ class Card(GraphicContainer):
                 containerSpacing: int
                 containerColumnWidth: int
                 containerRowHeight: int
+                containerMaximumRowHeight: int
                 cardTitle: str
                 cardLightColor: str
 
@@ -94,6 +95,7 @@ class Card(GraphicContainer):
                     containerSpacing: space between the elements, in pixels (int)
                     containerColumnWidth: smallest width of a column in pixels: on a small screen, the container uses fewer columns (0: always containerColumns) (int)
                     containerRowHeight: smallest height of a row in pixels: on a small screen, the content of a window is then higher than the screen, the finger scrolls it (0: no limit) (int)
+                    containerMaximumRowHeight: biggest height of a row in pixels: on a big screen, the elements stay at the top in place of being stretched (0: no limit) (int)
 
                 extra:
                     description: description of the element (str)
@@ -139,13 +141,14 @@ class Card(GraphicContainer):
                     __str__: method used for get the text of the class (return: str (NOT_CONFORM_TEXT if the class is not conform))
     """
 
-    def __init__(self, cardTitle: str = "", cardLightColor: str = "", containerColumns: int = 0, containerSpacing: int = 12, containerColumnWidth: int = 0, containerRowHeight: int = 0, elementName: str = "", elementArea: list = None, elementColumns: int = 1, elementRows: int = 1, elementIsVisible: bool = True, elementIsEnabled: bool = True, id: int = 0, readOnly: bool = True, classType: str = "Card", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "Card", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
+    def __init__(self, cardTitle: str = "", cardLightColor: str = "", containerColumns: int = 0, containerSpacing: int = 12, containerColumnWidth: int = 0, containerRowHeight: int = 0, containerMaximumRowHeight: int = 0, elementName: str = "", elementArea: list = None, elementColumns: int = 1, elementRows: int = 1, elementIsVisible: bool = True, elementIsEnabled: bool = True, id: int = 0, readOnly: bool = True, classType: str = "Card", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "Card", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             GraphicContainer.__init__(self,
                                       containerColumns=containerColumns,
                                       containerSpacing=containerSpacing,
                                       containerColumnWidth=containerColumnWidth,
                                       containerRowHeight=containerRowHeight,
+                                      containerMaximumRowHeight=containerMaximumRowHeight,
                                       elementName=elementName,
                                       elementArea=elementArea,
                                       elementColumns=elementColumns,

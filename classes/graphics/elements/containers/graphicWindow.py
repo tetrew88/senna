@@ -60,6 +60,7 @@ class GraphicWindow(GraphicContainer):
                 containerSpacing: int
                 containerColumnWidth: int
                 containerRowHeight: int
+                containerMaximumRowHeight: int
                 windowTitle: str
                 windowWidth: int
                 windowHeight: int
@@ -108,6 +109,7 @@ class GraphicWindow(GraphicContainer):
                     containerSpacing: space between the elements, in pixels (int)
                     containerColumnWidth: smallest width of a column in pixels: on a small screen, the container uses fewer columns (0: always containerColumns) (int)
                     containerRowHeight: smallest height of a row in pixels: on a small screen, the content of a window is then higher than the screen, the finger scrolls it (0: no limit) (int)
+                    containerMaximumRowHeight: biggest height of a row in pixels: on a big screen, the elements stay at the top in place of being stretched (0: no limit) (int)
 
                 extra:
                     description: description of the element (str)
@@ -175,13 +177,14 @@ class GraphicWindow(GraphicContainer):
     # scroll area of Qt which contains the elements, never saved
     _scrollArea = None
 
-    def __init__(self, windowTitle: str = "", windowWidth: int = GRAPHIC_WINDOW_WIDTH, windowHeight: int = GRAPHIC_WINDOW_HEIGHT, windowIsFullScreen: bool = False, containerColumns: int = 3, containerSpacing: int = 12, containerColumnWidth: int = GRAPHIC_COLUMN_WIDTH, containerRowHeight: int = GRAPHIC_ROW_HEIGHT, elementName: str = "", elementArea: list = None, elementColumns: int = 1, elementRows: int = 1, elementIsVisible: bool = True, elementIsEnabled: bool = True, id: int = 0, readOnly: bool = True, classType: str = "GraphicWindow", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "GraphicWindow", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
+    def __init__(self, windowTitle: str = "", windowWidth: int = GRAPHIC_WINDOW_WIDTH, windowHeight: int = GRAPHIC_WINDOW_HEIGHT, windowIsFullScreen: bool = False, containerColumns: int = 3, containerSpacing: int = 12, containerColumnWidth: int = GRAPHIC_COLUMN_WIDTH, containerRowHeight: int = GRAPHIC_ROW_HEIGHT, containerMaximumRowHeight: int = 0, elementName: str = "", elementArea: list = None, elementColumns: int = 1, elementRows: int = 1, elementIsVisible: bool = True, elementIsEnabled: bool = True, id: int = 0, readOnly: bool = True, classType: str = "GraphicWindow", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "GraphicWindow", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             GraphicContainer.__init__(self,
                                       containerColumns=containerColumns,
                                       containerSpacing=containerSpacing,
                                       containerColumnWidth=containerColumnWidth,
                                       containerRowHeight=containerRowHeight,
+                                      containerMaximumRowHeight=containerMaximumRowHeight,
                                       elementName=elementName,
                                       elementArea=elementArea,
                                       elementColumns=elementColumns,

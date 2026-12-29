@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`GraphicElement`](#graphicelement) · [`GraphicTheme`](#graphictheme) · [`GraphicContainer`](#graphiccontainer) · [`GraphicDisplay`](#graphicdisplay) · [`GraphicInput`](#graphicinput) · [`GraphicPart`](#graphicpart) · [`QtTool`](#qttool) · [`TouchTool`](#touchtool) · [`ArcPart`](#arcpart) · [`BackgroundPart`](#backgroundpart) · [`Banner`](#banner) · [`Button`](#button) · [`Card`](#card) · [`CirclePart`](#circlepart) · [`Gauge`](#gauge) · [`GraphicWindow`](#graphicwindow) · [`Label`](#label) · [`Slider`](#slider) · [`StatusLight`](#statuslight) · [`TextInput`](#textinput) · [`TextPart`](#textpart) · [`AlertBanner`](#alertbanner) · [`BarGauge`](#bargauge) · [`BorderPart`](#borderpart) · [`IconButton`](#iconbutton) · [`IconPart`](#iconpart) · [`LightPart`](#lightpart) · [`NumberInput`](#numberinput) · [`PasswordInput`](#passwordinput) · [`RoundGauge`](#roundgauge) · [`ShadowPart`](#shadowpart) · [`SwitchButton`](#switchbutton)
+Classes de cette page : [`GraphicElement`](#graphicelement) · [`GraphicTheme`](#graphictheme) · [`GraphicContainer`](#graphiccontainer) · [`GraphicDisplay`](#graphicdisplay) · [`GraphicInput`](#graphicinput) · [`GraphicPart`](#graphicpart) · [`QtTool`](#qttool) · [`TouchTool`](#touchtool) · [`ArcPart`](#arcpart) · [`BackgroundPart`](#backgroundpart) · [`Banner`](#banner) · [`Button`](#button) · [`Card`](#card) · [`CirclePart`](#circlepart) · [`Gauge`](#gauge) · [`GraphicWindow`](#graphicwindow) · [`Label`](#label) · [`SideBar`](#sidebar) · [`SideBarHandle`](#sidebarhandle) · [`Slider`](#slider) · [`StatusLight`](#statuslight) · [`TextInput`](#textinput) · [`TextPart`](#textpart) · [`AlertBanner`](#alertbanner) · [`ApplicationWidget`](#applicationwidget) · [`BarGauge`](#bargauge) · [`BorderPart`](#borderpart) · [`ElementGrid`](#elementgrid) · [`IconButton`](#iconbutton) · [`IconPart`](#iconpart) · [`LightPart`](#lightpart) · [`NumberInput`](#numberinput) · [`PagedWindow`](#pagedwindow) · [`PasswordInput`](#passwordinput) · [`RoundGauge`](#roundgauge) · [`ShadowPart`](#shadowpart) · [`SwitchButton`](#switchbutton)
 
 ## GraphicElement
 
@@ -233,6 +233,7 @@ draw(painter, width, height)
 ```text
 method called by Qt when the element must be drawn
 (a disabled element, or an element which keeps its picture, is first drawn in memory)
+(an element drawn two times without any change is also kept in memory: a page which slides stays smooth on a small computer)
 ```
 
 Renvoie : None
@@ -333,6 +334,19 @@ place the element in its container, its widget moves too
 ```
 
 Renvoie : bool (False if the class is locked or if the area is not conform)
+
+#### `get_rows_count`
+
+```python
+get_rows_count(width, rowHeight)
+```
+
+```text
+method used by a container for know how many rows the element needs, written again by an element whose height depends on its width
+(width, rowHeight: in pixels, rowHeight is 0 if the rows have no minimum height)
+```
+
+Renvoie : int
 
 #### `move_widget`
 
@@ -689,6 +703,7 @@ element which contains other elements:
 - `containerSpacing: int = 12`
 - `containerColumnWidth: int = 0`
 - `containerRowHeight: int = 0`
+- `containerMaximumRowHeight: int = 0`
 
 **Attributs ajoutés par cette classe**
 
@@ -698,6 +713,7 @@ element which contains other elements:
 | `containerSpacing` | oui | space between the elements, in pixels (int) |
 | `containerColumnWidth` | oui | smallest width of a column in pixels: on a small screen, the container uses fewer columns (0: always containerColumns) (int) |
 | `containerRowHeight` | oui | smallest height of a row in pixels: on a small screen, the content of a window is then higher than the screen, the finger scrolls it (0: no limit) (int) |
+| `containerMaximumRowHeight` | oui | biggest height of a row in pixels: on a big screen, the elements stay at the top in place of being stretched (0: no limit) (int) |
 
 **Méthodes ajoutées par cette classe**
 
@@ -788,11 +804,12 @@ Renvoie : int (from 1 to containerColumns, 0 if the container has no columns)
 #### `get_cells`
 
 ```python
-get_cells(columnsCount: int)
+get_cells(columnsCount: int, columnWidth=0)
 ```
 
 ```text
 calculate the column and the row of each visible element: each one takes the first free place
+(columnWidth: in pixels, some elements need more rows when they are narrow, see get_rows_count)
 ```
 
 Renvoie : dict ({name: (column, row, columns, rows)})
@@ -931,6 +948,31 @@ method used by the daughters for give the new value to the program: an error of 
 ```
 
 Renvoie : bool (False if the method of the program raised an error)
+
+#### `get_change_value`
+
+```python
+get_change_value()
+```
+
+```text
+method used by a widget for get the value to send to the program of the application, see WidgetClient
+```
+
+Renvoie : str, bool, int or float
+
+#### `receive_change`
+
+```python
+receive_change(value)
+```
+
+```text
+method used by a widget when the user changed the element in another program: the value is checked, kept, then given to the changeMethod
+(written again by the daughters which have a value)
+```
+
+Renvoie : bool (False if the value is refused)
 
 **Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
 
@@ -1459,6 +1501,31 @@ receive the gestures of the finger, or of the mouse, on a widget (see the touch 
 
 Renvoie : bool
 
+#### `listen_drop` *(statique)*
+
+```python
+listen_drop(widget, dropMethod)
+```
+
+```text
+receive the files and the folders that the user drops on a widget, from the file explorer of the computer
+(dropMethod: receives the list of their paths, nothing is copied or moved by Qt)
+```
+
+Renvoie : bool
+
+#### `choose_folder` *(statique)*
+
+```python
+choose_folder(title: str = '', parentWidget=None)
+```
+
+```text
+ask to the user to choose a folder of the computer, in the window of its system: the method waits its answer
+```
+
+Renvoie : str ("" if the user chose nothing, or if there is no window)
+
 #### `stop_listen_touch` *(statique)*
 
 ```python
@@ -1504,6 +1571,18 @@ set_scroll_height(area, height)
 
 ```text
 choose the height of the content of a scroll area, never lower than the area
+```
+
+Renvoie : bool
+
+#### `scroll_to_top` *(statique)*
+
+```python
+scroll_to_top(area)
+```
+
+```text
+show the beginning of a scroll area
 ```
 
 Renvoie : bool
@@ -2151,6 +2230,57 @@ text on one line:
 
 **Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `update`, `to_dict`, `from_dict`
 
+## SideBar
+
+Fichier : [`classes/graphics/elements/containers/sideBar.py`](../../../classes/graphics/elements/containers/sideBar.py) · Hérite de : `GraphicContainer`
+
+```text
+thin bar of icons on the side of a window, one icon for each page:
+
+    the bar is created and placed by PagedWindow
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `set_pages`
+
+```python
+set_pages(pages: list, currentPage: str, changeMethod)
+```
+
+```text
+create the button which hides the bar, and one button for each page which has an icon
+(changeMethod: receives the name of the touched page, "" for the button which hides the bar)
+```
+
+Renvoie : None
+
+#### `set_current_page`
+
+```python
+set_current_page(currentPage: str)
+```
+
+```text
+light the button of the page shown
+```
+
+Renvoie : None
+
+**Méthodes de ses mères réécrites par cette classe** : `place_elements`
+
+## SideBarHandle
+
+Fichier : [`classes/graphics/elements/inputs/sideBarHandle.py`](../../../classes/graphics/elements/inputs/sideBarHandle.py) · Hérite de : `GraphicInput`
+
+```text
+small handle on the edge of a window: a touch, or a movement of the finger to the right, shows the hidden bar:
+
+    all the edge receives the finger, not only the handle
+```
+
+**Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `on_tap`, `on_swipe`
+
 ## Slider
 
 Fichier : [`classes/graphics/elements/inputs/slider.py`](../../../classes/graphics/elements/inputs/slider.py) · Hérite de : `GraphicInput`
@@ -2204,7 +2334,7 @@ calculate the value under the finger, and give it to the program if it changed
 
 Renvoie : None
 
-**Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `on_press`, `on_drag`, `on_release`, `on_tap`, `update`, `to_dict`, `from_dict`
+**Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `get_change_value`, `receive_change`, `on_press`, `on_drag`, `on_release`, `on_tap`, `update`, `to_dict`, `from_dict`
 
 ## StatusLight
 
@@ -2305,7 +2435,7 @@ get the text written in to_dict and __str__
 
 Renvoie : str
 
-**Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `create_widget`, `remove_widget`, `update_widget`, `on_resize`, `update`, `to_dict`, `from_dict`
+**Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `create_widget`, `remove_widget`, `update_widget`, `on_resize`, `get_change_value`, `receive_change`, `update`, `to_dict`, `from_dict`
 
 ## TextPart
 
@@ -2375,6 +2505,188 @@ banner which shows an alert: its color depends on its level:
 
 **Méthodes de ses mères réécrites par cette classe** : `get_banner_color`, `update`, `to_dict`, `from_dict`
 
+## ApplicationWidget
+
+Fichier : [`classes/graphics/elements/containers/applicationWidget.py`](../../../classes/graphics/elements/containers/applicationWidget.py) · Hérite de : `Card`
+
+```text
+card which shows the widget of an application: the application stays in its own program:
+
+    example of use:
+        client = WidgetClient(applicationDirectory="applications/music", readOnly=False)
+        client.start()
+        card = ApplicationWidget(elementName="music", cardTitle="Music", waitingText="Music is stopped", readOnly=False)
+        card.set_widget_client(client)
+
+        # to call regularly, for example with the repeat method of GraphicApplication
+        card.refresh()
+
+    the application gives the description of its widget, the card creates the same elements
+    when the user touches one of them, the application receives the change, see receive_change of GraphicInput
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `waitingText: str = ''`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `waitingText` | oui | text shown when the application is stopped, or when it has no widget (str) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `is_same_structure` *(statique)*
+
+```python
+is_same_structure(oldData: dict, newData: dict)
+```
+
+```text
+know if two descriptions have the same elements: same names, same classes, same order
+```
+
+Renvoie : bool
+
+#### `unlock_description` *(statique)*
+
+```python
+unlock_description(description: dict)
+```
+
+```text
+get a description whose elements can be changed by the card
+(an element locked by the application stays locked in the application: it refuses the changes)
+```
+
+Renvoie : dict
+
+#### `set_widget_client`
+
+```python
+set_widget_client(widgetClient)
+```
+
+```text
+choose the program whose widget is shown
+```
+
+Renvoie : None
+
+#### `get_widget_client`
+
+```python
+get_widget_client()
+```
+
+```text
+get the link with the application
+```
+
+Renvoie : WidgetClient (None if set\_widget\_client was not called)
+
+#### `set_waiting_method`
+
+```python
+set_waiting_method(waitingMethod)
+```
+
+```text
+choose the method called when the user touches waitingText, it receives the card (example: start the application)
+```
+
+Renvoie : bool (False if the value is not a method)
+
+#### `refresh`
+
+```python
+refresh()
+```
+
+```text
+show the last description given by the application, in the main thread of the program
+```
+
+Renvoie : bool (True if the card changed)
+
+#### `show_description`
+
+```python
+show_description(description: dict)
+```
+
+```text
+show the elements described by the application
+(same elements: only the changed values are changed, a finger on a slider is not disturbed)
+```
+
+Renvoie : bool (False if the class is locked, or if the description is not conform: waitingText is then shown)
+
+#### `replace_content`
+
+```python
+replace_content(description: dict)
+```
+
+```text
+replace all the elements of the card
+```
+
+Renvoie : bool (False if the description is not conform)
+
+#### `create_waiting_element`
+
+```python
+create_waiting_element()
+```
+
+```text
+create the element shown when there is no widget: a text, or a button if the program can do something
+```
+
+Renvoie : GraphicElement
+
+#### `listen_elements`
+
+```python
+listen_elements(container: GraphicContainer, path: list)
+```
+
+```text
+give the touches of the user to the application
+(path: names of the containers which contain the element)
+```
+
+Renvoie : None
+
+#### `send_change`
+
+```python
+send_change(element: GraphicInput, path: list)
+```
+
+```text
+method called when the user touches an element of the widget
+```
+
+Renvoie : None
+
+#### `change_elements`
+
+```python
+change_elements(element: GraphicElement, data: dict)
+```
+
+```text
+give to an element, and to those that it contains, their changed values
+(an element just touched waits: the application does not know yet its last value, a slider would come back under the finger)
+```
+
+Renvoie : None
+
+**Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
+
 ## BarGauge
 
 Fichier : [`classes/graphics/elements/displays/gauges/barGauge.py`](../../../classes/graphics/elements/displays/gauges/barGauge.py) · Hérite de : `Gauge`
@@ -2426,6 +2738,20 @@ Renvoie : None
 
 **Méthodes de ses mères réécrites par cette classe** : `draw_part`, `update`, `to_dict`, `from_dict`
 
+## ElementGrid
+
+Fichier : [`classes/graphics/elements/containers/elementGrid.py`](../../../classes/graphics/elements/containers/elementGrid.py) · Hérite de : `Card`
+
+```text
+card of small elements: it takes more rows of the window if its elements need them:
+
+    example of use (icons of the applications of the home page):
+        grid = ElementGrid(elementName="applications", cardTitle="My applications", elementColumns=4, readOnly=False)
+        grid.add_element(IconButton(elementName="music", inputText="Music", readOnly=False))
+```
+
+**Méthodes de ses mères réécrites par cette classe** : `get_rows_count`
+
 ## IconButton
 
 Fichier : [`classes/graphics/elements/inputs/buttons/iconButton.py`](../../../classes/graphics/elements/inputs/buttons/iconButton.py) · Hérite de : `Button`
@@ -2441,6 +2767,7 @@ button with an icon, above its text:
 
 - `buttonIcon: str = ''`
 - `buttonPicturePath: str = ''`
+- `buttonIconColor: str = ''`
 
 **Attributs ajoutés par cette classe**
 
@@ -2448,6 +2775,7 @@ button with an icon, above its text:
 | --- | --- | --- |
 | `buttonIcon` | oui | character shown as an icon (str) |
 | `buttonPicturePath` | oui | path of a picture, used in place of the character (str) |
+| `buttonIconColor` | oui | color of the icon (empty: color of the text) (str) |
 
 **Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `update`, `to_dict`, `from_dict`
 
@@ -2539,6 +2867,165 @@ Renvoie : float (None if the text is not a number)
 
 **Méthodes de ses mères réécrites par cette classe** : `check_input`, `get_input`, `update`, `to_dict`, `from_dict`
 
+## PagedWindow
+
+Fichier : [`classes/graphics/elements/containers/pagedWindow.py`](../../../classes/graphics/elements/containers/pagedWindow.py) · Hérite de : `GraphicWindow`
+
+```text
+window with several pages, and a thin side bar for change the page:
+
+    example of use:
+        window = PagedWindow(windowTitle="House", readOnly=False)
+        window.add_page("home", "⌂")
+        window.add_page("settings", "⚙")
+        window.add_page_element("home", Label(elementName="hello", displayText="Hello", readOnly=False))
+        window.show_page("home")
+        window.open()
+
+    the user can hide the bar: the page takes all the width, and a small handle on the edge shows the bar again
+    a page without icon is not in the bar, only the program shows it
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `windowPages: list = None`
+- `windowPage: str = ''`
+- `sideBarIsVisible: bool = True`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `windowPages` | oui | pages of the window: name, icon, and names of the elements (list of dict) (list) |
+| `windowPage` | oui | name of the page shown (str) |
+| `sideBarIsVisible` | oui | allow to know if the side bar is shown (bool) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_page`
+
+```python
+get_page(name: str)
+```
+
+```text
+get the description of a page
+```
+
+Renvoie : dict (None if the name is unknown)
+
+#### `add_page`
+
+```python
+add_page(name: str, icon: str = '')
+```
+
+```text
+add a page, the first one is shown
+(icon: character shown in the bar, "" for a page which is not in the bar)
+```
+
+Renvoie : bool (False if the class is locked, if a value is not conform or if the name is already used)
+
+#### `add_page_element`
+
+```python
+add_page_element(pageName: str, element: GraphicElement)
+```
+
+```text
+add an element in a page
+```
+
+Renvoie : bool (False if the page is unknown, or if the element is refused, see add\_element)
+
+#### `clear_page`
+
+```python
+clear_page(pageName: str)
+```
+
+```text
+remove all the elements of a page
+```
+
+Renvoie : bool (False if the class is locked or if the page is unknown)
+
+#### `show_page`
+
+```python
+show_page(name: str)
+```
+
+```text
+show a page from its beginning, the elements of the others are hidden
+```
+
+Renvoie : bool (False if the class is locked or if the page is unknown)
+
+#### `set_page_method`
+
+```python
+set_page_method(pageMethod)
+```
+
+```text
+choose the method called when the user changes the page or hides the bar, it receives nothing
+(example: keep windowPage and sideBarIsVisible for the next start)
+```
+
+Renvoie : bool (False if the value is not a method)
+
+#### `show_side_bar`
+
+```python
+show_side_bar(isVisible: bool = True)
+```
+
+```text
+show or hide the bar: the page takes the free place
+```
+
+Renvoie : bool (False if the class is locked or if the value is not a bool)
+
+#### `receive_page`
+
+```python
+receive_page(name: str)
+```
+
+```text
+method called when the user touches a button of the bar
+```
+
+Renvoie : None
+
+#### `receive_handle`
+
+```python
+receive_handle(isVisible: bool)
+```
+
+```text
+method called when the user touches the handle of the hidden bar
+```
+
+Renvoie : None
+
+#### `update_side_bar`
+
+```python
+update_side_bar()
+```
+
+```text
+give the pages to the bar
+```
+
+Renvoie : None
+
+**Méthodes de ses mères réécrites par cette classe** : `remove_element`, `on_resize`, `get_content_size`, `create_widget`, `remove_widget`, `redraw_all`, `update`, `to_dict`, `from_dict`
+
 ## PasswordInput
 
 Fichier : [`classes/graphics/elements/inputs/textInputs/passwordInput.py`](../../../classes/graphics/elements/inputs/textInputs/passwordInput.py) · Hérite de : `TextInput`
@@ -2599,4 +3086,4 @@ switch: a text, and a button which stays on or off:
 | --- | --- | --- |
 | `switchIsOn` | oui | state of the switch (bool) |
 
-**Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `on_tap`, `update`, `to_dict`, `from_dict`
+**Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `get_change_value`, `receive_change`, `on_tap`, `update`, `to_dict`, `from_dict`

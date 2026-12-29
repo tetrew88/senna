@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`Application`](#application) · [`ApplicationTool`](#applicationtool) · [`GraphicApplication`](#graphicapplication) · [`ApplicationProcess`](#applicationprocess)
+Classes de cette page : [`Application`](#application) · [`WidgetLink`](#widgetlink) · [`ApplicationTool`](#applicationtool) · [`GraphicApplication`](#graphicapplication) · [`WidgetClient`](#widgetclient) · [`WidgetServer`](#widgetserver) · [`ApplicationProcess`](#applicationprocess) · [`HomeApplication`](#homeapplication)
 
 ## Application
 
@@ -140,6 +140,19 @@ last work of the application, written again by the user in its daughter: save a 
 
 Renvoie : None
 
+#### `create_widget`
+
+```python
+create_widget()
+```
+
+```text
+method written again by the user in its daughter if its application has a widget for the home page: a small container with a few elements
+(called before on_start; keep the elements in attributes, on_start can then change them: the home page follows by itself)
+```
+
+Renvoie : GraphicContainer (None: no widget)
+
 #### `is_stop_asked`
 
 ```python
@@ -214,6 +227,66 @@ method used by launch for execute the application until its end, in its own prog
 ```
 
 Renvoie : int (exit code of the program)
+
+#### `prepare_start`
+
+```python
+prepare_start()
+```
+
+```text
+method used by run for do the work of senna before on_start
+```
+
+Renvoie : None
+
+#### `start_widget`
+
+```python
+start_widget()
+```
+
+```text
+give the widget of the application to the home page, if create_widget gives one
+```
+
+Renvoie : bool (False if the application has no widget)
+
+#### `receive_widget_change`
+
+```python
+receive_widget_change(element, value)
+```
+
+```text
+method called when the user touches the widget on the home page: the element takes the value, then calls its changeMethod
+```
+
+Renvoie : None
+
+#### `write_error`
+
+```python
+write_error(error)
+```
+
+```text
+method called when a method used by an element raises an error: the application continues, the error is in the log
+```
+
+Renvoie : bool
+
+#### `stop_widget`
+
+```python
+stop_widget()
+```
+
+```text
+remove the widget from the home page, at the end of the application
+```
+
+Renvoie : None
 
 #### `listen_system_requests`
 
@@ -405,6 +478,120 @@ know if a monitor watches the application
 Renvoie : bool
 
 **Méthodes de ses mères réécrites par cette classe** : `get_restored_attributes_names`, `restore_informations`, `update`, `to_dict`, `from_dict`
+
+## WidgetLink
+
+Fichier : [`classes/applications/widgets/widgetLink.py`](../../../classes/applications/widgets/widgetLink.py) · Hérite de : `MainClass`
+
+```text
+class mother of the two ends of the link between an application and the home page:
+
+    the application stays in its own program: WidgetServer is in the application, WidgetClient is in the home page
+        application -> home page: description of the widget (to_dict of its container), at each change
+        home page -> application: name of the touched element, and its new value
+
+    the link never leaves the computer (address 127.0.0.1), and its key is new at each start of the application
+    the address and the key are in the data folder of the application, see APPLICATION_WIDGET_FILE_NAME
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `applicationDirectory: str = ''`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `applicationDirectory` | oui | folder of the application (str) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `send_message`
+
+```python
+send_message(connection, message: dict)
+```
+
+```text
+send a message to the other program
+```
+
+Renvoie : None (OSError if the other program is ended)
+
+#### `receive_message`
+
+```python
+receive_message(connection)
+```
+
+```text
+read a message of the other program
+```
+
+Renvoie : dict (OSError or EOFError if the other program is ended, ValueError if the message is not conform)
+
+#### `start`
+
+```python
+start()
+```
+
+```text
+start the link in the background
+```
+
+Renvoie : bool (False if the class is locked or already started)
+
+#### `is_started`
+
+```python
+is_started()
+```
+
+```text
+know if the link works in the background
+```
+
+Renvoie : bool
+
+#### `stop`
+
+```python
+stop(timeout: float = 3)
+```
+
+```text
+stop the link
+(timeout: maximum duration in seconds given to the message in progress)
+```
+
+Renvoie : bool (True if the link is stopped, False if it was not started or if it does not answer)
+
+#### `wake`
+
+```python
+wake()
+```
+
+```text
+method called by stop, for interrupt a long wait
+```
+
+Renvoie : None
+
+#### `run`
+
+```python
+run(stopRequest: Event)
+```
+
+```text
+work of the link, in its thread, until the request to stop
+```
+
+Renvoie : None
+
+**Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
 
 ## ApplicationTool
 
@@ -1080,18 +1267,6 @@ stop the timers, remove the window and disable the mods, at the end of the appli
 
 Renvoie : None
 
-#### `write_error`
-
-```python
-write_error(error)
-```
-
-```text
-method called when a method used by the window raises an error: the window continues, the error is in the log
-```
-
-Renvoie : bool
-
 #### `get_user_theme_path`
 
 ```python
@@ -1104,7 +1279,201 @@ get the path of the theme chosen by the user for all the applications
 
 Renvoie : str
 
-**Méthodes de ses mères réécrites par cette classe** : `on_start`
+**Méthodes de ses mères réécrites par cette classe** : `prepare_start`, `receive_widget_change`, `on_start`
+
+## WidgetClient
+
+Fichier : [`classes/applications/widgets/widgetClient.py`](../../../classes/applications/widgets/widgetClient.py) · Hérite de : `WidgetLink`
+
+```text
+end of the link which is in the home page: it receives the widget of an application:
+
+    example of use:
+        client = WidgetClient(applicationDirectory="applications/music", readOnly=False)
+        client.start()
+        client.get_description()                   {} as long as the application is stopped, or if it has no widget
+        client.send_change(["volume"], 50)         the user moved the element "volume"
+
+    if the application stops then starts again, the client finds it again by itself
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_description`
+
+```python
+get_description()
+```
+
+```text
+get the last description of the widget given by the application
+```
+
+Renvoie : dict ({} if the application is stopped, or if it has no widget)
+
+#### `send_change`
+
+```python
+send_change(path: list, value)
+```
+
+```text
+ask to give a value to an element of the application
+(path: names of the containers, then name of the element)
+```
+
+Renvoie : bool (False if the application is not connected)
+
+#### `read_address`
+
+```python
+read_address()
+```
+
+```text
+read the address and the key written by the application
+```
+
+Renvoie : dict ({} if the application is stopped, or if it has no widget)
+
+#### `follow`
+
+```python
+follow(connection, stopRequest: Event)
+```
+
+```text
+receive the descriptions and send the changes, until one of the two programs ends
+```
+
+Renvoie : None (OSError or EOFError at the end of the application)
+
+**Méthodes de ses mères réécrites par cette classe** : `run`
+
+## WidgetServer
+
+Fichier : [`classes/applications/widgets/widgetServer.py`](../../../classes/applications/widgets/widgetServer.py) · Hérite de : `WidgetLink`
+
+```text
+end of the link which is in the program of the application: it gives the widget to the home page:
+
+    the application does not use it directly: senna creates it if create_widget gives a container, see Application
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `set_widget`
+
+```python
+set_widget(widget: GraphicContainer)
+```
+
+```text
+choose the container given to the home page
+```
+
+Renvoie : bool (False if the class is locked or if the value is not a container)
+
+#### `set_change_method`
+
+```python
+set_change_method(changeMethod)
+```
+
+```text
+choose the method which receives the changes of the user: the element, and its new value
+(without method, the server gives directly the value to the element)
+```
+
+Renvoie : bool (False if the value is not a method)
+
+#### `find_element`
+
+```python
+find_element(path: list)
+```
+
+```text
+find the element touched by the user
+(path: names of the containers, then name of the element)
+```
+
+Renvoie : GraphicInput (None if the element does not exist anymore)
+
+#### `receive_change`
+
+```python
+receive_change(message: dict)
+```
+
+```text
+give a change of the user to the element of the application
+```
+
+Renvoie : bool (False if the element is unknown or if the user can not touch it)
+
+#### `create_listener`
+
+```python
+create_listener()
+```
+
+```text
+wait the home page on a free port of the computer, and write the address in the data folder
+```
+
+Renvoie : Listener (OSError if the computer refuses, or if the file can not be written)
+
+#### `refuse_start`
+
+```python
+refuse_start(error: OSError)
+```
+
+```text
+method called when the link can not be created: the errorMethod of QtTool receives the error, the application continues without widget
+```
+
+Renvoie : None
+
+#### `serve`
+
+```python
+serve(connection, stopRequest: Event)
+```
+
+```text
+give the widget to a home page and receive its changes, until one of the two programs ends
+```
+
+Renvoie : None (OSError or EOFError at the end of the home page)
+
+#### `get_description`
+
+```python
+get_description(lastDescription: dict)
+```
+
+```text
+get the description of the widget
+(it is created again only if an element changed: the wait costs nothing to a small computer)
+```
+
+Renvoie : dict (lastDescription if the widget did not change, or if it is not conform)
+
+#### `get_state`
+
+```python
+get_state(element)
+```
+
+```text
+know quickly if an element changed, or one of those that it contains
+```
+
+Renvoie : list
+
+**Méthodes de ses mères réécrites par cette classe** : `wake`, `run`
 
 ## ApplicationProcess
 
@@ -1161,3 +1530,649 @@ method used by stop and kill for remember that the end of the program was asked,
 Renvoie : None
 
 **Méthodes de ses mères réécrites par cette classe** : `refresh`, `start`, `stop`, `kill`, `restart`
+
+## HomeApplication
+
+Fichier : [`classes/applications/homeApplication.py`](../../../classes/applications/homeApplication.py) · Hérite de : `GraphicApplication`
+
+```text
+home page of senna, like the one of a phone: applications, widgets, mods and settings
+
+    the user opens it with homeLauncher.py
+
+    pages:
+        home: clock, widgets chosen by the user, applications which wait for an authorization
+        applications: icons of the applications, a folder dropped on the window is copied in ~/.senna/applications
+        application: author, version and state of one application, authorization, start and stop
+        widgets: choice of the widgets of the first page
+        mods: mods of the home page (~/.senna/home/data/mods)
+        settings: full screen, side bar, main color
+
+    nothing dropped by the user is executed before his authorization, and each application stays in its own program
+    the choices of the user are in data/home.json: they come back at the next start
+
+    for another home page: write a daughter, and write again create_home_page, get_text...
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `launch_home` *(statique)*
+
+```python
+launch_home(homeDirectory: str = '')
+```
+
+```text
+method used by homeLauncher.py for open the home page until its closing
+(homeDirectory: "" for the folder .senna/home of the user)
+```
+
+Renvoie : int (exit code of the program)
+
+#### `get_user_path` *(statique)*
+
+```python
+get_user_path(name: str)
+```
+
+```text
+get the path of a folder of senna in the folder of the user
+```
+
+Renvoie : str
+
+#### `get_text`
+
+```python
+get_text(name: str, *values)
+```
+
+```text
+get a text shown to the user, a daughter can write it again (example: other language)
+(values: put in place of the {} of the text)
+```
+
+Renvoie : str
+
+#### `get_date_text`
+
+```python
+get_date_text(date: datetime)
+```
+
+```text
+write a date for the user (example: Mardi 29 décembre)
+```
+
+Renvoie : str
+
+#### `get_choices`
+
+```python
+get_choices()
+```
+
+```text
+get the choices of the user, read in the data folder the first time
+(a value which is not conform is replaced by the first value)
+```
+
+Renvoie : dict (see HOME\_CHOICES)
+
+#### `set_choice`
+
+```python
+set_choice(name: str, value)
+```
+
+```text
+keep a choice of the user for the next start
+```
+
+Renvoie : bool (False if the file can not be written: the choice is kept until the end of the program)
+
+#### `create_monitor`
+
+```python
+create_monitor()
+```
+
+```text
+create the monitor of the applications of the user: it starts them and starts again those which crash
+```
+
+Renvoie : ApplicationMonitor
+
+#### `get_applications_directory`
+
+```python
+get_applications_directory()
+```
+
+```text
+get the folder of the applications of the user
+```
+
+Renvoie : str
+
+#### `listen_drop`
+
+```python
+listen_drop()
+```
+
+```text
+receive the folders dropped on the window
+```
+
+Renvoie : None
+
+#### `show_page`
+
+```python
+show_page(name: str)
+```
+
+```text
+show a page with its last values
+```
+
+Renvoie : None
+
+#### `on_page_change`
+
+```python
+on_page_change()
+```
+
+```text
+method called when the page or the side bar changes: the choice of the user is kept
+```
+
+Renvoie : None
+
+#### `ask_refresh`
+
+```python
+ask_refresh()
+```
+
+```text
+method used by the buttons and by the threads for show the changes: a button is never removed during its own touch
+```
+
+Renvoie : None
+
+#### `refresh_page`
+
+```python
+refresh_page(page: str)
+```
+
+```text
+create again the page shown, if one of its values changed
+```
+
+Renvoie : None
+
+#### `get_page_methods`
+
+```python
+get_page_methods()
+```
+
+```text
+get the method which creates each page
+```
+
+Renvoie : dict ({name of the page: method})
+
+#### `get_page_state`
+
+```python
+get_page_state(page: str)
+```
+
+```text
+know if a page must be created again: all the values that it shows
+```
+
+Renvoie : list
+
+#### `create`
+
+```python
+create(className: str, name: str, **values)
+```
+
+```text
+create an element which can be modified, replaced or not by a mod
+```
+
+Renvoie : GraphicElement
+
+#### `create_list`
+
+```python
+create_list(name: str, **values)
+```
+
+```text
+create a card with one element by line: it takes more place if it has a lot of lines
+```
+
+Renvoie : ElementGrid
+
+#### `create_button`
+
+```python
+create_button(name: str, text: str, method, **values)
+```
+
+```text
+create a button and choose its method
+```
+
+Renvoie : Button
+
+#### `create_switch`
+
+```python
+create_switch(name: str, text: str, isOn: bool, method)
+```
+
+```text
+create a switch and choose its method
+```
+
+Renvoie : SwitchButton
+
+#### `create_home_page`
+
+```python
+create_home_page()
+```
+
+```text
+create the first page: the clock, the widgets, then the applications which wait for an authorization
+```
+
+Renvoie : None
+
+#### `update_clock`
+
+```python
+update_clock()
+```
+
+```text
+show the time, drawn again only if the text changed
+```
+
+Renvoie : None
+
+#### `get_shown_widgets`
+
+```python
+get_shown_widgets()
+```
+
+```text
+get the widgets of the first page: chosen by the user, and whose application is authorized
+```
+
+Renvoie : list of str (names of the applications)
+
+#### `refresh_clients`
+
+```python
+refresh_clients()
+```
+
+```text
+connect the home page to the applications whose widget is shown, and leave the others
+```
+
+Renvoie : None
+
+#### `refresh_widgets`
+
+```python
+refresh_widgets()
+```
+
+```text
+method called several times by second for show the last values of the widgets, if they are visible
+```
+
+Renvoie : None
+
+#### `touch_waiting_widget`
+
+```python
+touch_waiting_widget(card)
+```
+
+```text
+method called when the user touches the card of a stopped application: it is started
+```
+
+Renvoie : None
+
+#### `create_widgets_page`
+
+```python
+create_widgets_page()
+```
+
+```text
+create the page where the user chooses the widgets of the first page
+```
+
+Renvoie : None
+
+#### `create_widget_switch`
+
+```python
+create_widget_switch(name: str, text: str)
+```
+
+```text
+create the switch which shows or hides the widget of an application
+```
+
+Renvoie : SwitchButton
+
+#### `show_widget`
+
+```python
+show_widget(name: str, isShown: bool)
+```
+
+```text
+add the widget of an application to the first page, or remove it
+```
+
+Renvoie : None
+
+#### `get_applications_names`
+
+```python
+get_applications_names()
+```
+
+```text
+get the applications in the order of the alphabet
+```
+
+Renvoie : list of str
+
+#### `get_new_applications`
+
+```python
+get_new_applications()
+```
+
+```text
+get the applications that the user must look at: new, or modified
+```
+
+Renvoie : list of str
+
+#### `get_application_state`
+
+```python
+get_application_state(name: str)
+```
+
+```text
+get the state of an application at the last check of the monitor
+```
+
+Renvoie : str (running, waiting, crashed, stopped or unauthorized: names of texts of HOME\_TEXTS, "" if the application is unknown)
+
+#### `create_applications_page`
+
+```python
+create_applications_page()
+```
+
+```text
+create the page of the icons, with the place where the user drops a folder
+```
+
+Renvoie : None
+
+#### `create_application_icon`
+
+```python
+create_application_icon(name: str)
+```
+
+```text
+create the icon of an application: its picture, or the first letter of its name
+(a short touch opens it, a long touch shows its informations)
+```
+
+Renvoie : IconButton
+
+#### `create_add_button`
+
+```python
+create_add_button(name: str)
+```
+
+```text
+create the button which asks a folder to the user
+```
+
+Renvoie : IconButton
+
+#### `create_drop_banner`
+
+```python
+create_drop_banner(name: str, title: str)
+```
+
+```text
+create the place where the user drops a folder: it shows the result of the last one
+```
+
+Renvoie : Banner
+
+#### `open_application`
+
+```python
+open_application(name: str)
+```
+
+```text
+method called when the user touches an icon: a stopped application is started, the informations of the others are shown
+```
+
+Renvoie : None
+
+#### `show_application`
+
+```python
+show_application(name: str)
+```
+
+```text
+show the informations of an application
+```
+
+Renvoie : None
+
+#### `create_application_page`
+
+```python
+create_application_page()
+```
+
+```text
+create the page of an application: its author, its state, and what the user can do
+```
+
+Renvoie : None
+
+#### `add_texts`
+
+```python
+add_texts(card, name: str, texts: list, longText: str)
+```
+
+```text
+add lines of text to a card, then a long text cut in short lines
+```
+
+Renvoie : None
+
+#### `choose_folder`
+
+```python
+choose_folder()
+```
+
+```text
+ask to the user the folder of an application or of a mod
+```
+
+Renvoie : None
+
+#### `import_dropped_folders`
+
+```python
+import_dropped_folders(paths: list)
+```
+
+```text
+method called when the user drops folders on the window: the copy can be long, a thread does it
+```
+
+Renvoie : None
+
+#### `import_folders`
+
+```python
+import_folders(paths: list)
+```
+
+```text
+add several folders
+```
+
+Renvoie : bool (False if one of them is refused)
+
+#### `import_folder`
+
+```python
+import_folder(path: str)
+```
+
+```text
+copy the folder of an application or of a mod in the folder of the user
+(nothing is executed: the user must authorize it after, and an old folder is never replaced)
+```
+
+Renvoie : bool (False if the folder is refused, a message tells why)
+
+#### `show_message`
+
+```python
+show_message(title: str, text: str, name: str, level: str)
+```
+
+```text
+tell a result to the user, during HOME_MESSAGE_DURATION
+(title, text: names in HOME_TEXTS)
+```
+
+Renvoie : None
+
+#### `create_mods_page`
+
+```python
+create_mods_page()
+```
+
+```text
+create the page of the mods of the home page
+```
+
+Renvoie : None
+
+#### `authorize_mod`
+
+```python
+authorize_mod(name: str, modChecksum: str, isAuthorized: bool)
+```
+
+```text
+method called when the user touches the switch of a mod: it is enabled at the next start of the home page
+```
+
+Renvoie : None
+
+#### `create_settings_page`
+
+```python
+create_settings_page()
+```
+
+```text
+create the page of the settings
+```
+
+Renvoie : None
+
+#### `set_full_screen`
+
+```python
+set_full_screen(isFullScreen: bool)
+```
+
+```text
+method called when the user changes the size of the window: the choice is kept
+```
+
+Renvoie : None
+
+#### `set_side_bar`
+
+```python
+set_side_bar(isVisible: bool)
+```
+
+```text
+method called when the user shows or hides the side bar in the settings
+```
+
+Renvoie : None
+
+#### `set_accent_color`
+
+```python
+set_accent_color(color: str)
+```
+
+```text
+change the main color of all the graphic applications: only this value changes in the theme of the user
+(the other applications take it at their next start)
+```
+
+Renvoie : bool (False if the file of the user is not conform: it is never replaced)
+
+#### `execute_in_thread`
+
+```python
+execute_in_thread(method, *values)
+```
+
+```text
+a work which can be long (start, stop, copy): the window continues, and shows the result at the end
+```
+
+Renvoie : None
+
+**Méthodes de ses mères réécrites par cette classe** : `create_window`, `create_content`, `on_stop`, `refresh`

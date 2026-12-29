@@ -33,6 +33,7 @@ class Test_application_u(CommonClassTests_u, ApplicationTests, unittest.TestCase
                 run
                 run with errors
                 run with exit
+                widget
                 system requests
                 launch
                 launch refused
@@ -193,6 +194,30 @@ class Test_application_u(CommonClassTests_u, ApplicationTests, unittest.TestCase
             application = Application(applicationDirectory=self.directory)
             with mock.patch.object(application, "on_start", side_effect=SystemExit(code)):
                 assert application.run() == exitCode, code
+
+    def test_widget(self):
+        application = Application(applicationDirectory=self.create_folder("widget"), readOnly=False)
+        os.mkdir(os.path.join(application.applicationDirectory, "data"))
+        assert application.create_widget() is None
+        assert application.start_widget() == False
+        assert application.stop_widget() is None
+
+        from classes.graphics.elements.containers.graphicContainer import GraphicContainer
+        from classes.tools.qtTools.qtTool import QtTool
+        self.addCleanup(QtTool.set_error_method, None)
+
+        with mock.patch.object(application, "create_widget", return_value=GraphicContainer(elementName="widget")):
+            assert application.start_widget() == True
+            application.stop_widget()
+
+        with mock.patch.object(application, "create_widget", return_value="widget"):
+            assert application.start_widget() == False
+
+        assert "create_widget must give a graphic container" in self.read_log(application)
+
+        element = mock.Mock()
+        application.receive_widget_change(element, 5)
+        element.receive_change.assert_called_with(5)
 
     def test_system_requests(self):
         application = Application()

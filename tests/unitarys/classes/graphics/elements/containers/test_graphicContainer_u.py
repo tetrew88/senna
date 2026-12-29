@@ -18,14 +18,15 @@ class Test_graphicContainer_u(CommonElementTests_u, unittest.TestCase):
                 get cells
                 fewer columns
                 place elements
+                maximum row height
                 locked element is placed
                 restore informations
                 redraw all
     """
 
     coreClass = GraphicContainer
-    values = {"containerColumns": 2, "containerSpacing": 5, "containerColumnWidth": 150, "containerRowHeight": 50}
-    badValues = {"containerColumns": [-1, "1", 51], "containerSpacing": [-1, "1"], "containerColumnWidth": [-1, "1"], "containerRowHeight": [-1, "1"]}
+    values = {"containerColumns": 2, "containerSpacing": 5, "containerColumnWidth": 150, "containerRowHeight": 50, "containerMaximumRowHeight": 60}
+    badValues = {"containerColumns": [-1, "1", 51], "containerSpacing": [-1, "1"], "containerColumnWidth": [-1, "1"], "containerRowHeight": [-1, "1"], "containerMaximumRowHeight": [-1, "1"]}
 
     def test_elements(self):
         child = GraphicElement(elementName="child", readOnly=False)
@@ -83,7 +84,7 @@ class Test_graphicContainer_u(CommonElementTests_u, unittest.TestCase):
         assert self.instance.get_cells(1) == {"a": (0, 0, 1, 2), "b": (0, 2, 1, 1), "c": (0, 3, 1, 1), "d": (0, 4, 1, 1)}
 
     def test_place_elements(self):
-        self.instance.update({"containerSpacing": 10, "containerRowHeight": 0, "containerColumnWidth": 0})
+        self.instance.update({"containerSpacing": 10, "containerRowHeight": 0, "containerMaximumRowHeight": 0, "containerColumnWidth": 0})
         self.instance.create_widget()
         a = GraphicElement(elementName="a", readOnly=False)
         b = GraphicElement(elementName="b", readOnly=False)
@@ -106,6 +107,18 @@ class Test_graphicContainer_u(CommonElementTests_u, unittest.TestCase):
         b.place([1, 2, 3, 4])
         self.instance.place_elements()
         assert b.get_widget().geometry().getRect() == (1, 2, 3, 4)
+
+    def test_maximum_row_height(self):
+        self.instance.update({"containerColumns": 1, "containerSpacing": 0, "containerRowHeight": 0, "containerMaximumRowHeight": 30})
+        self.instance.create_widget()
+        elements = [GraphicElement(elementName=name, readOnly=False) for name in ["a", "b"]]
+
+        for element in elements:
+            self.instance.add_element(element)
+
+        # the rows stay at the top
+        assert [element.get_widget().height() for element in elements] == [30, 30]
+        assert elements[1].get_widget().y() - elements[0].get_widget().y() == 30
 
     def test_locked_element_is_placed(self):
         self.instance.update({"containerSpacing": 0, "containerRowHeight": 0, "containerColumnWidth": 0})

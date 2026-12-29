@@ -17,7 +17,7 @@ class Test_graphicContainer_f(CommonElementTests_f, unittest.TestCase):
     """
 
     coreClass = GraphicContainer
-    values = {"containerColumns": 2, "containerSpacing": 5, "containerColumnWidth": 150, "containerRowHeight": 50}
+    values = {"containerColumns": 2, "containerSpacing": 5, "containerColumnWidth": 150, "containerRowHeight": 50, "containerMaximumRowHeight": 60}
 
     def test_scenario_complete_content(self):
         for className in ["Label", "Button", "Slider", "RoundGauge", "AlertBanner", "TextInput"]:

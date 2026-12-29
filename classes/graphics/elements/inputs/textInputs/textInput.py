@@ -126,6 +126,10 @@ class TextInput(GraphicInput):
                     update_widget: method used for give to the field the new values of the element: any thread can use it (return: None)
                     on_resize: method called when the size changes: the field follows it (return: None)
 
+                changes of another program methods:
+                    get_change_value: method used by a widget for get the value to send to the program of the application (return: str)
+                    receive_change: method used by a widget when the user changed the element in another program (return: bool (False if the value is refused))
+
                 input methods:
                     check_input: method used for know if a text is accepted, written again by the daughters (return: bool)
                     receive_text: method called by Qt when the user changes the text (return: None)
@@ -346,6 +350,31 @@ class TextInput(GraphicInput):
         """
         if self._field is not None:
             QtTool.place_widget(self._field, (GraphicElement.scale(GRAPHIC_FIELD_MARGIN), 0, max(0, width - 2 * GraphicElement.scale(GRAPHIC_FIELD_MARGIN)), height))
+
+    """changes of another program methods"""
+    def get_change_value(self):
+        """
+            method used by a widget for get the value to send to the program of the application
+
+                return:
+                    str
+        """
+        return self.inputValue
+
+    def receive_change(self, value):
+        """
+            method used by a widget when the user changed the element in another program
+
+                return:
+                    bool (False if the value is refused)
+        """
+        success = False
+
+        if self.readOnly == False and self.check_attribute_type_conformity(value, str) and len(value) <= self.inputMaxLength:
+            self.receive_text(value)
+            success = True
+
+        return success
 
     """input methods"""
     def check_input(self, text: str):

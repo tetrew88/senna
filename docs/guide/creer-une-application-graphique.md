@@ -59,6 +59,7 @@ Autorise-la et lance-la comme dans [Créer une application](creer-une-applicatio
 | --- | --- |
 | `create_content(window)` | à réécrire : ajoute tes éléments |
 | `create_window()` | à réécrire pour choisir la taille, les colonnes, le plein écran |
+| `create_widget()` | à réécrire pour donner un widget à l'accueil |
 | `on_stop()` | à réécrire : dernier travail avant la fin |
 | `get_element_class(nom)` | donne la classe d'un élément, remplacée ou non par un mod |
 | `get_element(nom)` | retrouve un élément de la fenêtre |
@@ -78,6 +79,10 @@ Pour choisir la taille :
 > Une méthode appelée par la fenêtre doit être courte : pendant qu'elle travaille, la fenêtre ne bouge plus. Pour un long travail, utilise un thread. Il peut changer les éléments sans risque.
 
 Si une de tes méthodes a une erreur, la fenêtre continue et l'erreur est dans `data/application.log`.
+
+## Ajouter un widget pour l'accueil
+
+Réécris `create_widget` : une petite partie de ton application apparaît alors sur l'[accueil](../core/accueil.md#donner-un-widget-à-ton-appli). L'exemple `examples/applications/house` le fait.
 
 ## Comment l'utilisateur la personnalise
 

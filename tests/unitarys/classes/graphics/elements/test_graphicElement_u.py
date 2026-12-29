@@ -17,6 +17,7 @@ class Test_graphicElement_u(CommonElementTests_u, unittest.TestCase):
                 get element class
                 parts
                 kept picture
+                unchanged element
                 without widget
                 place
                 display scale
@@ -66,6 +67,32 @@ class Test_graphicElement_u(CommonElementTests_u, unittest.TestCase):
         self.instance.redraw()
         self.get_picture(self.instance, 50, 50)
         assert drawings == [(200, 100), (50, 50), (50, 50)]
+
+    def test_unchanged_element(self):
+        drawings = []
+        widget = QtTool.create_widget()
+        self.instance.draw_parts = lambda *values: drawings.append(values[1:])
+
+        # without widget, the element is drawn each time
+        self.get_picture(self.instance)
+        self.get_picture(self.instance)
+        assert len(drawings) == 2
+
+        # shown and unchanged: the second drawing is kept, a change or a new size removes it
+        self.instance.create_widget(widget)
+        drawings.clear()
+
+        for _ in range(4):
+            self.get_picture(self.instance)
+
+        assert len(drawings) == 2
+        self.instance.elementColumns = 4
+        self.get_picture(self.instance)
+        assert len(drawings) == 3
+        self.get_picture(self.instance, 50, 50)
+        assert drawings[-1] == (50, 50)
+        assert self.instance.remove_widget() == True
+        QtTool.delete_widget(widget)
 
     def test_without_widget(self):
         assert (self.instance.get_widget(), self.instance.redraw(), self.instance.remove_widget()) == (None, False, False)

@@ -4,6 +4,7 @@ import os
 import sys
 import threading
 import unittest
+import warnings
 from unittest import mock
 
 """core imports"""
@@ -555,6 +556,61 @@ class Test_qtTool_u(GraphicTests, CommonClassTests_u, unittest.TestCase):
 
         assert (QtTool.create_scroll_area(None), QtTool.get_scroll_content(window), QtTool.set_scroll_height(None, 1)) == (None, None, False)
         QtTool.delete_widget(window)
+
+    def test_scroll_to_top(self):
+        window = QtTool.create_window("test", 100, 100)
+        area = QtTool.create_scroll_area(window)
+        QtTool.place_widget(area, (0, 0, 100, 100))
+        QtTool.show_widget(window)
+        QtTool.set_scroll_height(area, 300)
+        QtTool.refresh_application()
+        area.verticalScrollBar().setValue(50)
+        assert QtTool.get_scroll_content(area).y() == -50
+        assert QtTool.scroll_to_top(area) == True
+        assert QtTool.get_scroll_content(area).y() == 0
+        assert QtTool.scroll_to_top(window) == False
+        QtTool.delete_widget(window)
+
+    def test_listen_drop(self):
+        from PySide6.QtCore import QMimeData, QPointF, QUrl
+        from PySide6.QtGui import QDragEnterEvent, QDropEvent
+
+        # Qt announces another way to create these events, for a future version
+        warnings.simplefilter("ignore", DeprecationWarning)
+        received = []
+        widget = QtTool.create_window("test", 100, 100)
+        assert QtTool.listen_drop(widget, "print") == False
+        assert QtTool.listen_drop(None, received.append) == False
+        assert QtTool.listen_drop(widget, received.append) == True
+        assert widget.acceptDrops() == True
+
+        content = QMimeData()
+        content.setUrls([QUrl.fromLocalFile(self.directory), QUrl("https://example.org/file")])
+        values = (Qt.DropAction.CopyAction, content, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier)
+        enter = QDragEnterEvent(QPoint(10, 10), *values)
+        QApplication.sendEvent(widget, enter)
+        assert enter.isAccepted() == True
+        QApplication.sendEvent(widget, QDropEvent(QPointF(10, 10), *values))
+
+        # the paths are given later, and an address of internet is never a path
+        assert received == []
+        assert self.wait_for(lambda: received != []) == True
+        assert [os.path.normpath(path) for path in received[0]] == [os.path.normpath(self.directory)]
+
+        # a text is not a file
+        text = QMimeData()
+        text.setText("hello")
+        event = QDragEnterEvent(QPoint(10, 10), Qt.DropAction.CopyAction, text, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier)
+        event.ignore()
+        QApplication.sendEvent(widget, event)
+        assert event.isAccepted() == False
+        QtTool.delete_widget(widget)
+
+    def test_choose_folder(self):
+        with mock.patch("classes.tools.qtTools.qtTool.QFileDialog.getExistingDirectory", return_value=self.directory) as dialog:
+            assert QtTool.choose_folder("Choose") == self.directory
+            assert dialog.call_args.args == (None, "Choose")
+            assert QtTool.choose_folder(1) == ""
 
     def test_touch_ended_by_a_scroll(self):
         widget = QtTool.create_window("test", 100, 100)

@@ -18,7 +18,7 @@ class Test_graphicContainer_s(CommonElementTests_s, unittest.TestCase):
     """
 
     coreClass = GraphicContainer
-    values = {"containerColumns": 2, "containerSpacing": 5, "containerColumnWidth": 150, "containerRowHeight": 50}
+    values = {"containerColumns": 2, "containerSpacing": 5, "containerColumnWidth": 150, "containerRowHeight": 50, "containerMaximumRowHeight": 60}
 
     def test_locked_container(self):
         element = self.create(readOnly=True)

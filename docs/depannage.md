@@ -68,6 +68,9 @@ class MyClient(NetworkClient):
 | Une application ne se lance pas | voir le [guide](guide/creer-une-application.md#quand-ça-ne-marche-pas) |
 | Une application avec `startsWithSenna` ne démarre pas | il faut un [`ApplicationMonitor`](core/surveillance.md#applicationmonitor--les-applications), et l'accord de l'utilisateur |
 | Un mod ne s'active pas | voir le [guide](guide/creer-un-mod.md#quand-ça-ne-marche-pas) |
+| Un widget reste sur « Lancer » | l'appli est arrêtée, ou a planté : regarde son `data/application.log` |
+| L'accueil dit que l'appli n'a pas de widget | `create_widget` ne renvoie rien, ou l'appli vient de démarrer |
+| `homeLauncher.py` se ferme tout de suite | un accueil est déjà ouvert |
 
 ## Système
 

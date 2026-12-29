@@ -109,6 +109,8 @@ class GraphicInput(GraphicElement):
                 change methods:
                     set_change_method: method used for choose the method called when the user changes the value, it receives the new value (return: bool (False if the value is not a method))
                     give_change: method used by the daughters for give the new value to the program: an error of its method never stops the window (return: bool (False if the method of the program raised an error))
+                    get_change_value: method used by a widget for get the value to send to the program of the application, see WidgetClient (return: str, bool, int or float)
+                    receive_change: method used by a widget when the user changed the element in another program: the value is checked, kept, then given to the changeMethod (return: bool (False if the value is refused))
 
                 update methods:
                     update: method used for update the class from a dict: the keys are the names of the attributes, the unknown keys are ignored (return: bool)
@@ -233,6 +235,27 @@ class GraphicInput(GraphicElement):
                     bool (False if the method of the program raised an error)
         """
         return QtTool.execute_method(self._changeMethod, value)
+
+    def get_change_value(self):
+        """
+            method used by a widget for get the value to send to the program of the application, see WidgetClient
+
+                return:
+                    str, bool, int or float
+        """
+        return self.elementName
+
+    def receive_change(self, value):
+        """
+            method used by a widget when the user changed the element in another program: the value is checked, kept, then given to the changeMethod
+            (written again by the daughters which have a value)
+
+                return:
+                    bool (False if the value is refused)
+        """
+        self.give_change(self.elementName)
+
+        return True
 
     """update methods"""
     def update(self, updateData: dict):

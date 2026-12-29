@@ -28,6 +28,8 @@ class Test_globalValues_u(unittest.TestCase):
                 system values
                 process values
                 application values
+                widget values
+                home page values
                 mod values
                 network values
                 message values
@@ -151,6 +153,19 @@ class Test_globalValues_u(unittest.TestCase):
         assert globalValues.APPLICATION_STOP_CHECK_INTERVAL == 0.5
         assert globalValues.APPLICATION_STATES == ["stopped", "running", "crashed"]
         assert (globalValues.APPLICATION_SUCCESS_CODE, globalValues.APPLICATION_FAILURE_CODE, globalValues.APPLICATION_REFUSED_CODE) == (0, 1, 2)
+
+    def test_widget_values(self):
+        assert globalValues.WIDGET_ADDRESS == "127.0.0.1"
+        assert globalValues.APPLICATION_WIDGET_FILE_NAME == "application.widget.json"
+        assert (globalValues.WIDGET_KEY_SIZE, globalValues.WIDGET_FILE_PERMISSIONS) == (32, 0o600)
+
+    def test_home_values(self):
+        # a page always has its first choice, and each color can be read by the theme
+        assert globalValues.HOME_CHOICES["page"] in globalValues.HOME_PAGES
+        assert globalValues.GRAPHIC_MENU_NAME not in globalValues.HOME_PAGES
+        assert all(len(color) == 7 and color[0] == "#" for color in globalValues.HOME_COLORS)
+        assert (len(globalValues.HOME_DAYS), len(globalValues.HOME_MONTHS)) == (7, 12)
+        assert list(globalValues.HOME_MESSAGE_ICONS) == globalValues.GRAPHIC_ALERT_LEVELS
 
     def test_mod_values(self):
         assert globalValues.SENNA_VERSION == "1.0.0"

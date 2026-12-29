@@ -92,6 +92,16 @@ class Test_graphicApplication_u(GraphicApplicationTests, CommonClassTests_u, uni
             with self.assertRaises(RuntimeError):
                 self.instance.on_start()
 
+    def test_widget(self):
+        # the widget is created with the window, not before
+        assert self.instance.prepare_start() is None
+        assert self.instance._widgetServer is None
+
+        element = mock.Mock()
+        self.instance.receive_widget_change(element, 5)
+        assert element.receive_change.called == False
+        assert self.wait_for(lambda: element.receive_change.called) == True
+
     def test_get_user_theme_path(self):
         path = self.userThemeMethod(self.instance)
         assert os.path.basename(path) == GRAPHIC_THEME_FILE_NAME

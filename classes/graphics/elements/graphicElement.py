@@ -172,6 +172,7 @@ class GraphicElement(MainClass):
                     remove_widget: method used for remove the element from the window, create_widget can show it again (return: bool (False if the element has no widget))
                     update_widget: method used for give to the widget the new values of the element: any thread can use it (return: None)
                     place: method used for place the element in its container, its widget moves too (return: bool (False if the class is locked or if the area is not conform))
+                    get_rows_count: method used by a container for know how many rows the element needs, written again by an element whose height depends on its width (return: int)
                     move_widget: method used by a container with columns for move the widget: elementArea does not change, the description of the element stays the same on all the screens (return: bool (False if the element has no widget))
 
                 touch methods:
@@ -212,6 +213,7 @@ class GraphicElement(MainClass):
     _widget = None
     _picture = None
     _pictureSize = (0, 0)
+    _lastDrawingSize = None
     _gestureMethods = None
 
     def __init__(self, elementName: str = "", elementArea: list = None, elementColumns: int = 1, elementRows: int = 1, elementIsVisible: bool = True, elementIsEnabled: bool = True, id: int = 0, readOnly: bool = True, classType: str = "GraphicElement", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "GraphicElement", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
@@ -686,11 +688,15 @@ class GraphicElement(MainClass):
         """
             method called by Qt when the element must be drawn
             (a disabled element, or an element which keeps its picture, is first drawn in memory)
+            (an element drawn two times without any change is also kept in memory: a page which slides stays smooth on a small computer)
 
                 return:
                     None
         """
-        if self.elementIsEnabled == False or self.keepsPicture:
+        isUnchanged = self._widget is not None and self._lastDrawingSize == (width, height)
+        self._lastDrawingSize = (width, height)
+
+        if self.elementIsEnabled == False or self.keepsPicture or isUnchanged:
             if self._picture is None or self._pictureSize != (width, height):
                 self._picture = QtTool.create_picture(width, height, self.draw_parts, QtTool.get_pixel_ratio(painter))
                 self._pictureSize = (width, height)
@@ -726,6 +732,7 @@ class GraphicElement(MainClass):
                     bool (False if the element has no widget)
         """
         self._picture = None
+        self._lastDrawingSize = None
         success = False
 
         if self._widget is not None:
@@ -804,6 +811,7 @@ class GraphicElement(MainClass):
             success = QtTool.delete_widget(self._widget)
             self._widget = None
             self._picture = None
+            self._lastDrawingSize = None
 
         return success
 
@@ -842,6 +850,16 @@ class GraphicElement(MainClass):
                 success = QtTool.place_widget(self._widget, area)
 
         return success
+
+    def get_rows_count(self, width, rowHeight):
+        """
+            method used by a container for know how many rows the element needs, written again by an element whose height depends on its width
+            (width, rowHeight: in pixels, rowHeight is 0 if the rows have no minimum height)
+
+                return:
+                    int
+        """
+        return self.elementRows
 
     def move_widget(self, area: tuple):
         """

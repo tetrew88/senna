@@ -24,6 +24,22 @@ class HouseApplication(GraphicApplication):
         """
         return self.get_element_class(className)(elementName=name, readOnly=False, **values)
 
+    def create_widget(self):
+        """
+            widget shown on the home page of senna: the light, linked with the window
+        """
+        widget = self.create("GraphicContainer", "widget", containerColumns=1, elementRows=2)
+        self.widgetGauge = self.create("RoundGauge", "widgetGauge", displayText="Salon", gaugeValue=80, elementRows=4)
+        self.widgetSlider = self.create("Slider", "widgetSlider", sliderValue=80)
+        self.widgetSlider.set_change_method(self.change_light)
+        self.widgetSwitch = self.create("SwitchButton", "widgetSwitch", inputText="Allumée", switchIsOn=True)
+        self.widgetSwitch.set_change_method(self.switch_light)
+
+        for element in [self.widgetGauge, self.widgetSlider, self.widgetSwitch]:
+            widget.add_element(element)
+
+        return widget
+
     def create_content(self, window):
         window.add_element(self.create_welcome())
         window.add_element(self.create_light())
@@ -100,8 +116,15 @@ class HouseApplication(GraphicApplication):
         self.get_element("clock").displayText = TimeTool.get_current_datetime().astimezone().strftime("%H:%M:%S")
 
     def change_light(self, value):
-        self.get_element("lightGauge").gaugeValue = value
-        self.get_element("lightSwitch").switchIsOn = value > 0
+        # the window and the widget show the same light
+        for gauge in [self.get_element("lightGauge"), self.widgetGauge]:
+            gauge.gaugeValue = value
+
+        for slider in [self.get_element("lightSlider"), self.widgetSlider]:
+            slider.sliderValue = value
+
+        for switch in [self.get_element("lightSwitch"), self.widgetSwitch]:
+            switch.switchIsOn = value > 0
 
     def switch_light(self, isOn):
         value = 0
@@ -109,8 +132,7 @@ class HouseApplication(GraphicApplication):
         if isOn:
             value = 80
 
-        self.get_element("lightGauge").gaugeValue = value
-        self.get_element("lightSlider").sliderValue = value
+        self.change_light(value)
 
     def choose_air(self, name):
         for buttonName in ["cold", "hot", "wind"]:

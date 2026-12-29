@@ -98,6 +98,7 @@ Chaque branche a son propre dessin dans sa page.
 senna/
 ├── globalValues/              valeurs partagées (durées, limites, ports...), un fichier par thème
 ├── applicationLauncher.py     programme qui exécute une application
+├── homeLauncher.py            ouvre l'accueil : applis, widgets, mods, réglages
 ├── runTest.sh                 lance les tests et mesure leur couverture
 ├── classes/
 │   ├── mainClass.py           la mère de toutes les classes

@@ -13,7 +13,7 @@ try:
     import PySide6
     from PySide6.QtCore import QObject, QPointF, QRectF, Qt, QThread, QTimer, Signal
     from PySide6.QtGui import QColor, QFont, QFontDatabase, QFontMetricsF, QInputDevice, QLinearGradient, QPainter, QPen, QPixmap, QPolygonF, QRadialGradient
-    from PySide6.QtWidgets import QApplication, QFrame, QLineEdit, QScrollArea, QScroller, QScrollerProperties, QWidget
+    from PySide6.QtWidgets import QApplication, QFileDialog, QFrame, QLineEdit, QScrollArea, QScroller, QScrollerProperties, QWidget
     QT_IS_INSTALLED = True
 except ImportError:
     QT_IS_INSTALLED = False
@@ -88,6 +88,32 @@ if QT_IS_INSTALLED:
         def closeEvent(self, event):
             QtTool.execute_method(self.closeMethod)
             event.accept()
+
+
+    class QtDropListener(QObject):
+        """
+            listener of the files dropped on a widget: it gives their paths to a method of senna
+        """
+        def __init__(self, widget: QWidget, dropMethod):
+            QObject.__init__(self, widget)
+            self.dropMethod = dropMethod
+            widget.installEventFilter(self)
+
+        def eventFilter(self, widget, event):
+            isUsed = False
+
+            if event.type() in (event.Type.DragEnter, event.Type.DragMove, event.Type.Drop) and event.mimeData().hasUrls():
+                # a copy: without it, some file explorers would delete the dropped files
+                event.setDropAction(Qt.DropAction.CopyAction)
+                event.accept()
+                isUsed = True
+
+                if event.type() == event.Type.Drop:
+                    paths = [url.toLocalFile() for url in event.mimeData().urls() if url.isLocalFile()]
+                    # later: the file explorer waits the end of the drop
+                    QtTool.call_in_window(self.dropMethod, paths)
+
+            return isUsed
 
 
     class QtTouchListener(QObject):
@@ -356,10 +382,13 @@ class QtTool(Tool):
 
                     touch methods:
                         listen_touch: method used for receive the gestures of the finger, or of the mouse, on a widget (see the touch values of globalValues) (return: bool)
+                        listen_drop: method used for receive the files and the folders that the user drops on a widget, from the file explorer of the computer (return: bool)
+                        choose_folder: method used for ask to the user to choose a folder of the computer, in the window of its system: the method waits its answer (return: str ("" if the user chose nothing, or if there is no window))
                         stop_listen_touch: method used for stop receiving the gestures of a widget (return: bool (False if the widget was not listened))
                         create_scroll_area: method used for create an area whose content can be higher than itself: the finger or the wheel of the mouse scrolls it (return: QScrollArea (None if the area can not be created))
                         get_scroll_content: method used for get the widget which moves in a scroll area (return: QtDrawnWidget (None if the value is not a scroll area))
                         set_scroll_height: method used for choose the height of the content of a scroll area, never lower than the area (return: bool)
+                        scroll_to_top: method used for show the beginning of a scroll area (return: bool)
                         enable_touch_scroll: method used for scroll the content of a scroll area with the finger, like on a phone (return: bool)
 
                     draw methods:
@@ -1135,6 +1164,40 @@ class QtTool(Tool):
         return success
 
     @staticmethod
+    def listen_drop(widget, dropMethod):
+        """
+            method used for receive the files and the folders that the user drops on a widget, from the file explorer of the computer
+            (dropMethod: receives the list of their paths, nothing is copied or moved by Qt)
+
+                return:
+                    bool
+        """
+        success = False
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(widget) and callable(dropMethod):
+            widget.setAcceptDrops(True)
+            # kept by the widget: python would delete it
+            widget.sennaDropListener = QtDropListener(widget, dropMethod)
+            success = True
+
+        return success
+
+    @staticmethod
+    def choose_folder(title: str = "", parentWidget=None):
+        """
+            method used for ask to the user to choose a folder of the computer, in the window of its system: the method waits its answer
+
+                return:
+                    str ("" if the user chose nothing, or if there is no window)
+        """
+        path = ""
+
+        if QtTool.is_window_thread() and QtTool.check_attribute_type_conformity(title, str):
+            path = QFileDialog.getExistingDirectory(parentWidget, title)
+
+        return path
+
+    @staticmethod
     def stop_listen_touch(widget):
         """
             method used for stop receiving the gestures of a widget
@@ -1207,6 +1270,24 @@ class QtTool(Tool):
 
         if content is not None and QtTool.check_number_conformity(height) and 0 <= height <= MAX_GRAPHIC_SIZE:
             content.setMinimumHeight(round(height))
+            success = True
+
+        return success
+
+    @staticmethod
+    def scroll_to_top(area):
+        """
+            method used for show the beginning of a scroll area
+
+                return:
+                    bool
+        """
+        success = False
+
+        if QtTool.get_scroll_content(area) is not None:
+            # stop: the content can still be moving after the finger
+            QScroller.scroller(area.viewport()).stop()
+            area.verticalScrollBar().setValue(0)
             success = True
 
         return success

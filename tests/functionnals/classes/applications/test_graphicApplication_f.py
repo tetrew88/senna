@@ -61,12 +61,19 @@ class Test_graphicApplication_f(GraphicApplicationTests, unittest.TestCase):
         shutil.copytree(os.path.join(EXAMPLES_DIRECTORY, "applications", "house"), directory, ignore=shutil.ignore_patterns("__pycache__"))
         application = ApplicationTool.load_application_class(directory, Application).__init_from_directory__(directory, readOnly=False)
         application._window = application.create_window()
+        widget = application.create_widget()
         application.create_content(application.get_window())
         assert application.get_window().open() == True
 
         element = application.get_element
         QTest.mouseClick(element("lightSwitch").get_widget(), Qt.MouseButton.LeftButton)
         assert (element("lightGauge").gaugeValue, element("lightSlider").sliderValue) == (0, 0)
+
+        # the widget of the home page shows the same light, and changes it too
+        assert (widget.get_element("widgetGauge").gaugeValue, widget.get_element("widgetSwitch").switchIsOn) == (0, False)
+        assert widget.get_element("widgetSlider").receive_change(40) == True
+        assert (element("lightGauge").gaugeValue, element("lightSwitch").switchIsOn) == (40, True)
+        assert widget.get_element("widgetSlider").receive_change(0) == True
         QTest.mouseClick(element("lightSwitch").get_widget(), Qt.MouseButton.LeftButton)
         assert (element("lightGauge").gaugeValue, element("lightSlider").sliderValue) == (80, 80)
 

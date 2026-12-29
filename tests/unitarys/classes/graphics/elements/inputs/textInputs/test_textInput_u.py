@@ -13,6 +13,7 @@ class Test_textInput_u(CommonElementTests_u, unittest.TestCase):
                 CommonElementTests_u
 
             test list (in addition to the inherited tests):
+                receive change
                 field
                 get input
     """
@@ -20,6 +21,16 @@ class Test_textInput_u(CommonElementTests_u, unittest.TestCase):
     coreClass = TextInput
     values = {"inputValue": "12", "inputMaxLength": 20}
     badValues = {"inputValue": [1, None], "inputMaxLength": [0, "1", GRAPHIC_TEXT_MAX_LENGTH + 1]}
+
+    def test_receive_change(self):
+        assert self.instance.receive_change("5") == True
+        assert (self.instance.inputValue, self.instance.get_change_value()) == ("5", "5")
+
+        for value in [5, "1" * (self.instance.inputMaxLength + 1)]:
+            assert self.instance.receive_change(value) == False
+
+        assert self.coreClass().receive_change("5") == False
+        assert self.instance.inputValue == "5"
 
     def test_field(self):
         widget = self.instance.create_widget()

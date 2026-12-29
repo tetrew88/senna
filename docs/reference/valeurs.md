@@ -312,6 +312,26 @@ APPLICATION_STATES = [APPLICATION_STOPPED, APPLICATION_RUNNING, APPLICATION_CRAS
 APPLICATION_SUCCESS_CODE = 0
 APPLICATION_FAILURE_CODE = 1
 APPLICATION_REFUSED_CODE = 2
+
+# link between the widget of an application and the home page: file of the data folder which contains its port and its key
+APPLICATION_WIDGET_FILE_NAME = "application.widget.json"
+
+# the link never leaves the computer
+WIDGET_ADDRESS = "127.0.0.1"
+WIDGET_KEY_SIZE = 32
+
+# only the user can read the file (windows: the folder of the user already protects it)
+WIDGET_FILE_PERMISSIONS = 0o600
+
+# maximum size (in bytes) of the description of a widget: 1 MB
+MAX_WIDGET_MESSAGE_SIZE = 1048576
+
+# durations in seconds: between two looks at the widget by the application, between two sendings of the touches of the user,
+# between two searches of a stopped application, and maximum duration of the end of the link
+WIDGET_REFRESH_INTERVAL = 0.1
+WIDGET_CHANGE_INTERVAL = 0.03
+WIDGET_CONNECTION_INTERVAL = 0.5
+WIDGET_STOP_TIMEOUT = 3
 ```
 
 ## mod values
@@ -392,6 +412,14 @@ GRAPHIC_HANDLE_SIZE = 24
 GRAPHIC_LIGHT_SIZE = 12
 GRAPHIC_FIELD_MARGIN = 12
 
+# thin bar on the side of a window, and smallest icon of a grid, in pixels
+GRAPHIC_SIDE_BAR_WIDTH = 56
+GRAPHIC_ICON_SIZE = 110
+
+# button which hides the side bar: its name, which can not be the name of a page, and its icon
+GRAPHIC_MENU_NAME = "sideBarMenu"
+GRAPHIC_MENU_ICON = "\u2261"
+
 # limits of the scale of the elements: the size of the window compared to GRAPHIC_WINDOW_WIDTH and GRAPHIC_WINDOW_HEIGHT
 GRAPHIC_MINIMUM_SCALE = 0.85
 GRAPHIC_MAXIMUM_SCALE = 3
@@ -417,6 +445,128 @@ GRAPHIC_ALERT_LEVELS = ["good", "warning", "error"]
 
 # code given when the windows can not be shown
 GRAPHIC_FAILURE_CODE = 1
+
+# name of the container received from an application, in the card of its widget
+GRAPHIC_WIDGET_NAME = "applicationWidget"
+
+# maximum number of containers one in the other in a widget: a received description is never read without end
+GRAPHIC_WIDGET_MAX_DEPTH = 10
+
+# duration (in seconds) after a touch during which the values received from the application wait: they are older than the finger
+GRAPHIC_WIDGET_TOUCH_PAUSE = 0.6
+```
+
+## home page values
+
+Fichier : [`homeValues.py`](../../globalValues/homeValues.py)
+
+```python
+# folders of the home page and of the applications of the user, in the folder .senna of the user
+HOME_FOLDER_NAME = "home"
+HOME_APPLICATIONS_FOLDER_NAME = "applications"
+
+# file of the data folder which keeps the choices of the user, and their first values
+HOME_CHOICES_FILE_NAME = "home.json"
+HOME_CHOICES = {
+    "page": "home",
+    "sideBarIsVisible": True,
+    "windowIsFullScreen": False,
+    "widgets": []
+}
+
+# log of the applications started by the home page, in its data folder
+HOME_APPLICATIONS_LOG_FILE_NAME = "applications.log"
+
+# picture that an application can put in its folder, shown in place of its first letter
+HOME_ICON_FILE_NAME = "icon.png"
+
+# pages of the home page: name, then icon (without icon, the page is not in the side bar)
+HOME_PAGES = {
+    "home": "\u2302",
+    "applications": "\u25a6",
+    "mods": "\u2726",
+    "settings": "\u2699",
+    "application": "",
+    "widgets": ""
+}
+
+# durations in seconds: between two looks at the applications, between two looks at the widgets, and life of a message
+HOME_REFRESH_INTERVAL = 1
+HOME_WIDGETS_INTERVAL = 0.1
+HOME_MESSAGE_DURATION = 10
+
+# duration in seconds between two searches of new applications
+HOME_MONITOR_INTERVAL = 2
+
+# biggest height of a row of cards, smallest and biggest height of a line in a card, in pixels
+HOME_ROW_HEIGHT = 250
+HOME_MINIMUM_LINE_HEIGHT = 30
+HOME_LINE_HEIGHT = 48
+
+# icons of the messages
+HOME_MESSAGE_ICONS = {"good": "\u2714", "warning": "\u26a0", "error": "\u26a0"}
+
+# length of a line of a long text (short: a phone can show it), and maximum number of lines shown
+HOME_LINE_LENGTH = 36
+HOME_LINES_COUNT = 6
+
+# main colors proposed to the user: all are light, the dark text of a button stays readable
+HOME_COLORS = ["#ff8a3d", "#5cc8ff", "#5fd38d", "#ffc857", "#ff7a90", "#c59bff"]
+
+# texts shown to the user, a daughter of HomeApplication can change them with get_text
+HOME_DAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
+HOME_MONTHS = ["janvier", "f\u00e9vrier", "mars", "avril", "mai", "juin", "juillet", "ao\u00fbt", "septembre", "octobre", "novembre", "d\u00e9cembre"]
+HOME_TEXTS = {
+    "title": "senna",
+    "add": "Ajouter",
+    "addWidget": "Ajouter un widget",
+    "applications": "Mes applis",
+    "askFolder": "Choisis le dossier de l'appli ou du mod",
+    "author": "Auteur : {}",
+    "authorize": "Autoriser",
+    "back": "Retour",
+    "barVisible": "Barre sur le c\u00f4t\u00e9",
+    "changed": "Appli \u00e0 autoriser",
+    "changedText": "\u00ab {} \u00bb : touche ici",
+    "color": "Couleur",
+    "copied": "Ajout\u00e9 : {}",
+    "copiedText": "V\u00e9rifie son auteur",
+    "crashed": "Plant\u00e9e",
+    "display": "Affichage",
+    "drop": "D\u00e9pose une appli ici",
+    "dropMod": "D\u00e9pose un mod ici",
+    "dropText": "Rien n'est lanc\u00e9 sans toi",
+    "existing": "D\u00e9j\u00e0 install\u00e9 : {}",
+    "existingText": "Enl\u00e8ve l'ancien dossier",
+    "failed": "Impossible d'ajouter : {}",
+    "failedCopy": "La copie a \u00e9chou\u00e9",
+    "failedFolder": "Ni appli, ni mod senna",
+    "fullScreen": "Plein \u00e9cran",
+    "inProgress": "En cours",
+    "modAuthorized": "Autoris\u00e9",
+    "modRestart": "Red\u00e9marre l'accueil",
+    "modRestartText": "apr\u00e8s un changement",
+    "mods": "Mods de l'accueil",
+    "noAuthor": "inconnu",
+    "noInProgress": "Aucune appli en cours",
+    "noWidget": "{} n'a pas de widget",
+    "quit": "Quitter l'accueil",
+    "revoke": "Retirer l'autorisation",
+    "running": "En cours",
+    "start": "Lancer",
+    "state": "\u00c9tat : {}",
+    "stop": "Arr\u00eater",
+    "stopped": "Arr\u00eat\u00e9e",
+    "themeFailed": "Couleur pas enregistr\u00e9e",
+    "themeFailedText": "V\u00e9rifie graphicTheme.json",
+    "touchToStart": "Lancer {}",
+    "unauthorized": "Pas autoris\u00e9e",
+    "unauthorizedText": "Connais-tu son auteur ?",
+    "version": "Version : {}",
+    "waiting": "Red\u00e9marre",
+    "widget": "Widget sur l'accueil",
+    "widgets": "Widgets de l'accueil"
+}
 ```
 
 ## graphic theme values

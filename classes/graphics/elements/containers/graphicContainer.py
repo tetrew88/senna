@@ -52,6 +52,7 @@ class GraphicContainer(GraphicElement):
                 containerSpacing: int
                 containerColumnWidth: int
                 containerRowHeight: int
+                containerMaximumRowHeight: int
 
             properties:
                 readOnly: allow to know if the class is locked, a locked class can not be modified (bool)
@@ -86,6 +87,7 @@ class GraphicContainer(GraphicElement):
                     containerSpacing: space between the elements, in pixels (int)
                     containerColumnWidth: smallest width of a column in pixels: on a small screen, the container uses fewer columns (0: always containerColumns) (int)
                     containerRowHeight: smallest height of a row in pixels: on a small screen, the content of a window is then higher than the screen, the finger scrolls it (0: no limit) (int)
+                    containerMaximumRowHeight: biggest height of a row in pixels: on a big screen, the elements stay at the top in place of being stretched (0: no limit) (int)
                     elementName: name of the element, unique in its container (str)
                     elementArea: place of the element in its container, in pixels: [left, top, width, height] (list)
                     elementColumns: number of columns taken by the element in a container with columns (int)
@@ -119,6 +121,7 @@ class GraphicContainer(GraphicElement):
                     check_containerSpacing_conformity: method used for check the containerSpacing attribute conformity (return: bool)
                     check_containerColumnWidth_conformity: method used for check the containerColumnWidth attribute conformity (return: bool)
                     check_containerRowHeight_conformity: method used for check the containerRowHeight attribute conformity (return: bool)
+                    check_containerMaximumRowHeight_conformity: method used for check the containerMaximumRowHeight attribute conformity (return: bool)
                     check_attributes_conformity: method used for check the conformity of all attributes of the class (return: bool)
 
                 elements methods:
@@ -163,7 +166,7 @@ class GraphicContainer(GraphicElement):
     # elements of the container ({name: GraphicElement})
     _elements = None
 
-    def __init__(self, containerColumns: int = 0, containerSpacing: int = 12, containerColumnWidth: int = 0, containerRowHeight: int = 0, elementName: str = "", elementArea: list = None, elementColumns: int = 1, elementRows: int = 1, elementIsVisible: bool = True, elementIsEnabled: bool = True, id: int = 0, readOnly: bool = True, classType: str = "GraphicContainer", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "GraphicContainer", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
+    def __init__(self, containerColumns: int = 0, containerSpacing: int = 12, containerColumnWidth: int = 0, containerRowHeight: int = 0, containerMaximumRowHeight: int = 0, elementName: str = "", elementArea: list = None, elementColumns: int = 1, elementRows: int = 1, elementIsVisible: bool = True, elementIsEnabled: bool = True, id: int = 0, readOnly: bool = True, classType: str = "GraphicContainer", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "GraphicContainer", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             GraphicElement.__init__(self,
                                     elementName=elementName,
@@ -194,10 +197,14 @@ class GraphicContainer(GraphicElement):
                 if QtTool.check_number_conformity(containerSpacing) and containerSpacing >= 0:
                     if QtTool.check_number_conformity(containerColumnWidth) and containerColumnWidth >= 0:
                         if QtTool.check_number_conformity(containerRowHeight) and containerRowHeight >= 0:
-                            self._containerColumns = containerColumns
-                            self._containerSpacing = containerSpacing
-                            self._containerColumnWidth = containerColumnWidth
-                            self._containerRowHeight = containerRowHeight
+                            if QtTool.check_number_conformity(containerMaximumRowHeight) and containerMaximumRowHeight >= 0:
+                                self._containerColumns = containerColumns
+                                self._containerSpacing = containerSpacing
+                                self._containerColumnWidth = containerColumnWidth
+                                self._containerRowHeight = containerRowHeight
+                                self._containerMaximumRowHeight = containerMaximumRowHeight
+                            else:
+                                raise TypeError("containerMaximumRowHeight must be a positive number or 0")
                         else:
                             raise TypeError("containerRowHeight must be a positive number or 0")
                     else:
@@ -271,6 +278,21 @@ class GraphicContainer(GraphicElement):
         else:
             raise PermissionError("readOnly class")
 
+    @property
+    def containerMaximumRowHeight(self):
+        return self._containerMaximumRowHeight
+
+    @containerMaximumRowHeight.setter
+    def containerMaximumRowHeight(self, value):
+        if self.readOnly == False:
+            if QtTool.check_number_conformity(value) and value >= 0:
+                self._containerMaximumRowHeight = value
+                self.update_update_informations()
+            else:
+                raise TypeError("containerMaximumRowHeight must be a positive number or 0")
+        else:
+            raise PermissionError("readOnly class")
+
     ###methods###
     """check methods"""
     def check_containerColumns_conformity(self):
@@ -329,6 +351,20 @@ class GraphicContainer(GraphicElement):
 
         return containerRowHeightIsConform
 
+    def check_containerMaximumRowHeight_conformity(self):
+        """
+            method used for check the containerMaximumRowHeight attribute conformity
+
+                return:
+                    bool
+        """
+        containerMaximumRowHeightIsConform = False
+
+        if QtTool.check_number_conformity(self.containerMaximumRowHeight) and self.containerMaximumRowHeight >= 0:
+            containerMaximumRowHeightIsConform = True
+
+        return containerMaximumRowHeightIsConform
+
     def check_attributes_conformity(self):
         """
             method used for check the conformity of all attributes of the class
@@ -342,7 +378,8 @@ class GraphicContainer(GraphicElement):
             if all([self.check_containerColumns_conformity(),
                     self.check_containerSpacing_conformity(),
                     self.check_containerColumnWidth_conformity(),
-                    self.check_containerRowHeight_conformity()]):
+                    self.check_containerRowHeight_conformity(),
+                    self.check_containerMaximumRowHeight_conformity()]):
                 attributesAreConform = True
 
         return attributesAreConform
@@ -459,9 +496,10 @@ class GraphicContainer(GraphicElement):
 
         return columnsCount
 
-    def get_cells(self, columnsCount: int):
+    def get_cells(self, columnsCount: int, columnWidth=0):
         """
             method used for calculate the column and the row of each visible element: each one takes the first free place
+            (columnWidth: in pixels, some elements need more rows when they are narrow, see get_rows_count)
 
                 return:
                     dict ({name: (column, row, columns, rows)})
@@ -473,15 +511,16 @@ class GraphicContainer(GraphicElement):
             if element.elementIsVisible and columnsCount > 0:
                 # a too large element takes all the columns
                 columns = min(element.elementColumns, columnsCount)
+                rows = element.get_rows_count(columns * columnWidth, GraphicElement.scale(self.containerRowHeight))
                 position = 0
 
                 while name not in cells:
                     column = position % columnsCount
                     row = position // columnsCount
-                    neededCells = {(column + x, row + y) for x in range(columns) for y in range(element.elementRows)}
+                    neededCells = {(column + x, row + y) for x in range(columns) for y in range(rows)}
 
                     if column + columns <= columnsCount and neededCells.isdisjoint(usedCells):
-                        cells[name] = (column, row, columns, element.elementRows)
+                        cells[name] = (column, row, columns, rows)
                         usedCells.update(neededCells)
 
                     position += 1
@@ -511,10 +550,14 @@ class GraphicContainer(GraphicElement):
             width, height = self.get_content_size()
             left, top, contentWidth, contentHeight = self.get_content_area(width, height)
             columnsCount = self.get_columns_count(contentWidth)
-            cells = self.get_cells(columnsCount)
+            cells = self.get_cells(columnsCount, (contentWidth + spacing) / columnsCount)
             rowCount = max([row + rows for column, row, columns, rows in cells.values()], default=1)
             cellWidth = (contentWidth + spacing) / columnsCount
             cellHeight = max((contentHeight + spacing) / rowCount, GraphicElement.scale(self.containerRowHeight) + spacing)
+
+            if self.containerMaximumRowHeight > 0:
+                cellHeight = min(cellHeight, GraphicElement.scale(self.containerMaximumRowHeight) + spacing)
+
             self.set_content_height(height - contentHeight + rowCount * cellHeight - spacing)
 
             for name, (column, row, columns, rows) in cells.items():
@@ -648,7 +691,7 @@ class GraphicContainer(GraphicElement):
 
         if self.readOnly == False:
             if self.check_attribute_type_conformity(updateData, dict):
-                for key in ["containerColumns", "containerSpacing", "containerColumnWidth", "containerRowHeight"]:
+                for key in ["containerColumns", "containerSpacing", "containerColumnWidth", "containerRowHeight", "containerMaximumRowHeight"]:
                     if key in updateData.keys():
                         setattr(self, key, updateData[key])
                         success = True
@@ -679,6 +722,7 @@ class GraphicContainer(GraphicElement):
                     'containerSpacing': self.containerSpacing,
                     'containerColumnWidth': self.containerColumnWidth,
                     'containerRowHeight': self.containerRowHeight,
+                    'containerMaximumRowHeight': self.containerMaximumRowHeight,
                     'containerElements': [element.to_dict() for element in self.get_elements().values()]
                 }
 
@@ -706,6 +750,7 @@ class GraphicContainer(GraphicElement):
                     self.containerSpacing = data['containerSpacing']
                     self.containerColumnWidth = data['containerColumnWidth']
                     self.containerRowHeight = data['containerRowHeight']
+                    self.containerMaximumRowHeight = data['containerMaximumRowHeight']
 
                     if GraphicElement.from_dict(self, data):
                         # last: the old elements are removed only if all the rest is conform
@@ -733,6 +778,7 @@ class GraphicContainer(GraphicElement):
                 containerSpacing: {self.containerSpacing}\n\
                 containerColumnWidth: {self.containerColumnWidth}\n\
                 containerRowHeight: {self.containerRowHeight}\n\
+                containerMaximumRowHeight: {self.containerMaximumRowHeight}\n\
                 containerElements: {list(self.get_elements())}\n")
         else:
             return NOT_CONFORM_TEXT

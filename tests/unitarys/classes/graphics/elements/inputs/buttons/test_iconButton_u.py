@@ -13,12 +13,21 @@ class Test_iconButton_u(CommonElementTests_u, unittest.TestCase):
                 CommonElementTests_u
 
             test list (in addition to the inherited tests):
+                icon color
                 place parts
     """
 
     coreClass = IconButton
-    values = {"buttonIcon": "A", "buttonPicturePath": ""}
-    badValues = {"buttonIcon": [1, None], "buttonPicturePath": [1, None]}
+    values = {"buttonIcon": "A", "buttonPicturePath": "", "buttonIconColor": "good"}
+    badValues = {"buttonIcon": [1, None], "buttonPicturePath": [1, None], "buttonIconColor": ["#12", 1]}
+
+    def test_icon_color(self):
+        self.instance.buttonIsMain = False
+
+        for color, partColor in [("good", "good"), ("", "text")]:
+            self.instance.buttonIconColor = color
+            self.instance.place_parts(100, 100)
+            assert self.instance.get_part("icon").partColor == partColor
 
     def test_place_parts(self):
         self.instance.inputText = "Cold"

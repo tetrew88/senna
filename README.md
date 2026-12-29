@@ -31,6 +31,7 @@ flowchart TB
 | Fichiers et dossiers | texte, json, binaire, configuration, journaux (logs) | [Fichiers et dossiers](docs/core/fichiers-et-dossiers.md) |
 | Temps | dates, durées, fuseaux horaires | [Outils et temps](docs/core/outils-et-temps.md) |
 | Interface graphique | fenêtres, boutons, jauges, thèmes, écran tactile | [Interface graphique et tactile](docs/core/graphique.md), [Éléments graphiques](docs/core/elements-graphiques.md) |
+| Accueil | applis, widgets, mods et réglages sur un écran, comme sur un téléphone | [Accueil et widgets](docs/core/accueil.md) |
 | Système | processeur, RAM, disques, système d'exploitation | [Système](docs/core/systeme.md) |
 | Programmes | lancer, arrêter, suspendre, retrouver un programme | [Programmes](docs/core/programmes.md) |
 | Surveillance | être prévenu si un programme plante, si un disque est plein, si une machine ne répond plus | [Surveillance](docs/core/surveillance.md) |

@@ -4,6 +4,7 @@
 
 | Mot | Sens |
 | --- | --- |
+| **Accueil** | l'écran principal de senna : les applis, leurs widgets, les mods et les réglages |
 | **Application** | un programme écrit par un utilisateur, que senna lance après son accord |
 | **Arrière-plan** | un travail qui se fait pendant que le reste du programme continue |
 | **Attribut** | une information d'un objet, par exemple `file.fileSize` |
@@ -35,4 +36,5 @@
 | **Signer** | ajouter à un message la preuve de son origine |
 | **Uuid** | un identifiant unique, créé tout seul |
 | **UTC** | l'heure commune à toute la planète, sans fuseau ni heure d'été |
+| **Widget** | une petite partie d'une application, visible et utilisable sur l'accueil |
 | **Verrouillé** (`readOnly`) | qui ne peut pas être modifié |

@@ -47,6 +47,7 @@ class IconButton(Button):
                 buttonIsMain: bool
                 buttonIcon: str
                 buttonPicturePath: str
+                buttonIconColor: str
 
             properties:
                 readOnly: allow to know if the class is locked, a locked class can not be modified (bool)
@@ -79,6 +80,7 @@ class IconButton(Button):
                 icon button informations:
                     buttonIcon: character shown as an icon (str)
                     buttonPicturePath: path of a picture, used in place of the character (str)
+                    buttonIconColor: color of the icon (empty: color of the text) (str)
                     elementName: name of the element, unique in its container (str)
                     elementArea: place of the element in its container, in pixels: [left, top, width, height] (list)
                     elementColumns: number of columns taken by the element in a container with columns (int)
@@ -112,6 +114,7 @@ class IconButton(Button):
                 check methods:
                     check_buttonIcon_conformity: method used for check the buttonIcon attribute conformity (return: bool)
                     check_buttonPicturePath_conformity: method used for check the buttonPicturePath attribute conformity (return: bool)
+                    check_buttonIconColor_conformity: method used for check the buttonIconColor attribute conformity (return: bool)
                     check_attributes_conformity: method used for check the conformity of all attributes of the class (return: bool)
 
                 parts methods:
@@ -129,7 +132,7 @@ class IconButton(Button):
                     __str__: method used for get the text of the class (return: str (NOT_CONFORM_TEXT if the class is not conform))
     """
 
-    def __init__(self, buttonIcon: str = "", buttonPicturePath: str = "", buttonIsMain: bool = False, inputText: str = "", elementName: str = "", elementArea: list = None, elementColumns: int = 1, elementRows: int = 1, elementIsVisible: bool = True, elementIsEnabled: bool = True, id: int = 0, readOnly: bool = True, classType: str = "IconButton", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "IconButton", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
+    def __init__(self, buttonIcon: str = "", buttonPicturePath: str = "", buttonIconColor: str = "", buttonIsMain: bool = False, inputText: str = "", elementName: str = "", elementArea: list = None, elementColumns: int = 1, elementRows: int = 1, elementIsVisible: bool = True, elementIsEnabled: bool = True, id: int = 0, readOnly: bool = True, classType: str = "IconButton", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "IconButton", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             Button.__init__(self,
                             buttonIsMain=buttonIsMain,
@@ -160,8 +163,12 @@ class IconButton(Button):
 
             if self.check_attribute_type_conformity(buttonIcon, str):
                 if self.check_attribute_type_conformity(buttonPicturePath, str):
-                    self._buttonIcon = buttonIcon
-                    self._buttonPicturePath = buttonPicturePath
+                    if GraphicElement.check_color_name_conformity(buttonIconColor):
+                        self._buttonIcon = buttonIcon
+                        self._buttonPicturePath = buttonPicturePath
+                        self._buttonIconColor = buttonIconColor
+                    else:
+                        raise TypeError("buttonIconColor must be the name of a color of the theme or #rrggbb")
                 else:
                     raise TypeError("buttonPicturePath must be str")
             else:
@@ -201,6 +208,21 @@ class IconButton(Button):
         else:
             raise PermissionError("readOnly class")
 
+    @property
+    def buttonIconColor(self):
+        return self._buttonIconColor
+
+    @buttonIconColor.setter
+    def buttonIconColor(self, value):
+        if self.readOnly == False:
+            if GraphicElement.check_color_name_conformity(value):
+                self._buttonIconColor = value
+                self.update_update_informations()
+            else:
+                raise TypeError("buttonIconColor must be the name of a color of the theme or #rrggbb")
+        else:
+            raise PermissionError("readOnly class")
+
     ###methods###
     """check methods"""
     def check_buttonIcon_conformity(self):
@@ -231,6 +253,20 @@ class IconButton(Button):
 
         return buttonPicturePathIsConform
 
+    def check_buttonIconColor_conformity(self):
+        """
+            method used for check the buttonIconColor attribute conformity
+
+                return:
+                    bool
+        """
+        buttonIconColorIsConform = False
+
+        if GraphicElement.check_color_name_conformity(self.buttonIconColor):
+            buttonIconColorIsConform = True
+
+        return buttonIconColorIsConform
+
     def check_attributes_conformity(self):
         """
             method used for check the conformity of all attributes of the class
@@ -242,7 +278,8 @@ class IconButton(Button):
 
         if Button.check_attributes_conformity(self):
             if all([self.check_buttonIcon_conformity(),
-                    self.check_buttonPicturePath_conformity()]):
+                    self.check_buttonPicturePath_conformity(),
+                    self.check_buttonIconColor_conformity()]):
                 attributesAreConform = True
 
         return attributesAreConform
@@ -273,7 +310,12 @@ class IconButton(Button):
 
         iconHeight = height - textHeight
         margin = iconHeight * 0.15
-        self.get_part("icon").update({"elementArea": [0, margin, width, iconHeight - 2 * margin], "partText": self.buttonIcon, "partPicturePath": self.buttonPicturePath, "partColor": self.get_text_color()})
+        iconColor = self.buttonIconColor
+
+        if iconColor == "":
+            iconColor = self.get_text_color()
+
+        self.get_part("icon").update({"elementArea": [0, margin, width, iconHeight - 2 * margin], "partText": self.buttonIcon, "partPicturePath": self.buttonPicturePath, "partColor": iconColor})
         self.get_part("text").update({"elementArea": [4, iconHeight - margin / 2, max(0, width - 8), textHeight], "partSize": "smallText"})
 
     """update methods"""
@@ -288,7 +330,7 @@ class IconButton(Button):
 
         if self.readOnly == False:
             if self.check_attribute_type_conformity(updateData, dict):
-                for key in ["buttonIcon", "buttonPicturePath"]:
+                for key in ["buttonIcon", "buttonPicturePath", "buttonIconColor"]:
                     if key in updateData.keys():
                         setattr(self, key, updateData[key])
                         success = True
@@ -316,7 +358,8 @@ class IconButton(Button):
             if self.check_attribute_type_conformity(superData, dict):
                 data = {
                     'buttonIcon': self.buttonIcon,
-                    'buttonPicturePath': self.buttonPicturePath
+                    'buttonPicturePath': self.buttonPicturePath,
+                    'buttonIconColor': self.buttonIconColor
                 }
 
                 # add the attributes of the mother
@@ -341,6 +384,7 @@ class IconButton(Button):
                 try:
                     self.buttonIcon = data['buttonIcon']
                     self.buttonPicturePath = data['buttonPicturePath']
+                    self.buttonIconColor = data['buttonIconColor']
 
                     if Button.from_dict(self, data):
                         success = True
@@ -364,6 +408,7 @@ class IconButton(Button):
         if self.check_conformity():
             return (f"{Button.__str__(self)}\
                 buttonIcon: {self.buttonIcon}\n\
-                buttonPicturePath: {self.buttonPicturePath}\n")
+                buttonPicturePath: {self.buttonPicturePath}\n\
+                buttonIconColor: {self.buttonIconColor}\n")
         else:
             return NOT_CONFORM_TEXT

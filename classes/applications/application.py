@@ -178,6 +178,7 @@ class Application(MainClass):
                 methods written by the user in its daughter:
                     on_start: work of the application (return: None)
                     on_stop: last work of the application, before its end (return: None)
+                    create_widget: method written again by the user in its daughter if its application has a widget for the home page: a small container with a few elements (return: GraphicContainer (None: no widget))
 
                 methods used in the code of the application:
                     wait_stop: method used for wait until senna asks to the application to stop (return: bool (True if the application must stop))
@@ -185,8 +186,17 @@ class Application(MainClass):
                     ask_stop: method used by the application for stop itself (return: None)
                     write_log: method used for write a message in the log of the application (return: bool)
                     get_data_path: method used for get the path of a file in the data folder of the application (return: str)
-                    listen_system_requests: method used by run for stop correctly when the computer asks it (return: bool)
                     run: method used by launch for execute the application until its end (return: int (exit code of the program))
+                    prepare_start: method used by run for do the work of senna before on_start (return: None)
+
+                widget methods:
+                    start_widget: method used for give the widget of the application to the home page, if create_widget gives one (return: bool (False if the application has no widget))
+                    receive_widget_change: method called when the user touches the widget on the home page: the element takes the value, then calls its changeMethod (return: None)
+                    write_error: method called when a method used by an element raises an error: the application continues, the error is in the log (return: bool)
+                    stop_widget: method used for remove the widget from the home page, at the end of the application (return: None)
+
+                system methods:
+                    listen_system_requests: method used by run for stop correctly when the computer asks it (return: bool)
 
                 sheet methods:
                     get_sheet: method used for get the values of the sheet from the class (return: dict)
@@ -268,6 +278,9 @@ class Application(MainClass):
                                         # monitor which watches the application, and name of the application in this monitor
                                         self._applicationMonitor = None
                                         self._applicationMonitorName = ""
+
+                                        # link with the home page, if the application has a widget
+                                        self._widgetServer = None
 
                                         # used by the program of the application: set when the application must stop
                                         self._stopRequest = threading.Event()
@@ -655,6 +668,16 @@ class Application(MainClass):
         """
         pass
 
+    def create_widget(self):
+        """
+            method written again by the user in its daughter if its application has a widget for the home page: a small container with a few elements
+            (called before on_start; keep the elements in attributes, on_start can then change them: the home page follows by itself)
+
+                return:
+                    GraphicContainer (None: no widget)
+        """
+        return None
+
     """methods used in the code of the application"""
     def is_stop_asked(self):
         """
@@ -737,6 +760,7 @@ class Application(MainClass):
         self.write_log("application started")
 
         try:
+            self.prepare_start()
             self.on_start()
             self.wait_stop()
         except SystemExit as request:
@@ -753,6 +777,8 @@ class Application(MainClass):
             except Exception:
                 self.write_log(traceback.format_exc(), "ERROR")
 
+            self.stop_widget()
+
         # a stop asked is never a crash: the application must not be started again by a monitor
         if self.is_stop_asked():
             exitCode = APPLICATION_SUCCESS_CODE
@@ -761,6 +787,74 @@ class Application(MainClass):
 
         return exitCode
 
+    def prepare_start(self):
+        """
+            method used by run for do the work of senna before on_start
+
+                return:
+                    None
+        """
+        self.start_widget()
+
+    """widget methods"""
+    def start_widget(self):
+        """
+            method used for give the widget of the application to the home page, if create_widget gives one
+
+                return:
+                    bool (False if the application has no widget)
+        """
+        success = False
+        widget = self.create_widget()
+
+        if widget is not None:
+            # imported here: an application without widget does not need the graphic classes
+            from classes.applications.widgets.widgetServer import WidgetServer
+            from classes.tools.qtTools.qtTool import QtTool
+
+            # an error of the changeMethod of an element is written in the log, the application continues
+            QtTool.set_error_method(self.write_error)
+
+            self._widgetServer = WidgetServer(applicationDirectory=self.applicationDirectory, readOnly=False)
+            self._widgetServer.set_change_method(self.receive_widget_change)
+
+            if self._widgetServer.set_widget(widget):
+                success = self._widgetServer.start()
+            else:
+                self.write_log("create_widget must give a graphic container", "ERROR")
+
+        return success
+
+    def receive_widget_change(self, element, value):
+        """
+            method called when the user touches the widget on the home page: the element takes the value, then calls its changeMethod
+
+                return:
+                    None
+        """
+        element.receive_change(value)
+
+    def write_error(self, error):
+        """
+            method called when a method used by an element raises an error: the application continues, the error is in the log
+
+                return:
+                    bool
+        """
+        return self.write_log("".join(traceback.format_exception(error)), "ERROR")
+
+    def stop_widget(self):
+        """
+            method used for remove the widget from the home page, at the end of the application
+
+                return:
+                    None
+        """
+        if self._widgetServer is not None:
+            self._widgetServer.stop()
+            self._widgetServer = None
+
+    """system methods"""
     def listen_system_requests(self):
         """
             method used by run for stop correctly when the computer asks it (example: Linux when it is switched off)
