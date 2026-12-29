@@ -109,7 +109,7 @@ class Test_application_f(ApplicationTests, unittest.TestCase):
         with mock.patch.object(ProcessTool, "get_process_exit_code", return_value=None):
             assert ProcessTool.kill_process(first.applicationProcess.processPid) == True
             # in a virtual environment of Windows, the real python ends just after its parent
-        assert self.wait_until(lambda: second.get_state() == "crashed") == True
+            assert self.wait_until(lambda: second.get_state() == "crashed") == True
 
     def test_scenario_saved_application(self):
         application = self.create_application(author="tetrew")
