@@ -103,6 +103,7 @@ TEST_VALUES = {
     "targetMonitorReachableHostCount": (1, 2),
     "targetMonitorModCount": (3, 4),
     "targetMonitorEnabledModCount": (1, 2),
+    "targetMonitorEventCount": (3, 4),
     "targetRegistryClassesCount": (2800, 2900),
     "targetRegistryModClassesCount": (1, 2),
     "targetRegistryIsLocked": (True, False),
@@ -205,6 +206,12 @@ TEST_VALUES = {
     "folderPath": ("testFolderPath", "otherFolderPath"),
     "messageAction": ("testMessageAction", "otherMessageAction"),
     "monitorAction": ("testMonitorAction", "otherMonitorAction"),
+
+    # alert values: event monitor
+    "alertName": ("testAlertName", "otherAlertName"),
+    "alertEventName": ("testAlertEventName", "otherAlertEventName"),
+    "alertSourceName": ("testAlertSourceName", "otherAlertSourceName"),
+    "alertEventCount": (5, 6),
     "networkPort": (5050, 6060),
     "applicationAction": ("testApplicationAction", "otherApplicationAction"),
     "applicationName": ("testApplicationName", "otherApplicationName"),

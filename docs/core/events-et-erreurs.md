@@ -163,6 +163,7 @@ Les outils et les objets (`FileTool`, `File`...) ne créent **pas** d'event eux-
 | `NetworkMonitor` | `HostRegistered`, `HostUnregistered`, `HostReachable`, `HostUnreachable`, `HostSlow`, `HostResponseNormalized`, `HostDiscovered`, `HostLost`, `FailedCreateHost` |
 | `ApplicationMonitor` | `ApplicationDiscovered`, `ApplicationFilesChanged`, `ApplicationRemoved`, `ApplicationAuthorized`, `ApplicationAuthorizationRevoked`, `ApplicationNotAuthorized`, `ApplicationNotFound`, `ApplicationRestartLimitReached`, `FailedAuthorizeApplication`, `ApplicationRegistered`, `ApplicationUnregistered`, `ApplicationStarted`, `ApplicationStopped`, `ApplicationRestarted`, `ApplicationCrashed`, `FailedRegisterApplication`, `FailedStartApplication`, `FailedStopApplication`, `FailedRestartApplication` |
 | `ModMonitor` | `ModDiscovered`, `ModFilesChanged`, `ModCrashed`, `ModRemoved` |
+| `EventMonitor` | `RepeatedErrorDetected`, `RepeatedErrorEnded`, `EventFloodDetected`, `EventFloodEnded`, `SilentSourceDetected`, `SilentSourceEnded`, `UntreatedErrorDetected`, `UntreatedErrorEnded` |
 | `NetworkServer` | `NetworkServerStarted`, `NetworkServerStopped`, `NetworkServerClientConnected`, `NetworkServerClientDisconnected`, `NetworkServerClientRefused`, et les échecs |
 | `NetworkClient` | `NetworkClientStarted`, `NetworkClientStopped`, `NetworkClientConnected`, `NetworkClientDisconnected`, et les échecs |
 | `NetworkServer` et `NetworkClient` | `MessageSent`, `MessageReceived`, `MessageRefused`, `MessageTooOld`, `MessageAlreadyReceived`, `InvalidMessageSignature`, `FailedSendMessage`, `FailedReceiveMessage` |
@@ -180,6 +181,8 @@ flowchart LR
 ```
 
 Si ton `on_event` plante, l'erreur est écrite dans le journal, et la surveillance continue.
+
+Pour repérer une erreur qui revient sans arrêt, ou une classe qui ne donne plus d'event, transmets les events à un [`EventMonitor`](surveillance.md#eventmonitor--les-events).
 
 ## Écrire son propre event
 

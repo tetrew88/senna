@@ -26,6 +26,7 @@ from classes.messages.message import Message
 from classes.mods.mod import Mod
 from classes.mods.modManager import ModManager
 from classes.monitors.applicationMonitor import ApplicationMonitor
+from classes.monitors.eventMonitor import EventMonitor
 from classes.monitors.modMonitor import ModMonitor
 from classes.monitors.monitor import Monitor
 from classes.monitors.networkMonitor import NetworkMonitor
@@ -1005,6 +1006,40 @@ class ModMonitorTarget(MonitorTarget):
         manager = ModManager(modsDirectory="valeur-secrete", readOnly=False)
         manager.add_mod(Mod(modName="jeton-secret", modDescription="compte-secret", readOnly=False))
         monitor.set_mod_manager(manager)
+        yield monitor
+
+        yield from MonitorTarget.get_secret_sources(self, directory)
+
+
+class EventMonitorTarget(MonitorTarget):
+    """
+        target: a monitor which follows the events of the other classes
+    """
+    targetClass = EventMonitor
+    targetAttributes = {
+        **MonitorTarget.targetAttributes,
+        "targetMonitorEventCount": "monitorEventCount",
+        "targetMonitorAlertCount": "monitorAlertCount"
+    }
+    defaultValues = {
+        **MonitorTarget.defaultValues,
+        "targetMonitorEventCount": 0,
+        "targetMonitorAlertCount": 0
+    }
+
+    def build_source(self):
+        monitor = MonitorTarget.build_source(self)
+
+        # two received events, one alert
+        assert monitor.receive_event(Event()) and monitor.receive_event(Event())
+        monitor.update_alert("repeatedError", "test alert", True)
+
+        return monitor
+
+    def get_secret_sources(self, directory: str):
+        # the received events can contain some secrets
+        monitor = MonitorTarget.build_source(self)
+        monitor.receive_event(Event(event="valeur-secrete", subEvent="jeton-secret", extraData={"password": "compte-secret"}))
         yield monitor
 
         yield from MonitorTarget.get_secret_sources(self, directory)

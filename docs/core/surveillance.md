@@ -12,6 +12,7 @@ classDiagram
     Monitor <|-- SystemMonitor
     Monitor <|-- NetworkMonitor
     Monitor <|-- ModMonitor
+    Monitor <|-- EventMonitor
     ProcessMonitor <|-- ApplicationMonitor
     class Monitor {
         +monitorName
@@ -30,6 +31,7 @@ classDiagram
 | `NetworkMonitor` | des machines du réseau | non : il prévient |
 | `ApplicationMonitor` | les applications des utilisateurs | oui : il lance et relance celles qui sont autorisées |
 | `ModMonitor` | les mods d'un `ModManager` | non : il prévient |
+| `EventMonitor` | les events des autres classes | non : il prévient |
 
 ## La vie d'un moniteur
 
@@ -291,6 +293,77 @@ monitor.stop_discovery()
 ```
 
 L'event `HostDiscovered` arrive quand une machine apparaît, et `HostLost` quand elle disparaît. Le fonctionnement de la recherche est expliqué dans la page [Réseau](reseau.md#trouver-les-machines-toutes-seules).
+
+## EventMonitor : les events
+
+Les autres moniteurs surveillent des programmes, des machines ou des mods. `EventMonitor` surveille leurs **events** : tu les lui transmets, il les compte et signale ce qui n'est pas normal. Il ne modifie et ne bloque **jamais** un event.
+
+```python
+from classes.events.errors.error import Error
+from classes.events.monitorEvents.eventMonitorEvents.eventMonitorAlertEvents.repeatedErrorDetected import RepeatedErrorDetected
+from classes.monitors.eventMonitor import EventMonitor
+from classes.monitors.networkMonitor import NetworkMonitor
+
+
+class MyEventMonitor(EventMonitor):
+    def on_event(self, event):
+        if isinstance(event, RepeatedErrorDetected):
+            print(event.alertEventName, "revient sans arrêt, source :", event.alertSourceName)
+
+
+eventMonitor = MyEventMonitor(monitorName="events", maxRepeatedErrors=3, readOnly=False)
+
+
+class MyNetworkMonitor(NetworkMonitor):
+    def on_event(self, event):
+        eventMonitor.receive_event(event)       # une ligne dans chaque classe à suivre
+
+
+networkMonitor = MyNetworkMonitor(monitorName="réseau", sourceName="réseau", readOnly=False)
+
+# pour essayer sans attendre une vraie panne
+for number in range(3):
+    networkMonitor.emit_event(Error(sourceName="réseau"))
+
+eventMonitor.check()                            # Error revient sans arrêt, source : réseau
+print(eventMonitor.get_event_counts())          # {'Error': 3}
+print(list(eventMonitor.get_alerts()))          # ['repeatedError: Error: réseau']
+```
+
+> Donne un `sourceName` différent à chaque classe suivie. Sinon elles ont toutes le même, et tu ne sais pas d'où vient le problème.
+
+```mermaid
+flowchart LR
+    network["NetworkMonitor"] -->|on_event| receive
+    process["ProcessMonitor"] -->|on_event| receive
+    server["NetworkServer"] -->|on_event| receive
+    receive["receive_event<br/>compte l'event"] --> check["Vérification suivante"]
+    check -->|"rien d'anormal"| silence["Aucun event"]
+    check -->|"début ou fin d'une alerte"| alert["Journal, puis on_event<br/>de l'EventMonitor"]
+```
+
+| Alerte | Commence | Se termine | Réglages |
+| --- | --- | --- | --- |
+| `RepeatedErrorDetected` | la même erreur de la même source arrive 5 fois en 10 minutes | 10 minutes sans cette erreur | `maxRepeatedErrors`, `repeatedErrorPeriod` |
+| `EventFloodDetected` | une source donne 300 events en 1 minute | moins de la moitié | `maxSourceEvents`, `sourceEventPeriod` |
+| `SilentSourceDetected` | une source de `watch_source` ne donne plus d'event | elle en donne un | `watch_source(nom, durée)` |
+| `UntreatedErrorDetected` | une erreur attend `treat()` depuis trop longtemps | toutes sont traitées | `untreatedErrorDelay` |
+
+La fin d'une alerte a son propre event : `RepeatedErrorEnded`, `EventFloodEnded`, `SilentSourceEnded`, `UntreatedErrorEnded`. La valeur `0` désactive `maxRepeatedErrors`, `maxSourceEvents` et `untreatedErrorDelay`. Ce dernier est **désactivé au départ**, car senna n'appelle pas `treat()` lui-même : active-le si ton programme le fait.
+
+| Méthode | Effet |
+| --- | --- |
+| `receive_event(event)` | transmet un event. Renvoie `False` s'il est ignoré |
+| `watch_source(nom, durée)`, `unwatch_source(nom)` | prévient, ou non, quand cette source se tait |
+| `get_alerts()` | les alertes en cours |
+| `get_event_counts()`, `get_source_counts()` | le nombre d'events par classe, par source |
+| `get_untreated_errors()` | les erreurs à traiter |
+| `reset_counts()` | remet les compteurs à zéro |
+
+- Une « erreur » est une `Error`, un plantage (`ProcessCrashed`, `ApplicationCrashed`, `ModCrashed`), ou un event de niveau 2 ou 3 comme `HostUnreachable`. Pour changer cette règle, réécris `is_error`.
+- Les events de routage et ceux des `EventMonitor` sont toujours ignorés : sinon deux moniteurs qui se suivent ne s'arrêteraient jamais. Pour en ignorer d'autres, réécris `is_event_ignored`.
+- `receive_event` n'attend jamais : tu peux l'appeler depuis n'importe quel `on_event`.
+- Le texte des events n'est jamais écrit dans le journal ou dans une alerte : seulement le nom de leur classe, leur source et leur nombre.
 
 ## Créer son propre moniteur
 

@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`Monitor`](#monitor) · [`ModMonitor`](#modmonitor) · [`NetworkMonitor`](#networkmonitor) · [`ProcessMonitor`](#processmonitor) · [`SystemMonitor`](#systemmonitor) · [`ApplicationMonitor`](#applicationmonitor)
+Classes de cette page : [`Monitor`](#monitor) · [`EventMonitor`](#eventmonitor) · [`ModMonitor`](#modmonitor) · [`NetworkMonitor`](#networkmonitor) · [`ProcessMonitor`](#processmonitor) · [`SystemMonitor`](#systemmonitor) · [`ApplicationMonitor`](#applicationmonitor)
 
 ## Monitor
 
@@ -218,6 +218,332 @@ get the log of the monitor, with its informations
 Renvoie : LogFile (None if the monitor has no log)
 
 **Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
+
+## EventMonitor
+
+Fichier : [`classes/monitors/eventMonitor.py`](../../../classes/monitors/eventMonitor.py) · Hérite de : `Monitor`
+
+```text
+class which follows the events of the other classes and signals the unusual situations: repeated errors, too many events, silent sources, untreated errors
+(it only signals: it never modifies, treats or blocks an event)
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `maxRepeatedErrors: int = 5`
+- `repeatedErrorPeriod: float = 600.0`
+- `maxSourceEvents: int = 300`
+- `sourceEventPeriod: float = 60.0`
+- `untreatedErrorDelay: float = 0.0`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `maxRepeatedErrors` | oui | number of times the same error of the same source can come during the period before the alert (int (0: not checked)) |
+| `repeatedErrorPeriod` | oui | duration of this period, in seconds: the alert ends after a whole period without this error (float) |
+| `maxSourceEvents` | oui | number of events a source can give during the period before the alert (int (0: not checked)) |
+| `sourceEventPeriod` | oui | duration of this period, in seconds: the alert ends when there are less than half of the events (float) |
+| `untreatedErrorDelay` | oui | duration given to the program for treat an error, in seconds, see treat of Event (float (0: not checked)) |
+| `monitorEventCount` | non | number of received events, without the ignored ones (int) |
+| `monitorErrorCount` | non | number of errors in these events, see is\_error (int) |
+| `monitorLastEventDatetime` | non | datetime of the last received event, in UTC (datetime (None: no event)) |
+| `monitorAlertCount` | non | number of alerts in progress (int) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_recent_count` *(statique)*
+
+```python
+get_recent_count(times, period: float, now: float)
+```
+
+```text
+count the times which are in the period
+(times and now are given by time.monotonic: clock which never goes back, even if the hour of the computer is changed)
+```
+
+Renvoie : int
+
+#### `receive_event`
+
+```python
+receive_event(event: Event)
+```
+
+```text
+give an event to the monitor: call it in the on_event of each class to follow
+    - the event is only counted here, the alerts are given by the next check: the class which calls never waits
+    - a locked monitor continues to receive
+
+    example:
+        class MyServer(NetworkServer):
+            def on_event(self, event):
+                eventMonitor.receive_event(event)
+```
+
+Renvoie : bool (False if the value is not an event, or if the event is ignored)
+
+#### `count_name`
+
+```python
+count_name(counts: dict, name: str)
+```
+
+```text
+method used by receive_event for count an event under a name
+(too many different names: the new ones are counted together, under OTHER_EVENT_NAMES)
+```
+
+Renvoie : None
+
+#### `add_event_time`
+
+```python
+add_event_time(eventTimes: dict, eventName: str, sourceName: str, maxCount: int, period: float, now: float)
+```
+
+```text
+method used by receive_event for keep the time of an event
+(only the last times are kept: when the oldest one is in the period, the limit is reached)
+```
+
+Renvoie : None
+
+#### `is_event_ignored`
+
+```python
+is_event_ignored(event: Event)
+```
+
+```text
+know if an event must not be followed: written again for ignore other events
+(keep the result of the EventMonitor: without it, two monitors which follow each other would never stop)
+
+    example:
+        class MyEventMonitor(EventMonitor):
+            def is_event_ignored(self, event):
+                return EventMonitor.is_event_ignored(self, event) or isinstance(event, MessageReceived)
+```
+
+Renvoie : bool
+
+#### `is_error`
+
+```python
+is_error(event: Event)
+```
+
+```text
+know if an event announces a problem: written again for add or remove some events
+(an Error, a crash, or an event whose level is medium or high, example: HostUnreachable)
+```
+
+Renvoie : bool
+
+#### `watch_source`
+
+```python
+watch_source(sourceName: str, maxSilence: float = 0)
+```
+
+```text
+be warned when a source does not give any event anymore
+    - sourceName: sourceName of the class which gives the events
+    - maxSilence: duration in seconds without event before the alert, it starts now
+```
+
+Renvoie : bool (False if the monitor is locked, or if a value is not conform)
+
+#### `unwatch_source`
+
+```python
+unwatch_source(sourceName: str)
+```
+
+```text
+stop to watch the silence of a source, its events are still counted
+```
+
+Renvoie : bool (False if the monitor is locked, or if the source is not watched)
+
+#### `get_watched_sources`
+
+```python
+get_watched_sources()
+```
+
+```text
+get the sources watched by watch_source
+```
+
+Renvoie : dict ({name of the source: maximum duration of its silence, in seconds})
+
+#### `get_event_counts`
+
+```python
+get_event_counts()
+```
+
+```text
+get the number of received events of each class
+```
+
+Renvoie : dict ({name of the class: number of events})
+
+#### `get_source_counts`
+
+```python
+get_source_counts()
+```
+
+```text
+get the number of received events of each source
+```
+
+Renvoie : dict ({name of the source: number of events})
+
+#### `get_untreated_errors`
+
+```python
+get_untreated_errors()
+```
+
+```text
+get the errors which wait for treat since more than untreatedErrorDelay, the oldest first
+(these are the received events, not copies: the program can call their treat method)
+```
+
+Renvoie : list of Event
+
+#### `get_alerts`
+
+```python
+get_alerts()
+```
+
+```text
+get the alerts in progress
+```
+
+Renvoie : dict ({name of the alert: event which started it})
+
+#### `get_alert_name`
+
+```python
+get_alert_name(alertName: str, eventName: str = '', sourceName: str = '')
+```
+
+```text
+get the name of an alert: each error and each source has its own alerts
+(alertName: REPEATED_ERROR_ALERT, EVENT_FLOOD_ALERT, SILENT_SOURCE_ALERT or UNTREATED_ERROR_ALERT)
+```
+
+Renvoie : str (example: "repeatedError: HostUnreachable: garage")
+
+#### `reset_counts`
+
+```python
+reset_counts()
+```
+
+```text
+start again all the counts from 0 (the alerts in progress and the watched sources do not change)
+```
+
+Renvoie : bool (False if the monitor is locked)
+
+#### `check_repeated_errors`
+
+```python
+check_repeated_errors()
+```
+
+```text
+check the errors which come back again and again
+(the alert ends after a whole period without this error)
+```
+
+Renvoie : bool (True if there is no alert)
+
+#### `check_event_floods`
+
+```python
+check_event_floods()
+```
+
+```text
+check the number of events of each source
+(the alert ends when there are less than half of the maximum: a number which moves around only one limit would give an alert at each check)
+```
+
+Renvoie : bool (True if there is no alert)
+
+#### `check_event_times`
+
+```python
+check_event_times(alertName: str, eventTimes: dict, period: float, normalCount: float)
+```
+
+```text
+method used by check_repeated_errors and check_event_floods: start the alerts whose limit is reached, end the others
+(normalCount: the alert ends when there are less events than this number in the period)
+```
+
+Renvoie : bool (True if there is no alert)
+
+#### `check_silent_sources`
+
+```python
+check_silent_sources()
+```
+
+```text
+check the silence of the sources given to watch_source
+```
+
+Renvoie : bool (True if there is no alert)
+
+#### `check_untreated_errors`
+
+```python
+check_untreated_errors()
+```
+
+```text
+check the errors which wait for treat since too long: only one alert for all of them, see get_untreated_errors
+```
+
+Renvoie : bool (True if there is no alert)
+
+#### `end_unwatched_alerts`
+
+```python
+end_unwatched_alerts(alertName: str, watchedNames: list)
+```
+
+```text
+end the alerts of what is not watched anymore: source removed by unwatch_source, or setting changed
+(alertName: only the alerts of this kind are checked)
+```
+
+Renvoie : list of str (names of the ended alerts)
+
+#### `update_alert`
+
+```python
+update_alert(alertName: str, name: str, isAlert: bool, eventName: str = '', sourceName: str = '', eventCount: int = 0, subEvent: str = '')
+```
+
+```text
+start or end an alert and emit its event, nothing is done if the situation does not change
+    - alertName: kind of alert, its classes are the "alertNameDetected" and the "alertNameEnded" of get_event_classes
+    - name: name of the alert in get_alerts, see get_alert_name
+```
+
+Renvoie : str (ALERT\_STARTED, ALERT\_ENDED or ALERT\_UNCHANGED)
+
+**Méthodes de ses mères réécrites par cette classe** : `execute_check`, `get_event_classes`, `get_event_text`, `get_event_log_level`, `update`, `to_dict`, `from_dict`
 
 ## ModMonitor
 
