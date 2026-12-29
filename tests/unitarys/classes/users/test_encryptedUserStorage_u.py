@@ -22,6 +22,7 @@ class Test_encryptedUserStorage_u(UsersTests, CommonClassTests_u, unittest.TestC
                 open
                 given key
                 bad content
+                file used by another program
                 lock
                 lock of windows
     """
@@ -94,6 +95,20 @@ class Test_encryptedUserStorage_u(UsersTests, CommonClassTests_u, unittest.TestC
             assert self.instance.read_data() is None
 
         assert self.instance.write_data({"users": [b"bytes"]}) == False
+
+    def test_file_used_by_another_program(self):
+        # Windows refuses to replace a file while another program reads it: the storage tries again
+        assert self.instance.open() == True
+        writeMethod = EncryptedFileTool.write_encrypted_file
+        refusals = [False, False]
+
+        def write(*values):
+            return refusals.pop() if refusals != [] else writeMethod(*values)
+
+        with mock.patch.object(EncryptedFileTool, "write_encrypted_file", side_effect=write) as method:
+            assert self.instance.save_user(User(userName="lea")) == True
+        assert method.call_count == 3
+        assert self.instance.read_users()[0].userName == "lea"
 
     def test_lock(self):
         assert self.instance.open() == True

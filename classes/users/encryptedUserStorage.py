@@ -364,10 +364,22 @@ class EncryptedUserStorage(UserStorage):
         success = False
 
         if self._storageKey != "":
+            content = None
+
             try:
-                success = EncryptedFileTool.write_encrypted_file(self.storagePath, json.dumps(data).encode(BYTES_ENCODING), self._storageKey)
+                content = json.dumps(data).encode(BYTES_ENCODING)
             except Exception as error:
-                success = False
+                content = None
+
+            if content is not None:
+                # several tries: Windows refuses to replace a file during its reading by another program
+                limit = time.monotonic() + USERS_READ_DURATION
+
+                while success == False and time.monotonic() < limit:
+                    success = EncryptedFileTool.write_encrypted_file(self.storagePath, content, self._storageKey)
+
+                    if success == False:
+                        time.sleep(USERS_LOCK_INTERVAL)
 
             if success:
                 # the content is already encrypted: a system without permissions does not prevent the use of the accounts
