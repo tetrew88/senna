@@ -97,6 +97,8 @@ TEST_VALUES = {
     "targetMonitorAlertCount": (5, 6),
     "targetMonitorHostCount": (3, 4),
     "targetMonitorReachableHostCount": (1, 2),
+    "targetMonitorModCount": (3, 4),
+    "targetMonitorEnabledModCount": (1, 2),
     "targetRegistryClassesCount": (2800, 2900),
     "targetRegistryModClassesCount": (1, 2),
     "targetRegistryIsLocked": (True, False),

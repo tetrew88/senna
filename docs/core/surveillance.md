@@ -11,6 +11,8 @@ classDiagram
     Monitor <|-- ProcessMonitor
     Monitor <|-- SystemMonitor
     Monitor <|-- NetworkMonitor
+    Monitor <|-- ModMonitor
+    ProcessMonitor <|-- ApplicationMonitor
     class Monitor {
         +monitorName
         +monitorInterval : en secondes
@@ -26,6 +28,8 @@ classDiagram
 | `ProcessMonitor` | des programmes | oui : il relance ceux qui plantent |
 | `SystemMonitor` | l'ordinateur | non : il prévient |
 | `NetworkMonitor` | des machines du réseau | non : il prévient |
+| `ApplicationMonitor` | les applications des utilisateurs | oui : il lance et relance celles qui sont autorisées |
+| `ModMonitor` | les mods d'un `ModManager` | non : il prévient |
 
 ## La vie d'un moniteur
 
@@ -96,6 +100,109 @@ Un programme `crashed` est relancé à la vérification suivante. Un programme `
 
 - Un programme est abandonné après **5 relances en 10 minutes** : il plante sûrement à chaque fois. Les deux nombres se règlent avec `maxProcessRestarts` et `processRestartPeriod`.
 - Quand le moniteur s'arrête, les programmes **continuent**. Au prochain démarrage, il les retrouve grâce à leur commande, sans les lancer en double.
+
+## ApplicationMonitor : les applications
+
+`ApplicationMonitor` est un `ProcessMonitor` qui connaît les [applications](applications.md) d'un dossier. Il lance avec senna celles dont la fiche contient `"startsWithSenna": true`, relance celles qui plantent, et signale les nouvelles et celles dont un fichier a changé. Il ne lance **jamais** une application que l'utilisateur n'a pas autorisée.
+
+```python
+from classes.events.applicationEvents.applicationOperationEvents.applicationDiscovered import ApplicationDiscovered
+from classes.events.applicationEvents.applicationOperationEvents.applicationFilesChanged import ApplicationFilesChanged
+from classes.monitors.applicationMonitor import ApplicationMonitor
+
+
+class MyMonitor(ApplicationMonitor):
+    def on_event(self, event):
+        if isinstance(event, (ApplicationDiscovered, ApplicationFilesChanged)):
+            print(event.targetApplicationName, "attend ton autorisation")
+
+
+monitor = MyMonitor(monitorName="applications", applicationsDirectory="applications", logFilePath="logs/applications.log", readOnly=False)
+monitor.start()
+monitor.wait(2)
+
+for name in monitor.get_unauthorized_applications():
+    application = monitor.get_application(name)
+    checksum = application.applicationChecksum          # l'empreinte de ce que l'utilisateur voit
+    print(name, application.applicationVersion, ":", application.applicationDescription)
+
+    if input("Autoriser cette application ? (oui/non) ") == "oui":
+        monitor.authorize_application(name, checksum)
+
+monitor.wait()
+```
+
+> Lis l'empreinte **avant** de poser la question. Le moniteur relit les fichiers qui changent : si l'un d'eux change pendant que l'utilisateur réfléchit, l'autorisation est refusée, car il n'a pas vu ce nouveau contenu.
+
+```mermaid
+flowchart TD
+    found["Application trouvée"] --> ok{"Autorisée ?"}
+    ok -->|non| signal["Signalée une seule fois,<br/>elle attend l'utilisateur"]
+    signal -->|"authorize_application"| ok
+    ok -->|oui| starts{"startsWithSenna,<br/>ou déjà en cours ?"}
+    starts -->|non| ready["Prête : start_application(nom)"]
+    starts -->|oui| running["En cours et surveillée"]
+    ready --> running
+    running -->|plantage| files{"Ses fichiers sont-ils<br/>toujours autorisés ?"}
+    files -->|oui| running
+    files -->|non| signal
+    running -->|"trop de plantages"| abandoned["Abandonnée"]
+    abandoned -->|"fichiers corrigés<br/>puis autorisés"| running
+```
+
+| Méthode | Effet |
+| --- | --- |
+| `get_application_names()`, `get_application(nom)` | les applications connues |
+| `get_unauthorized_applications()` | celles à montrer à l'utilisateur |
+| `authorize_application(nom, empreinte)` | garde l'accord de l'utilisateur |
+| `revoke_application_authorization(nom)` | retire l'accord. L'application en cours continue, mais ne sera plus relancée |
+| `start_application(nom)` | lance. Si elle n'est pas autorisée, elle sera lancée dès qu'elle le sera |
+| `stop_application(nom)` | arrête : le moniteur ne la relance pas |
+| `restart_application(nom)` | arrête puis relance |
+
+- Une application en cours dont les fichiers changent **continue** avec son ancien code. Elle ne sera relancée qu'après une nouvelle autorisation.
+- Les deux limites des relances sont celles du `ProcessMonitor`.
+- Quand senna s'arrête, les applications continuent. Au prochain démarrage, elles sont retrouvées, pas lancées en double.
+- Deux applications ne peuvent pas avoir le même nom : la seconde est refusée, avec l'event `FailedRegisterApplication`.
+
+## ModMonitor : les mods
+
+Un [`ModManager`](mods.md) ne cherche les mods que quand tu le demandes. `ModMonitor` le fait pour lui pendant que senna travaille, et prévient. Il n'autorise, n'active et ne désactive **jamais** un mod : c'est l'utilisateur qui décide.
+
+```python
+from classes.mods.modManager import ModManager
+from classes.monitors.modMonitor import ModMonitor
+
+
+class MyMonitor(ModMonitor):
+    def on_event(self, event):
+        print(self.get_event_text(event))
+
+
+manager = ModManager(modsDirectory="mods", readOnly=False)
+manager.find_mods()
+manager.enable_mods()
+
+monitor = MyMonitor(monitorName="mods", logFilePath="logs/surveillance-mods.log", readOnly=False)
+monitor.set_mod_manager(manager)
+monitor.start()
+monitor.wait(2)
+
+print("à montrer à l'utilisateur :", monitor.get_unauthorized_mods())
+monitor.stop()
+```
+
+| Event | Quand |
+| --- | --- |
+| `ModDiscovered` | un nouveau mod, jamais autorisé |
+| `ModFilesChanged` | un fichier n'est plus celui que l'utilisateur a autorisé |
+| `ModCrashed` | un mod a planté. Il reste désactivé jusqu'à `manager.enable_mod(nom)` |
+| `ModRemoved` | le dossier du mod n'existe plus |
+
+- Un mod travaille **dans** senna : on ne peut ni mesurer sa mémoire, ni arrêter un mod bloqué. Pour cela, écris une application.
+- Un mod activé dont les fichiers changent continue avec son ancien code. Désactive-le, attends la vérification suivante, puis autorise-le et active-le.
+- Avec un moniteur, donne l'empreinte montrée à l'utilisateur : `manager.authorize_mod(nom, empreinte)`. Elle est dans `manager.get_mod(nom).modChecksum`.
+- Le `on_event` du **manager** ne doit pas appeler le moniteur : chacun pourrait attendre l'autre sans fin.
 
 ## SystemMonitor : l'ordinateur
 

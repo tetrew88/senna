@@ -41,6 +41,8 @@ class ModManager(MainClass):
                     modManager.authorize_mod(name)
                     modManager.enable_mod(name)
 
+                # a ModMonitor can find the new mods during the work of the program, see ModMonitor
+
                 # end of the program
                 modManager.disable_mods()
 
@@ -150,6 +152,7 @@ class ModManager(MainClass):
                     remove_mod: method used for remove a mod from the manager, its files and its authorization do not change (return: bool (False if the manager is locked, if the mod is unknown or if it is enabled))
                     get_mod: method used for get the informations of a mod: its sheet, its state, its authorization (return: Mod (None if the mod is unknown))
                     get_loaded_mod: method used for get the instance of the class written by the user (return: daughter of Mod (None if the mod is not enabled))
+                    get_last_crash: method used for get the last crash of a mod since the start of the program (return: ModCrashed (None if the mod did not crash))
                     get_unauthorized_mods: method used for get the mods to show to the user: they are not authorized yet, or a file changed since (return: list(str) (names of the mods, in alphabetical order))
 
                 order methods:
@@ -158,7 +161,7 @@ class ModManager(MainClass):
                     get_enable_errors: method used for know why a mod can not be enabled, for tell it to the user (return: list(str) ([] if the mod can be enabled))
 
                 authorization methods:
-                    authorize_mod: method used for keep the authorization of the user, call it only when the user accepted it (return: bool (False if the manager is locked, if the mod is unknown or if its files changed since they were read, see find_mods))
+                    authorize_mod: method used for keep the authorization of the user, call it only when the user accepted it (return: bool (False if the manager is locked, if the mod is unknown or if its files are not those shown to the user))
                     revoke_mod_authorization: method used for remove the authorization of a mod: it is disabled, with the mods which require it (return: bool (False if the manager is locked, if the mod is unknown or if it was not authorized))
 
                 enable methods:
@@ -238,6 +241,9 @@ class ModManager(MainClass):
 
                     # instances of the classes written by the users, in the order of their start: {name of the mod: daughter of Mod}
                     self._loadedMods = {}
+
+                    # last crash of each mod: {name of the mod: ModCrashed}
+                    self._lastCrashes = {}
 
                     # classes added by each mod: {name of the mod: {name of the class: class}}
                     self._modsClasses = {}
@@ -398,11 +404,16 @@ class ModManager(MainClass):
 
                     elif knownName not in self._loadedMods:
                         # read again: the name, the version or the required mods can be different
-                        mod = self._mods.pop(knownName)
+                        # (the mod stays in the list during the reading: another thread can use it)
+                        mod = self._mods[knownName]
                         mod.reload()
 
-                        if self.add_mod(mod) and mod.modName != knownName:
-                            newNames.append(mod.modName)
+                        if mod.modName != knownName:
+                            del self._mods[knownName]
+                            self._lastCrashes.pop(knownName, None)
+
+                            if self.add_mod(mod):
+                                newNames.append(mod.modName)
 
         return newNames
 
@@ -439,6 +450,9 @@ class ModManager(MainClass):
             with self._managerLock:
                 if self.get_mod(name) is not None and name not in self._loadedMods:
                     del self._mods[name]
+
+                    # another mod can take the same name
+                    self._lastCrashes.pop(name, None)
                     success = True
 
         return success
@@ -473,6 +487,21 @@ class ModManager(MainClass):
 
         return loadedMod
 
+    def get_last_crash(self, name: str):
+        """
+            method used for get the last crash of a mod since the start of the program, a ModMonitor reads it
+            (the event stays after a new start of the mod, compare it with the previous one for know if it is another crash)
+
+                return:
+                    ModCrashed (None if the mod did not crash)
+        """
+        lastCrash = None
+
+        if self.check_attribute_type_conformity(name, str):
+            lastCrash = self._lastCrashes.get(name)
+
+        return lastCrash
+
     def get_unauthorized_mods(self):
         """
             method used for get the mods to show to the user: they are not authorized yet, or a file changed since
@@ -480,7 +509,9 @@ class ModManager(MainClass):
                 return:
                     list(str) (names of the mods, in alphabetical order)
         """
-        return [name for name in self.modsNames if self._mods[name].is_authorized() == False]
+        # lock: a ModMonitor can remove a mod at the same time
+        with self._managerLock:
+            return [name for name in self.modsNames if self._mods[name].is_authorized() == False]
 
     """order methods"""
     def get_required_mods(self, name: str):
@@ -495,8 +526,11 @@ class ModManager(MainClass):
 
         # the list grows during the reading: the required mods of each new name are read too
         for requiringName in names:
-            if self.get_mod(requiringName) is not None:
-                for requiredName in self._mods[requiringName].modRequiredMods:
+            # get_mod: a ModMonitor can remove the mod at the same time
+            mod = self.get_mod(requiringName)
+
+            if mod is not None:
+                for requiredName in mod.modRequiredMods:
                     if requiredName not in names:
                         names.append(requiredName)
 
@@ -513,18 +547,21 @@ class ModManager(MainClass):
                     list(str) ([] if a mod is not found, or if two mods require each other)
         """
         order = []
-        waitingNames = [*self.get_required_mods(name), name]
-        isPossible = all(self.get_mod(waitingName) is not None for waitingName in waitingNames)
 
-        while isPossible and waitingNames != []:
-            readyNames = [waitingName for waitingName in waitingNames if all(requiredName in order for requiredName in self._mods[waitingName].modRequiredMods)]
-            order.extend(readyNames)
-            waitingNames = [waitingName for waitingName in waitingNames if waitingName not in readyNames]
+        # lock: a ModMonitor can remove a mod at the same time
+        with self._managerLock:
+            waitingNames = [*self.get_required_mods(name), name]
+            isPossible = all(self.get_mod(waitingName) is not None for waitingName in waitingNames)
 
-            # each waiting mod waits for another one: they will never be ready
-            if readyNames == []:
-                isPossible = False
-                order = []
+            while isPossible and waitingNames != []:
+                readyNames = [waitingName for waitingName in waitingNames if all(requiredName in order for requiredName in self._mods[waitingName].modRequiredMods)]
+                order.extend(readyNames)
+                waitingNames = [waitingName for waitingName in waitingNames if waitingName not in readyNames]
+
+                # each waiting mod waits for another one: they will never be ready
+                if readyNames == []:
+                    isPossible = False
+                    order = []
 
         return order
 
@@ -538,48 +575,55 @@ class ModManager(MainClass):
         """
         errors = []
 
-        if self.get_mod(name) is None:
-            errors.append("the mod is not found")
-        else:
-            for checkedName in [*self.get_required_mods(name), name]:
-                if checkedName not in self._mods:
-                    errors.append(f"required mod not found: {checkedName}")
-                elif checkedName not in self._loadedMods:
-                    mod = self._mods[checkedName]
+        # lock: a ModMonitor can remove a mod at the same time
+        with self._managerLock:
+            if self.get_mod(name) is None:
+                errors.append("the mod is not found")
+            else:
+                for checkedName in [*self.get_required_mods(name), name]:
+                    if checkedName not in self._mods:
+                        errors.append(f"required mod not found: {checkedName}")
+                    elif checkedName not in self._loadedMods:
+                        mod = self._mods[checkedName]
 
-                    if ModTool.is_mod_conform(mod.modDirectory) == False:
-                        errors.append(f"mod not conform: {checkedName}")
-                    elif ModTool.is_senna_version_sufficient(mod.modSennaVersion) == False:
-                        errors.append(f"mod which needs a more recent version of senna: {checkedName}")
-                    elif mod.is_authorized() == False:
-                        errors.append(f"mod not authorized: {checkedName}")
+                        if ModTool.is_mod_conform(mod.modDirectory) == False:
+                            errors.append(f"mod not conform: {checkedName}")
+                        elif ModTool.is_senna_version_sufficient(mod.modSennaVersion) == False:
+                            errors.append(f"mod which needs a more recent version of senna: {checkedName}")
+                        elif mod.is_authorized() == False:
+                            errors.append(f"mod not authorized: {checkedName}")
 
-            if errors == [] and self.get_enable_order(name) == []:
-                errors.append("mods which require each other")
+                if errors == [] and self.get_enable_order(name) == []:
+                    errors.append("mods which require each other")
 
         return errors
 
     """authorization methods"""
-    def authorize_mod(self, name: str):
+    def authorize_mod(self, name: str, modChecksum: str = ""):
         """
             method used for keep the authorization of the user, call it only when the user accepted it
             (the mod is not enabled by the method, see enable_mod)
+                - modChecksum: modChecksum of the mod when it was shown to the user, to give if a ModMonitor is used:
+                  the monitor reads again the changed files, the user must never authorize files that he did not see
+                - "": the files must be those read by the last find_mods
 
                 return:
-                    bool (False if the manager is locked, if the mod is unknown or if its files changed since they were read, see find_mods)
+                    bool (False if the manager is locked, if the mod is unknown or if its files are not those shown to the user)
         """
         success = False
 
         if self.readOnly == False:
-            mod = self.get_mod(name)
+            # lock: a ModMonitor can read again the files of the mod at the same time
+            with self._managerLock:
+                mod = self.get_mod(name)
 
-            if mod is None:
-                self.emit_mod_event("notFound", None)
-            elif mod.authorize():
-                self.emit_mod_event("authorized", mod)
-                success = True
-            else:
-                self.emit_mod_event("failedAuthorize", mod)
+                if mod is None:
+                    self.emit_mod_event("notFound", None)
+                elif modChecksum in ("", mod.modChecksum) and mod.authorize():
+                    self.emit_mod_event("authorized", mod)
+                    success = True
+                else:
+                    self.emit_mod_event("failedAuthorize", mod)
 
         return success
 
@@ -1052,6 +1096,10 @@ class ModManager(MainClass):
 
         if mod is not None:
             event.set_target_from_mod(mod)
+
+        # kept before on_event: the program can already ask it
+        if operation == "crashed":
+            self._lastCrashes[mod.modName] = event
 
         return self.emit_event(event)
 

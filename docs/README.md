@@ -36,7 +36,7 @@ Les pages se lisent dans cet ordre, mais chacune peut se lire seule.
 5. [Fichiers et dossiers](core/fichiers-et-dossiers.md) : `File`, `Folder`, configuration, journaux
 6. [Système](core/systeme.md) : `MainSystem` et ses composants
 7. [Programmes](core/programmes.md) : `Process` et `ProcessTool`
-8. [Surveillance](core/surveillance.md) : `ProcessMonitor`, `SystemMonitor`, `NetworkMonitor`
+8. [Surveillance](core/surveillance.md) : `ProcessMonitor`, `ApplicationMonitor`, `ModMonitor`, `SystemMonitor`, `NetworkMonitor`
 9. [Sécurité](core/securite.md) : clé secrète, chiffrement
 10. [Réseau](core/reseau.md) : `NetworkServer`, `NetworkClient`, `Message`, découverte
 11. [Registre des classes](core/registre.md) : `ClassRegistry`

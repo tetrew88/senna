@@ -24,11 +24,14 @@ class Test_modManager_u(CommonClassTests_u, ModTests, unittest.TestCase):
                 set class registry
                 find mods
                 find mods again
+                mod known during the search
                 add and remove mods
                 get methods
                 order methods
                 enable errors
                 authorization methods
+                authorization of the shown files
+                last crash
                 enable mod
                 enable mod refused
                 enable mod with required mods
@@ -143,6 +146,29 @@ class Test_modManager_u(CommonClassTests_u, ModTests, unittest.TestCase):
         assert manager.get_mod("changed") is mod
         assert mod.modChecksum == ModTool.get_mod_checksum(path)
 
+    def test_mod_known_during_the_search(self):
+        path = self.create_folder("weather")
+        self.create_folder("clock")
+        manager = self.create_manager()
+        mod = manager.get_mod("weather")
+        namesDuringTheSearch = []
+
+        with mock.patch.object(Mod, "reload", side_effect=lambda: namesDuringTheSearch.append(manager.modsNames)):
+            assert manager.find_mods() == []
+        assert namesDuringTheSearch == [["clock", "weather"], ["clock", "weather"]]
+
+        # same instance after another name
+        self.write_file(os.path.join(path, "mod.json"), '{"name": "sky"}')
+        assert manager.find_mods() == ["sky"]
+        assert manager.get_mod("sky") is mod
+        assert manager.modsNames == ["clock", "sky"]
+
+        # the new name is already used
+        self.write_file(os.path.join(path, "mod.json"), '{"name": "clock"}')
+        assert manager.find_mods() == []
+        assert manager.modsNames == ["clock"]
+        assert manager.read_events() == [("FailedRegisterMod", "clock")]
+
     def test_add_and_remove_mods(self):
         manager = TestedModManager(readOnly=False)
         mod = Mod.__init_from_directory__(self.create_folder(), readOnly=False)
@@ -228,6 +254,42 @@ class Test_modManager_u(CommonClassTests_u, ModTests, unittest.TestCase):
         self.write_file(os.path.join(path, "main.py"), "changed")
         assert manager.authorize_mod("weather") == False
         assert manager.read_events() == [("FailedAuthorizeMod", "weather")]
+
+    def test_authorization_of_the_shown_files(self):
+        path = self.create_folder()
+        manager = self.create_manager()
+        shownChecksum = manager.get_mod("weather").modChecksum
+
+        # the files are read again after they were shown to the user
+        self.write_file(os.path.join(path, "main.py"), CLASS_CODE)
+        manager.find_mods()
+        for badChecksum in (shownChecksum, "bad", None):
+            assert manager.authorize_mod("weather", badChecksum) == False
+        assert manager.get_unauthorized_mods() == ["weather"]
+        assert manager.authorize_mod("weather", manager.get_mod("weather").modChecksum) == True
+        assert manager.get_unauthorized_mods() == []
+
+    def test_last_crash(self):
+        self.create_folder()
+        manager = self.create_manager("weather")
+        assert manager.enable_mod("weather") == True
+        for name in ("weather", "unknown", None):
+            assert manager.get_last_crash(name) is None
+
+        manager.call_mod("weather", "divide", 0)
+        firstCrash = manager.get_last_crash("weather")
+        assert firstCrash.modErrorName == "ZeroDivisionError"
+        assert firstCrash in manager.events
+
+        # it stays after a new start, until the next crash
+        assert manager.enable_mod("weather") == True
+        assert manager.get_last_crash("weather") is firstCrash
+        manager.call_mod("weather", "divide", 0)
+        assert manager.get_last_crash("weather") is not firstCrash
+
+        # another mod can take the same name
+        assert manager.remove_mod("weather") == True
+        assert manager.get_last_crash("weather") is None
 
     def test_enable_mod(self):
         path = self.create_folder()

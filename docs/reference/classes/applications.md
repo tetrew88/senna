@@ -552,6 +552,19 @@ method used by get_application_checksum for get all the files of an application,
 
 Renvoie : list of str (\[\] if a folder can not be read or if there is a link)
 
+#### `get_application_files_state` *(statique)*
+
+```python
+get_application_files_state(applicationDirectory: str)
+```
+
+```text
+method used by the monitors for know quickly if a file of an application changed: only the names, the sizes and the dates are read
+(it never replaces get_application_checksum for an authorization: the date of a file can be modified by a program)
+```
+
+Renvoie : str ("" if the folder is empty, if a folder can not be read or if there is a link)
+
 #### `get_application_command` *(statique)*
 
 ```python

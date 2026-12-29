@@ -88,7 +88,10 @@ Attributs ajoutés par `ModTimeToLiveUpdated` :
 | [`ModAuthorized`](../../../classes/events/modEvents/modOperationEvents/modAuthorized.py) | `ModOperationEvent` | mod authorized |  | 0 |
 | [`ModCrashed`](../../../classes/events/modEvents/modOperationEvents/modCrashed.py) | `ModOperationEvent` | mod crashed |  | 0 |
 | [`ModDisabled`](../../../classes/events/modEvents/modOperationEvents/modDisabled.py) | `ModOperationEvent` | mod disabled |  | 0 |
+| [`ModDiscovered`](../../../classes/events/modEvents/modOperationEvents/modDiscovered.py) | `ModOperationEvent` | mod discovered |  | 0 |
 | [`ModEnabled`](../../../classes/events/modEvents/modOperationEvents/modEnabled.py) | `ModOperationEvent` | mod enabled |  | 0 |
+| [`ModFilesChanged`](../../../classes/events/modEvents/modOperationEvents/modFilesChanged.py) | `ModOperationEvent` | mod files changed |  | 0 |
+| [`ModRemoved`](../../../classes/events/modEvents/modOperationEvents/modRemoved.py) | `ModOperationEvent` | mod removed |  | 0 |
 
 Attributs ajoutés par `ModOperationEvent` :
 

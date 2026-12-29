@@ -39,6 +39,7 @@ class Test_applicationTool_u(CommonClassTests_u, ApplicationTests, unittest.Test
                 process records
                 stop request
                 application log
+                application files state
     """
 
     coreClass = ApplicationTool
@@ -326,3 +327,31 @@ class Test_applicationTool_u(CommonClassTests_u, ApplicationTests, unittest.Test
 
         for values in (("", "a"), (os.path.join(self.directory, "unknown"), "a"), (path, "a", "BAD LEVEL")):
             assert ApplicationTool.write_application_log(*values) == False
+
+    def test_application_files_state(self):
+        path = self.create_folder()
+        filePath = os.path.join(path, BASIC_APPLICATION_START_FILE)
+        states = [ApplicationTool.get_application_files_state(path)]
+        assert ApplicationTool.get_application_files_state(path) == states[0]
+
+        # content with another size, new file, date changed, file removed
+        self.write_file(filePath, "# changed")
+        states.append(ApplicationTool.get_application_files_state(path))
+        self.write_file(os.path.join(path, "other.py"), "")
+        states.append(ApplicationTool.get_application_files_state(path))
+        os.utime(filePath, (1, 1))
+        states.append(ApplicationTool.get_application_files_state(path))
+        os.remove(filePath)
+        states.append(ApplicationTool.get_application_files_state(path))
+        assert "" not in states
+        assert len(set(states)) == len(states)
+
+        # the data folder can change
+        os.mkdir(os.path.join(path, "data"))
+        self.write_file(os.path.join(path, "data", "values.txt"), "")
+        assert ApplicationTool.get_application_files_state(path) == states[-1]
+
+        for badPath in ("", None, os.path.join(self.directory, "unknown")):
+            assert ApplicationTool.get_application_files_state(badPath) == ""
+        with mock.patch.object(ApplicationTool, "get_application_files", return_value=[os.path.join(path, "removed.py")]):
+            assert ApplicationTool.get_application_files_state(path) == ""

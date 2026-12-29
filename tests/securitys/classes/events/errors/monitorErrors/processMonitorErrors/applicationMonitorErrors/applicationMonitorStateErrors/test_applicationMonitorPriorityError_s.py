@@ -1,0 +1,17 @@
+"""extra import"""
+import unittest
+
+"""core imports"""
+from classes.events.errors.monitorErrors.processMonitorErrors.applicationMonitorErrors.applicationMonitorStateErrors.applicationMonitorPriorityError import *
+from tests.commons.commonTargetEventTests_s import *
+
+class Test_applicationMonitorPriorityError_s(CommonTargetEventTests_s, unittest.TestCase):
+    """
+        security testing class of the ApplicationMonitorPriorityError
+
+            heritage:
+                CommonTargetEventTests_s
+    """
+
+    eventClass = ApplicationMonitorPriorityError
+    target = ApplicationMonitorTarget()

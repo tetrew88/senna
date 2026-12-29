@@ -4,7 +4,7 @@
 
 [Sommaire de la documentation](../README.md)
 
-Cette référence décrit les 71 classes du core, puis ses 4719 events et erreurs. Les descriptions viennent directement du code : elles sont donc en anglais.
+Cette référence décrit les 73 classes du core, puis ses 4924 events et erreurs. Les descriptions viennent directement du code : elles sont donc en anglais.
 
 Pour comprendre une partie avant d'en lire tous les détails, commence par les [pages du core](../README.md).
 
@@ -21,7 +21,7 @@ Pour comprendre une partie avant d'en lire tous les détails, commence par les [
 | [Temps](classes/temps.md) | [`TimeTool`](classes/temps.md#timetool) |
 | [Système](classes/systeme.md) | [`System`](classes/systeme.md#system), [`SystemComponent`](classes/systeme.md#systemcomponent), [`MainSystem`](classes/systeme.md#mainsystem), [`MainSystemComponent`](classes/systeme.md#mainsystemcomponent), [`OperatingSystem`](classes/systeme.md#operatingsystem), [`OperatingSystemTool`](classes/systeme.md#operatingsystemtool), [`Processor`](classes/systeme.md#processor), [`ProcessorTool`](classes/systeme.md#processortool), [`RamTool`](classes/systeme.md#ramtool), [`SystemStockageTool`](classes/systeme.md#systemstockagetool), [`SystemTool`](classes/systeme.md#systemtool), [`SystemStockage`](classes/systeme.md#systemstockage), [`MainOperatingSystem`](classes/systeme.md#mainoperatingsystem), [`MainProcessor`](classes/systeme.md#mainprocessor), [`Ram`](classes/systeme.md#ram), [`MainSystemStockage`](classes/systeme.md#mainsystemstockage), [`MainRam`](classes/systeme.md#mainram) |
 | [Programmes](classes/programmes.md) | [`Process`](classes/programmes.md#process), [`ExternalProcess`](classes/programmes.md#externalprocess), [`ProcessTool`](classes/programmes.md#processtool), [`SennaProcess`](classes/programmes.md#sennaprocess), [`MainProcess`](classes/programmes.md#mainprocess) |
-| [Surveillance](classes/surveillance.md) | [`Monitor`](classes/surveillance.md#monitor), [`NetworkMonitor`](classes/surveillance.md#networkmonitor), [`ProcessMonitor`](classes/surveillance.md#processmonitor), [`SystemMonitor`](classes/surveillance.md#systemmonitor) |
+| [Surveillance](classes/surveillance.md) | [`Monitor`](classes/surveillance.md#monitor), [`ModMonitor`](classes/surveillance.md#modmonitor), [`NetworkMonitor`](classes/surveillance.md#networkmonitor), [`ProcessMonitor`](classes/surveillance.md#processmonitor), [`SystemMonitor`](classes/surveillance.md#systemmonitor), [`ApplicationMonitor`](classes/surveillance.md#applicationmonitor) |
 | [Réseau](classes/reseau.md) | [`Host`](classes/reseau.md#host), [`Message`](classes/reseau.md#message), [`NetworkClient`](classes/reseau.md#networkclient), [`NetworkServer`](classes/reseau.md#networkserver), [`ServerClient`](classes/reseau.md#serverclient), [`ExternalHost`](classes/reseau.md#externalhost), [`NetworkTool`](classes/reseau.md#networktool), [`SennaHost`](classes/reseau.md#sennahost), [`NetworkDiscoveryTool`](classes/reseau.md#networkdiscoverytool) |
 
 ## Valeurs partagées
@@ -32,7 +32,8 @@ Pour comprendre une partie avant d'en lire tous les détails, commence par les [
 
 | Page | Events | Erreurs |
 | --- | --- | --- |
-| [`application`](events/application.md) | 48 | 58 |
+| [`application`](events/application.md) | 51 | 59 |
+| [`applicationMonitor`](events/applicationMonitor.md) | 44 | 55 |
 | [`applicationTool`](events/applicationTool.md) | 1 | 1 |
 | [`base`](events/base.md) | 2 | 2 |
 | [`bytesConfigFile`](events/bytesConfigFile.md) | 58 | 93 |
@@ -65,7 +66,8 @@ Pour comprendre une partie avant d'en lire tous les détails, commence par les [
 | [`logFile`](events/logFile.md) | 56 | 87 |
 | [`logFileTool`](events/logFileTool.md) | 1 | 1 |
 | [`message`](events/message.md) | 46 | 60 |
-| [`mod`](events/mod.md) | 47 | 57 |
+| [`mod`](events/mod.md) | 50 | 57 |
+| [`modMonitor`](events/modMonitor.md) | 44 | 55 |
 | [`modTool`](events/modTool.md) | 1 | 1 |
 | [`monitor`](events/monitor.md) | 44 | 55 |
 | [`networkClient`](events/networkClient.md) | 46 | 56 |

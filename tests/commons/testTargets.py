@@ -24,6 +24,9 @@ from classes.applications.application import Application
 from classes.events.event import Event
 from classes.messages.message import Message
 from classes.mods.mod import Mod
+from classes.mods.modManager import ModManager
+from classes.monitors.applicationMonitor import ApplicationMonitor
+from classes.monitors.modMonitor import ModMonitor
 from classes.monitors.monitor import Monitor
 from classes.monitors.networkMonitor import NetworkMonitor
 from classes.monitors.processMonitor import ProcessMonitor
@@ -883,6 +886,21 @@ class ProcessMonitorTarget(MonitorTarget):
         yield monitor
 
 
+class ApplicationMonitorTarget(ProcessMonitorTarget):
+    """
+        target: a monitor which watches the applications of the user
+    """
+    targetClass = ApplicationMonitor
+
+    def get_refused_sources(self):
+        return [ProcessMonitor(id=666), *ProcessMonitorTarget.get_refused_sources(self)]
+
+    def get_secret_sources(self, directory: str):
+        yield ApplicationMonitor(**SOURCE_VALUES, monitorName="test monitor", applicationsDirectory="valeur-secrete/jeton-secret")
+
+        yield from ProcessMonitorTarget.get_secret_sources(self, directory)
+
+
 class SystemMonitorTarget(MonitorTarget):
     """
         target: a monitor which watches the computer
@@ -909,6 +927,44 @@ class SystemMonitorTarget(MonitorTarget):
         # the alerts can contain some secrets of a mod
         monitor = MonitorTarget.build_source(self)
         monitor.start_alert("valeur-secrete", Event(event="jeton-secret", readOnly=False))
+        yield monitor
+
+        yield from MonitorTarget.get_secret_sources(self, directory)
+
+
+class ModMonitorTarget(MonitorTarget):
+    """
+        target: a monitor which watches the mods of the user
+    """
+    targetClass = ModMonitor
+    targetAttributes = {
+        **MonitorTarget.targetAttributes,
+        "targetMonitorModCount": "monitorModCount",
+        "targetMonitorEnabledModCount": "monitorEnabledModCount"
+    }
+    defaultValues = {
+        **MonitorTarget.defaultValues,
+        "targetMonitorModCount": 0,
+        "targetMonitorEnabledModCount": 0
+    }
+
+    def build_source(self):
+        monitor = MonitorTarget.build_source(self)
+
+        # two known mods, one is enabled: their files are not needed by the events
+        manager = ModManager(readOnly=False)
+        manager.add_mod(Mod(modName="weather", readOnly=False))
+        manager.add_mod(Mod(modName="garden", readOnly=False))
+        manager._loadedMods["weather"] = manager.get_mod("weather")
+        assert monitor.set_mod_manager(manager) == True
+
+        return monitor
+
+    def get_secret_sources(self, directory: str):
+        monitor = MonitorTarget.build_source(self)
+        manager = ModManager(modsDirectory="valeur-secrete", readOnly=False)
+        manager.add_mod(Mod(modName="jeton-secret", modDescription="compte-secret", readOnly=False))
+        monitor.set_mod_manager(manager)
         yield monitor
 
         yield from MonitorTarget.get_secret_sources(self, directory)

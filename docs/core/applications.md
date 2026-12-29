@@ -137,4 +137,13 @@ Le moniteur lance l'application et la relance si elle plante. Une application do
 
 ## Lancer au démarrage
 
-Le core ne lance rien tout seul. `applicationStartsWithSenna`, qui vient de la fiche, est une information : c'est ton programme qui la lit au démarrage et qui appelle `start()`.
+`startsWithSenna`, dans la fiche, dit qu'une application doit démarrer avec senna. C'est l'[`ApplicationMonitor`](surveillance.md#applicationmonitor--les-applications) qui la lit : il lance ces applications si elles sont autorisées, les relance si elles plantent, et signale celles dont un fichier a changé.
+
+```python
+from classes.monitors.applicationMonitor import ApplicationMonitor
+
+monitor = ApplicationMonitor(monitorName="applications", applicationsDirectory="applications", readOnly=False)
+monitor.start()
+```
+
+Sans ce moniteur, rien n'est lancé tout seul.

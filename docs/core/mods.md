@@ -151,6 +151,8 @@ flowchart TD
 
 Si un fichier change entre `find_mods()` et `authorize_mod()`, l'autorisation est refusée : l'utilisateur n'a pas vu ce nouveau contenu. Appelle `find_mods()` à nouveau.
 
+Pour être prévenu des nouveaux mods, des plantages et des fichiers qui changent pendant que senna travaille, utilise le [`ModMonitor`](surveillance.md#modmonitor--les-mods). Comme il relit les fichiers tout seul, donne alors l'empreinte que l'utilisateur a vue : `authorize_mod(name, checksum)`.
+
 ## Les mods qui ont besoin d'un autre
 
 La fiche d'un mod peut donner une liste `requiredMods`. Le manager respecte l'ordre tout seul :

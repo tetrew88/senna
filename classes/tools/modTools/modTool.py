@@ -177,6 +177,7 @@ class ModTool(Tool):
                         get_sheet_errors: method used for know what is wrong in a sheet, for help the author of the mod (return: list of str ([] if the sheet is conform))
                         get_mod_errors: method used for know why a mod is not conform, for help its author (return: list of str ([] if the mod is conform))
                         get_mod_checksum: method used for get the fingerprint of all the files of a mod: it changes if a file is added, removed, renamed or modified (return: str ("" if the folder is empty, if a file can not be read or if there is a link))
+                        get_mod_files_state: method used by the monitors for know quickly if a file changed: the content of the files is not read (return: str ("" if a folder can not be read or if there is a link))
                         get_mod_file_path: method used for get the path of a file of the data folder of a mod (the file does not need to exist) (return: str ("" if a value is not conform))
                         get_module_name: method used for get the python name given to the code of a mod: it is different for each folder (return: str)
                         get_authorizations_path: method used for get the path of the file which keeps the authorizations (return: str)
@@ -452,6 +453,17 @@ class ModTool(Tool):
                     str ("" if the folder is empty, if a file can not be read or if there is a link)
         """
         return ApplicationTool.get_application_checksum(modDirectory)
+
+    @staticmethod
+    def get_mod_files_state(modDirectory: str):
+        """
+            method used by the monitors for know quickly if a file of a mod changed: only the names, the sizes and the dates are read
+            (it never replaces get_mod_checksum for an authorization: the date of a file can be modified by a program)
+
+                return:
+                    str ("" if the folder is empty, if a folder can not be read or if there is a link)
+        """
+        return ApplicationTool.get_application_files_state(modDirectory)
 
     @staticmethod
     def get_mod_file_path(modDirectory: str, fileName: str):

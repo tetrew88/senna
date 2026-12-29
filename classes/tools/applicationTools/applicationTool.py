@@ -169,6 +169,7 @@ class ApplicationTool(Tool):
                         get_application_errors: method used for know why an application can not be started (return: list of str)
                         get_application_checksum: method used for get the fingerprint of all the files of an application, except its data (return: str ("" if a file can not be read or if there is a link))
                         get_application_files: method used for get all the files of an application, except its data (return: list of str ([] if a folder can not be read or if there is a link))
+                        get_application_files_state: method used by the monitors for know quickly if a file changed: the content of the files is not read (return: str ("" if a folder can not be read or if there is a link))
                         get_application_command: method used for get the command which starts an application (return: list of str ([] if it is not conform))
                         get_application_file_path: method used for get the path of a file of the data folder of an application (return: str)
                         join_path: method used for create the path of a file from its folder (return: str ("" if a value is not conform))
@@ -494,6 +495,33 @@ class ApplicationTool(Tool):
             files = []
 
         return files
+
+    @staticmethod
+    def get_application_files_state(applicationDirectory: str):
+        """
+            method used by the monitors for know quickly if a file of an application changed: only the names, the sizes and the dates are read
+            (it never replaces get_application_checksum for an authorization: the date of a file can be modified by a program)
+
+                return:
+                    str ("" if the folder is empty, if a folder can not be read or if there is a link)
+        """
+        state = ""
+        filesStates = []
+
+        try:
+            for path in sorted(ApplicationTool.get_application_files(applicationDirectory)):
+                informations = os.stat(path)
+
+                # st_ctime_ns: on Linux and macOS, it changes even if a program puts back the old date of the file
+                filesStates.append([path, informations.st_size, informations.st_mtime_ns, informations.st_ctime_ns])
+
+            if filesStates != []:
+                state = hashlib.sha256(json.dumps(filesStates).encode(BYTES_ENCODING)).hexdigest()
+        except Exception:
+            # a file was removed during the reading
+            state = ""
+
+        return state
 
     @staticmethod
     def get_application_command(applicationDirectory: str):

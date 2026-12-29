@@ -87,6 +87,9 @@ Attributs ajoutés par `ApplicationTimeToLiveUpdated` :
 | [`ApplicationAuthorizationRevoked`](../../../classes/events/applicationEvents/applicationOperationEvents/applicationAuthorizationRevoked.py) | `ApplicationOperationEvent` | application authorization revoked |  | 0 |
 | [`ApplicationAuthorized`](../../../classes/events/applicationEvents/applicationOperationEvents/applicationAuthorized.py) | `ApplicationOperationEvent` | application authorized |  | 0 |
 | [`ApplicationCrashed`](../../../classes/events/applicationEvents/applicationOperationEvents/applicationCrashed.py) | `ApplicationOperationEvent` | application crashed |  | 0 |
+| [`ApplicationDiscovered`](../../../classes/events/applicationEvents/applicationOperationEvents/applicationDiscovered.py) | `ApplicationOperationEvent` | application discovered |  | 0 |
+| [`ApplicationFilesChanged`](../../../classes/events/applicationEvents/applicationOperationEvents/applicationFilesChanged.py) | `ApplicationOperationEvent` | application files changed |  | 0 |
+| [`ApplicationRemoved`](../../../classes/events/applicationEvents/applicationOperationEvents/applicationRemoved.py) | `ApplicationOperationEvent` | application removed |  | 0 |
 | [`ApplicationRestarted`](../../../classes/events/applicationEvents/applicationOperationEvents/applicationRestarted.py) | `ApplicationOperationEvent` | application restarted |  | 0 |
 | [`ApplicationStarted`](../../../classes/events/applicationEvents/applicationOperationEvents/applicationStarted.py) | `ApplicationOperationEvent` | application started |  | 0 |
 | [`ApplicationStopped`](../../../classes/events/applicationEvents/applicationOperationEvents/applicationStopped.py) | `ApplicationOperationEvent` | application stopped |  | 0 |
@@ -204,10 +207,16 @@ Attributs ajoutés par `InvalidApplicationChecksum` :
 | [`ApplicationOperationError`](../../../classes/events/errors/applicationErrors/applicationOperationErrors/applicationOperationError.py) | `ApplicationOperationEvent`, `ApplicationError` | application operation error |  | 0 |
 | [`ApplicationNotAuthorized`](../../../classes/events/errors/applicationErrors/applicationOperationErrors/applicationNotAuthorized.py) | `ApplicationOperationError` | application not authorized | 403 | 2 |
 | [`ApplicationNotFound`](../../../classes/events/errors/applicationErrors/applicationOperationErrors/applicationNotFound.py) | `ApplicationOperationError` | application not found | 404 | 2 |
+| [`ApplicationRestartLimitReached`](../../../classes/events/errors/applicationErrors/applicationOperationErrors/applicationRestartLimitReached.py) | `ApplicationOperationError` | application restart limit reached | 500 | 3 |
 | [`FailedAuthorizeApplication`](../../../classes/events/errors/applicationErrors/applicationOperationErrors/failedAuthorizeApplication.py) | `ApplicationOperationError` | failed authorize application | 500 | 2 |
 | [`FailedRestartApplication`](../../../classes/events/errors/applicationErrors/applicationOperationErrors/failedRestartApplication.py) | `ApplicationOperationError` | failed restart application | 500 | 2 |
 | [`FailedStartApplication`](../../../classes/events/errors/applicationErrors/applicationOperationErrors/failedStartApplication.py) | `ApplicationOperationError` | failed start application | 500 | 2 |
 | [`FailedStopApplication`](../../../classes/events/errors/applicationErrors/applicationOperationErrors/failedStopApplication.py) | `ApplicationOperationError` | failed stop application | 500 | 2 |
+
+Attributs ajoutés par `ApplicationRestartLimitReached` :
+
+- `restartCount` : number of restarts done during the period (int)
+- `restartPeriod` : duration of the period, in seconds (float)
 
 ### applicationSerializationErrors
 

@@ -40,6 +40,7 @@ class Test_modTool_u(CommonClassTests_u, ModTests, unittest.TestCase):
                 file loader
                 forget mod modules
                 mod log
+                mod files state
     """
 
     coreClass = ModTool
@@ -333,3 +334,31 @@ class Test_modTool_u(CommonClassTests_u, ModTests, unittest.TestCase):
 
         for values in (("", "a"), (os.path.join(self.directory, "unknown"), "a"), (path, "a", "BAD LEVEL")):
             assert ModTool.write_mod_log(*values) == False
+
+    def test_mod_files_state(self):
+        path = self.create_folder()
+        filePath = os.path.join(path, BASIC_MOD_START_FILE)
+        states = [ModTool.get_mod_files_state(path)]
+        assert ModTool.get_mod_files_state(path) == states[0]
+
+        # content with another size, new file, date changed, file removed
+        self.write_file(filePath, "# changed")
+        states.append(ModTool.get_mod_files_state(path))
+        self.write_file(os.path.join(path, "other.py"), "")
+        states.append(ModTool.get_mod_files_state(path))
+        os.utime(filePath, (1, 1))
+        states.append(ModTool.get_mod_files_state(path))
+        os.remove(filePath)
+        states.append(ModTool.get_mod_files_state(path))
+        assert "" not in states
+        assert len(set(states)) == len(states)
+
+        # the data folder can change
+        os.mkdir(os.path.join(path, "data"))
+        self.write_file(os.path.join(path, "data", "values.txt"), "")
+        assert ModTool.get_mod_files_state(path) == states[-1]
+
+        for badPath in ("", None, os.path.join(self.directory, "unknown")):
+            assert ModTool.get_mod_files_state(badPath) == ""
+        with mock.patch.object(ApplicationTool, "get_application_files", return_value=[os.path.join(path, "removed.py")]):
+            assert ModTool.get_mod_files_state(path) == ""

@@ -288,6 +288,8 @@ class which authorizes, enables and disables the mods of a program:
             modManager.authorize_mod(name)
             modManager.enable_mod(name)
 
+        # a ModMonitor can find the new mods during the work of the program, see ModMonitor
+
         # end of the program
         modManager.disable_mods()
 
@@ -397,6 +399,19 @@ get the instance of the class written by the user
 
 Renvoie : daughter of Mod (None if the mod is not enabled)
 
+#### `get_last_crash`
+
+```python
+get_last_crash(name: str)
+```
+
+```text
+get the last crash of a mod since the start of the program, a ModMonitor reads it
+(the event stays after a new start of the mod, compare it with the previous one for know if it is another crash)
+```
+
+Renvoie : ModCrashed (None if the mod did not crash)
+
 #### `get_unauthorized_mods`
 
 ```python
@@ -453,15 +468,18 @@ Renvoie : list(str) (\[\] if the mod can be enabled)
 #### `authorize_mod`
 
 ```python
-authorize_mod(name: str)
+authorize_mod(name: str, modChecksum: str = '')
 ```
 
 ```text
 keep the authorization of the user, call it only when the user accepted it
 (the mod is not enabled by the method, see enable_mod)
+    - modChecksum: modChecksum of the mod when it was shown to the user, to give if a ModMonitor is used:
+      the monitor reads again the changed files, the user must never authorize files that he did not see
+    - "": the files must be those read by the last find_mods
 ```
 
-Renvoie : bool (False if the manager is locked, if the mod is unknown or if its files changed since they were read, see find\_mods)
+Renvoie : bool (False if the manager is locked, if the mod is unknown or if its files are not those shown to the user)
 
 #### `revoke_mod_authorization`
 
@@ -884,6 +902,19 @@ get the fingerprint of all the files of a mod: it changes if a file is added, re
 ```
 
 Renvoie : str ("" if the folder is empty, if a file can not be read or if there is a link)
+
+#### `get_mod_files_state` *(statique)*
+
+```python
+get_mod_files_state(modDirectory: str)
+```
+
+```text
+method used by the monitors for know quickly if a file of a mod changed: only the names, the sizes and the dates are read
+(it never replaces get_mod_checksum for an authorization: the date of a file can be modified by a program)
+```
+
+Renvoie : str ("" if the folder is empty, if a folder can not be read or if there is a link)
 
 #### `get_mod_file_path` *(statique)*
 

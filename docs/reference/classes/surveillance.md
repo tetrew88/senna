@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`Monitor`](#monitor) · [`NetworkMonitor`](#networkmonitor) · [`ProcessMonitor`](#processmonitor) · [`SystemMonitor`](#systemmonitor)
+Classes de cette page : [`Monitor`](#monitor) · [`ModMonitor`](#modmonitor) · [`NetworkMonitor`](#networkmonitor) · [`ProcessMonitor`](#processmonitor) · [`SystemMonitor`](#systemmonitor) · [`ApplicationMonitor`](#applicationmonitor)
 
 ## Monitor
 
@@ -218,6 +218,154 @@ get the log of the monitor, with its informations
 Renvoie : LogFile (None if the monitor has no log)
 
 **Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
+
+## ModMonitor
+
+Fichier : [`classes/monitors/modMonitor.py`](../../../classes/monitors/modMonitor.py) · Hérite de : `Monitor`
+
+```text
+class which watches the mods of a ModManager and signals those which are new, changed, removed or crashed
+(it only signals: it never authorizes, enables or disables a mod, the user decides)
+```
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `modManager` | non | manager of the watched mods, see set\_mod\_manager (ModManager (None: nothing is watched)) |
+| `monitorModCount` | non | number of mods known by the manager (int) |
+| `monitorEnabledModCount` | non | number of enabled mods (int) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `set_mod_manager`
+
+```python
+set_mod_manager(modManager: ModManager)
+```
+
+```text
+give the manager of the mods to watch
+(the manager must not be locked: the monitor asks to it to read the new mods)
+```
+
+Renvoie : bool (False if the monitor is locked, or if the value is not a manager which can be used)
+
+#### `get_unauthorized_mods`
+
+```python
+get_unauthorized_mods()
+```
+
+```text
+get the mods to show to the user: at the last check they were not authorized, or a file changed
+```
+
+Renvoie : list of str (names of the mods)
+
+#### `find_mods`
+
+```python
+find_mods()
+```
+
+```text
+ask to the manager to read the new mods and the changed ones
+(the manager reads all the files: it is asked only if a name, a size or a date changed)
+```
+
+Renvoie : list of str (names of the new mods)
+
+#### `is_search_needed`
+
+```python
+is_search_needed()
+```
+
+```text
+method used by find_mods for know if a mod must be read by the manager: it is new, or its files changed since the last search
+(an enabled mod is ignored, like in the manager: it is read when it is disabled)
+```
+
+Renvoie : bool
+
+#### `find_removed_mods`
+
+```python
+find_removed_mods()
+```
+
+```text
+signal the mods whose folder does not exist anymore, and remove them from the manager
+(an enabled mod continues: it is signaled immediately, and removed when it is disabled)
+```
+
+Renvoie : list of str (names of the signaled mods)
+
+#### `check_mods`
+
+```python
+check_mods()
+```
+
+```text
+check all the mods known by the manager
+(an error on a mod does not prevent the check of the others)
+```
+
+Renvoie : bool (True if all is good)
+
+#### `check_mod`
+
+```python
+check_mod(name: str)
+```
+
+```text
+check one mod: its files, then its crashes
+```
+
+Renvoie : bool (True if the mod is authorized and if it is not crashed, False if the name is unknown)
+
+#### `check_mod_files`
+
+```python
+check_mod_files(mod: Mod, watched: dict)
+```
+
+```text
+method used by check_mod for signal a new mod, or a mod whose files are not the authorized ones anymore
+(an authorization given or removed by the user is not signaled: the ModManager already does it)
+```
+
+Renvoie : bool (True if the mod is authorized)
+
+#### `check_mod_crash`
+
+```python
+check_mod_crash(mod: Mod, watched: dict)
+```
+
+```text
+method used by check_mod for signal the last crash of a mod, only one time
+(a mod which crashed, then enabled again before the check, is signaled too)
+```
+
+Renvoie : bool (True if the mod is not crashed)
+
+#### `emit_mod_event`
+
+```python
+emit_mod_event(eventClass, mod: Mod)
+```
+
+```text
+create an event about a mod and emit it
+```
+
+Renvoie : bool
+
+**Méthodes de ses mères réécrites par cette classe** : `execute_check`, `get_event_classes`, `get_event_text`, `get_event_log_level`
 
 ## NetworkMonitor
 
@@ -1094,3 +1242,282 @@ end the alerts of the unplugged stockages: their usage will never be normal agai
 Renvoie : list of str (paths of these stockages)
 
 **Méthodes de ses mères réécrites par cette classe** : `run_checks`, `execute_check`, `get_event_classes`, `get_event_text`, `get_event_log_level`, `update`, `to_dict`, `from_dict`
+
+## ApplicationMonitor
+
+Fichier : [`classes/monitors/applicationMonitor.py`](../../../classes/monitors/applicationMonitor.py) · Hérite de : `ProcessMonitor`
+
+```text
+class which finds the applications of a folder, starts those which start with senna and starts again those which crash
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `applicationsDirectory: str = ''`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `applicationsDirectory` | oui | folder which contains the folders of the applications, "" for search nothing (str) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_application_names`
+
+```python
+get_application_names()
+```
+
+```text
+get the names of the known applications, watched or not
+```
+
+Renvoie : list of str
+
+#### `get_application`
+
+```python
+get_application(name: str)
+```
+
+```text
+get a known application
+(use start_application and stop_application of the monitor for start it and stop it: the monitor must know what the user wants)
+```
+
+Renvoie : Application (None if the name is unknown)
+
+#### `get_unauthorized_applications`
+
+```python
+get_unauthorized_applications()
+```
+
+```text
+get the applications to show to the user: at the last check they were not authorized, or a file changed
+```
+
+Renvoie : list of str (names of the applications)
+
+#### `find_applications`
+
+```python
+find_applications()
+```
+
+```text
+find the new applications of applicationsDirectory, and forget those whose folder does not exist anymore
+(nothing of their code is executed)
+```
+
+Renvoie : list of str (names of the new applications)
+
+#### `add_application`
+
+```python
+add_application(application: Application)
+```
+
+```text
+add an application to the monitor, it can be in another folder than applicationsDirectory
+(two applications can not have the same name: the second one is refused, and the refusal is an event)
+```
+
+Renvoie : bool (False if the monitor is locked, if the application is locked, or if its name is empty or already used)
+
+#### `forget_application`
+
+```python
+forget_application(name: str)
+```
+
+```text
+method used by the monitor for forget an application: it is not stopped, it continues
+```
+
+Renvoie : None
+
+#### `authorize_application`
+
+```python
+authorize_application(name: str, applicationChecksum: str)
+```
+
+```text
+keep the authorization of the user, call it only when the user accepted it
+    - applicationChecksum: applicationChecksum of the application when it was shown to the user
+      (the monitor reads again the changed files: the user must never authorize files that he did not see)
+
+(if it starts with senna, the application is started at the next check)
+```
+
+Renvoie : bool (False if the monitor is locked, if the application is unknown or if its files are not those shown to the user)
+
+#### `revoke_application_authorization`
+
+```python
+revoke_application_authorization(name: str)
+```
+
+```text
+remove the authorization of an application: if it is in progress it continues, but it can not be started again
+```
+
+Renvoie : bool (False if the monitor is locked, if the application is unknown or if it was not authorized)
+
+#### `start_application`
+
+```python
+start_application(name: str)
+```
+
+```text
+start an application and watch it: it is started again if it crashes
+(if it is not authorized, it will be started as soon as the user authorizes it)
+```
+
+Renvoie : bool (False if the application is unknown, not authorized, already in progress or if it can not be started)
+
+#### `stop_application`
+
+```python
+stop_application(name: str, timeout: float = 10, forceStop: bool = False)
+```
+
+```text
+ask to an application to stop: the monitor does not start it again
+(forceStop: True for kill the program if it does not stop by itself)
+```
+
+Renvoie : bool (True if the application is ended)
+
+#### `restart_application`
+
+```python
+restart_application(name: str, timeout: float = 10, forceStop: bool = False)
+```
+
+```text
+stop an application and start it again: it is not stopped if its files are not authorized
+(forceStop: True for kill the program if it does not stop by itself)
+```
+
+Renvoie : bool (True if the application is started again)
+
+#### `prepare_application`
+
+```python
+prepare_application(name: str)
+```
+
+```text
+method used by start_application and restart_application for check the authorization of an application and watch it
+```
+
+Renvoie : bool (False if the application can not be started: an event tells why)
+
+#### `check_applications`
+
+```python
+check_applications()
+```
+
+```text
+find and check all the applications
+(an error on an application does not prevent the check of the others)
+```
+
+Renvoie : bool (False if an application waits for the authorization of the user)
+
+#### `check_application`
+
+```python
+check_application(name: str)
+```
+
+```text
+check the files and the authorization of an application, and prepare its start if it is asked
+```
+
+Renvoie : bool (True if the application is authorized, False if it is not or if the name is unknown)
+
+#### `read_application_files`
+
+```python
+read_application_files(name: str)
+```
+
+```text
+read again an application if its files changed since the last check
+(the content of the files is read only if a name, a size or a date changed)
+```
+
+Renvoie : None
+
+#### `check_application_authorization`
+
+```python
+check_application_authorization(name: str)
+```
+
+```text
+know if the files of an application are the authorized ones, and signal a change with one event
+```
+
+Renvoie : bool (True if the application is authorized)
+
+#### `ask_authorized_application`
+
+```python
+ask_authorized_application(name: str)
+```
+
+```text
+method used when the user authorizes an application for ask its start
+    - it starts with senna, and it was never started by the monitor
+    - or it was given up because of its crashes: the user corrected its files
+```
+
+Renvoie : None
+
+#### `launch_asked_application`
+
+```python
+launch_asked_application(name: str)
+```
+
+```text
+prepare the start of an authorized application, if it is asked: check_processes starts it just after
+(an application already in progress is only watched)
+```
+
+Renvoie : bool (True if the application will be started or watched)
+
+#### `get_application_event_classes`
+
+```python
+get_application_event_classes()
+```
+
+```text
+get the event of an application which replaces the event of its program
+```
+
+Renvoie : dict ({class of the event of the program: class of the event of the application})
+
+#### `emit_application_event`
+
+```python
+emit_application_event(eventClass, application: Application, subEvent: str = '', **attributes)
+```
+
+```text
+create an event about an application and emit it
+    - application: None if the application is unknown
+    - **attributes: other attributes of the event, example: exitCode=3
+```
+
+Renvoie : bool
+
+**Méthodes de ses mères réécrites par cette classe** : `remove_process`, `execute_check`, `handle_ended_process`, `launch_process`, `get_event_classes`, `get_event_text`, `get_event_log_level`, `emit_process_event`, `update`, `to_dict`, `from_dict`
