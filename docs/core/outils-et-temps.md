@@ -9,7 +9,7 @@ Un outil est une classe dont le nom finit par `Tool`. Il regroupe les actions d'
 ```python
 from classes.tools.fileTools.fileTool import FileTool
 
-print(FileTool.file_exists("globalValues.py"))
+print(FileTool.file_exists("README.md"))
 ```
 
 ```mermaid

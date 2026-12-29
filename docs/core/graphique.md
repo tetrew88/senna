@@ -76,7 +76,7 @@ flowchart LR
 | `swipeLeft`, `swipeRight`, `swipeUp`, `swipeDown` | glissement rapide |
 | `release` | le doigt quitte l'écran, toujours en dernier |
 
-Les durées et les distances sont dans `globalValues.py`. Pour faire défiler une liste au doigt, utilise `QtTool.enable_touch_scroll`. Un seul doigt est reconnu : le zoom à deux doigts n'existe pas encore.
+Les durées et les distances sont dans `globalValues/touchValues.py`. Pour faire défiler une liste au doigt, utilise `QtTool.enable_touch_scroll`. Un seul doigt est reconnu : le zoom à deux doigts n'existe pas encore.
 
 ## Deux règles importantes
 
@@ -113,7 +113,7 @@ Pour changer l'apparence sans coder, écris un fichier JSON avec **seulement** c
 theme.load_theme("monTheme.json")
 ```
 
-Si une valeur du fichier est mauvaise, `load_theme` renvoie `False` et le thème ne change pas. Un [mod](mods.md) peut aussi remplacer tout le thème de base. Les noms possibles sont dans `globalValues.py`.
+Si une valeur du fichier est mauvaise, `load_theme` renvoie `False` et le thème ne change pas. Un [mod](mods.md) peut aussi remplacer tout le thème de base. Les noms possibles sont dans `globalValues/graphicThemeValues.py`.
 
 ## Dessiner vite
 

@@ -1,0 +1,29 @@
+"""
+    values shared by all the classes of the core, one file by theme
+        - this file gathers all the themes: a class only writes "from globalValues import NAME", it does not need to know the file
+        - a new value goes in the file of its theme, a new file must be added in the list below
+        - a name must be used in only one file: the last one would replace the other
+"""
+
+"""core imports"""
+from globalValues.languageValues import *
+from globalValues.classValues import *
+from globalValues.errorCodeValues import *
+from globalValues.timeValues import *
+from globalValues.fileValues import *
+from globalValues.logValues import *
+from globalValues.systemValues import *
+from globalValues.processValues import *
+from globalValues.applicationValues import *
+from globalValues.modValues import *
+from globalValues.graphicValues import *
+from globalValues.graphicThemeValues import *
+from globalValues.touchValues import *
+from globalValues.networkValues import *
+from globalValues.messageValues import *
+from globalValues.encryptionValues import *
+from globalValues.secretKeyValues import *
+from globalValues.networkServerValues import *
+from globalValues.networkClientValues import *
+from globalValues.networkDiscoveryValues import *
+from globalValues.monitorValues import *

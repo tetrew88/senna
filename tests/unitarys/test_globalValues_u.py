@@ -1,7 +1,10 @@
 """extra import"""
+import ast
 import hashlib
+import importlib
 import unittest
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 """core imports"""
 import globalValues
@@ -32,6 +35,7 @@ class Test_globalValues_u(unittest.TestCase):
                 network server values
                 monitor values
                 values shared by the classes
+                files of the values
     """
 
     def test_language_and_encoding_values(self):
@@ -226,3 +230,22 @@ class Test_globalValues_u(unittest.TestCase):
 
         with self.assertRaises(TypeError):
             MainClass(priority=globalValues.LEVEL_HIGH + 1)
+
+    def test_files_of_the_values(self):
+        valuesFolder = Path(globalValues.__file__).parent
+        names = []
+
+        for path in sorted(valuesFolder.glob("*.py")):
+            if path.name != "__init__.py":
+                valuesFile = importlib.import_module("globalValues." + path.stem)
+
+                for instruction in ast.parse(path.read_text(encoding=globalValues.BYTES_ENCODING)).body:
+                    if isinstance(instruction, ast.Assign):
+                        name = instruction.targets[0].id
+                        names.append(name)
+
+                        # a file forgotten in __init__.py would not give its values to the classes
+                        assert getattr(globalValues, name) is getattr(valuesFile, name)
+
+        # the same name in two files: the last one would replace the other
+        assert len(names) == len(set(names))

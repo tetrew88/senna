@@ -96,7 +96,7 @@ Chaque branche a son propre dessin dans sa page.
 
 ```text
 senna/
-├── globalValues.py            valeurs partagées : durées, limites, ports...
+├── globalValues/              valeurs partagées (durées, limites, ports...), un fichier par thème
 ├── applicationLauncher.py     programme qui exécute une application
 ├── runTest.sh                 lance les tests et mesure leur couverture
 ├── classes/

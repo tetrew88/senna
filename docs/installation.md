@@ -80,7 +80,7 @@ Sur Windows, remplace `.venv/bin/python` par `.venv\Scripts\python`. Si un nombr
 
 ## Utiliser senna depuis ton programme
 
-Python doit savoir où se trouve le dossier de senna, celui qui contient `globalValues.py` et `classes`. Il y a deux solutions.
+Python doit savoir où se trouve le dossier de senna, celui qui contient `globalValues` et `classes`. Il y a deux solutions.
 
 **1. Mettre ton programme à la racine du dossier de senna.** C'est le plus simple : Python cherche toujours à côté du fichier qu'il lance.
 

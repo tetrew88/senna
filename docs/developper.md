@@ -13,7 +13,7 @@ Le but est un code explicite, qu'un débutant peut lire.
 - Chaque classe commence par son **descripteur** : à quoi elle sert, ses mères, ses paramètres, ses attributs et ses méthodes.
 - Chaque méthode a un petit texte : `method used for ...`, puis ce qu'elle renvoie.
 - Les séparateurs des parties (`###Properties###`, `"""... methods"""`) sont gardés.
-- Une valeur partagée ou utile à régler va dans `globalValues.py`, avec un commentaire.
+- Une valeur partagée ou utile à régler va dans le dossier `globalValues`, dans le fichier de son thème (`timeValues.py`, `networkValues.py`...), avec un commentaire. Dans une classe, l'import ne change jamais : `from globalValues import LE_NOM`. Un nouveau fichier de valeurs doit être ajouté dans `globalValues/__init__.py`.
 - Le code et ses commentaires sont en anglais, cette documentation est en français.
 
 ## Les règles à respecter

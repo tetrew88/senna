@@ -62,7 +62,7 @@ Avec une cible :
 from classes.events.classEvents.classEvent import ClassEvent
 from classes.utils.files.file import File
 
-file = File(filePath="globalValues.py")
+file = File(filePath="README.md")
 event = ClassEvent(event="fichier choisi", readOnly=False)
 event.set_target_from_instance(file)
 
@@ -91,7 +91,7 @@ Attraper une classe mère attrape toutes ses filles : `except FileError` attrape
 
 Les codes ont le même sens que ceux du web.
 
-| Code | Sens | Nom dans `globalValues.py` |
+| Code | Sens | Nom dans `globalValues/errorCodeValues.py` |
 | --- | --- | --- |
 | 0 | pas de code | |
 | 400 | demande incorrecte | `CODE_BAD_REQUEST` |

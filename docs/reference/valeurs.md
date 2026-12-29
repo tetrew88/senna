@@ -1,12 +1,14 @@
-# Référence : valeurs partagées (`globalValues.py`)
+# Référence : valeurs partagées (`globalValues`)
 
 > Page générée par [`docs/generateReference.py`](https://github.com/tetrew88/senna/blob/master/docs/generateReference.py) : ne pas la modifier à la main.
 
 [Sommaire de la référence](README.md)
 
-Ces valeurs sont utilisées par tout le core. Elles se changent dans [`globalValues.py`](../../globalValues.py), et jamais directement dans les classes.
+Ces valeurs sont utilisées par tout le core. Elles se changent dans le dossier [`globalValues`](../../globalValues), qui contient un fichier par thème, et jamais directement dans les classes.
 
 ## language and encoding values
+
+Fichier : [`languageValues.py`](../../globalValues/languageValues.py)
 
 ```python
 LANGUAGE = "fr"
@@ -14,6 +16,8 @@ BYTES_ENCODING = "utf-8"
 ```
 
 ## class values
+
+Fichier : [`classValues.py`](../../globalValues/classValues.py)
 
 ```python
 BASIC_SOURCE_NAME = "senna core"
@@ -27,6 +31,8 @@ CLASS_FILE_EXTENSION = ".py"
 
 ## level values
 
+Fichier : [`classValues.py`](../../globalValues/classValues.py)
+
 ```python
 # used by classLevel, eventLevel and priority
 LEVEL_DEFAULT = 0
@@ -36,6 +42,8 @@ LEVEL_HIGH = 3
 ```
 
 ## error code values
+
+Fichier : [`errorCodeValues.py`](../../globalValues/errorCodeValues.py)
 
 ```python
 # same meaning as the codes of the web (http)
@@ -53,6 +61,8 @@ CODE_INSUFFICIENT_STORAGE = 507
 ```
 
 ## time values
+
+Fichier : [`timeValues.py`](../../globalValues/timeValues.py)
 
 ```python
 SECONDS_PER_MINUTE = 60
@@ -77,6 +87,8 @@ TEXT_FORMATS = ["short", "medium", "long", "full"]
 
 ## file and folder values
 
+Fichier : [`fileValues.py`](../../globalValues/fileValues.py)
+
 ```python
 # number of bytes read at each time: a very big file is never loaded in memory
 FILE_CHUNK_SIZE = 8192
@@ -91,7 +103,80 @@ WINDOWS_JUNCTION_TAG = 0xA0000003
 TEXT_BOM = "\ufeff"
 ```
 
+## json values
+
+Fichier : [`fileValues.py`](../../globalValues/fileValues.py)
+
+```python
+# number of spaces at the beginning of the lines of a json file
+JSON_INDENT = 4
+```
+
+## bytes file values
+
+Fichier : [`fileValues.py`](../../globalValues/fileValues.py)
+
+```python
+# number of bytes read at the beginning of the file: a very big file is never loaded in memory
+BYTES_SAMPLE_SIZE = 8192
+
+# control characters never found in a text file (all except \a \b \t \n \v \f \r and escape)
+BYTES_BINARY_CHARACTERS = frozenset(range(32)) - {7, 8, 9, 10, 11, 12, 13, 27} | {127}
+
+# a text file in utf-16 or utf-32 contains null bytes: only these marks allow to recognize it
+BYTES_TEXT_MARKS = (codecs.BOM_UTF8, codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE, codecs.BOM_UTF32_LE, codecs.BOM_UTF32_BE)
+
+# (format, ((position in the file, awaited bytes), ...))
+BYTES_FORMAT_SIGNATURES = (
+    ("png", ((0, b"\x89PNG\r\n\x1a\n"),)),
+    ("jpeg", ((0, b"\xff\xd8\xff"),)),
+    ("gif", ((0, b"GIF87a"),)),
+    ("gif", ((0, b"GIF89a"),)),
+    ("webp", ((0, b"RIFF"), (8, b"WEBP"))),
+    ("tiff", ((0, b"II*\x00"),)),
+    ("tiff", ((0, b"MM\x00*"),)),
+    ("bmp", ((0, b"BM"),)),
+    ("ico", ((0, b"\x00\x00\x01\x00"),)),
+    ("pdf", ((0, b"%PDF-"),)),
+    ("zip", ((0, b"PK\x03\x04"),)),
+    ("zip", ((0, b"PK\x05\x06"),)),
+    ("gzip", ((0, b"\x1f\x8b"),)),
+    ("bzip2", ((0, b"BZh"), (4, b"1AY&SY"))),
+    ("xz", ((0, b"\xfd7zXZ\x00"),)),
+    ("7z", ((0, b"7z\xbc\xaf\x27\x1c"),)),
+    ("rar", ((0, b"Rar!\x1a\x07"),)),
+    ("tar", ((257, b"ustar"),)),
+    ("wav", ((0, b"RIFF"), (8, b"WAVE"))),
+    ("mp3", ((0, b"ID3"),)),
+    ("ogg", ((0, b"OggS"),)),
+    ("flac", ((0, b"fLaC"),)),
+    ("mp4", ((4, b"ftyp"),)),
+    ("sqlite", ((0, b"SQLite format 3\x00"),)),
+    ("exe", ((0, b"MZ"),)),
+    ("elf", ((0, b"\x7fELF"),))
+)
+```
+
+## log values
+
+Fichier : [`logValues.py`](../../globalValues/logValues.py)
+
+```python
+# levels of the entries of a log, from the least important to the most important
+LOG_LEVELS = ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
+BASIC_LOG_LEVEL = "INFO"
+MINIMUM_LOG_LEVEL = "DEBUG"
+
+# number of old log files kept by the rotation
+MAX_LOG_ARCHIVES = 5
+
+# size (in bytes) of the log of a monitor, of a network server or of a network client from which it becomes an archive: 5 MB
+MAX_LOG_SIZE = 5242880
+```
+
 ## system values
+
+Fichier : [`systemValues.py`](../../globalValues/systemValues.py)
 
 ```python
 # duration (in seconds) of the measure of the usage of the processor: the program waits during this time
@@ -122,6 +207,8 @@ RASPBERRY_SYSTEM_FILE_PATH = "/etc/rpi-issue"
 ```
 
 ## process values
+
+Fichier : [`processValues.py`](../../globalValues/processValues.py)
 
 ```python
 # number of a process which is not known, or of a program which is not started
@@ -180,6 +267,8 @@ BASIC_PROGRAM_NAME = "senna"
 
 ## application values
 
+Fichier : [`applicationValues.py`](../../globalValues/applicationValues.py)
+
 ```python
 # file which describes an application, in its folder: name, version, author, description, startFile, startsWithSenna
 APPLICATION_SHEET_FILE_NAME = "application.json"
@@ -203,7 +292,7 @@ APPLICATION_LOG_FILE_NAME = "application.log"
 APPLICATION_RUNNING_FILE_NAME = "application.running.json"
 APPLICATION_STOP_FILE_NAME = "application.stop.json"
 
-# program of senna which starts the applications, next to globalValues.py
+# program of senna which starts the applications, next to the folder globalValues
 APPLICATION_LAUNCHER_FILE_NAME = "applicationLauncher.py"
 
 # folder of senna in the folder of the user, and file which keeps the applications authorized by the user
@@ -226,6 +315,8 @@ APPLICATION_REFUSED_CODE = 2
 ```
 
 ## mod values
+
+Fichier : [`modValues.py`](../../globalValues/modValues.py)
 
 ```python
 # version of the core: a mod can ask a minimum version
@@ -260,6 +351,8 @@ MOD_STATES = [MOD_DISABLED, MOD_ENABLED, MOD_CRASHED]
 ```
 
 ## graphic values
+
+Fichier : [`graphicValues.py`](../../globalValues/graphicValues.py)
 
 ```python
 # size of a window if nothing is asked, in pixels: it is reduced on a small screen
@@ -328,6 +421,8 @@ GRAPHIC_FAILURE_CODE = 1
 
 ## graphic theme values
 
+Fichier : [`graphicThemeValues.py`](../../globalValues/graphicThemeValues.py)
+
 ```python
 # basic theme of senna: dark background, rounded cards, orange light
 BASIC_THEME_NAME = "cards"
@@ -384,6 +479,8 @@ GRAPHIC_ERROR_PERCENTAGE = 90
 
 ## touch values
 
+Fichier : [`touchValues.py`](../../globalValues/touchValues.py)
+
 ```python
 # distance in pixels from which a finger moves: under it, the finger only trembles
 TOUCH_MOVEMENT_DISTANCE = 12
@@ -408,6 +505,8 @@ TOUCH_SWIPES = {"left": "swipeLeft", "right": "swipeRight", "up": "swipeUp", "do
 ```
 
 ## network values
+
+Fichier : [`networkValues.py`](../../globalValues/networkValues.py)
 
 ```python
 # port which is not known, and highest port accepted by the computers
@@ -455,6 +554,8 @@ UNKNOWN_RESPONSE_TIME = -1.0
 
 ## message values
 
+Fichier : [`messageValues.py`](../../globalValues/messageValues.py)
+
 ```python
 # algorithm used for sign the messages, and number of characters of a signature
 MESSAGE_SIGNATURE_ALGORITHM = "sha256"
@@ -472,6 +573,8 @@ MAX_MESSAGE_AGE = 300.0
 ```
 
 ## encryption values
+
+Fichier : [`encryptionValues.py`](../../globalValues/encryptionValues.py)
 
 ```python
 # first bytes of an encrypted data: they say that senna encrypted it, and with which method (another number for another method)
@@ -491,6 +594,8 @@ ENCRYPTION_KEY_PURPOSE = b"senna encryption"
 ```
 
 ## secret key values
+
+Fichier : [`secretKeyValues.py`](../../globalValues/secretKeyValues.py)
 
 ```python
 # folder and file which contain the secret key, in the home folder of the user: the same place for all the programs of a computer, never in the folder of the code
@@ -529,6 +634,8 @@ WINDOWS_PROTECTED_PERMISSIONS_INFORMATION = 0x80000000
 
 ## network server values
 
+Fichier : [`networkServerValues.py`](../../globalValues/networkServerValues.py)
+
 ```python
 # port listened by a network server if no other one is chosen
 NETWORK_SERVER_PORT = 25050
@@ -562,6 +669,8 @@ NETWORK_EVENT_SUBJECT = "event"
 
 ## network client values
 
+Fichier : [`networkClientValues.py`](../../globalValues/networkClientValues.py)
+
 ```python
 # duration (in seconds) before a new try when the server does not answer or when the connection is lost: it is doubled at each try, up to the maximum
 NETWORK_CLIENT_FIRST_DELAY = 1.0
@@ -578,6 +687,8 @@ NETWORK_CLIENT_START_MARGIN = 1.0
 ```
 
 ## network discovery values
+
+Fichier : [`networkDiscoveryValues.py`](../../globalValues/networkDiscoveryValues.py)
 
 ```python
 # port on which the programs which use senna announce themselves, all the computers of the network receive the announcement
@@ -631,6 +742,8 @@ EXTERNAL_HOST_LOST_DELAY = 300.0
 ```
 
 ## monitor values
+
+Fichier : [`monitorValues.py`](../../globalValues/monitorValues.py)
 
 ```python
 # duration (in seconds) between two checks of a monitor
@@ -701,69 +814,4 @@ HOST_STATES = [HOST_UNKNOWN, HOST_REACHABLE, HOST_SLOW, HOST_UNREACHABLE]
 ALERT_STARTED = "started"
 ALERT_ENDED = "ended"
 ALERT_UNCHANGED = "unchanged"
-```
-
-## json values
-
-```python
-# number of spaces at the beginning of the lines of a json file
-JSON_INDENT = 4
-```
-
-## log values
-
-```python
-# levels of the entries of a log, from the least important to the most important
-LOG_LEVELS = ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
-BASIC_LOG_LEVEL = "INFO"
-MINIMUM_LOG_LEVEL = "DEBUG"
-
-# number of old log files kept by the rotation
-MAX_LOG_ARCHIVES = 5
-
-# size (in bytes) of the log of a monitor, of a network server or of a network client from which it becomes an archive: 5 MB
-MAX_LOG_SIZE = 5242880
-```
-
-## bytes file values
-
-```python
-# number of bytes read at the beginning of the file: a very big file is never loaded in memory
-BYTES_SAMPLE_SIZE = 8192
-
-# control characters never found in a text file (all except \a \b \t \n \v \f \r and escape)
-BYTES_BINARY_CHARACTERS = frozenset(range(32)) - {7, 8, 9, 10, 11, 12, 13, 27} | {127}
-
-# a text file in utf-16 or utf-32 contains null bytes: only these marks allow to recognize it
-BYTES_TEXT_MARKS = (codecs.BOM_UTF8, codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE, codecs.BOM_UTF32_LE, codecs.BOM_UTF32_BE)
-
-# (format, ((position in the file, awaited bytes), ...))
-BYTES_FORMAT_SIGNATURES = (
-    ("png", ((0, b"\x89PNG\r\n\x1a\n"),)),
-    ("jpeg", ((0, b"\xff\xd8\xff"),)),
-    ("gif", ((0, b"GIF87a"),)),
-    ("gif", ((0, b"GIF89a"),)),
-    ("webp", ((0, b"RIFF"), (8, b"WEBP"))),
-    ("tiff", ((0, b"II*\x00"),)),
-    ("tiff", ((0, b"MM\x00*"),)),
-    ("bmp", ((0, b"BM"),)),
-    ("ico", ((0, b"\x00\x00\x01\x00"),)),
-    ("pdf", ((0, b"%PDF-"),)),
-    ("zip", ((0, b"PK\x03\x04"),)),
-    ("zip", ((0, b"PK\x05\x06"),)),
-    ("gzip", ((0, b"\x1f\x8b"),)),
-    ("bzip2", ((0, b"BZh"), (4, b"1AY&SY"))),
-    ("xz", ((0, b"\xfd7zXZ\x00"),)),
-    ("7z", ((0, b"7z\xbc\xaf\x27\x1c"),)),
-    ("rar", ((0, b"Rar!\x1a\x07"),)),
-    ("tar", ((257, b"ustar"),)),
-    ("wav", ((0, b"RIFF"), (8, b"WAVE"))),
-    ("mp3", ((0, b"ID3"),)),
-    ("ogg", ((0, b"OggS"),)),
-    ("flac", ((0, b"fLaC"),)),
-    ("mp4", ((4, b"ftyp"),)),
-    ("sqlite", ((0, b"SQLite format 3\x00"),)),
-    ("exe", ((0, b"MZ"),)),
-    ("elf", ((0, b"\x7fELF"),))
-)
 ```

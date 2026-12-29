@@ -42,7 +42,7 @@ Le fichier `mod.json` présente ton mod :
 | `author` | ton nom | non |
 | `description` | ce que fait le mod, 1 000 caractères au maximum | non |
 | `startFile` | le fichier à charger, `main.py` par défaut. Lettres, chiffres et `_` seulement | non |
-| `sennaVersion` | la version de senna la plus ancienne qui convient (`SENNA_VERSION` dans `globalValues.py`) | non |
+| `sennaVersion` | la version de senna la plus ancienne qui convient (`SENNA_VERSION` dans `globalValues/modValues.py`) | non |
 | `requiredMods` | les noms des mods qui doivent être activés avant le tien | non |
 
 ## 3. Écrire le code

@@ -27,7 +27,7 @@ Pour comprendre une partie avant d'en lire tous les détails, commence par les [
 
 ## Valeurs partagées
 
-[Toutes les valeurs de `globalValues.py`](valeurs.md) : durées, limites, ports, tailles maximales...
+[Toutes les valeurs de `globalValues`](valeurs.md) : durées, limites, ports, tailles maximales...
 
 ## Events et erreurs
 

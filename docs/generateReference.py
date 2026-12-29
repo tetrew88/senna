@@ -2,7 +2,7 @@
     program which writes the reference of the core in docs/reference, from the code itself:
         - one page by family of classes: attributes, methods, and the text of their descriptors
         - one page of events and errors by described class
-        - one page for the values of globalValues.py
+        - one page for the values of the folder globalValues
 
     to execute after a change in the core, from the folder of senna:
         python docs/generateReference.py
@@ -392,20 +392,27 @@ def write_events_pages(eventsClasses: list, classesNames: list):
 
 def write_values_page():
     """
-        method used for write the page of the values of globalValues.py, with their comments
+        method used for write the page of the values of the folder globalValues, with their comments
     """
-    with open(os.path.join(CORE_FOLDER, "globalValues.py"), encoding="utf-8") as file:
-        content = file.read()
+    valuesFolder = os.path.join(CORE_FOLDER, "globalValues")
 
-    lines = ["# Référence : valeurs partagées (`globalValues.py`)", "", WARNING_TEXT, "[Sommaire de la référence](README.md)", ""]
-    lines += ["Ces valeurs sont utilisées par tout le core. Elles se changent dans [`globalValues.py`](../../globalValues.py), et jamais directement dans les classes.", ""]
+    # the files of the values are given by the file which gathers them, in the same order
+    with open(os.path.join(valuesFolder, "__init__.py"), encoding="utf-8") as file:
+        filesNames = re.findall(r"^from globalValues\.(\w+) import \*$", file.read(), flags=re.MULTILINE)
 
-    # each part begins with a text between triple quotes: """time values"""
-    parts = re.split(r'^"""(.+)"""$', content, flags=re.MULTILINE)
+    lines = ["# Référence : valeurs partagées (`globalValues`)", "", WARNING_TEXT, "[Sommaire de la référence](README.md)", ""]
+    lines += ["Ces valeurs sont utilisées par tout le core. Elles se changent dans le dossier [`globalValues`](../../globalValues), qui contient un fichier par thème, et jamais directement dans les classes.", ""]
 
-    for title, part in zip(parts[1::2], parts[2::2]):
-        if title != "extra import":
-            lines += [f"## {title}", "", "```python", part.strip(), "```", ""]
+    for fileName in filesNames:
+        with open(os.path.join(valuesFolder, fileName + ".py"), encoding="utf-8") as file:
+            content = file.read()
+
+        # each part begins with a text between triple quotes: """time values"""
+        parts = re.split(r'^"""(.+)"""$', content, flags=re.MULTILINE)
+
+        for title, part in zip(parts[1::2], parts[2::2]):
+            if title != "extra import":
+                lines += [f"## {title}", "", f"Fichier : [`{fileName}.py`](../../globalValues/{fileName}.py)", "", "```python", part.strip(), "```", ""]
 
     write_page("valeurs.md", lines)
 
@@ -435,7 +442,7 @@ def generate_reference():
     lines += [f"Cette référence décrit les {len(classes)} classes du core, puis ses {len(eventsClasses)} events et erreurs. Les descriptions viennent directement du code : elles sont donc en anglais.", ""]
     lines += ["Pour comprendre une partie avant d'en lire tous les détails, commence par les [pages du core](../README.md).", ""]
     lines += ["## Classes", ""] + write_classes_pages(classes) + [""]
-    lines += ["## Valeurs partagées", "", "[Toutes les valeurs de `globalValues.py`](valeurs.md) : durées, limites, ports, tailles maximales...", ""]
+    lines += ["## Valeurs partagées", "", "[Toutes les valeurs de `globalValues`](valeurs.md) : durées, limites, ports, tailles maximales...", ""]
     lines += ["## Events et erreurs", ""] + write_events_pages(eventsClasses, [coreClass.__name__ for coreClass in classes])
 
     write_values_page()

@@ -89,7 +89,7 @@ La fenêtre s'adapte toute seule, du téléphone à l'écran 4K, et aussi quand 
 | colonnes trop étroites | elle utilise moins de colonnes, et les éléments s'élargissent pour boucher les trous |
 | lignes trop basses | le contenu dépasse, et on le fait défiler au doigt ou à la molette |
 
-Tu n'as rien à écrire. Pour changer les limites d'une fenêtre, utilise `containerColumnWidth` (largeur minimum d'une colonne) et `containerRowHeight` (hauteur minimum d'une ligne). Les limites communes sont dans `globalValues.py`.
+Tu n'as rien à écrire. Pour changer les limites d'une fenêtre, utilise `containerColumnWidth` (largeur minimum d'une colonne) et `containerRowHeight` (hauteur minimum d'une ligne). Les limites communes sont dans `globalValues/graphicValues.py`.
 
 Si tu crées ton propre élément, demande les tailles avec `GraphicElement.get_theme_size("margin")` ou `GraphicElement.scale(20)` : elles suivent alors l'écran.
 
