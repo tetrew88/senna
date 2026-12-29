@@ -151,8 +151,8 @@ class ApplicationMonitor(ProcessMonitor):
                 - two applications can not have the same name: the second one is refused
 
             events of an application (the events of the ProcessMonitor are replaced by those of the applications):
-                ApplicationDiscovered: new application, never authorized
-                ApplicationFilesChanged: the files are not the authorized ones anymore, the user must authorize the application again
+                ApplicationDiscovered: new application, never authorized (again if its files change before the authorization)
+                ApplicationFilesChanged: the files are not the authorized ones anymore, the user must authorize the application again (again at each new content)
                 ApplicationAuthorized, ApplicationAuthorizationRevoked: the user changed the authorization, with the monitor or with another program
                 ApplicationRemoved: the folder of the application does not exist anymore
                 ApplicationRegistered, ApplicationUnregistered: the monitor begins, or ends, to watch the program of the application
@@ -433,6 +433,9 @@ class ApplicationMonitor(ProcessMonitor):
                             # None: never checked
                             "isAuthorized": None,
 
+                            # content of the last event which waits for the user, None: no event
+                            "signaledChecksum": None,
+
                             # request to start, done as soon as the application is authorized
                             # (an application already in progress is not started a second time, but it must be watched)
                             "startIsAsked": self._startsApplications and (application.applicationStartsWithSenna or application.get_state() == APPLICATION_RUNNING)
@@ -708,6 +711,7 @@ class ApplicationMonitor(ProcessMonitor):
     def check_application_authorization(self, name: str):
         """
             method used for know if the files of an application are the authorized ones, and signal a change with one event
+            (a file can be read while it is written: the application is signaled again if its content changes after the event, the authorization of the first content is refused)
 
                 return:
                     bool (True if the application is authorized)
@@ -721,18 +725,25 @@ class ApplicationMonitor(ProcessMonitor):
         # before the events: on_event can authorize immediately the application
         record["isAuthorized"] = isAuthorized
 
+        # None: the user did not receive an event about this application
+        contentIsNew = record["signaledChecksum"] is not None and record["signaledChecksum"] != record["applicationChecksum"]
+
         if isAuthorized:
+            record["signaledChecksum"] = None
+
             if wasAuthorized == False:
                 self.ask_authorized_application(name)
                 self.emit_application_event(ApplicationAuthorized, application)
 
-        # an application known without authorization is signaled only one time
-        elif wasAuthorized != False:
+        # the same content is signaled only one time
+        elif wasAuthorized != False or contentIsNew:
             if authorizedChecksum != "":
+                record["signaledChecksum"] = record["applicationChecksum"]
                 self.emit_application_event(ApplicationFilesChanged, application)
             elif wasAuthorized:
                 self.emit_application_event(ApplicationAuthorizationRevoked, application)
             else:
+                record["signaledChecksum"] = record["applicationChecksum"]
                 self.emit_application_event(ApplicationDiscovered, application)
 
         # on_event can change the authorization

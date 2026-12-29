@@ -120,8 +120,8 @@ class ModMonitor(Monitor):
                     isExpired: allow to know if the class is expired, its timeToLive is exceeded (bool) (readonly)
 
             events of a mod:
-                ModDiscovered: new mod, never authorized
-                ModFilesChanged: the files are not the authorized ones anymore, the user must authorize the mod again
+                ModDiscovered: new mod, never authorized (again if its files change before the authorization)
+                ModFilesChanged: the files are not the authorized ones anymore, the user must authorize the mod again (again at each new content)
                 ModCrashed: same event as the one of the ModManager, with the name of the error
                 ModRemoved: the folder of the mod does not exist anymore
 
@@ -194,7 +194,7 @@ class ModMonitor(Monitor):
             # manager of the watched mods: never saved
             self._modManager = None
 
-            # informations of the last check: {name of the mod: {"mod": Mod, "filesState": str, "modChecksum": str, "isAuthorized": bool, "lastCrash": ModCrashed}}
+            # informations of the last check: {name of the mod: {"mod": Mod, "filesState": str, "modChecksum": str, "isAuthorized": bool, "signaledChecksums": tuple, "lastCrash": ModCrashed}}
             self._watchedMods = {}
 
             # files already read by the manager: {name of the folder: state of its files}
@@ -426,7 +426,7 @@ class ModMonitor(Monitor):
                 # another mod can take the name of a removed one: it is new for the monitor
                 if name not in self._watchedMods or self._watchedMods[name]["mod"] is not mod:
                     # None: never checked
-                    self._watchedMods[name] = {"mod": mod, "filesState": None, "modChecksum": "", "isAuthorized": None, "lastCrash": None}
+                    self._watchedMods[name] = {"mod": mod, "filesState": None, "modChecksum": "", "isAuthorized": None, "signaledChecksums": None, "lastCrash": None}
 
                 watched = self._watchedMods[name]
                 isAuthorized = self.check_mod_files(mod, watched)
@@ -439,6 +439,7 @@ class ModMonitor(Monitor):
         """
             method used by check_mod for signal a new mod, or a mod whose files are not the authorized ones anymore
             (an authorization given or removed by the user is not signaled: the ModManager already does it)
+            (a file can be read while it is written: the mod is signaled again if its content changes after the event, the authorization of the first content is refused)
 
                 return:
                     bool (True if the mod is authorized)
@@ -457,11 +458,21 @@ class ModMonitor(Monitor):
         # before the events: on_event can use get_unauthorized_mods
         watched["isAuthorized"] = isAuthorized
 
-        # a mod known without authorization is signaled only one time
-        if isAuthorized == False and wasAuthorized != False:
-            if authorizedChecksum != "":
+        # content seen by the monitor, and content read by the manager: the user authorizes the second one
+        checksums = (watched["modChecksum"], mod.modChecksum)
+
+        if isAuthorized:
+            watched["signaledChecksums"] = None
+        else:
+            # None: the user did not receive an event about this mod
+            contentIsNew = watched["signaledChecksums"] is not None and watched["signaledChecksums"] != checksums
+
+            # the same content is signaled only one time
+            if authorizedChecksum != "" and (wasAuthorized != False or contentIsNew):
+                watched["signaledChecksums"] = checksums
                 self.emit_mod_event(ModFilesChanged, mod)
-            elif wasAuthorized is None:
+            elif authorizedChecksum == "" and (wasAuthorized is None or contentIsNew):
+                watched["signaledChecksums"] = checksums
                 self.emit_mod_event(ModDiscovered, mod)
 
         return isAuthorized

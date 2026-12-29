@@ -33,6 +33,8 @@ class Test_modMonitor_u(ModTests, CommonClassTests_u, unittest.TestCase):
                 monitor without manager
                 new mod
                 changed mod
+                mod read while it is written
+                mod changed after the event
                 mod known before the start of the monitor
                 unchanged files
                 authorization by the user
@@ -140,10 +142,15 @@ class Test_modMonitor_u(ModTests, CommonClassTests_u, unittest.TestCase):
         assert self.monitor.get_unauthorized_mods() == ["weather"]
         assert self.monitor.check_mod("unknown") == False
 
-        # signaled only one time, and its new files are read by the manager
-        self.change_code(path, CLASS_CODE)
+        # the same content is signaled only one time
         assert self.monitor.check() == False
         assert self.events == []
+
+        # a new content is signaled again, and read by the manager
+        self.change_code(path, CLASS_CODE)
+        assert self.monitor.check() == False
+        assert self.monitor.check() == False
+        assert self.take_events() == [(ModDiscovered, "weather")]
         assert self.manager.get_mod("weather").modChecksum == ModTool.get_mod_checksum(path)
         assert self.manager.enabledModsNames == []
 
@@ -157,6 +164,50 @@ class Test_modMonitor_u(ModTests, CommonClassTests_u, unittest.TestCase):
         assert self.monitor.check() == False
         assert self.monitor.check() == False
         assert self.take_events() == [(ModFilesChanged, "weather")]
+        assert self.monitor.get_unauthorized_mods() == ["weather"]
+
+    def test_mod_read_while_it_is_written(self):
+        path = self.create_folder("weather")
+        self.authorize_folder(path)
+        assert self.monitor.check() == True
+        findMods = self.manager.find_mods
+
+        def find_then_write():
+            # the end of the file is written after the reading of the manager, before the one of the monitor
+            names = findMods()
+            self.change_code(path, CLASS_CODE)
+            return names
+
+        def accept(event):
+            self.manager.authorize_mod("weather", self.manager.get_mod("weather").modChecksum)
+
+        self.monitor.on_event = accept
+        self.change_code(path, "")
+
+        with mock.patch.object(self.manager, "find_mods", find_then_write):
+            assert self.monitor.check() == False
+
+        # the first content was accepted, not the complete one: it is signaled again
+        for number in range(2):
+            self.monitor.check()
+
+        assert self.monitor.check() == True
+        assert ModTool.get_authorized_checksum(path) == ModTool.get_mod_checksum(path)
+
+    def test_mod_changed_after_the_event(self):
+        path = self.create_folder("weather")
+        self.authorize_folder(path)
+        assert self.monitor.check() == True
+        self.change_code(path, "")
+        assert self.monitor.check() == False
+        assert self.take_events() == [(ModFilesChanged, "weather")]
+
+        # the user never authorizes by accident a content that he did not see
+        shownChecksum = self.manager.get_mod("weather").modChecksum
+        self.change_code(path, CLASS_CODE)
+        assert self.monitor.check() == False
+        assert self.take_events() == [(ModFilesChanged, "weather")]
+        assert self.manager.authorize_mod("weather", shownChecksum) == False
         assert self.monitor.get_unauthorized_mods() == ["weather"]
 
     def test_mod_known_before_the_monitor(self):
@@ -183,6 +234,7 @@ class Test_modMonitor_u(ModTests, CommonClassTests_u, unittest.TestCase):
         # the files change after they were shown to the user, and the monitor reads them again
         self.change_code(path, CLASS_CODE)
         self.monitor.check()
+        assert self.take_events() == [(ModDiscovered, "weather")]
         assert self.manager.authorize_mod("weather", shownChecksum) == False
         assert self.manager.authorize_mod("weather", self.manager.get_mod("weather").modChecksum) == True
         assert self.monitor.check() == True
