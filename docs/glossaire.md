@@ -7,7 +7,7 @@
 | **Application** | un programme écrit par un utilisateur, que senna lance après son accord |
 | **Arrière-plan** | un travail qui se fait pendant que le reste du programme continue |
 | **Attribut** | une information d'un objet, par exemple `file.fileSize` |
-| **Autorisation** | l'accord de l'utilisateur pour lancer une application, donné pour un contenu précis |
+| **Autorisation** | l'accord de l'utilisateur pour lancer une application ou activer un mod, donné pour un contenu précis |
 | **Chiffrer** | cacher une donnée : seul celui qui a la clé peut la lire |
 | **Classe** | le plan qui permet de créer des objets |
 | **Classe fille** | une classe qui reprend tout ce que sait faire une autre, sa **mère**, et y ajoute ou change quelque chose |
@@ -22,7 +22,7 @@
 | **Hériter** | être la classe fille d'une autre classe |
 | **Journal** (log) | un fichier où un programme écrit ce qu'il fait |
 | **Méthode statique** | une méthode que l'on appelle sur la classe, sans créer d'objet : `FileTool.read_file(...)` |
-| **Mod** | une modification ou un ajout fait par un utilisateur. Ce système est en cours d'écriture |
+| **Mod** | une modification ou un ajout fait par un utilisateur, qui travaille à l'intérieur d'un programme de senna |
 | **Moniteur** | un objet qui surveille quelque chose à intervalles réguliers |
 | **Objet**, **instance** | une chose créée à partir d'une classe |
 | **Outil** (`Tool`) | une classe qui regroupe des actions |

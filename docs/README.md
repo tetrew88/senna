@@ -7,6 +7,7 @@ flowchart TD
     q{"Que veux-tu faire ?"}
     q -->|découvrir senna| i["Installation, puis Premiers pas"]
     q -->|créer une application| g["Guide : Créer une application"]
+    q -->|modifier ou compléter un programme| m["Guide : Créer un mod"]
     q -->|écrire un programme avec senna| a["Architecture, puis les pages du core"]
     q -->|chercher une méthode précise| r["Référence"]
     q -->|modifier senna| d["Développer senna"]
@@ -21,9 +22,8 @@ flowchart TD
 
 ## Guide de l'utilisateur
 
-- [Créer une application](guide/creer-une-application.md)
-
-La partie sur les mods sera ajoutée quand le système de mods sera terminé.
+- [Créer une application](guide/creer-une-application.md) : un petit programme à part
+- [Créer un mod](guide/creer-un-mod.md) : ajouter ou changer quelque chose dans un programme de senna
 
 ## Comprendre le core
 
@@ -41,6 +41,7 @@ Les pages se lisent dans cet ordre, mais chacune peut se lire seule.
 10. [Réseau](core/reseau.md) : `NetworkServer`, `NetworkClient`, `Message`, découverte
 11. [Registre des classes](core/registre.md) : `ClassRegistry`
 12. [Applications](core/applications.md) : `Application`, `ApplicationTool`
+13. [Mods](core/mods.md) : `Mod`, `ModTool`, `ModManager`
 
 ## Aller plus loin
 

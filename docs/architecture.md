@@ -85,6 +85,8 @@ classDiagram
     MainClass <|-- SecretKey
     MainClass <|-- ClassRegistry
     MainClass <|-- Application
+    MainClass <|-- Mod
+    MainClass <|-- ModManager
     Event <|-- Error
 ```
 
@@ -102,6 +104,7 @@ senna/
 │   ├── applications/          Application
 │   ├── events/                les events, et les erreurs dans events/errors/
 │   ├── messages/              Message
+│   ├── mods/                  Mod, ModManager
 │   ├── monitors/              les moniteurs
 │   ├── networks/              serveur, client, machines du réseau
 │   ├── registries/            ClassRegistry
@@ -153,13 +156,14 @@ Le core est écrit pour Windows, Linux, macOS et Raspberry Pi. Quand un système
 
 ### Personnaliser sans modifier
 
-On ne change pas une classe du core : on écrit une **classe fille** qui réécrit la méthode voulue.
+On ne change pas une classe du core : on écrit une **classe fille** qui réécrit la méthode voulue. Un [mod](core/mods.md) fait la même chose dans un programme déjà écrit.
 
 | Méthode à réécrire | Classe | Appelée quand |
 | --- | --- | --- |
-| `on_event` | moniteurs, serveur, client | un event ou une erreur arrive |
+| `on_event` | moniteurs, serveur, client, `ModManager` | un event ou une erreur arrive |
 | `on_message` | serveur, client | un message est accepté |
 | `on_start`, `on_stop` | `Application` | l'application démarre ou s'arrête |
+| `on_enable`, `on_disable` | `Mod` | le mod est activé ou désactivé |
 | `create_client` | `NetworkServer` | un nouveau client se connecte |
 | `create_host`, `ask_host` | `NetworkMonitor` | une machine est ajoutée, ou vérifiée |
 

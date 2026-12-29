@@ -81,6 +81,8 @@ registry.unregister_class("File")                           # la classe du core 
 
 Le remplacement concerne les objets créés **par le registre**. Un `import` direct donne toujours la classe d'origine.
 
+Un [mod](mods.md) peut faire les deux, ajouter et remplacer, sans toucher au programme : ses classes sont retirées quand il est désactivé.
+
 ## Avec le réseau
 
 Le serveur et le client créent leur propre registre, avec les classes du core. Pour échanger tes propres events, donne-leur le tien, avec les mêmes classes des deux côtés :

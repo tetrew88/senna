@@ -56,7 +56,7 @@ class MyClient(NetworkClient):
 | `save_secret_key()` renvoie `False` | une clé existe déjà. La remplacer rend illisibles les fichiers chiffrés avec l'ancienne |
 | `decrypt_data()` renvoie `None` | mauvaise clé, ou donnée modifiée |
 
-## Programmes et applications
+## Programmes, applications et mods
 
 | Problème | Explication |
 | --- | --- |
@@ -64,6 +64,7 @@ class MyClient(NetworkClient):
 | Le moniteur relance un programme que je viens d'arrêter | arrête-le avec `monitor.stop_process(nom)` |
 | Un programme est dans l'état `abandoned` | il a planté plus de 5 fois en 10 minutes. Corrige-le, puis `monitor.start_process(nom)` |
 | Une application ne se lance pas | voir le [guide](guide/creer-une-application.md#quand-ça-ne-marche-pas) |
+| Un mod ne s'active pas | voir le [guide](guide/creer-un-mod.md#quand-ça-ne-marche-pas) |
 
 ## Système
 

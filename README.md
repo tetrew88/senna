@@ -37,6 +37,7 @@ flowchart TB
 | Sécurité | clé secrète, chiffrement, fichiers chiffrés | [Sécurité](docs/core/securite.md) |
 | Registre | retrouver une classe par son nom, ajouter celles d'un mod | [Registre des classes](docs/core/registre.md) |
 | Applications | autoriser, lancer et arrêter les applications des utilisateurs | [Applications](docs/core/applications.md) |
+| Mods | compléter ou modifier un programme de senna, avec l'accord de l'utilisateur | [Mods](docs/core/mods.md) |
 
 ## Installation rapide
 
@@ -90,7 +91,7 @@ La suite est dans [Premiers pas](docs/premiers-pas.md).
 ## Documentation
 
 - [**Sommaire de la documentation**](docs/README.md) : tout, dans l'ordre de lecture conseillé
-- [Créer une application](docs/guide/creer-une-application.md) : le guide de l'utilisateur
+- [Créer une application](docs/guide/creer-une-application.md) et [créer un mod](docs/guide/creer-un-mod.md) : les guides de l'utilisateur
 - [Architecture](docs/architecture.md) : comment les parties s'emboîtent
 - [Référence](docs/reference/README.md) : toutes les classes, tous les events, toutes les valeurs
 
@@ -99,5 +100,4 @@ La suite est dans [Premiers pas](docs/premiers-pas.md).
 | Partie | État |
 | --- | --- |
 | Tout ce qui est dans le tableau « Ce que senna sait faire » | disponible |
-| Système de mods (`Mod`, `ModTool`, `ModManager`) | en cours d'écriture |
 | Applications graphiques et web | prévu |

@@ -12,6 +12,8 @@ Une application est un petit programme écrit par un utilisateur, rangé dans un
 - si senna s'arrête, l'application continue ;
 - le code de l'application n'est jamais chargé dans senna.
 
+Pour changer senna lui-même, il faut un [mod](mods.md) : la différence est expliquée [ici](mods.md#mod-ou-application-).
+
 ```mermaid
 flowchart LR
     subgraph p1["Programme de senna"]

@@ -4,7 +4,7 @@
 
 [Sommaire de la documentation](../README.md)
 
-Cette référence décrit les 68 classes du core, puis ses 4613 events et erreurs. Les descriptions viennent directement du code : elles sont donc en anglais.
+Cette référence décrit les 71 classes du core, puis ses 4719 events et erreurs. Les descriptions viennent directement du code : elles sont donc en anglais.
 
 Pour comprendre une partie avant d'en lire tous les détails, commence par les [pages du core](../README.md).
 
@@ -14,6 +14,7 @@ Pour comprendre une partie avant d'en lire tous les détails, commence par les [
 | --- | --- |
 | [Classes de base](classes/base.md) | [`MainClass`](classes/base.md#mainclass), [`ClassRegistry`](classes/base.md#classregistry), [`Tool`](classes/base.md#tool) |
 | [Applications](classes/applications.md) | [`Application`](classes/applications.md#application), [`ApplicationTool`](classes/applications.md#applicationtool), [`ApplicationProcess`](classes/applications.md#applicationprocess) |
+| [Mods](classes/mods.md) | [`Mod`](classes/mods.md#mod), [`ModManager`](classes/mods.md#modmanager), [`ModTool`](classes/mods.md#modtool) |
 | [Sécurité et chiffrement](classes/securite.md) | [`SecretKey`](classes/securite.md#secretkey), [`EncryptionTool`](classes/securite.md#encryptiontool), [`SecretKeyFile`](classes/securite.md#secretkeyfile), [`SecretKeyTool`](classes/securite.md#secretkeytool) |
 | [Outils des fichiers et des dossiers](classes/outils-fichiers.md) | [`FileTool`](classes/outils-fichiers.md#filetool), [`FolderTool`](classes/outils-fichiers.md#foldertool), [`BytesFileTool`](classes/outils-fichiers.md#bytesfiletool), [`EncryptedFileTool`](classes/outils-fichiers.md#encryptedfiletool), [`JsonFileTool`](classes/outils-fichiers.md#jsonfiletool), [`LogFileTool`](classes/outils-fichiers.md#logfiletool), [`BytesLogFileTool`](classes/outils-fichiers.md#byteslogfiletool), [`EncryptedLogFileTool`](classes/outils-fichiers.md#encryptedlogfiletool), [`JsonLogFileTool`](classes/outils-fichiers.md#jsonlogfiletool) |
 | [Fichiers et dossiers](classes/fichiers.md) | [`File`](classes/fichiers.md#file), [`Folder`](classes/fichiers.md#folder), [`BytesFile`](classes/fichiers.md#bytesfile), [`ConfigFile`](classes/fichiers.md#configfile), [`EncryptedFile`](classes/fichiers.md#encryptedfile), [`JsonFile`](classes/fichiers.md#jsonfile), [`LogFile`](classes/fichiers.md#logfile), [`BytesConfigFile`](classes/fichiers.md#bytesconfigfile), [`BytesLogFile`](classes/fichiers.md#byteslogfile), [`EncryptedConfigFile`](classes/fichiers.md#encryptedconfigfile), [`EncryptedLogFile`](classes/fichiers.md#encryptedlogfile), [`JsonConfigFile`](classes/fichiers.md#jsonconfigfile), [`JsonLogFile`](classes/fichiers.md#jsonlogfile) |
@@ -64,6 +65,8 @@ Pour comprendre une partie avant d'en lire tous les détails, commence par les [
 | [`logFile`](events/logFile.md) | 56 | 87 |
 | [`logFileTool`](events/logFileTool.md) | 1 | 1 |
 | [`message`](events/message.md) | 46 | 60 |
+| [`mod`](events/mod.md) | 47 | 57 |
+| [`modTool`](events/modTool.md) | 1 | 1 |
 | [`monitor`](events/monitor.md) | 44 | 55 |
 | [`networkClient`](events/networkClient.md) | 46 | 56 |
 | [`networkDiscoveryTool`](events/networkDiscoveryTool.md) | 1 | 1 |
