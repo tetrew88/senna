@@ -66,6 +66,7 @@ class Test_graphicWindow_f(CommonElementTests_f, unittest.TestCase):
 
         # a movement on a button scrolls the content and does not touch the button (the events are given to the window, like a real finger)
         screen = self.instance.get_widget().windowHandle()
+        assert QTest.qWaitForWindowExposed(screen) == True
         point = self.instance.get_element("0").get_widget().rect().center()
         QTest.mousePress(screen, Qt.MouseButton.LeftButton, pos=point)
 
@@ -87,6 +88,7 @@ class Test_graphicWindow_f(CommonElementTests_f, unittest.TestCase):
 
         # a horizontal movement moves the slider and does not scroll the content
         screen = self.instance.get_widget().windowHandle()
+        assert QTest.qWaitForWindowExposed(screen) == True
         QTest.mousePress(screen, Qt.MouseButton.LeftButton, pos=QPoint(50, 100))
 
         for left in range(55, 250, 5):

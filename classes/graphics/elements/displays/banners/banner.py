@@ -326,7 +326,7 @@ class Banner(GraphicDisplay):
         for name in ["shadow", "background", "border"]:
             self.get_part(name).update({"elementArea": area})
 
-        self.get_part("line").update({"elementArea": [area[0] + 6, top + contentHeight * 0.2, 4, contentHeight * 0.6], "partColor": color})
+        self.get_part("line").update({"elementArea": [area[0] + GraphicElement.scale(6), top + contentHeight * 0.2, GraphicElement.scale(4), contentHeight * 0.6], "partColor": color})
         self.get_part("icon").update({"elementArea": [area[0] + margin, top + contentHeight * 0.15, contentHeight * 0.7, contentHeight * 0.7], "partText": self.bannerIcon, "partColor": color})
         self.get_part("title").update({"elementArea": [textLeft, top, textWidth, titleHeight], "partText": self.bannerTitle})
         self.get_part("text").update({"elementArea": [textLeft, top + contentHeight / 2, textWidth, contentHeight * 0.4], "partText": self.displayText})

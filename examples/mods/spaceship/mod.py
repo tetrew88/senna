@@ -68,7 +68,9 @@ class ArcPart(SennaArcPart):
         size = min(width, height)
         center = (left + width / 2, top + height / 2)
         color = self.get_theme_color(self.partColor)
-        space = GRADUATION_SIZE * 2
+        # scale: the graduations are bigger on a big screen
+        graduationSize = self.scale(GRADUATION_SIZE)
+        space = graduationSize * 2
 
         # the graduations go from the bottom left (225 degrees) to the bottom right (-45 degrees)
         for index in range(GRADUATIONS_COUNT):
@@ -76,8 +78,8 @@ class ArcPart(SennaArcPart):
 
             if percentage <= self.partPercentage:
                 angle = math.radians(225 - 270 * percentage / 100)
-                points = [(center[0] + math.cos(angle) * radius, center[1] - math.sin(angle) * radius) for radius in (size / 2 - GRADUATION_SIZE, size / 2)]
-                QtTool.draw_line(painter, points, color, 1.5, self.partOpacity)
+                points = [(center[0] + math.cos(angle) * radius, center[1] - math.sin(angle) * radius) for radius in (size / 2 - graduationSize, size / 2)]
+                QtTool.draw_line(painter, points, color, self.scale(1.5), self.partOpacity)
 
         # the line of senna is drawn in the graduations, then the part takes back its place
         area = self.elementArea

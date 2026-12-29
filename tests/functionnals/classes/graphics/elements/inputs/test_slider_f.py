@@ -25,10 +25,20 @@ class Test_slider_f(CommonElementTests_f, unittest.TestCase):
         window = QtTool.create_window("test", 400, 300)
         QtTool.show_widget(window)
         widget = self.instance.create_widget(window)
-        self.instance.receive_gesture(TOUCH_PRESS, (100, 50))
-        assert self.instance.sliderValue == 30
+        self.instance.receive_gesture(TOUCH_PRESS, (90, 50))
+        assert received == []
         self.instance.receive_gesture(TOUCH_DRAG, (100, 50))
-        self.instance.receive_gesture(TOUCH_DRAG, (900, 50))
+        self.instance.receive_gesture(TOUCH_DRAG, (900, 90))
         self.instance.receive_gesture(TOUCH_DRAG, (-900, 50))
+        self.instance.receive_gesture(TOUCH_RELEASE, (-900, 50))
         assert received == [30, 50, 10]
+
+        # vertical movement: the finger scrolls the window, the value stays
+        self.instance.receive_gesture(TOUCH_PRESS, (100, 50))
+        self.instance.receive_gesture(TOUCH_DRAG, (105, 80))
+        self.instance.receive_gesture(TOUCH_DRAG, (190, 80))
+        self.instance.receive_gesture(TOUCH_RELEASE, (190, 80))
+        assert received == [30, 50, 10]
+        QTest.mouseClick(widget, Qt.MouseButton.LeftButton)
+        assert received == [30, 50, 10, 30]
         QtTool.close_widget(window)

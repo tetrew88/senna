@@ -124,8 +124,10 @@ class Slider(GraphicInput):
                     place_parts: method used for place the handle at the place of the value (return: None)
 
                 touch methods:
-                    on_press: method called when the finger arrives: the value goes under the finger (return: None)
-                    on_drag: method called at each movement: the value follows the finger (return: None)
+                    on_press: method called when the finger arrives: the value does not change yet, the finger may want to scroll the window (return: None)
+                    on_drag: method called at each movement: the value follows the finger if the movement began horizontally (return: None)
+                    on_release: method called when the finger leaves the slider (return: None)
+                    on_tap: method called after a short touch: the value goes under the finger (return: None)
                     choose_value: method used for calculate the value under the finger, and give it to the program if it changed (return: None)
 
                 update methods:
@@ -138,6 +140,10 @@ class Slider(GraphicInput):
                 base methods:
                     __str__: method used for get the text of the class (return: str (NOT_CONFORM_TEXT if the class is not conform))
     """
+
+    # touch in progress, never saved
+    _startPoint = None
+    _isFollowing = False
 
     def __init__(self, sliderValue: float = 0, sliderMinimum: float = 0, sliderMaximum: float = 100, inputText: str = "", elementName: str = "", elementArea: list = None, elementColumns: int = 1, elementRows: int = 1, elementIsVisible: bool = True, elementIsEnabled: bool = True, id: int = 0, readOnly: bool = True, classType: str = "Slider", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "Slider", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
@@ -336,16 +342,41 @@ class Slider(GraphicInput):
     """touch methods"""
     def on_press(self, point: tuple):
         """
-            method called when the finger arrives: the value goes under the finger
+            method called when the finger arrives: the value does not change yet, the finger may want to scroll the window
 
                 return:
                     None
         """
-        self.choose_value(point)
+        self._startPoint = point
 
     def on_drag(self, point: tuple):
         """
-            method called at each movement: the value follows the finger
+            method called at each movement: the value follows the finger if the movement began horizontally
+
+                return:
+                    None
+        """
+        if self._startPoint is not None and self._isFollowing == False:
+            self._isFollowing = abs(point[0] - self._startPoint[0]) >= abs(point[1] - self._startPoint[1])
+            # the direction is chosen only one time, at the beginning of the movement
+            self._startPoint = None
+
+        if self._isFollowing:
+            self.choose_value(point)
+
+    def on_release(self, point: tuple):
+        """
+            method called when the finger leaves the slider
+
+                return:
+                    None
+        """
+        self._startPoint = None
+        self._isFollowing = False
+
+    def on_tap(self, point: tuple):
+        """
+            method called after a short touch: the value goes under the finger
 
                 return:
                     None

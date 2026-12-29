@@ -13,7 +13,7 @@ try:
     import PySide6
     from PySide6.QtCore import QObject, QPointF, QRectF, Qt, QThread, QTimer, Signal
     from PySide6.QtGui import QColor, QFont, QFontDatabase, QFontMetricsF, QInputDevice, QLinearGradient, QPainter, QPen, QPixmap, QPolygonF, QRadialGradient
-    from PySide6.QtWidgets import QApplication, QFrame, QLineEdit, QScrollArea, QScroller, QWidget
+    from PySide6.QtWidgets import QApplication, QFrame, QLineEdit, QScrollArea, QScroller, QScrollerProperties, QWidget
     QT_IS_INSTALLED = True
 except ImportError:
     QT_IS_INSTALLED = False
@@ -158,6 +158,10 @@ if QT_IS_INSTALLED:
         def end_touch(self, point: tuple):
             gesture = TouchTool.get_gesture(self.startPoint, point, time.monotonic() - self.startTime)
             canGiveGesture = self.isLongPress == False and gesture not in ("", TOUCH_DRAG)
+
+            # the finger began to scroll: Qt ends the touch of the widget with a point very far from the screen
+            if max(abs(point[0]), abs(point[1])) > MAX_GRAPHIC_SIZE:
+                canGiveGesture = False
 
             # a finger which moved then came back did not tap
             if self.isMoving and TouchTool.is_movement(self.startPoint, point) == False:
@@ -1220,6 +1224,11 @@ class QtTool(Tool):
         if QtTool.is_window_thread() and QtTool.check_widget_conformity(widget):
             # left button: the finger and the mouse can both scroll
             QScroller.grabGesture(widget, QScroller.ScrollerGestureType.LeftMouseButtonGesture)
+            # by default, Qt waits before giving the touch to the element under the finger: a button or a slider would react late
+            scroller = QScroller.scroller(widget)
+            properties = scroller.scrollerProperties()
+            properties.setScrollMetric(QScrollerProperties.ScrollMetric.MousePressEventDelay, 0.0)
+            scroller.setScrollerProperties(properties)
             success = QScroller.hasScroller(widget)
 
         return success

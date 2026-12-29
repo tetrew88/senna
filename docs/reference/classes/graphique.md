@@ -2204,7 +2204,7 @@ calculate the value under the finger, and give it to the program if it changed
 
 Renvoie : None
 
-**Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `on_press`, `on_drag`, `update`, `to_dict`, `from_dict`
+**Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `on_press`, `on_drag`, `on_release`, `on_tap`, `update`, `to_dict`, `from_dict`
 
 ## StatusLight
 
