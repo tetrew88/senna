@@ -1,8 +1,9 @@
 """extra import"""
 import os
 import secrets
+import socket
 from multiprocessing import AuthenticationError
-from multiprocessing.connection import Client, Listener
+from multiprocessing.connection import Listener
 
 """core imports"""
 from globalValues import APPLICATION_WIDGET_FILE_NAME
@@ -120,11 +121,10 @@ class WidgetServer(WidgetLink):
                     get_state: method used for know quickly if an element changed, or one of those that it contains (return: list)
     """
 
-    # widget given to the home page, address and key of the link, never saved
+    # widget given to the home page, address of the link, never saved
     _widget = None
     _changeMethod = None
     _address = None
-    _key = ""
     _sentState = None
 
     def __init__(self, applicationDirectory: str = "", id: int = 0, readOnly: bool = True, classType: str = "WidgetServer", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "WidgetServer", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
@@ -240,7 +240,6 @@ class WidgetServer(WidgetLink):
         # 0: the computer chooses a free port
         listener = Listener((WIDGET_ADDRESS, 0), authkey=key.encode(BYTES_ENCODING))
         self._address = listener.address
-        self._key = key
         path = ApplicationTool.get_application_file_path(self.applicationDirectory, APPLICATION_WIDGET_FILE_NAME)
 
         if JsonFileTool.write_json_file(path, {"port": listener.address[1], "key": key}) == False:
@@ -261,8 +260,9 @@ class WidgetServer(WidgetLink):
         """
         if self._address is not None:
             try:
-                Client(tuple(self._address), authkey=self._key.encode(BYTES_ENCODING)).close()
-            except (OSError, EOFError, AuthenticationError):
+                # without waiting an answer: the port can already belong to another program, which would never answer
+                socket.create_connection(tuple(self._address), WIDGET_STOP_TIMEOUT).close()
+            except OSError:
                 # the thread is already ended
                 pass
 

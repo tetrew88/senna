@@ -1,5 +1,7 @@
 """extra import"""
+import socket
 import unittest
+from multiprocessing.connection import Client
 
 """core imports"""
 from tests.commons.testWidgets import *
@@ -12,6 +14,7 @@ class Test_widgetServer_s(WidgetTests, unittest.TestCase):
                 the link stays in the computer
                 a program without the key is refused, and the home page can still enter
                 bad messages
+                a program which never answers does not block the stop
                 key and permissions of the file
                 elements locked by the application
     """
@@ -45,6 +48,20 @@ class Test_widgetServer_s(WidgetTests, unittest.TestCase):
 
         client = self.create_client()
         assert self.wait_until(lambda: self.get_texts(client) == ["one"]) == True
+
+    def test_silent_program(self):
+        server = self.create_server()
+
+        # the port of an ended server can be taken by another program, which accepts nobody
+        with socket.create_server((WIDGET_ADDRESS, 0)) as silentProgram:
+            realAddress = server._address
+            server._address = silentProgram.getsockname()
+            start = time.monotonic()
+            assert server.wake() is None
+            assert time.monotonic() - start < 2
+            server._address = realAddress
+
+        assert server.stop() == True
 
     def test_file(self):
         keys = []

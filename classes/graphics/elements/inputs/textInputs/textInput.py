@@ -310,6 +310,8 @@ class TextInput(GraphicInput):
 
         if widget is not None:
             self._field = QtTool.create_text_field(widget, self.inputValue, self.inputText, self.isHidden, self.inputMaxLength, self.receive_text)
+            # Qt does not show alone a field added in an element already visible (example: a window already open)
+            QtTool.show_widget(self._field)
             self.on_resize(*QtTool.get_widget_size(widget))
             self.update_widget()
 
