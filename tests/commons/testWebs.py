@@ -5,6 +5,7 @@
 """extra import"""
 import json
 import os
+import shutil
 import socket
 import struct
 import time
@@ -14,6 +15,7 @@ from unittest import mock
 from tests.commons.testGraphicApplications import *
 from classes.applications.web.webServer import WebServer
 from classes.applications.web.webWindow import WebWindow
+from classes.applications.homeApplication import *
 from classes.applications.webApplication import WebApplication
 from classes.tools.webTools.webTool import *
 from classes.users.userManager import UserManager
@@ -106,6 +108,24 @@ class Visitor:
 
         return {one["name"]: one["title"] for one in self.receive("applications")}
 
+    def enter_home(self, password: str = TESTED_PASSWORD, userName: str = "", width: int = 1280, height: int = 760):
+        """
+            method used for give the password to a server which shows the home page
+
+                return:
+                    bytes (first picture of the home page, None if the visitor is refused)
+        """
+        self.send(password=password, userName=userName)
+        self.session = self.receive("session")
+        self.receive("home")
+        self.send(width=width, height=height, pixelRatio=1)
+
+        return self.receive("picture")
+
+    def tap(self, x: int, y: int):
+        for gesture in (TOUCH_PRESS, TOUCH_RELEASE):
+            self.send(kind="touch", gesture=gesture, x=x, y=y)
+
     def open_application(self, name: str = "weather", width: int = 400, height: int = 600):
         self.send(application=name, width=width, height=height, pixelRatio=1)
 
@@ -130,6 +150,44 @@ class WebTests(GraphicApplicationTests):
         self.folders.append(application.applicationDirectory)
 
         return application
+
+    def create_home_server(self, page: str = "applications"):
+        """
+            method used for create a server which shows the home page: the folder of the user is the temporary folder, for the programs of the visitors too
+            (page: page shown at the opening)
+        """
+        self.userDirectory = os.path.join(self.directory, SENNA_USER_FOLDER_NAME)
+        self.usersDirectory = os.path.join(self.userDirectory, "users")
+        self.homeDirectory = os.path.join(self.userDirectory, HOME_FOLDER_NAME)
+        os.makedirs(os.path.join(self.homeDirectory, "data"), exist_ok=True)
+        self.write_file(os.path.join(self.homeDirectory, "data", HOME_CHOICES_FILE_NAME), json.dumps({"page": page}))
+        patch = mock.patch.dict(os.environ, {"HOME": self.directory, "USERPROFILE": self.directory})
+        patch.start()
+        self.addCleanup(patch.stop)
+        server = self.create_server(isStarted=False)
+        assert server.set_home_directory(self.homeDirectory) == True
+
+        return server
+
+    def install_application(self, name: str = "weather", code: str = WEB_CODE):
+        """
+            method used for put an authorized application in the folder of the user of create_home_server
+
+                return:
+                    str (its folder)
+        """
+        source = self.create_folder(name, code)
+        directory = os.path.join(self.userDirectory, HOME_APPLICATIONS_FOLDER_NAME, name)
+        shutil.copytree(source, directory)
+        # the authorizations of the user of the programs of the visitors, not those of the tests
+        path = os.path.join(self.userDirectory, APPLICATION_AUTHORIZATIONS_FILE_NAME)
+        authorizations = JsonFileTool.read_json_file(path, defaultValue={})
+        authorizations[ApplicationTool.get_authorization_name(directory)] = ApplicationTool.get_application_checksum(directory)
+        assert JsonFileTool.write_json_file(path, authorizations) == True
+        assert ApplicationTool.authorize_application(directory, ApplicationTool.get_application_checksum(directory)) == True
+        self.folders.append(directory)
+
+        return directory
 
     def create_server(self, serverClass=WebServer, isStarted: bool = True):
         """

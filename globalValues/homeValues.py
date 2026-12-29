@@ -12,6 +12,10 @@ HOME_CHOICES = {
     "widgets": []
 }
 
+# folder of the data folder which keeps the choices of each visitor who opens the home page in a browser, and name used without account
+HOME_VISITORS_FOLDER_NAME = "visitors"
+HOME_VISITOR_NAME = "house"
+
 # log of the applications started by the home page, in its data folder
 HOME_APPLICATIONS_LOG_FILE_NAME = "applications.log"
 
@@ -128,12 +132,16 @@ HOME_TEXTS = {
     "passwordFailed": "Mot de passe refus\u00e9",
     "passwordRefused": "V\u00e9rifie le mot de passe actuel",
     "passwordTooShort": "{} caract\u00e8res ou plus",
+    "openApplication": "Ouvrir ici",
+    "openFailed": "Impossible de l'ouvrir ici",
+    "openFailedText": "Sans fen\u00eatre, ou plant\u00e9e",
     "quit": "Quitter l'accueil",
     "removeUser": "Supprimer le compte",
     "resetPassword": "Donner un mot de passe",
     "revoke": "Retirer l'autorisation",
     "running": "En cours",
     "start": "Lancer",
+    "startOnComputer": "Lancer sur la machine",
     "state": "\u00c9tat : {}",
     "stayConnected": "Rester connect\u00e9",
     "stop": "Arr\u00eater",

@@ -5,11 +5,16 @@
 """extra import"""
 import os
 import shutil
+import sys
 import tempfile
 import time
 
 # chosen before the creation of the application: Qt draws in memory, on all the systems
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
+
+# windows: without screen, Qt does not find the fonts by itself (see WebTool.get_window_environment)
+if sys.platform == "win32":
+    os.environ.setdefault("QT_QPA_FONTDIR", os.path.join(os.environ.get("WINDIR", "C:\\Windows"), "Fonts"))
 
 """core imports"""
 from classes.tools.qtTools.qtTool import *

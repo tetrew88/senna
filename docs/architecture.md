@@ -103,7 +103,7 @@ senna/
 ├── applicationLauncher.py     programme qui exécute une application
 ├── userLauncher.py            gère les comptes dans un terminal
 ├── homeLauncher.py            ouvre l'accueil : applis, widgets, mods, réglages
-├── webLauncher.py             montre les applis dans un navigateur
+├── webLauncher.py             montre l'accueil et les applis dans un navigateur
 ├── webWindowLauncher.py       lancé par senna : la fenêtre d'un visiteur
 ├── runTest.sh                 lance les tests et mesure leur couverture
 ├── classes/

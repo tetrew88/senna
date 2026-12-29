@@ -11,8 +11,10 @@ from globalValues import BYTES_ENCODING
 from globalValues import MAX_WEB_WAITING_PICTURES
 from globalValues import WEB_PICTURE_INTERVAL
 from globalValues import WEB_PICTURE_MARK
+from globalValues import WEB_REQUEST_MARK
 from globalValues import WEB_TEXT_MARK
 from classes.applications.graphicApplication import GraphicApplication
+from classes.applications.homeApplication import HomeApplication
 from classes.mainClass import *
 from classes.tools.applicationTools.applicationTool import ApplicationTool
 from classes.tools.processTools.processTool import ProcessTool
@@ -112,6 +114,7 @@ class WebWindow(MainClass):
                     __init_from_json__: method used for initialize the class from json value, written in MainClass (return: WebWindow)
                     __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: WebWindow)
                     launch: method used by webWindowLauncher.py for show an application to one visitor, until it leaves (return: int (exit code of the program: APPLICATION_SUCCESS_CODE, APPLICATION_FAILURE_CODE or APPLICATION_REFUSED_CODE))
+                    launch_home: method used by webWindowLauncher.py for show the home page of senna to one visitor, until it leaves (return: int (exit code of the program: APPLICATION_SUCCESS_CODE or APPLICATION_FAILURE_CODE))
                     take_program_files: method used by launch for keep the input and the output of the program for the server: the code of the user, and the programs that it starts, can not use them anymore (return: tuple (input file, output file))
 
                 link methods:
@@ -121,6 +124,8 @@ class WebWindow(MainClass):
                     receive_message: method used for wait the next message of the visitor (return: dict ({} if the visitor left))
                     listen_visitor: work of the thread which receives the messages of the visitor, until it leaves: the application then stops (return: None)
                     use_message: method used for give to the window what the visitor does, see read_window_message of the WebTool (return: bool (False if nothing was done))
+                    ask_server: method used by the home page for ask something to the server, see answer_window of the WebServer (return: bool (False if the server is ended))
+                    show_again: method used when the visitor comes back from an application: the browser forgot the home page, all is sent again (return: None)
 
                 window methods:
                     refresh: method called regularly: it sends to the browser what changed in the window (return: None)
@@ -144,6 +149,9 @@ class WebWindow(MainClass):
     _waitingPictures = 0
     _sentLayout = None
     _fields = ()
+
+    # True when an application is shown over the home page
+    _isHidden = False
 
     def __init__(self, id: int = 0, readOnly: bool = True, classType: str = "WebWindow", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "WebWindow", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
@@ -202,6 +210,25 @@ class WebWindow(MainClass):
                     ApplicationTool.write_application_log(applicationDirectory, f"the window of the visitor can not be created: {error!r}", "ERROR")
 
         return exitCode
+
+    @staticmethod
+    def launch_home(homeDirectory: str):
+        """
+            method used by webWindowLauncher.py for show the home page of senna to one visitor, until it leaves
+            (the home page of the screen, and those of the other visitors, are not touched)
+
+                return:
+                    int (exit code of the program: APPLICATION_SUCCESS_CODE or APPLICATION_FAILURE_CODE)
+        """
+        # before the mods of the user: their print must not go to the server
+        inputFile, outputFile = WebWindow.take_program_files()
+        home = HomeApplication.create_home(homeDirectory)
+        ProcessTool.set_senna_program_name(home.applicationName)
+        webWindow = WebWindow(readOnly=False)
+        webWindow.set_link(home, inputFile, outputFile)
+        webWindow.receive_user()
+
+        return home.run_for_visitor(webWindow)
 
     @staticmethod
     def take_program_files():
@@ -272,6 +299,8 @@ class WebWindow(MainClass):
         if size.get("kind") == "size" and window.set_visitor_size(size["width"], size["height"]) and window.open():
             window.set_visitor_size(size["width"], size["height"])
             self._window = window
+            # Qt is started: an application started now appears on the screen of the computer
+            WebTool.restore_environment()
             self._listener = QtTool.listen_drawing(window.get_widget())
             self._application.repeat(self.refresh, WEB_PICTURE_INTERVAL)
             # daemon: the program can end without waiting for the next message
@@ -332,8 +361,37 @@ class WebWindow(MainClass):
             success = QtTool.give_touch(self._window.get_widget(), message["gesture"], message["point"])
         elif kind == "text" and message["field"] < len(self._fields):
             success = QtTool.write_text_field(self._fields[message["field"]], message["text"])
+        elif kind == "hide":
+            self._isHidden = True
+            success = True
+        elif kind == "show":
+            self.show_again(message["application"], message["isFailed"])
+            success = True
 
         return success
+
+    def ask_server(self, request: dict):
+        """
+            method used by the home page for ask something to the server, see answer_window of the WebServer
+
+                return:
+                    bool (False if the server is ended)
+        """
+        return WebTool.send_to_program(self._outputFile, WEB_REQUEST_MARK + json.dumps(request).encode(BYTES_ENCODING))
+
+    def show_again(self, applicationName: str, isFailed: bool):
+        """
+            method used when the visitor comes back from an application: the browser forgot the home page, all is sent again
+
+                return:
+                    None
+        """
+        self._isHidden = False
+        self._waitingPictures = 0
+        self._sentLayout = None
+        QtTool.stop_listen_drawing(self._listener)
+        self._listener = QtTool.listen_drawing(self._window.get_widget())
+        self._application.on_visitor_return(applicationName, isFailed)
 
     """window methods"""
     def refresh(self):
@@ -343,10 +401,10 @@ class WebWindow(MainClass):
                 return:
                     None
         """
-        success = self.send_layout()
+        success = self._isHidden or self.send_layout()
 
         # a slow phone receives fewer pictures, never late ones
-        if success and self._waitingPictures < MAX_WEB_WAITING_PICTURES:
+        if success and self._isHidden == False and self._waitingPictures < MAX_WEB_WAITING_PICTURES:
             areas = QtTool.draw_window_changes(self._listener)
 
             if areas != []:

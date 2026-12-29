@@ -12,6 +12,7 @@ from globalValues import BASIC_APPLICATION_START_FILE
 from globalValues import BASIC_APPLICATION_VERSION
 from globalValues import BYTES_ENCODING
 from globalValues import HOME_APPLICATIONS_FOLDER_NAME
+from globalValues import HOME_FOLDER_NAME
 from globalValues import SENNA_USER_FOLDER_NAME
 from globalValues import USERS_FOLDER_NAME
 from globalValues import WEB_CERTIFICATE_FILE_NAME
@@ -146,6 +147,7 @@ class WebApplication(Application):
                     create_user_identifier: method used for choose who checks the accounts: here, the accounts are kept on this computer, the same as on the home page (return: UserIdentifier (None: only one password for the house))
                     get_user_identifier: method used for get the object which checks the accounts, created the first time (return: UserIdentifier (None: no account exists, only one password for the house))
                     create_server: method used for create the server, a daughter can write it again (return: WebServer)
+                    prepare_home: method used for get the folder of the home page shown to the visitors, the same as on the screen (return: str)
                     find_applications: method used for find the applications of the user, the same as on the home page (return: list of str (folders))
 
                 application methods:
@@ -334,6 +336,19 @@ class WebApplication(Application):
         """
         return WebServer(serverPort=self._port, serverIsOpen=self._isOpenToTheHouse, readOnly=False)
 
+    def prepare_home(self):
+        """
+            method used for get the folder of the home page shown to the visitors, the same as on the screen
+            (a daughter which returns "" only shows the list of the applications)
+
+                return:
+                    str
+        """
+        homeDirectory = self.get_user_path(HOME_FOLDER_NAME)
+        FolderTool.create_folder(ApplicationTool.join_path(homeDirectory, APPLICATION_DATA_FOLDER_NAME), createParents=True)
+
+        return homeDirectory
+
     def find_applications(self):
         """
             method used for find the applications of the user, the same as on the home page
@@ -357,6 +372,7 @@ class WebApplication(Application):
         self._webServer = self.create_server()
         self._webServer.set_password_record(JsonFileTool.read_json_file(self.get_data_path(WEB_PASSWORD_FILE_NAME), defaultValue={}))
         self._webServer.set_applications_method(self.find_applications)
+        self._webServer.set_home_directory(self.prepare_home())
 
         if self.get_user_identifier() is not None:
             self._webServer.set_user_identifier(self.get_user_identifier())

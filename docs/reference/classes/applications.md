@@ -498,8 +498,9 @@ server which shows the applications in the browsers of the house:
     way of a visitor:
         1. its browser receives the page (webPage.html)
         2. the page opens a link, and gives the password: check_visitor (then only the session: check_session)
-        3. the visitor chooses an authorized application
-        4. the server starts a program for it, and stays between the browser and the program, see WebWindow
+        3. the server starts a program which shows the home page, and stays between the browser and the program, see WebWindow
+        4. the home page asks an authorized application: the server starts a second program, shown over the home page until the visitor comes back
+        (without set_home_directory, the visitor chooses an application in a list)
 
     security:
         - closed by default: only the computer itself can enter, serverIsOpen=True opens the server to the house
@@ -573,6 +574,19 @@ choose the method which gives the applications proposed to the visitors: a list 
 ```
 
 Renvoie : bool (False if the class is locked or if the value is not a method)
+
+#### `set_home_directory`
+
+```python
+set_home_directory(homeDirectory: str)
+```
+
+```text
+show the whole home page of senna to the visitors, in place of a list of applications
+(an application opened from the home page takes its place in the browser, until the visitor comes back)
+```
+
+Renvoie : bool (False if the class is locked or if the value is not a text)
 
 #### `start`
 
@@ -714,7 +728,43 @@ serve_visitor(connection)
 ```
 
 ```text
-work of the thread of a visitor: its password, the choice of an application, then its window
+work of the thread of a visitor: its password, then the home page (or the choice of an application, if the server has no home page)
+```
+
+Renvoie : None
+
+#### `show_home`
+
+```python
+show_home(connection)
+```
+
+```text
+show the home page to a visitor, a guest too: the home page knows the rights of each one
+```
+
+Renvoie : None
+
+#### `show_applications`
+
+```python
+show_applications(connection)
+```
+
+```text
+propose the applications to a visitor, then show the one that it chooses
+```
+
+Renvoie : None
+
+#### `logout_visitor`
+
+```python
+logout_visitor(connection)
+```
+
+```text
+close the session of a visitor, its browser shows again the login
 ```
 
 Renvoie : None
@@ -798,7 +848,8 @@ open_window(connection, applicationDirectory: str, size: dict)
 ```
 
 ```text
-show an application to a visitor, in a new program, until one of them leaves
+show a window to a visitor, in a new program, until one of them leaves
+(applicationDirectory: "" for the home page)
 ```
 
 Renvoie : None
@@ -810,22 +861,70 @@ start_window(applicationDirectory: str, size: dict)
 ```
 
 ```text
-start the program which shows an application, without screen
+start the program which shows an application, or the home page (""), without screen
 ```
 
 Renvoie : subprocess.Popen (None if the program can not be started)
 
-#### `give_messages`
+#### `send_to_window`
 
 ```python
-give_messages(program: Popen, connection, size: dict)
+send_to_window(program: Popen, message: dict)
 ```
 
 ```text
-give to the window what the visitor does, until one of them leaves
+send a message to the program of a window, see use_message of the WebWindow
+```
+
+Renvoie : bool (False if the program is ended)
+
+#### `introduce_visitor`
+
+```python
+introduce_visitor(connection, program: Popen)
+```
+
+```text
+give to a new window the session of its visitor, if it has an account, and the size of its screen
+```
+
+Renvoie : bool (False if the program is ended)
+
+#### `give_messages`
+
+```python
+give_messages(connection)
+```
+
+```text
+give to the visible window what the visitor does, until one of them leaves
 ```
 
 Renvoie : None
+
+#### `is_window_allowed`
+
+```python
+is_window_allowed(connection, session: str)
+```
+
+```text
+know if a visitor can keep its windows: everybody keeps the home page, not the applications
+```
+
+Renvoie : bool
+
+#### `give_message`
+
+```python
+give_message(connection, message: dict)
+```
+
+```text
+give one message of the visitor to the visible window
+```
+
+Renvoie : bool (False if the first window is ended)
 
 #### `give_pictures`
 
@@ -834,10 +933,60 @@ give_pictures(program: Popen, connection)
 ```
 
 ```text
-work of the thread which gives to the browser the pictures of the window, until one of them leaves
+work of the thread which gives to the browser the pictures of a window, until one of them leaves
 ```
 
 Renvoie : None
+
+#### `give_content`
+
+```python
+give_content(program: Popen, connection, content: bytes)
+```
+
+```text
+give a message of a window to the browser: the first byte tells what it is, see WEB_PICTURE_MARK, WEB_TEXT_MARK and WEB_REQUEST_MARK
+```
+
+Renvoie : bool (False if the visitor left)
+
+#### `answer_window`
+
+```python
+answer_window(connection, request: dict)
+```
+
+```text
+do what the home page of a visitor asks: open an application in the same browser, or close the session
+```
+
+Renvoie : None
+
+#### `open_application`
+
+```python
+open_application(connection, name: str)
+```
+
+```text
+show an application over the home page of a visitor
+(name: name of its folder)
+```
+
+Renvoie : bool (False if the application can not be started: the home page is told)
+
+#### `close_application`
+
+```python
+close_application(connection, application: Popen, isFailed: bool = False)
+```
+
+```text
+end the application shown over the home page of a visitor, and show the home page again
+(isFailed: the application showed nothing, the home page tells it to the visitor)
+```
+
+Renvoie : bool (False if the application is not shown)
 
 #### `end_window`
 
@@ -890,6 +1039,19 @@ method used by webWindowLauncher.py for show an application to one visitor, unti
 ```
 
 Renvoie : int (exit code of the program: APPLICATION\_SUCCESS\_CODE, APPLICATION\_FAILURE\_CODE or APPLICATION\_REFUSED\_CODE)
+
+#### `launch_home` *(statique)*
+
+```python
+launch_home(homeDirectory: str)
+```
+
+```text
+method used by webWindowLauncher.py for show the home page of senna to one visitor, until it leaves
+(the home page of the screen, and those of the other visitors, are not touched)
+```
+
+Renvoie : int (exit code of the program: APPLICATION\_SUCCESS\_CODE or APPLICATION\_FAILURE\_CODE)
 
 #### `take_program_files` *(statique)*
 
@@ -974,6 +1136,30 @@ give to the window what the visitor does, see read_window_message of the WebTool
 ```
 
 Renvoie : bool (False if nothing was done)
+
+#### `ask_server`
+
+```python
+ask_server(request: dict)
+```
+
+```text
+method used by the home page for ask something to the server, see answer_window of the WebServer
+```
+
+Renvoie : bool (False if the server is ended)
+
+#### `show_again`
+
+```python
+show_again(applicationName: str, isFailed: bool)
+```
+
+```text
+method used when the visitor comes back from an application: the browser forgot the home page, all is sent again
+```
+
+Renvoie : None
 
 #### `refresh`
 
@@ -1778,6 +1964,19 @@ method used by WebWindow for execute the application in a second program, for on
 
 Renvoie : int (exit code of the program)
 
+#### `on_visitor_return`
+
+```python
+on_visitor_return(applicationName: str, isFailed: bool)
+```
+
+```text
+method called when a visitor comes back from an application opened over this one, in the same browser: only the home page uses it
+(applicationName: name of the folder of the application, isFailed: its window could not be opened)
+```
+
+Renvoie : None
+
 #### `check_stop`
 
 ```python
@@ -2001,6 +2200,19 @@ create the server, a daughter can write it again
 
 Renvoie : WebServer
 
+#### `prepare_home`
+
+```python
+prepare_home()
+```
+
+```text
+get the folder of the home page shown to the visitors, the same as on the screen
+(a daughter which returns "" only shows the list of the applications)
+```
+
+Renvoie : str
+
 #### `find_applications`
 
 ```python
@@ -2107,6 +2319,43 @@ get the command which shows an authorized application to a visitor, in its own p
 ```
 
 Renvoie : list of str (\[\] if the application is not conform or not authorized)
+
+#### `get_home_command` *(statique)*
+
+```python
+get_home_command(homeDirectory: str)
+```
+
+```text
+get the command which shows the home page of senna to a visitor, in its own program
+```
+
+Renvoie : list of str (\[\] if the folder of the home page does not exist)
+
+#### `get_window_environment` *(statique)*
+
+```python
+get_window_environment(pixelRatio: float)
+```
+
+```text
+get the environment of the program which shows a window to a visitor: no screen, and letters as precise as the screen of the visitor
+(the first values are kept in WEB_ENVIRONMENT_VARIABLE: an application started from this window must appear on the real screen, see restore_environment)
+```
+
+Renvoie : dict
+
+#### `restore_environment` *(statique)*
+
+```python
+restore_environment()
+```
+
+```text
+method used by the program of a visitor when its window is created: the programs that it starts receive the first environment, see get_window_environment
+```
+
+Renvoie : bool (False if there is nothing to restore)
 
 #### `create_password` *(statique)*
 
@@ -2217,6 +2466,7 @@ read a message that a browser sends to its window: only the awaited messages and
     - size: the size of the screen changed
     - touch: a finger touches the window
     - text: the user writes in a field
+    - back: the user closes the application and comes back to the home page
 ```
 
 Renvoie : dict ({} if the message is not conform)
@@ -2415,6 +2665,18 @@ wait the home page on a free port of the computer, and write the address in the 
 
 Renvoie : Listener (OSError if the computer refuses, or if the file can not be written)
 
+#### `serve_home`
+
+```python
+serve_home(connection, stopRequest: Event)
+```
+
+```text
+work of the thread of a home page, until one of the two programs ends
+```
+
+Renvoie : None
+
 #### `refuse_start`
 
 ```python
@@ -2438,19 +2700,6 @@ give the widget to a home page and receive its changes, until one of the two pro
 ```
 
 Renvoie : None (OSError or EOFError at the end of the home page)
-
-#### `get_description`
-
-```python
-get_description(lastDescription: dict)
-```
-
-```text
-get the description of the widget
-(it is created again only if an element changed: the wait costs nothing to a small computer)
-```
-
-Renvoie : dict (lastDescription if the widget did not change, or if it is not conform)
 
 #### `get_state`
 
@@ -2565,6 +2814,18 @@ method used by homeLauncher.py for open the home page until its closing
 
 Renvoie : int (exit code of the program)
 
+#### `create_home` *(statique)*
+
+```python
+create_home(homeDirectory: str)
+```
+
+```text
+create the home page and its data folder
+```
+
+Renvoie : HomeApplication
+
 #### `get_user_path` *(statique)*
 
 ```python
@@ -2626,6 +2887,55 @@ keep a choice of the user for the next start
 ```
 
 Renvoie : bool (False if the file can not be written: the choice is kept until the end of the program)
+
+#### `get_choices_path`
+
+```python
+get_choices_path()
+```
+
+```text
+get the file which keeps the choices of the user: each visitor of the network has its own file, the one of the screen never changes
+(the name of the file is a fingerprint: a user can choose any character for its name)
+```
+
+Renvoie : str
+
+#### `read_choices`
+
+```python
+read_choices()
+```
+
+```text
+read the choices written in the file, a visitor starts with the ones of the screen
+```
+
+Renvoie : dict ({} if there is no file, or if it is not conform)
+
+#### `is_in_browser`
+
+```python
+is_in_browser()
+```
+
+```text
+know if this home page is shown to a visitor of the network, not on the screen of the computer
+```
+
+Renvoie : bool
+
+#### `ask_server`
+
+```python
+ask_server(request: dict)
+```
+
+```text
+ask something to the server which shows this home page in a browser, see answer_window of the WebServer
+```
+
+Renvoie : bool (False if the home page is on the screen, or if the server is ended)
 
 #### `create_monitor`
 
@@ -2984,6 +3294,7 @@ open_application(name: str)
 
 ```text
 method called when the user touches an icon: a stopped application is started, the informations of the others are shown
+(in a browser, an authorized application is opened in this browser, even if it is in progress on the computer)
 ```
 
 Renvoie : None
@@ -3023,6 +3334,19 @@ add lines of text to a card, then a long text cut in short lines
 ```
 
 Renvoie : None
+
+#### `can_add_folders`
+
+```python
+can_add_folders()
+```
+
+```text
+know if the user can add an application or a mod: an administrator, on the screen of the computer
+(a folder of this computer is never shown to a visitor of the network)
+```
+
+Renvoie : bool
 
 #### `choose_folder`
 
@@ -3183,6 +3507,18 @@ know if the login page must hide the others
 
 Renvoie : bool
 
+#### `has_house_password`
+
+```python
+has_house_password()
+```
+
+```text
+know if the visitor entered with the password of the house: there are no accounts, see get_user_identifier of the WebApplication
+```
+
+Renvoie : bool
+
 #### `is_allowed`
 
 ```python
@@ -3191,6 +3527,7 @@ is_allowed(category: str)
 
 ```text
 know if the person in front of the screen has the rights of a category of users
+(without account, everybody has all the rights on the screen, but nobody is an administrator from the network)
 ```
 
 Renvoie : bool
@@ -3664,4 +4001,4 @@ a work which can be long (start, stop, copy): the window continues, and shows th
 
 Renvoie : None
 
-**Méthodes de ses mères réécrites par cette classe** : `create_window`, `create_content`, `on_stop`, `refresh`, `create_user_identifier`
+**Méthodes de ses mères réécrites par cette classe** : `create_window`, `create_content`, `on_stop`, `refresh`, `on_visitor_return`, `create_user_identifier`

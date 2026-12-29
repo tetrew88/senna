@@ -28,6 +28,8 @@ class Test_webTool_u(ApplicationTests, CommonClassTests_u, unittest.TestCase):
                 read_message
                 read_visitor_size
                 read_window_message
+                get_home_command
+                window environment
                 messages between programs
                 create_server
                 create_page_answer
@@ -90,6 +92,32 @@ class Test_webTool_u(ApplicationTests, CommonClassTests_u, unittest.TestCase):
         assert os.path.basename(command[1]) == WEB_WINDOW_LAUNCHER_FILE_NAME
         assert os.path.exists(command[1]) == True
         assert WebTool.get_window_command(self.directory) == []
+
+    def test_get_home_command(self):
+        assert WebTool.get_home_command(self.directory)[2:] == [self.directory, WEB_HOME_MARK]
+        assert WebTool.get_home_command(os.path.join(self.directory, "unknown")) == WebTool.get_home_command("") == []
+
+    def test_window_environment(self):
+        # started from a screen, then from linux without screen
+        for screen, platform, expected in [({"DISPLAY": ":0"}, "linux", None), ({}, "linux", "offscreen"), ({}, "win32", None)]:
+            with mock.patch.dict(os.environ, screen), mock.patch("sys.platform", platform):
+                for name in {"QT_QPA_PLATFORM", "QT_SCALE_FACTOR", "DISPLAY", "WAYLAND_DISPLAY"} - set(screen):
+                    os.environ.pop(name, None)
+
+                environment = WebTool.get_window_environment(2.0)
+                assert (environment["QT_QPA_PLATFORM"], environment["QT_SCALE_FACTOR"]) == ("offscreen", "2.0")
+                os.environ.update(environment)
+                assert (WebTool.restore_environment(), WebTool.restore_environment()) == (True, False)
+                assert (os.environ.get("QT_QPA_PLATFORM"), os.environ.get("QT_SCALE_FACTOR"), WEB_ENVIRONMENT_VARIABLE in os.environ) == (expected, None, False)
+
+    def test_get_window_environment_fonts(self):
+        # windows only, and never in place of the choice of the user
+        for platform, first, expected in [("win32", {"WINDIR": "windows"}, os.path.join("windows", "Fonts")), ("win32", {"QT_QPA_FONTDIR": "mine"}, "mine"), ("linux", {}, None)]:
+            with mock.patch.dict(os.environ, first), mock.patch("classes.tools.webTools.webTool.sys.platform", platform):
+                if "QT_QPA_FONTDIR" not in first:
+                    os.environ.pop("QT_QPA_FONTDIR", None)
+
+                assert WebTool.get_window_environment(1.0).get("QT_QPA_FONTDIR") == expected
 
     def test_write_private_file(self):
         path = os.path.join(self.directory, "private")

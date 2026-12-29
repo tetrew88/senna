@@ -329,6 +329,9 @@ MAX_WIDGET_MESSAGE_SIZE = 1048576
 # durations in seconds: between two looks at the widget by the application, between two sendings of the touches of the user,
 # between two searches of a stopped application, and maximum duration of the end of the link
 WIDGET_REFRESH_INTERVAL = 0.1
+
+# maximum number of home pages which show the same widget: the one of the screen, and those of the visitors in their browser
+MAX_WIDGET_HOMES = 10
 WIDGET_CHANGE_INTERVAL = 0.03
 WIDGET_CONNECTION_INTERVAL = 0.5
 WIDGET_STOP_TIMEOUT = 3
@@ -474,6 +477,10 @@ HOME_CHOICES = {
     "widgets": []
 }
 
+# folder of the data folder which keeps the choices of each visitor who opens the home page in a browser, and name used without account
+HOME_VISITORS_FOLDER_NAME = "visitors"
+HOME_VISITOR_NAME = "house"
+
 # log of the applications started by the home page, in its data folder
 HOME_APPLICATIONS_LOG_FILE_NAME = "applications.log"
 
@@ -590,12 +597,16 @@ HOME_TEXTS = {
     "passwordFailed": "Mot de passe refus\u00e9",
     "passwordRefused": "V\u00e9rifie le mot de passe actuel",
     "passwordTooShort": "{} caract\u00e8res ou plus",
+    "openApplication": "Ouvrir ici",
+    "openFailed": "Impossible de l'ouvrir ici",
+    "openFailedText": "Sans fen\u00eatre, ou plant\u00e9e",
     "quit": "Quitter l'accueil",
     "removeUser": "Supprimer le compte",
     "resetPassword": "Donner un mot de passe",
     "revoke": "Retirer l'autorisation",
     "running": "En cours",
     "start": "Lancer",
+    "startOnComputer": "Lancer sur la machine",
     "state": "\u00c9tat : {}",
     "stayConnected": "Rester connect\u00e9",
     "stop": "Arr\u00eater",
@@ -971,6 +982,13 @@ WEB_FILE_PERMISSIONS = 0o600
 # programs next to the classes folder: the one of the user, and the one which shows an application to a visitor
 WEB_WINDOW_LAUNCHER_FILE_NAME = "webWindowLauncher.py"
 
+# value given to webWindowLauncher.py in place of the checksum of an application: it shows the home page of senna
+WEB_HOME_MARK = "home"
+
+# variables of the environment read by Qt, and variable which keeps their values for the programs started from a window of a visitor
+WEB_QT_VARIABLES = ["QT_QPA_PLATFORM", "QT_SCALE_FACTOR", "QT_QPA_FONTDIR"]
+WEB_ENVIRONMENT_VARIABLE = "SENNA_WEB_ENVIRONMENT"
+
 # page given to the browser, next to the class WebServer
 WEB_PAGE_FILE_NAME = "webPage.html"
 
@@ -1003,7 +1021,7 @@ MAX_WEB_SESSIONS = 100
 WEB_CERTIFICATE_DURATION = 397
 WEB_CERTIFICATE_MINIMUM_DURATION = 30
 
-# maximum number of windows opened at the same time (one by visitor, about 100 MB each)
+# maximum number of visitors at the same time (the home page, then one application on top of it: about 100 MB each)
 MAX_WEB_VISITORS = 4
 
 # durations in seconds: wait of an answer of the visitor, end of its window, end of the server
@@ -1031,9 +1049,10 @@ WEB_PICTURE_QUALITY = 88
 WEB_PICTURE_INTERVAL = 0.016
 MAX_WEB_WAITING_PICTURES = 2
 
-# first byte of a message of the window: a picture, or a text in json
+# first byte of a message of the window: a picture, a text in json for the browser, or a request in json for the server
 WEB_PICTURE_MARK = b"P"
 WEB_TEXT_MARK = b"T"
+WEB_REQUEST_MARK = b"R"
 
 # mark of the page: true if the visitors have accounts, the page then also asks their name
 WEB_ACCOUNTS_MARK = b'data-accounts="false"'

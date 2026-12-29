@@ -204,6 +204,7 @@ class ApplicationMonitor(ProcessMonitor):
                     check_application: method used for check the files and the authorization of an application, and start it if it is needed (return: bool (True if it is authorized))
                     read_application_files: method used for read again an application if its files changed (return: None)
                     check_application_authorization: method used for signal a change of the authorization (return: bool (True if the application is authorized))
+                    set_automatic_start: method used for choose if the monitor starts by itself the applications which start with senna (return: bool (False if the monitor is locked or if the value is not a bool))
                     ask_authorized_application: method used when the user authorizes an application for ask its start, if it is needed (return: None)
                     launch_asked_application: method used for prepare the start of an application, done by check_processes (return: bool (True if the application will be started))
 
@@ -229,6 +230,9 @@ class ApplicationMonitor(ProcessMonitor):
                 base methods:
                     __str__: method used for get the text of the class (return: str (NOT_CONFORM_TEXT if the class is not conform))
     """
+
+    # False: the applications are only started by start_application, see set_automatic_start
+    _startsApplications = True
 
     def __init__(self, applicationsDirectory: str = "", maxProcessRestarts: int = MAX_PROCESS_RESTARTS, processRestartPeriod: float = PROCESS_RESTART_PERIOD, monitorName: str = "", monitorInterval: float = MONITOR_INTERVAL, logFilePath: str = "", id: int = 0, readOnly: bool = True, classType: str = "ApplicationMonitor", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "ApplicationMonitor", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
@@ -431,7 +435,7 @@ class ApplicationMonitor(ProcessMonitor):
 
                             # request to start, done as soon as the application is authorized
                             # (an application already in progress is not started a second time, but it must be watched)
-                            "startIsAsked": application.applicationStartsWithSenna or application.get_state() == APPLICATION_RUNNING
+                            "startIsAsked": self._startsApplications and (application.applicationStartsWithSenna or application.get_state() == APPLICATION_RUNNING)
                         }
                         success = True
 
@@ -734,6 +738,22 @@ class ApplicationMonitor(ProcessMonitor):
         # on_event can change the authorization
         return record["isAuthorized"]
 
+    def set_automatic_start(self, isAutomatic: bool):
+        """
+            method used for choose if the monitor starts by itself the applications which start with senna, and watches those already in progress, True at the beginning
+            (False for a second monitor of the same folder: two monitors would start each application two times. It only watches the applications that it starts)
+
+                return:
+                    bool (False if the monitor is locked or if the value is not a bool)
+        """
+        success = False
+
+        if self.readOnly == False and self.check_attribute_type_conformity(isAutomatic, bool):
+            self._startsApplications = isAutomatic
+            success = True
+
+        return success
+
     def ask_authorized_application(self, name: str):
         """
             method used when the user authorizes an application for ask its start
@@ -746,7 +766,7 @@ class ApplicationMonitor(ProcessMonitor):
         application = self.get_application(name)
         isWatched = self.get_process(name) is application.applicationProcess
 
-        if (application.applicationStartsWithSenna and isWatched == False) or self.get_process_state(name) == PROCESS_ABANDONED:
+        if (self._startsApplications and application.applicationStartsWithSenna and isWatched == False) or self.get_process_state(name) == PROCESS_ABANDONED:
             self._applications[name]["startIsAsked"] = True
 
     def launch_asked_application(self, name: str):

@@ -149,6 +149,7 @@ class GraphicApplication(Application):
 
                 web methods:
                     run_for_visitor: method used by WebWindow for execute the application in a second program, for only one visitor: the window is shown in its browser (return: int (exit code of the program))
+                    on_visitor_return: method called when a visitor comes back from an application opened over this one, in the same browser: only the home page uses it (return: None)
 
                 window methods:
                     on_start: work of the application: it enables the mods, creates the window, and shows it until its closing or the request of senna (return: None (RuntimeError if there is no screen, or if Qt is not installed: senna writes it in the log of the application))
@@ -395,6 +396,16 @@ class GraphicApplication(Application):
             self.write_error(error)
 
         return exitCode
+
+    def on_visitor_return(self, applicationName: str, isFailed: bool):
+        """
+            method called when a visitor comes back from an application opened over this one, in the same browser: only the home page uses it
+            (applicationName: name of the folder of the application, isFailed: its window could not be opened)
+
+                return:
+                    None
+        """
+        pass
 
     """window methods"""
     def on_start(self):

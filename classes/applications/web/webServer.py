@@ -13,7 +13,6 @@ from urllib.parse import urlsplit
 from globalValues import BYTES_ENCODING
 from globalValues import MAX_WEB_SESSIONS
 from globalValues import MAX_WEB_VISITORS
-from globalValues import SENNA_PROCESS_MARK
 from globalValues import USER_CATEGORY_SUPER_USER
 from globalValues import WEB_ACCOUNTS_IN_USE_MARK
 from globalValues import WEB_ACCOUNTS_MARK
@@ -25,6 +24,7 @@ from globalValues import WEB_MAX_FAILURES
 from globalValues import WEB_PAGE_FILE_NAME
 from globalValues import WEB_PICTURE_MARK
 from globalValues import WEB_PORT
+from globalValues import WEB_REQUEST_MARK
 from globalValues import WEB_SESSION_CHECK_INTERVAL
 from globalValues import WEB_SESSION_DURATION
 from globalValues import WEB_SESSION_SIZE
@@ -34,7 +34,6 @@ from globalValues import WEB_WINDOW_STOP_TIMEOUT
 from classes.mainClass import *
 from classes.tools.applicationTools.applicationTool import ApplicationTool
 from classes.tools.networkTools.networkTool import NetworkTool
-from classes.tools.processTools.processTool import ProcessTool
 from classes.tools.webTools.webTool import WebTool
 from classes.users.userIdentifier import UserIdentifier
 
@@ -58,8 +57,9 @@ class WebServer(MainClass):
             way of a visitor:
                 1. its browser receives the page (webPage.html)
                 2. the page opens a link, and gives the password: check_visitor (then only the session: check_session)
-                3. the visitor chooses an authorized application
-                4. the server starts a program for it, and stays between the browser and the program, see WebWindow
+                3. the server starts a program which shows the home page, and stays between the browser and the program, see WebWindow
+                4. the home page asks an authorized application: the server starts a second program, shown over the home page until the visitor comes back
+                (without set_home_directory, the visitor chooses an application in a list)
 
             security:
                 - closed by default: only the computer itself can enter, serverIsOpen=True opens the server to the house
@@ -155,6 +155,7 @@ class WebServer(MainClass):
                     set_certificate_path: method used for choose the certificate of the https, see create_certificate of the WebTool (return: bool (False if the class is locked or if the value is not a text))
                     set_user_identifier: method used for give an account to each visitor: the password of the house is not used anymore (return: bool (False if the class is locked or if the value is not conform))
                     set_applications_method: method used for choose the method which gives the applications proposed to the visitors: a list of folders (return: bool (False if the class is locked or if the value is not a method))
+                    set_home_directory: method used for show the whole home page of senna to the visitors, in place of a list of applications (return: bool (False if the class is locked or if the value is not a text))
 
                 server methods:
                     start: method used for start the server in the background (return: bool (False if the class is locked, if the server is already started, or if the computer refuses: port already used, websockets not installed...))
@@ -173,6 +174,9 @@ class WebServer(MainClass):
                 visitors methods:
                     answer_request: method called before the opening of each link: it gives the page, or lets the page open its link (return: Response of websockets (None: the link can be opened))
                     serve_visitor: work of the thread of a visitor: its password, the choice of an application, then its window (return: None)
+                    show_home: method used for show the home page to a visitor, a guest too: the home page knows the rights of each one (return: None)
+                    show_applications: method used for propose the applications to a visitor, then show the one that it chooses (return: None)
+                    logout_visitor: method used for close the session of a visitor, its browser shows again the login (return: None)
                     identify_visitor: method used for wait the session or the password of a visitor (return: bool (False if the visitor is refused: a message tells why))
                     get_applications: method used for get the applications proposed to the visitors: only the authorized ones (return: dict ({name of the folder: (name of the application, folder)}))
                     refuse: method used for tell to a visitor why it is refused (return: bool (False if the visitor left))
@@ -183,8 +187,16 @@ class WebServer(MainClass):
                 windows methods:
                     open_window: method used for show an application to a visitor, in a new program, until one of them leaves (return: None)
                     start_window: method used for start the program which shows an application, without screen (return: subprocess.Popen (None if the program can not be started))
+                    send_to_window: method used for send a message to the program of a window, see use_message of the WebWindow (return: bool (False if the program is ended))
+                    introduce_visitor: method used for give to a new window the session of its visitor, if it has an account, and the size of its screen (return: bool (False if the program is ended))
                     give_messages: method used for give to the window what the visitor does, until one of them leaves (return: None)
+                    is_window_allowed: method used for know if a visitor can keep its windows: everybody keeps the home page, not the applications (return: bool)
+                    give_message: method used for give one message of the visitor to the visible window (return: bool (False if the first window is ended))
                     give_pictures: work of the thread which gives to the browser the pictures of the window, until one of them leaves (return: None)
+                    give_content: method used for give a message of a window to the browser: the first byte tells what it is, see WEB_PICTURE_MARK, WEB_TEXT_MARK and WEB_REQUEST_MARK (return: bool (False if the visitor left))
+                    answer_window: method used for do what the home page of a visitor asks: open an application in the same browser, or close the session (return: None)
+                    open_application: method used for show an application over the home page of a visitor (return: bool (False if the application can not be started: the home page is told))
+                    close_application: method used for end the application shown over the home page of a visitor, and show the home page again (return: bool (False if the application is not shown))
                     end_window: method used for end the program of a visitor: it stops when its input is closed, and it is killed if it does not answer (return: None)
 
                 update methods:
@@ -203,6 +215,9 @@ class WebServer(MainClass):
     _certificatePath = ""
     _passwordRecord = None
     _applicationsMethod = None
+
+    # folder of the home page shown to each visitor ("": the visitor chooses an application in a list)
+    _homeDirectory = ""
 
     # object which checks the accounts (None: only one password for the house)
     _userIdentifier = None
@@ -241,6 +256,9 @@ class WebServer(MainClass):
             self._lock = threading.RLock()
             self._connections = set()
             self._visitorsSessions = {}
+
+            # programs of each visitor: {link: its record, see open_window}
+            self._windows = {}
             self._sessions = {}
             self._failures = {}
             self._windowsCount = 0
@@ -376,6 +394,22 @@ class WebServer(MainClass):
 
         if self.readOnly == False and callable(applicationsMethod):
             self._applicationsMethod = applicationsMethod
+            success = True
+
+        return success
+
+    def set_home_directory(self, homeDirectory: str):
+        """
+            method used for show the whole home page of senna to the visitors, in place of a list of applications
+            (an application opened from the home page takes its place in the browser, until the visitor comes back)
+
+                return:
+                    bool (False if the class is locked or if the value is not a text)
+        """
+        success = False
+
+        if self.readOnly == False and self.check_attribute_type_conformity(homeDirectory, str):
+            self._homeDirectory = homeDirectory
             success = True
 
         return success
@@ -602,7 +636,7 @@ class WebServer(MainClass):
 
     def serve_visitor(self, connection):
         """
-            work of the thread of a visitor: its password, the choice of an application, then its window
+            work of the thread of a visitor: its password, then the home page (or the choice of an application, if the server has no home page)
 
                 return:
                     None
@@ -610,22 +644,13 @@ class WebServer(MainClass):
         self._connections.add(connection)
 
         try:
-            visitorIsKnown = self.identify_visitor(connection)
-
-            if visitorIsKnown and self.is_visitor_allowed(self._visitorsSessions[connection]) == False:
-                self.refuse(connection, "notAllowed")
-            elif visitorIsKnown:
-                applications = self.get_applications()
-                self.send_text(connection, {"applications": [{"name": name, "title": title} for name, (title, directory) in applications.items()]})
-                message = self.receive_message(connection, WEB_SESSION_DURATION)
-
-                if message.get("logout") is True:
-                    self.close_session(self._visitorsSessions[connection])
-                    self.refuse(connection, "loggedOut")
-                elif message.get("application") in applications:
-                    self.open_window(connection, applications[message["application"]][1], WebTool.read_visitor_size(message))
-                elif message != {}:
-                    self.refuse(connection, "unknownApplication")
+            if self.identify_visitor(connection):
+                if self._homeDirectory != "":
+                    self.show_home(connection)
+                elif self.is_visitor_allowed(self._visitorsSessions[connection]):
+                    self.show_applications(connection)
+                else:
+                    self.refuse(connection, "notAllowed")
         except (OSError, EOFError, TypeError):
             # TypeError: the name of the application is a list or a dict; the others: the visitor left
             pass
@@ -633,6 +658,48 @@ class WebServer(MainClass):
             connection.close()
             self._connections.discard(connection)
             self._visitorsSessions.pop(connection, None)
+
+    def show_home(self, connection):
+        """
+            method used for show the home page to a visitor, a guest too: the home page knows the rights of each one
+
+                return:
+                    None
+        """
+        self.send_text(connection, {"home": True})
+        # the size of the screen of the visitor
+        message = self.receive_message(connection, WEB_ANSWER_TIMEOUT)
+
+        if message != {}:
+            self.open_window(connection, "", WebTool.read_visitor_size(message))
+
+    def show_applications(self, connection):
+        """
+            method used for propose the applications to a visitor, then show the one that it chooses
+
+                return:
+                    None
+        """
+        applications = self.get_applications()
+        self.send_text(connection, {"applications": [{"name": name, "title": title} for name, (title, directory) in applications.items()]})
+        message = self.receive_message(connection, WEB_SESSION_DURATION)
+
+        if message.get("logout") is True:
+            self.logout_visitor(connection)
+        elif message.get("application") in applications:
+            self.open_window(connection, applications[message["application"]][1], WebTool.read_visitor_size(message))
+        elif message != {}:
+            self.refuse(connection, "unknownApplication")
+
+    def logout_visitor(self, connection):
+        """
+            method used for close the session of a visitor, its browser shows again the login
+
+                return:
+                    None
+        """
+        self.close_session(self._visitorsSessions.get(connection, ""))
+        self.refuse(connection, "loggedOut")
 
     def identify_visitor(self, connection):
         """
@@ -746,7 +813,8 @@ class WebServer(MainClass):
     """windows methods"""
     def open_window(self, connection, applicationDirectory: str, size: dict):
         """
-            method used for show an application to a visitor, in a new program, until one of them leaves
+            method used for show a window to a visitor, in a new program, until one of them leaves
+            (applicationDirectory: "" for the home page)
 
                 return:
                     None
@@ -764,11 +832,25 @@ class WebServer(MainClass):
                 if program is None:
                     self.refuse(connection, "windowFailed")
                 else:
+                    # program: first window; application: the one opened from the home page, over it (None: the home page is visible)
+                    # lock: a picture is never sent during the change of the visible window
+                    self._windows[connection] = {"program": program, "application": None, "applicationName": "", "size": size, "lock": threading.RLock()}
+
                     try:
+                        self.introduce_visitor(connection, program)
                         # the pictures are sent by another thread: the touches of the visitor never wait
                         threading.Thread(target=self.give_pictures, args=(program, connection), daemon=True).start()
-                        self.give_messages(program, connection, size)
+                        self.give_messages(connection)
                     finally:
+                        window = self._windows.pop(connection)
+
+                        with window["lock"]:
+                            application = window["application"]
+                            window["application"] = None
+
+                        if application is not None:
+                            self.end_window(application)
+
                         self.end_window(program)
             finally:
                 with self._lock:
@@ -776,72 +858,233 @@ class WebServer(MainClass):
 
     def start_window(self, applicationDirectory: str, size: dict):
         """
-            method used for start the program which shows an application, without screen
+            method used for start the program which shows an application, or the home page (""), without screen
 
                 return:
                     subprocess.Popen (None if the program can not be started)
         """
         program = None
-        command = WebTool.get_window_command(applicationDirectory)
+
+        if applicationDirectory == "":
+            command = WebTool.get_home_command(self._homeDirectory)
+        else:
+            command = WebTool.get_window_command(applicationDirectory)
 
         if command != []:
-            environment = os.environ | {
-                SENNA_PROCESS_MARK: ProcessTool.create_senna_process_mark(),
-                # read by Qt when it starts: no screen, and letters as precise as the screen of the visitor
-                "QT_QPA_PLATFORM": "offscreen",
-                "QT_SCALE_FACTOR": str(size["pixelRatio"])
-            }
-
             try:
                 # CREATE_NO_WINDOW: on Windows, no black window is opened (this value only exists on Windows)
-                program = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=environment, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                program = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=WebTool.get_window_environment(size["pixelRatio"]), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             except OSError:
                 program = None
 
         return program
 
-    def give_messages(self, program: subprocess.Popen, connection, size: dict):
+    def send_to_window(self, program: subprocess.Popen, message: dict):
         """
-            method used for give to the window what the visitor does, until one of them leaves
+            method used for send a message to the program of a window, see use_message of the WebWindow
+
+                return:
+                    bool (False if the program is ended)
+        """
+        return WebTool.send_to_program(program.stdin, json.dumps(message).encode(BYTES_ENCODING))
+
+    def introduce_visitor(self, connection, program: subprocess.Popen):
+        """
+            method used for give to a new window the session of its visitor, if it has an account, and the size of its screen
+
+                return:
+                    bool (False if the program is ended)
+        """
+        # the application can know who uses it, see get_user_session of the GraphicApplication
+        if self._userIdentifier is not None:
+            self.send_to_window(program, {"kind": "user", "session": self._visitorsSessions.get(connection, "")})
+
+        return self.send_to_window(program, {"kind": "size"} | self._windows[connection]["size"])
+
+    def give_messages(self, connection):
+        """
+            method used for give to the visible window what the visitor does, until one of them leaves
 
                 return:
                     None
         """
-        message = {"kind": "size"} | size
         session = self._visitorsSessions.get(connection, "")
         lastCheck = time.monotonic()
+        message = WebTool.read_window_message(self.receive_message(connection))
 
-        # the application can know who uses it, see get_user_session of the GraphicApplication
-        if self._userIdentifier is not None:
-            WebTool.send_to_program(program.stdin, json.dumps({"kind": "user", "session": session}).encode(BYTES_ENCODING))
-
-        while message != {} and WebTool.send_to_program(program.stdin, json.dumps(message).encode(BYTES_ENCODING)):
+        while message != {} and self.give_message(connection, message):
             message = WebTool.read_window_message(self.receive_message(connection))
 
             # an account closed by an administrator does not keep its window
             if self._userIdentifier is not None and time.monotonic() - lastCheck > WEB_SESSION_CHECK_INTERVAL:
                 lastCheck = time.monotonic()
 
-                if self.is_visitor_allowed(session) == False:
+                if self.is_window_allowed(connection, session) == False:
                     self.refuse(connection, "sessionEnded")
                     message = {}
 
+    def is_window_allowed(self, connection, session: str):
+        """
+            method used for know if a visitor can keep its windows: everybody keeps the home page, not the applications
+
+                return:
+                    bool
+        """
+        isAllowed = self.check_session(session) != ""
+
+        if self._homeDirectory == "" or self._windows[connection]["application"] is not None:
+            isAllowed = self.is_visitor_allowed(session)
+
+        return isAllowed
+
+    def give_message(self, connection, message: dict):
+        """
+            method used for give one message of the visitor to the visible window
+
+                return:
+                    bool (False if the first window is ended)
+        """
+        success = True
+        window = self._windows[connection]
+        application = window["application"]
+
+        if message["kind"] == "size":
+            window["size"] = {name: value for name, value in message.items() if name != "kind"}
+
+        if message["kind"] == "back":
+            self.close_application(connection, application)
+        elif application is not None:
+            # if it is ended, give_pictures comes back to the home page
+            self.send_to_window(application, message)
+        else:
+            success = self.send_to_window(window["program"], message)
+
+        return success
+
     def give_pictures(self, program: subprocess.Popen, connection):
         """
-            work of the thread which gives to the browser the pictures of the window, until one of them leaves
+            work of the thread which gives to the browser the pictures of a window, until one of them leaves
 
                 return:
                     None
         """
+        isFailed = True
         content = WebTool.receive_from_program(program.stdout)
 
-        # the first byte tells what it is, see WEB_PICTURE_MARK and WEB_TEXT_MARK
-        while content is not None and self.send_content(connection, content[1:] if content[:1] == WEB_PICTURE_MARK else content[1:].decode(BYTES_ENCODING)):
+        while content is not None and self.give_content(program, connection, content):
+            # a window which showed nothing could not be opened
+            isFailed = isFailed and content[:1] != WEB_PICTURE_MARK
             content = WebTool.receive_from_program(program.stdout)
 
-        # the application stopped by itself, or it has no window (if the visitor left, this message goes nowhere)
-        self.refuse(connection, "windowFailed")
-        connection.close()
+        window = self._windows.get(connection)
+
+        if window is None or window["program"] is program:
+            # the application stopped by itself, or it has no window (if the visitor left, this message goes nowhere)
+            self.refuse(connection, "windowFailed")
+            connection.close()
+        else:
+            self.close_application(connection, program, isFailed)
+
+    def give_content(self, program: subprocess.Popen, connection, content: bytes):
+        """
+            method used for give a message of a window to the browser: the first byte tells what it is, see WEB_PICTURE_MARK, WEB_TEXT_MARK and WEB_REQUEST_MARK
+
+                return:
+                    bool (False if the visitor left)
+        """
+        success = True
+        window = self._windows.get(connection)
+
+        if window is None:
+            success = False
+        elif content[:1] == WEB_REQUEST_MARK:
+            # only the home page asks something to the server
+            if self._homeDirectory != "" and program is window["program"]:
+                self.answer_window(connection, json.loads(content[1:].decode(BYTES_ENCODING)))
+        else:
+            with window["lock"]:
+                # the hidden home page shows nothing
+                if program is (window["application"] or window["program"]):
+                    if content[:1] == WEB_PICTURE_MARK:
+                        success = self.send_content(connection, content[1:])
+                    else:
+                        success = self.send_content(connection, content[1:].decode(BYTES_ENCODING))
+
+        return success
+
+    def answer_window(self, connection, request: dict):
+        """
+            method used for do what the home page of a visitor asks: open an application in the same browser, or close the session
+
+                return:
+                    None
+        """
+        if request.get("kind") == "logout":
+            self.logout_visitor(connection)
+            connection.close()
+        elif request.get("kind") == "open":
+            self.open_application(connection, request.get("application"))
+
+    def open_application(self, connection, name: str):
+        """
+            method used for show an application over the home page of a visitor
+            (name: name of its folder)
+
+                return:
+                    bool (False if the application can not be started: the home page is told)
+        """
+        success = False
+        window = self._windows[connection]
+        application = None
+
+        # checked again here: the home page is modified by the mods of the user
+        if self.check_attribute_type_conformity(name, str) and window["application"] is None and self.is_visitor_allowed(self._visitorsSessions.get(connection, "")):
+            title, directory = self.get_applications().get(name, ("", ""))
+
+            if directory != "":
+                application = self.start_window(directory, window["size"])
+
+        if application is None:
+            self.send_to_window(window["program"], {"kind": "show", "application": name, "isFailed": True})
+        else:
+            with window["lock"]:
+                window["application"] = application
+                window["applicationName"] = name
+                self.send_to_window(window["program"], {"kind": "hide"})
+                self.send_text(connection, {"window": title})
+
+            self.introduce_visitor(connection, application)
+            threading.Thread(target=self.give_pictures, args=(application, connection), daemon=True).start()
+            success = True
+
+        return success
+
+    def close_application(self, connection, application: subprocess.Popen, isFailed: bool = False):
+        """
+            method used for end the application shown over the home page of a visitor, and show the home page again
+            (isFailed: the application showed nothing, the home page tells it to the visitor)
+
+                return:
+                    bool (False if the application is not shown)
+        """
+        success = False
+        window = self._windows.get(connection)
+
+        if window is not None and application is not None:
+            with window["lock"]:
+                # the visitor and the application can end at the same time
+                if window["application"] is application:
+                    window["application"] = None
+                    self.send_text(connection, {"window": ""})
+                    self.send_to_window(window["program"], {"kind": "size"} | window["size"])
+                    self.send_to_window(window["program"], {"kind": "show", "application": window["applicationName"], "isFailed": isFailed})
+                    success = True
+
+        if success:
+            # in a thread: the home page does not wait for the end of the application
+            threading.Thread(target=self.end_window, args=(application,), daemon=True).start()
+
+        return success
 
     def end_window(self, program: subprocess.Popen):
         """

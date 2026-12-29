@@ -8,6 +8,7 @@ import os
 import secrets
 import socket
 import struct
+import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -25,13 +26,16 @@ except ImportError:
 from globalValues import BYTES_ENCODING
 from globalValues import MAX_WEB_MESSAGE_SIZE
 from globalValues import MAX_WEB_WINDOW_MESSAGE_SIZE
+from globalValues import SENNA_PROCESS_MARK
 from globalValues import TOUCH_CANCEL
 from globalValues import TOUCH_DRAG
 from globalValues import TOUCH_PRESS
 from globalValues import TOUCH_RELEASE
 from globalValues import WEB_CERTIFICATE_DURATION
 from globalValues import WEB_CERTIFICATE_MINIMUM_DURATION
+from globalValues import WEB_ENVIRONMENT_VARIABLE
 from globalValues import WEB_FILE_PERMISSIONS
+from globalValues import WEB_HOME_MARK
 from globalValues import WEB_LOCAL_ADDRESS
 from globalValues import WEB_MAXIMUM_HEIGHT
 from globalValues import WEB_MAXIMUM_PIXEL_RATIO
@@ -44,8 +48,10 @@ from globalValues import WEB_PASSWORD_GROUP_SIZE
 from globalValues import WEB_PASSWORD_MAXIMUM_LENGTH
 from globalValues import WEB_PASSWORD_MINIMUM_LENGTH
 from globalValues import WEB_PASSWORD_SALT_SIZE
+from globalValues import WEB_QT_VARIABLES
 from globalValues import WEB_WINDOW_LAUNCHER_FILE_NAME
 from classes.tools.fileTools.fileTool import FileTool
+from classes.tools.folderTools.folderTool import FolderTool
 from classes.tools.applicationTools.applicationTool import ApplicationTool
 from classes.tools.networkTools.networkTool import NetworkTool
 from classes.tools.processTools.processTool import ProcessTool
@@ -167,6 +173,9 @@ class WebTool(Tool):
                     get methods:
                         get_house_address: method used for get the address of the computer in the house (return: str (WEB_LOCAL_ADDRESS if there is no network))
                         get_window_command: method used for get the command which shows an authorized application to a visitor, in its own program (return: list of str ([] if the application is not conform or not authorized))
+                        get_home_command: method used for get the command which shows the home page of senna to a visitor, in its own program (return: list of str ([] if the folder of the home page does not exist))
+                        get_window_environment: method used for get the environment of the program which shows a window to a visitor: no screen, and letters as precise as the screen of the visitor (return: dict)
+                        restore_environment: method used by the program of a visitor when its window is created: the programs that it starts receive the first environment, see get_window_environment (return: bool (False if there is nothing to restore))
 
                     password methods:
                         create_password: method used for create a password by chance, easy to write on a phone (example: 3f2a-91bc-04d7-e85c) (return: str)
@@ -355,6 +364,73 @@ class WebTool(Tool):
 
         return command
 
+    @staticmethod
+    def get_home_command(homeDirectory: str):
+        """
+            method used for get the command which shows the home page of senna to a visitor, in its own program
+
+                return:
+                    list of str ([] if the folder of the home page does not exist)
+        """
+        command = []
+
+        if FolderTool.folder_exists(homeDirectory):
+            launcherPath = str(Path(__file__).resolve().parents[3] / WEB_WINDOW_LAUNCHER_FILE_NAME)
+            command = [ProcessTool.get_python_path(), launcherPath, os.path.abspath(homeDirectory), WEB_HOME_MARK]
+
+        return command
+
+    @staticmethod
+    def get_window_environment(pixelRatio: float):
+        """
+            method used for get the environment of the program which shows a window to a visitor: no screen, and letters as precise as the screen of the visitor
+            (the first values are kept in WEB_ENVIRONMENT_VARIABLE: an application started from this window must appear on the real screen, see restore_environment)
+
+                return:
+                    dict
+        """
+        firstValues = {name: os.environ.get(name) for name in WEB_QT_VARIABLES}
+
+        # linux without screen, or senna started by ssh: the applications work without showing their window, their widget is visible
+        if sys.platform.startswith("linux") and firstValues["QT_QPA_PLATFORM"] is None and "DISPLAY" not in os.environ and "WAYLAND_DISPLAY" not in os.environ:
+            firstValues["QT_QPA_PLATFORM"] = "offscreen"
+
+        environment = os.environ | {
+            SENNA_PROCESS_MARK: ProcessTool.create_senna_process_mark(),
+            WEB_ENVIRONMENT_VARIABLE: json.dumps(firstValues),
+            # read by Qt when it starts
+            "QT_QPA_PLATFORM": "offscreen",
+            "QT_SCALE_FACTOR": str(pixelRatio)
+        }
+
+        # windows: without screen, Qt does not find the fonts by itself and the texts would be invisible
+        if sys.platform == "win32" and firstValues["QT_QPA_FONTDIR"] is None:
+            environment["QT_QPA_FONTDIR"] = os.path.join(os.environ.get("WINDIR", "C:\\Windows"), "Fonts")
+
+        return environment
+
+    @staticmethod
+    def restore_environment():
+        """
+            method used by the program of a visitor when its window is created: the programs that it starts receive the first environment, see get_window_environment
+
+                return:
+                    bool (False if there is nothing to restore)
+        """
+        success = False
+        firstValues = os.environ.pop(WEB_ENVIRONMENT_VARIABLE, "")
+
+        if firstValues != "":
+            for name, value in json.loads(firstValues).items():
+                if value is None:
+                    os.environ.pop(name, None)
+                else:
+                    os.environ[name] = value
+
+            success = True
+
+        return success
+
     """password methods"""
     @staticmethod
     def create_password():
@@ -517,6 +593,7 @@ class WebTool(Tool):
                 - size: the size of the screen changed
                 - touch: a finger touches the window
                 - text: the user writes in a field
+                - back: the user closes the application and comes back to the home page
 
                 return:
                     dict ({} if the message is not conform)
@@ -524,7 +601,7 @@ class WebTool(Tool):
         result = {}
         kind = message.get("kind")
 
-        if kind == "seen":
+        if kind in ("seen", "back"):
             result = {"kind": kind}
         elif kind == "size":
             result = {"kind": kind} | WebTool.read_visitor_size(message)

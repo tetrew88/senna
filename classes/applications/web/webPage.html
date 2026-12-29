@@ -3,6 +3,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 html,body{margin:0;background:#10141c;color:#e8edf5;font:16px system-ui,sans-serif;overscroll-behavior-y:none}
+#bar{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:12px;height:44px;padding:0 10px;background:#1a202c;box-sizing:border-box}
+#bar button{padding:7px 13px}#bar span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #screen{position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #picture{display:block}
 #fixed{position:fixed;left:0;top:0;touch-action:none}
@@ -16,23 +18,26 @@ h1{font-size:20px;margin:0}[hidden]{display:none!important}
 </style></head><body>
 <form id="door" data-accounts="false"><label for="password">Mot de passe de senna</label><input id="userName" placeholder="Nom" aria-label="Nom" maxlength="32" autocomplete="username" autocapitalize="none" hidden><input id="password" type="password" autocomplete="current-password" autofocus><button>Entrer</button></form>
 <div id="choice" hidden><h1>Mes applis</h1><div id="applications" style="display:grid;gap:12px"></div><button id="logout">Se déconnecter</button></div>
+<div id="bar" hidden><button id="home">‹ Accueil</button><span id="title"></span></div>
 <div id="screen" hidden><canvas id="picture"></canvas><canvas id="fixed"></canvas></div>
 <div id="message" role="alert"></div>
 <script>
 "use strict";
-/* page of the class WebServer: door (password), choice (applications), screen (window of the application)
+/* page of the class WebServer: door (password), choice (applications, if the server has no home page), screen (window), bar (application opened from the home page)
    the window is as high as its content: the browser scrolls it alone, without waiting for the computer of the house */
 const get=id=>document.getElementById(id);
-const door=get("door"),choice=get("choice"),screenBox=get("screen"),canvas=get("picture"),fixed=get("fixed"),message=get("message");
+const door=get("door"),choice=get("choice"),screenBox=get("screen"),canvas=get("picture"),fixed=get("fixed"),bar=get("bar"),message=get("message");
 const pen=canvas.getContext("2d"),fixedPen=fixed.getContext("2d"),ratio=Math.min(2,Math.max(1,devicePixelRatio));
 /* a phone refuses a canvas with too many points */
 const MAX_POINTS=16000000;
-let link=null,inputs=[],lastMove=null,isDown=false,drawing=Promise.resolve(),session="",layout={fixedWidth:0,page:"",fields:[]},scale=1,width=0,height=0,lastWidth=0,application="",isLeaving=false;
+let link=null,inputs=[],lastMove=null,isDown=false,drawing=Promise.resolve(),session="",layout={fixedWidth:0,page:"",fields:[]},scale=1,width=0,height=0,lastWidth=0,application="",isLeaving=false,homeScroll=0,tries=0;
 try{session=sessionStorage.getItem("senna")||""}catch(error){}
 const send=value=>{if(link&&link.readyState===1)link.send(JSON.stringify(value))};
-const sizes=()=>({width:document.documentElement.clientWidth,height:innerHeight,pixelRatio:ratio});
+const barHeight=()=>bar.hidden?0:bar.offsetHeight;
+const sizes=()=>({width:document.documentElement.clientWidth,height:innerHeight-barHeight(),pixelRatio:ratio});
 const keepSession=value=>{session=value;try{value?sessionStorage.setItem("senna",value):sessionStorage.removeItem("senna")}catch(error){}};
-const show=part=>{for(const one of [door,choice,screenBox])one.hidden=one!==part;message.hidden=part===screenBox};
+const clean=()=>{layout={fixedWidth:0,page:"",fields:[]};width=height=0;lastWidth=innerWidth;isDown=false;while(inputs.length)inputs.pop().remove()};
+const show=part=>{if(part!==screenBox)bar.hidden=true;for(const one of [door,choice,screenBox])one.hidden=one!==part;message.hidden=part===screenBox};
 
 function connect(identity){
   let refusal="";
@@ -40,21 +45,29 @@ function connect(identity){
   link=current;current.binaryType="arraybuffer";
   current.onopen=()=>send(identity);
   current.onmessage=event=>{
-    if(typeof event.data!=="string"){drawing=drawing.then(()=>draw(event.data,current)).catch(console.error);return}
-    const data=JSON.parse(event.data);
-    if(data.refused){refusal=data.refused;if(data.reason==="sessionEnded")keepSession("")}
+    /* one after the other: a picture is never shown in the window opened after it */
+    drawing=drawing.then(()=>typeof event.data==="string"?read(JSON.parse(event.data)):draw(event.data,current)).catch(console.error);
+  };
+  const read=data=>{
+    if(data.refused){refusal=data.refused;if(data.reason==="sessionEnded"||data.reason==="loggedOut")keepSession("")}
+    if(link!==current)return;
+    if(data.home){clean();message.textContent="Ouverture…";for(const one of [door,choice,screenBox])one.hidden=true;message.hidden=false;application="home";send(sizes())}
+    if("window" in data)changeWindow(data.window);
     if(data.session)keepSession(data.session);
     if(data.applications)showApplications(data.applications);
     if(data.layout)place(data.layout);
   };
-  current.onclose=()=>{
+  current.onclose=()=>drawing=drawing.then(()=>{
     if(link!==current)return;
     link=null;isDown=false;
-    const wasOpen=application!=="";application="";
+    const wasOpen=application!=="",wasHome=application==="home";application="";
     if(wasOpen&&!isLeaving&&history.state==="application")history.back();
     message.textContent=isLeaving?"":refusal||"La connexion est fermée.";
-    if(isLeaving||refusal&&wasOpen&&session){isLeaving=false;connect({session})}else show(door);
-  };
+    if(isLeaving||refusal&&wasOpen&&!wasHome&&session){isLeaving=false;connect({session})}
+    /* the phone slept, or the network was cut: the page comes back alone */
+    else if(!refusal&&session&&tries<5){tries++;message.textContent="Reconnexion…";for(const one of [door,choice,screenBox,bar])one.hidden=true;message.hidden=false;setTimeout(()=>{if(link===null)connect({session})},tries*1000)}
+    else show(door);
+  });
 }
 /* with accounts, the page also asks the name */
 if(door.dataset.accounts==="true"){get("userName").hidden=false;get("userName").focus();get("password").placeholder="Mot de passe";door.firstChild.textContent="Connexion à senna"}
@@ -66,7 +79,7 @@ function showApplications(applications){
   for(const one of applications){
     const button=document.createElement("button");button.textContent=one.title;
     button.addEventListener("click",()=>{
-      message.textContent="";application=one.name;layout={fixedWidth:0,page:"",fields:[]};width=height=0;lastWidth=innerWidth;
+      message.textContent="";application=one.name;clean();
       /* the button "back" of the browser closes the application */
       history.pushState("application","");send({application:one.name,...sizes()});
     });
@@ -75,7 +88,20 @@ function showApplications(applications){
   if(applications.length===0)box.textContent="Aucune appli autorisée. Autorise-la d'abord sur l'accueil de senna.";
   show(choice);
 }
-addEventListener("popstate",()=>{if(application!==""&&link){isLeaving=true;link.close()}});
+addEventListener("popstate",()=>{
+  if(!bar.hidden)send({kind:"back"});
+  else if(application!==""&&application!=="home"&&link){isLeaving=true;link.close()}
+});
+get("home").addEventListener("click",()=>history.back());
+
+/* the server shows an application over the home page (title), or the home page again ("") */
+function changeWindow(title){
+  if(title!==""){homeScroll=scrollY;history.pushState("application","")}
+  else if(history.state==="application")history.back();
+  bar.hidden=title==="";get("title").textContent=title;
+  clean();pen.clearRect(0,0,canvas.width,canvas.height);fixed.hidden=true;scrollTo(0,0);
+  send({kind:"size",...sizes()});
+}
 
 async function draw(data,current){
   const view=new DataView(data),count=view.getUint16(4,true),parts=[];let place=6;
@@ -86,6 +112,7 @@ async function draw(data,current){
   }
   const images=await Promise.all(parts);
   if(link!==current)return;
+  tries=0;
   if(width!==view.getUint16(0,true)||height!==view.getUint16(2,true)){
     width=view.getUint16(0,true);height=view.getUint16(2,true);
     scale=Math.min(1,Math.sqrt(MAX_POINTS/(width*height)));
@@ -97,6 +124,7 @@ async function draw(data,current){
   }
   drawFixed();
   if(screenBox.hidden){show(screenBox);scrollTo(0,0)}
+  if(bar.hidden&&homeScroll){scrollTo(0,homeScroll);homeScroll=0}
   send({kind:"seen"});
 }
 
@@ -105,8 +133,9 @@ function drawFixed(){
   const fixedWidth=Math.ceil(layout.fixedWidth*ratio*scale);
   fixed.hidden=fixedWidth===0;
   if(fixedWidth===0||width===0)return;
-  const fixedHeight=Math.min(canvas.height,Math.round(innerHeight*ratio*scale));
+  const fixedHeight=Math.min(canvas.height,Math.round((innerHeight-barHeight())*ratio*scale));
   if(fixed.width!==fixedWidth||fixed.height!==fixedHeight){fixed.width=fixedWidth;fixed.height=fixedHeight;fixed.style.width=layout.fixedWidth+"px";fixed.style.height=fixedHeight/ratio/scale+"px"}
+  fixed.style.top=barHeight()+"px";
   fixedPen.drawImage(canvas,0,0,fixedWidth,fixedHeight,0,0,fixedWidth,fixedHeight);
 }
 

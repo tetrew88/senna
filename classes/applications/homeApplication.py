@@ -1,5 +1,6 @@
 """extra import"""
 import copy
+import hashlib
 import os
 import textwrap
 import threading
@@ -11,6 +12,7 @@ from globalValues import APPLICATION_DATA_FOLDER_NAME
 from globalValues import APPLICATION_REFUSED_CODE
 from globalValues import APPLICATION_RUNNING_FILE_NAME
 from globalValues import BASIC_APPLICATION_START_FILE
+from globalValues import BYTES_ENCODING
 from globalValues import BASIC_APPLICATION_VERSION
 from globalValues import GRAPHIC_MODS_FOLDER_NAME
 from globalValues import HOME_ACCOUNT_PAGES
@@ -37,6 +39,8 @@ from globalValues import HOME_ROW_HEIGHT
 from globalValues import HOME_SESSION_FILE_NAME
 from globalValues import HOME_SESSION_INTERVAL
 from globalValues import HOME_TEXTS
+from globalValues import HOME_VISITORS_FOLDER_NAME
+from globalValues import HOME_VISITOR_NAME
 from globalValues import HOME_WIDGETS_INTERVAL
 from globalValues import MAX_PASSWORD_LENGTH
 from globalValues import MAX_USER_NAME_LENGTH
@@ -181,6 +185,7 @@ class HomeApplication(GraphicApplication):
 
                 static methods:
                     launch_home: method used by homeLauncher.py for open the home page until its closing (return: int (exit code of the program))
+                    create_home: method used for create the home page and its data folder (return: HomeApplication)
                     get_user_path: method used for get the path of a folder of senna in the folder of the user (return: str)
 
                 text methods:
@@ -190,8 +195,12 @@ class HomeApplication(GraphicApplication):
                 choices methods:
                     get_choices: method used for get the choices of the user, read in the data folder the first time (return: dict (see HOME_CHOICES))
                     set_choice: method used for keep a choice of the user for the next start (return: bool (False if the file can not be written: the choice is kept until the end of the program))
+                    get_choices_path: method used for get the file which keeps the choices of the user: each visitor of the network has its own file, the one of the screen never changes (return: str)
+                    read_choices: method used for read the choices written in the file, a visitor starts with the ones of the screen (return: dict ({} if there is no file, or if it is not conform))
 
                 window methods:
+                    is_in_browser: method used for know if this home page is shown to a visitor of the network, not on the screen of the computer (return: bool)
+                    ask_server: method used for ask something to the server which shows this home page in a browser, see answer_window of the WebServer (return: bool)
                     create_window: method used for create the window with its pages, as the user left it (return: PagedWindow)
                     create_content: method called before the opening of the window: it starts the search of the applications, and shows the last page (return: None)
                     create_monitor: method used for create the monitor of the applications of the user: it starts them and starts again those which crash (return: ApplicationMonitor)
@@ -236,9 +245,11 @@ class HomeApplication(GraphicApplication):
                     open_application: method called when the user touches an icon: a stopped application is started, the informations of the others are shown (return: None)
                     show_application: method used for show the informations of an application (return: None)
                     create_application_page: method used for create the page of an application: its author, its state, and what the user can do (return: None)
+                    on_visitor_return: method called when a visitor comes back from an application: if its window could not be opened, its page tells it and proposes to start it on the computer (return: None)
                     add_texts: method used for add lines of text to a card, then a long text cut in short lines (return: None)
 
                 add methods:
+                    can_add_folders: method used for know if the user can add an application or a mod: an administrator, on the screen of the computer (return: bool)
                     choose_folder: method used for ask to the user the folder of an application or of a mod (return: None)
                     import_dropped_folders: method called when the user drops folders on the window: the copy can be long, a thread does it (return: None)
                     import_folders: method used for add several folders (return: bool (False if one of them is refused))
@@ -259,6 +270,7 @@ class HomeApplication(GraphicApplication):
                 login methods:
                     create_user_identifier: method used for choose who checks the accounts: here, the accounts are kept on this computer (return: UserIdentifier (None: the home page does not ask a login))
                     is_login_needed: method used for know if the login page must hide the others (return: bool)
+                    has_house_password: method used for know if the visitor entered with the password of the house: there are no accounts, see get_user_identifier of the WebApplication (return: bool)
                     is_allowed: method used for know if the person in front of the screen has the rights of a category of users (return: bool)
                     load_session: method used at the start for find again the user who wanted to stay connected (return: None)
                     check_user_session: method used for follow the account of the connected user: closed session, new category... (return: None)
@@ -322,6 +334,8 @@ class HomeApplication(GraphicApplication):
     _systemUserIsProposed = True
     _shownUser = ""
     _removedUser = ""
+    _failedApplication = ""
+    _visitorName = HOME_VISITOR_NAME
 
     def __init__(self, applicationDirectory: str = "", applicationName: str = "", applicationVersion: str = BASIC_APPLICATION_VERSION, applicationAuthor: str = "", applicationDescription: str = "", applicationStartFile: str = BASIC_APPLICATION_START_FILE, applicationStartsWithSenna: bool = False, id: int = 0, readOnly: bool = True, classType: str = "HomeApplication", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "HomeApplication", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
@@ -377,10 +391,21 @@ class HomeApplication(GraphicApplication):
         record = ApplicationTool.read_process_record(homeDirectory, APPLICATION_RUNNING_FILE_NAME)
 
         if record == {} or ProcessTool.process_exists(record["pid"], record["identity"]) == False:
-            FolderTool.create_folder(ApplicationTool.join_path(homeDirectory, APPLICATION_DATA_FOLDER_NAME), createParents=True)
-            exitCode = HomeApplication(applicationDirectory=homeDirectory, applicationName=HOME_TEXTS["title"], readOnly=False).run()
+            exitCode = HomeApplication.create_home(homeDirectory).run()
 
         return exitCode
+
+    @staticmethod
+    def create_home(homeDirectory: str):
+        """
+            method used for create the home page and its data folder
+
+                return:
+                    HomeApplication
+        """
+        FolderTool.create_folder(ApplicationTool.join_path(homeDirectory, APPLICATION_DATA_FOLDER_NAME), createParents=True)
+
+        return HomeApplication(applicationDirectory=homeDirectory, applicationName=HOME_TEXTS["title"], readOnly=False)
 
     @staticmethod
     def get_user_path(name: str):
@@ -423,13 +448,12 @@ class HomeApplication(GraphicApplication):
                     dict (see HOME_CHOICES)
         """
         if self._choices is None:
-            data = JsonFileTool.read_json_file(self.get_data_path(HOME_CHOICES_FILE_NAME), defaultValue={})
+            data = self.read_choices()
             self._choices = copy.deepcopy(HOME_CHOICES)
 
-            if self.check_attribute_type_conformity(data, dict):
-                for name, value in HOME_CHOICES.items():
-                    if self.check_attribute_type_conformity(data.get(name), type(value)):
-                        self._choices[name] = data[name]
+            for name, value in HOME_CHOICES.items():
+                if self.check_attribute_type_conformity(data.get(name), type(value)):
+                    self._choices[name] = data[name]
 
             self._choices["widgets"] = [name for name in self._choices["widgets"] if self.check_attribute_type_conformity(name, str)]
 
@@ -451,11 +475,67 @@ class HomeApplication(GraphicApplication):
 
         if choices[name] != value:
             choices[name] = value
-            success = JsonFileTool.write_json_file(self.get_data_path(HOME_CHOICES_FILE_NAME), choices)
+            path = self.get_choices_path()
+            FolderTool.create_folder(os.path.dirname(path), createParents=True)
+            # the same user can have two browsers: only this choice changes in the file
+            success = JsonFileTool.write_json_file(path, choices | self.read_choices() | {name: value})
 
         return success
 
+    def get_choices_path(self):
+        """
+            method used for get the file which keeps the choices of the user: each visitor of the network has its own file, the one of the screen never changes
+            (the name of the file is a fingerprint: a user can choose any character for its name)
+
+                return:
+                    str
+        """
+        path = self.get_data_path(HOME_CHOICES_FILE_NAME)
+
+        if self.is_in_browser():
+            fileName = f"{hashlib.sha256(self._visitorName.encode(BYTES_ENCODING)).hexdigest()}.json"
+            path = os.path.join(self.get_data_path(HOME_VISITORS_FOLDER_NAME), fileName)
+
+        return path
+
+    def read_choices(self):
+        """
+            method used for read the choices written in the file, a visitor starts with the ones of the screen
+
+                return:
+                    dict ({} if there is no file, or if it is not conform)
+        """
+        path = self.get_choices_path()
+
+        if FileTool.file_exists(path) == False:
+            path = self.get_data_path(HOME_CHOICES_FILE_NAME)
+
+        choices = JsonFileTool.read_json_file(path, defaultValue={})
+
+        if self.check_attribute_type_conformity(choices, dict) == False:
+            choices = {}
+
+        return choices
+
     """window methods"""
+    def is_in_browser(self):
+        """
+            method used for know if this home page is shown to a visitor of the network, not on the screen of the computer
+
+                return:
+                    bool
+        """
+        return self._webWindow is not None or self._userIsVisitor
+
+    def ask_server(self, request: dict):
+        """
+            method used for ask something to the server which shows this home page in a browser, see answer_window of the WebServer
+
+                return:
+                    bool (False if the home page is on the screen, or if the server is ended)
+        """
+        return self._webWindow is not None and self._webWindow.ask_server(request)
+
     def create_window(self):
         """
             method used for create the window with its pages, as the user left it
@@ -463,6 +543,11 @@ class HomeApplication(GraphicApplication):
                 return:
                     PagedWindow
         """
+        # before the choices: a visitor has its own ones
+        if self.is_in_browser():
+            self.load_session()
+            self._visitorName = getattr(self._userSession, "userName", HOME_VISITOR_NAME)
+
         window = self.get_element_class("PagedWindow")(elementName="window", windowTitle=self.get_text("title"), windowIsFullScreen=self.get_choices()["windowIsFullScreen"], sideBarIsVisible=self.get_choices()["sideBarIsVisible"], containerSpacing=4, containerMaximumRowHeight=HOME_ROW_HEIGHT, readOnly=False)
 
         for name, icon in HOME_PAGES.items():
@@ -489,7 +574,8 @@ class HomeApplication(GraphicApplication):
         self.repeat(self.refresh_widgets, HOME_WIDGETS_INTERVAL)
 
         # later: the window has no widget before its opening
-        QtTool.call_in_window(self.listen_drop)
+        if self.is_in_browser() == False:
+            QtTool.call_in_window(self.listen_drop)
 
     def create_monitor(self):
         """
@@ -501,7 +587,12 @@ class HomeApplication(GraphicApplication):
         directory = self.get_applications_directory()
         FolderTool.create_folder(directory, createParents=True)
 
-        return ApplicationMonitor(monitorName="home", applicationsDirectory=directory, monitorInterval=HOME_MONITOR_INTERVAL, logFilePath=self.get_data_path(HOME_APPLICATIONS_LOG_FILE_NAME), readOnly=False)
+        monitor = ApplicationMonitor(monitorName="home", applicationsDirectory=directory, monitorInterval=HOME_MONITOR_INTERVAL, logFilePath=self.get_data_path(HOME_APPLICATIONS_LOG_FILE_NAME), readOnly=False)
+
+        # only the home page of the screen starts the applications by itself: several ones would start them several times
+        monitor.set_automatic_start(self.is_in_browser() == False)
+
+        return monitor
 
     def get_applications_directory(self):
         """
@@ -660,7 +751,7 @@ class HomeApplication(GraphicApplication):
             state = [applications, message]
         elif page == "application":
             application = self._homeMonitor.get_application(self._shownApplication)
-            state = [self._shownApplication, application.applicationChecksum, self.get_application_state(self._shownApplication), self.get_choices()["widgets"].copy()]
+            state = [self._shownApplication, self._failedApplication, application.applicationChecksum, self.get_application_state(self._shownApplication), self.get_choices()["widgets"].copy()]
         elif page == "widgets":
             state = [applications, self.get_choices()["widgets"].copy()]
         elif page == "mods":
@@ -832,7 +923,15 @@ class HomeApplication(GraphicApplication):
                 return:
                     None
         """
-        self.open_application(card.cardTitle)
+        name = card.cardTitle
+
+        # the widget is the one of the application in progress on the computer, not of a window opened in a browser
+        if self.is_in_browser() and self.is_allowed(USER_CATEGORY_SUPER_USER) and self.get_application_state(name) in ["stopped", "crashed"]:
+            self.execute_in_thread(self._homeMonitor.start_application, name)
+        elif self.is_in_browser():
+            self.show_application(name)
+        else:
+            self.open_application(name)
 
     def create_widgets_page(self):
         """
@@ -940,11 +1039,11 @@ class HomeApplication(GraphicApplication):
         if states.get_elements() == {}:
             states.add_element(self.create("Label", "noInProgress", displayText=self.get_text("noInProgress"), labelColor="quietText"))
 
-        if self.is_allowed(USER_CATEGORY_ADMIN):
+        if self.can_add_folders():
             grid.add_element(self.create_add_button("addApplication"))
         window.add_page_element("applications", grid)
 
-        if self.is_allowed(USER_CATEGORY_ADMIN):
+        if self.can_add_folders():
             window.add_page_element("applications", self.create_drop_banner("applicationsDrop", self.get_text("drop")))
 
         window.add_page_element("applications", states)
@@ -1001,11 +1100,15 @@ class HomeApplication(GraphicApplication):
     def open_application(self, name: str):
         """
             method called when the user touches an icon: a stopped application is started, the informations of the others are shown
+            (in a browser, an authorized application is opened in this browser, even if it is in progress on the computer)
 
                 return:
                     None
         """
-        if self.get_application_state(name) in ["stopped", "crashed"] and self.is_allowed(USER_CATEGORY_SUPER_USER):
+        if self.is_in_browser() and self.get_application_state(name) not in ["", "unauthorized"] and self.is_allowed(USER_CATEGORY_SUPER_USER):
+            self._failedApplication = ""
+            self.ask_server({"kind": "open", "application": os.path.basename(self._homeMonitor.get_application(name).applicationDirectory)})
+        elif self.get_application_state(name) in ["stopped", "crashed"] and self.is_allowed(USER_CATEGORY_SUPER_USER):
             self.execute_in_thread(self._homeMonitor.start_application, name)
         else:
             self.show_application(name)
@@ -1035,6 +1138,9 @@ class HomeApplication(GraphicApplication):
         if state == "unauthorized":
             window.add_page_element("application", self.create("AlertBanner", "applicationAlert", bannerTitle=self.get_text("unauthorized"), displayText=self.get_text("unauthorizedText"), elementColumns=window.containerColumns))
 
+        if self._failedApplication == name:
+            window.add_page_element("application", self.create("AlertBanner", "applicationFailed", bannerTitle=self.get_text("openFailed"), displayText=self.get_text("openFailedText"), elementColumns=window.containerColumns))
+
         informations = self.create_list("applicationInformations", cardTitle=name, elementColumns=2)
         texts = [self.get_text("author", application.applicationAuthor or self.get_text("noAuthor")), self.get_text("version", application.applicationVersion), self.get_text("state", self.get_text(state))]
         self.add_texts(informations, "applicationText", texts, application.applicationDescription)
@@ -1047,10 +1153,16 @@ class HomeApplication(GraphicApplication):
             checksum = application.applicationChecksum
             actions.add_element(self.create_button("authorize", self.get_text("authorize"), lambda value: self.execute_in_thread(self._homeMonitor.authorize_application, name, checksum), buttonIsMain=True))
         elif state != "unauthorized" and self.is_allowed(USER_CATEGORY_SUPER_USER):
+            startText = self.get_text("start")
+
+            if self.is_in_browser():
+                startText = self.get_text("startOnComputer")
+                actions.add_element(self.create_button("openApplication", self.get_text("openApplication"), lambda value: self.open_application(name)))
+
             if state in ["running", "waiting"]:
                 actions.add_element(self.create_button("stop", self.get_text("stop"), lambda value: self.execute_in_thread(self._homeMonitor.stop_application, name), buttonIsMain=True))
             else:
-                actions.add_element(self.create_button("start", self.get_text("start"), lambda value: self.execute_in_thread(self._homeMonitor.start_application, name), buttonIsMain=True))
+                actions.add_element(self.create_button("start", startText, lambda value: self.execute_in_thread(self._homeMonitor.start_application, name), buttonIsMain=True))
 
             actions.add_element(self.create_widget_switch(name, self.get_text("widget")))
 
@@ -1059,6 +1171,19 @@ class HomeApplication(GraphicApplication):
 
         actions.add_element(self.create_button("applicationBack", self.get_text("back"), lambda value: self.show_page("applications")))
         window.add_page_element("application", actions)
+
+    def on_visitor_return(self, applicationName: str, isFailed: bool):
+        """
+            method called when a visitor comes back from an application: if its window could not be opened, its page tells it and proposes to start it on the computer
+
+                return:
+                    None
+        """
+        if isFailed:
+            for name in self.get_applications_names():
+                if os.path.basename(self._homeMonitor.get_application(name).applicationDirectory) == applicationName:
+                    self._failedApplication = name
+                    self.show_application(name)
 
     def add_texts(self, card, name: str, texts: list, longText: str):
         """
@@ -1074,6 +1199,16 @@ class HomeApplication(GraphicApplication):
             card.add_element(self.create("Label", f"{name}Long{index}", displayText=line, labelColor="quietText"))
 
     """add methods"""
+    def can_add_folders(self):
+        """
+            method used for know if the user can add an application or a mod: an administrator, on the screen of the computer
+            (a folder of this computer is never shown to a visitor of the network)
+
+                return:
+                    bool
+        """
+        return self.is_allowed(USER_CATEGORY_ADMIN) and self.is_in_browser() == False
+
     def choose_folder(self):
         """
             method used for ask to the user the folder of an application or of a mod
@@ -1083,8 +1218,7 @@ class HomeApplication(GraphicApplication):
         """
         path = ""
 
-        # a folder of this computer is never shown to a visitor of the network
-        if self.is_allowed(USER_CATEGORY_ADMIN) and self._userIsVisitor == False:
+        if self.can_add_folders():
             path = QtTool.choose_folder(self.get_text("askFolder"), self.get_window().get_widget())
 
         if path != "":
@@ -1098,7 +1232,7 @@ class HomeApplication(GraphicApplication):
                     None
         """
         # the window also receives the folders when the login page is shown
-        if self.is_allowed(USER_CATEGORY_ADMIN):
+        if self.can_add_folders():
             self.execute_in_thread(self.import_folders, paths)
 
     def import_folders(self, paths: list):
@@ -1185,7 +1319,7 @@ class HomeApplication(GraphicApplication):
 
             window.add_page_element("mods", card)
 
-        if self.is_allowed(USER_CATEGORY_ADMIN):
+        if self.can_add_folders():
             card = self.create("Card", "addModCard", cardTitle=self.get_text("mods"), containerColumns=1)
             card.add_element(self.create_add_button("addMod"))
             window.add_page_element("mods", card)
@@ -1225,12 +1359,14 @@ class HomeApplication(GraphicApplication):
         if session is not False:
             display.add_element(self.create_button("showAccount", self.get_text("account", session.userName), lambda value: self.show_account_page("account"), buttonIsMain=True))
 
-        if self.is_allowed(USER_CATEGORY_SUPER_USER):
+        if self.is_allowed(USER_CATEGORY_SUPER_USER) and self.is_in_browser() == False:
             display.add_element(self.create_switch("fullScreen", self.get_text("fullScreen"), window.windowIsFullScreen, self.set_full_screen))
 
         display.add_element(self.create_switch("barVisible", self.get_text("barVisible"), window.sideBarIsVisible, self.set_side_bar))
 
-        if self.is_allowed(USER_CATEGORY_ADMIN):
+        if self.is_in_browser():
+            display.add_element(self.create_button("quit", self.get_text("logout"), lambda value: self.ask_server({"kind": "logout"})))
+        elif self.is_allowed(USER_CATEGORY_ADMIN):
             display.add_element(self.create_button("quit", self.get_text("quit"), lambda value: QtTool.call_in_window(self.close_window)))
 
         window.add_page_element("settings", display)
@@ -1330,16 +1466,31 @@ class HomeApplication(GraphicApplication):
                 return:
                     bool
         """
-        return self.get_user_identifier() is not None and self._userSession is False
+        return self.get_user_identifier() is not None and self._userSession is False and self.has_house_password() == False
 
-    def is_allowed(self, category: str):
+    def has_house_password(self):
         """
-            method used for know if the person in front of the screen has the rights of a category of users
+            method used for know if the visitor entered with the password of the house: there are no accounts, see get_user_identifier of the WebApplication
 
                 return:
                     bool
         """
-        return self.get_user_identifier() is None or (self._userSession is not False and self._userSession.has_category(category))
+        return self.is_in_browser() and self._userIsVisitor == False
+
+    def is_allowed(self, category: str):
+        """
+            method used for know if the person in front of the screen has the rights of a category of users
+            (without account, everybody has all the rights on the screen, but nobody is an administrator from the network)
+
+                return:
+                    bool
+        """
+        if self.has_house_password():
+            isAllowed = category != USER_CATEGORY_ADMIN
+        else:
+            isAllowed = self.get_user_identifier() is None or (self._userSession is not False and self._userSession.has_category(category))
+
+        return isAllowed
 
     def load_session(self):
         """
@@ -1349,7 +1500,7 @@ class HomeApplication(GraphicApplication):
                     None
         """
         if self.get_user_identifier() is not None:
-            if self._userIsVisitor == False:
+            if self.is_in_browser() == False:
                 self._userSessionToken = SecretKeyTool.read_secret_key(self.get_data_path(HOME_SESSION_FILE_NAME))
 
             self.check_user_session()
@@ -1421,8 +1572,10 @@ class HomeApplication(GraphicApplication):
         self._userSession = False
         self._userSessionToken = ""
 
-        # a visitor of the network never changes the session of the screen
-        if self._userIsVisitor == False:
+        # a visitor of the network never changes the session of the screen: its browser shows the login itself
+        if self.is_in_browser():
+            self.ask_server({"kind": "logout"})
+        else:
             FileTool.delete_file(self.get_data_path(HOME_SESSION_FILE_NAME))
 
     def show_allowed_page(self):
@@ -1497,7 +1650,7 @@ class HomeApplication(GraphicApplication):
         identifier = self.get_user_identifier()
         card = self.create_list("loginCard", cardTitle=self.get_text("login"), elementColumns=2)
 
-        if self._userIsVisitor:
+        if self.is_in_browser():
             card.add_element(self.create("Label", "loginText", displayText=self.get_text("loginVisitor")))
         elif identifier.is_available() == False:
             card.add_element(self.create("Label", "loginText", displayText=self.get_text("loginUnavailable")))
@@ -1592,7 +1745,7 @@ class HomeApplication(GraphicApplication):
         """
         identifier = self.get_user_identifier()
 
-        return self._userIsVisitor == False and self.check_attribute_type_conformity(identifier, UserManager) and identifier.has_users() == False
+        return self.is_in_browser() == False and self.check_attribute_type_conformity(identifier, UserManager) and identifier.has_users() == False
 
     def ask_login(self):
         """

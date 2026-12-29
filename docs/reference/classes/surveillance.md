@@ -1467,6 +1467,19 @@ know if the files of an application are the authorized ones, and signal a change
 
 Renvoie : bool (True if the application is authorized)
 
+#### `set_automatic_start`
+
+```python
+set_automatic_start(isAutomatic: bool)
+```
+
+```text
+choose if the monitor starts by itself the applications which start with senna, and watches those already in progress, True at the beginning
+(False for a second monitor of the same folder: two monitors would start each application two times. It only watches the applications that it starts)
+```
+
+Renvoie : bool (False if the monitor is locked or if the value is not a bool)
+
 #### `ask_authorized_application`
 
 ```python

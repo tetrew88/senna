@@ -31,7 +31,7 @@ class Test_webAccounts_f(WebTests, unittest.TestCase):
             lines = [program.stdout.readline() for number in range(2)]
             assert lines == ["Connexion avec les comptes de senna (nom et mot de passe).\n", f"Adresse : http://127.0.0.1:{port}\n"]
             visitor = Visitor(port)
-            assert visitor.enter(userName="lea") == {}
+            assert visitor.enter_home(userName="lea") is not None
             visitor.close()
         finally:
             program.kill()

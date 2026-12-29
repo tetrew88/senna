@@ -47,7 +47,7 @@ Les pages se lisent dans cet ordre, mais chacune peut se lire seule.
 15. [Éléments graphiques](core/elements-graphiques.md) : boutons, champs, jauges, bannières, cartes
 16. [Accueil et widgets](core/accueil.md) : `HomeApplication`, `ApplicationWidget`, `PagedWindow`
 17. [Comptes des utilisateurs](core/utilisateurs.md) : `User`, `UserManager`, `UserClient`, connexion
-18. [Applis dans un navigateur](core/web.md) : `WebApplication`, `WebServer`, `WebWindow`, `WebTool`
+18. [senna dans un navigateur](core/web.md) : `WebApplication`, `WebServer`, `WebWindow`, `WebTool`
 
 ## Aller plus loin
 

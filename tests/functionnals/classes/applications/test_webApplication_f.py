@@ -28,7 +28,7 @@ class Test_webApplication_f(WebTests, unittest.TestCase):
             assert lines[1].startswith("Mot de passe : ")
             assert lines[3] == f"Adresse : http://127.0.0.1:{port}\n"
             visitor = Visitor(port)
-            assert visitor.enter(lines[1].split(" : ")[1].strip()) == {}
+            assert visitor.enter_home(lines[1].split(" : ")[1].strip()) is not None
             visitor.close()
         finally:
             program.kill()

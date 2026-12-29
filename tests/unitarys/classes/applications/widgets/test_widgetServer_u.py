@@ -1,4 +1,5 @@
 """extra import"""
+import threading
 import unittest
 
 """core imports"""
@@ -59,21 +60,27 @@ class Test_widgetServer_u(CommonLinkTests_u, unittest.TestCase):
         assert self.instance.receive_change({"path": ["volume"], "value": 10}) == True
         assert received[-1] == (self.slider, 10)
 
-    def test_get_description(self):
+    def test_serve(self):
         self.instance.set_widget(self.widget)
-        description = self.instance.get_description({})
-        assert description["elementName"] == "music"
+        stopRequest = threading.Event()
+        received = []
+        connection = mock.Mock()
+        # each look at the messages is a turn: the second one changes nothing, the fourth one is not conform
+        turns = iter([lambda: None, lambda: None, lambda: setattr(self.label, "displayText", "two"), lambda: (setattr(self.widget, "_containerColumns", "1"), setattr(self.label, "displayText", "three")), stopRequest.set])
 
-        with mock.patch.object(self.widget, "to_dict", side_effect=RuntimeError("not awaited")):
-            assert self.instance.get_description(description) is description
+        def poll(timeout):
+            next(turns)()
 
-        self.label.displayText = "two"
-        assert self.instance.get_description(description) != description
+            return False
 
-        # a widget which is not conform: the last description stays
-        self.widget._containerColumns = "1"
-        self.label.displayText = "three"
-        assert self.instance.get_description(description) is description
+        connection.poll.side_effect = poll
+
+        with mock.patch.object(self.instance, "send_message", side_effect=lambda connection, message: received.append(message["description"])):
+            self.instance.serve(connection, stopRequest)
+
+        assert len(received) == 2
+        assert received[0]["elementName"] == "music"
+        assert received[0] != received[1]
 
     def test_start_refused(self):
         self.instance.set_widget(self.widget)

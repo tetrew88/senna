@@ -58,6 +58,9 @@ MAX_WIDGET_MESSAGE_SIZE = 1048576
 # durations in seconds: between two looks at the widget by the application, between two sendings of the touches of the user,
 # between two searches of a stopped application, and maximum duration of the end of the link
 WIDGET_REFRESH_INTERVAL = 0.1
+
+# maximum number of home pages which show the same widget: the one of the screen, and those of the visitors in their browser
+MAX_WIDGET_HOMES = 10
 WIDGET_CHANGE_INTERVAL = 0.03
 WIDGET_CONNECTION_INTERVAL = 0.5
 WIDGET_STOP_TIMEOUT = 3

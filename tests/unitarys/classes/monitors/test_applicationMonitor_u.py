@@ -329,6 +329,14 @@ class Test_applicationMonitor_u(ApplicationTests, CommonClassTests_u, unittest.T
         assert self.monitor.revoke_application_authorization("unknown") == False
         assert self.take_events() == [(ApplicationAuthorizationRevoked, "weather"), (ApplicationNotFound, "")]
 
+    def test_set_automatic_start(self):
+        assert (self.monitor.set_automatic_start(1), ApplicationMonitor().set_automatic_start(False)) == (False, False)
+        assert self.monitor.set_automatic_start(False) == True
+        self.authorize_folder(self.create_folder("weather", startsWithSenna=True))
+        assert self.monitor.check() == True
+        assert self.monitor.get_application("weather").get_state() == APPLICATION_STOPPED
+        assert self.monitor.start_application("weather") == True
+
     def test_start_with_senna(self):
         self.authorize_folder(self.create_folder("weather", startsWithSenna=True))
         self.authorize_folder(self.create_folder("garden"))

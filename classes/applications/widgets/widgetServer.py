@@ -2,11 +2,13 @@
 import os
 import secrets
 import socket
+import threading
 from multiprocessing import AuthenticationError
 from multiprocessing.connection import Listener
 
 """core imports"""
 from globalValues import APPLICATION_WIDGET_FILE_NAME
+from globalValues import MAX_WIDGET_HOMES
 from globalValues import WIDGET_ADDRESS
 from globalValues import WIDGET_FILE_PERMISSIONS
 from globalValues import WIDGET_KEY_SIZE
@@ -114,10 +116,10 @@ class WidgetServer(WidgetLink):
                 link methods:
                     create_listener: method used for wait the home page on a free port of the computer, and write the address in the data folder (return: Listener (OSError if the computer refuses, or if the file can not be written))
                     wake: method called by stop: the thread waits the home page, a short visit wakes it (return: None)
-                    run: work of the server: it accepts the home page, one after the other (return: None)
+                    run: work of the server: it accepts the home pages (the one of the screen, and those of the visitors), each one has its own thread (return: None)
+                    serve_home: work of the thread of a home page, until one of the two programs ends (return: None)
                     refuse_start: method called when the link can not be created: the errorMethod of QtTool receives the error, the application continues without widget (return: None)
                     serve: method used for give the widget to a home page and receive its changes, until one of the two programs ends (return: None (OSError or EOFError at the end of the home page))
-                    get_description: method used for get the description of the widget (return: dict (lastDescription if the widget did not change, or if it is not conform))
                     get_state: method used for know quickly if an element changed, or one of those that it contains (return: list)
     """
 
@@ -125,7 +127,7 @@ class WidgetServer(WidgetLink):
     _widget = None
     _changeMethod = None
     _address = None
-    _sentState = None
+    _threads = ()
 
     def __init__(self, applicationDirectory: str = "", id: int = 0, readOnly: bool = True, classType: str = "WidgetServer", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "WidgetServer", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
@@ -268,7 +270,7 @@ class WidgetServer(WidgetLink):
 
     def run(self, stopRequest: threading.Event):
         """
-            work of the server: it accepts the home page, one after the other
+            work of the server: it accepts the home pages (the one of the screen, and those of the visitors), each one has its own thread
 
                 return:
                     None
@@ -280,10 +282,18 @@ class WidgetServer(WidgetLink):
 
             while stopRequest.is_set() == False:
                 try:
-                    with listener.accept() as connection:
-                        self.serve(connection, stopRequest)
+                    connection = listener.accept()
+                    self._threads = [thread for thread in self._threads if thread.is_alive()]
+
+                    if stopRequest.is_set() or len(self._threads) >= MAX_WIDGET_HOMES:
+                        connection.close()
+                    else:
+                        # daemon: the program can end without waiting for the home page
+                        thread = threading.Thread(target=self.serve_home, args=(connection, stopRequest), daemon=True)
+                        self._threads.append(thread)
+                        thread.start()
                 except (OSError, EOFError, ValueError, AuthenticationError):
-                    # the home page is closed, or another program tried to enter: the next one is waited, never too fast
+                    # another program tried to enter: the next one is waited, never too fast
                     stopRequest.wait(WIDGET_REFRESH_INTERVAL)
         except OSError as error:
             QtTool.execute_method(self.refuse_start, error)
@@ -291,6 +301,20 @@ class WidgetServer(WidgetLink):
             if listener is not None:
                 listener.close()
                 FileTool.delete_file(ApplicationTool.get_application_file_path(self.applicationDirectory, APPLICATION_WIDGET_FILE_NAME))
+
+    def serve_home(self, connection, stopRequest: threading.Event):
+        """
+            work of the thread of a home page, until one of the two programs ends
+
+                return:
+                    None
+        """
+        try:
+            with connection:
+                self.serve(connection, stopRequest)
+        except (OSError, EOFError, ValueError):
+            # the home page is closed, or its message is not conform
+            pass
 
     def refuse_start(self, error: OSError):
         """
@@ -309,36 +333,23 @@ class WidgetServer(WidgetLink):
                     None (OSError or EOFError at the end of the home page)
         """
         sentDescription = {}
+        sentState = None
 
         while stopRequest.is_set() == False:
             if connection.poll(WIDGET_REFRESH_INTERVAL):
                 self.receive_change(self.receive_message(connection))
 
-            description = self.get_description(sentDescription)
+            state = self.get_state(self._widget)
 
-            if description != sentDescription:
-                self.send_message(connection, {"description": description})
-                sentDescription = description
+            # created again only if an element changed: the wait costs nothing to a small computer
+            if state != sentState:
+                sentState = state
+                description = self._widget.to_dict()
 
-    def get_description(self, lastDescription: dict):
-        """
-            method used for get the description of the widget
-            (it is created again only if an element changed: the wait costs nothing to a small computer)
-
-                return:
-                    dict (lastDescription if the widget did not change, or if it is not conform)
-        """
-        description = lastDescription
-        state = self.get_state(self._widget)
-
-        if lastDescription == {} or state != self._sentState:
-            newDescription = self._widget.to_dict()
-
-            if newDescription != {}:
-                description = newDescription
-                self._sentState = state
-
-        return description
+                # not sent if the widget is not conform, or if it did not really change
+                if description not in ({}, sentDescription):
+                    self.send_message(connection, {"description": description})
+                    sentDescription = description
 
     def get_state(self, element):
         """
