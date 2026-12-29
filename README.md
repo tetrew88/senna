@@ -1,0 +1,103 @@
+# senna
+
+**senna** est le cœur (le « core ») commun à plusieurs programmes Python installés sur des ordinateurs et des Raspberry Pi qui travaillent ensemble : domotique, gestion de la maison, serveur multimédia...
+
+Au lieu de réécrire les mêmes choses dans chaque programme, ils utilisent tous senna : lire un fichier, surveiller l'ordinateur, relancer un programme qui plante, parler à une autre machine en sécurité, lancer l'application d'un utilisateur.
+
+```mermaid
+flowchart TB
+    subgraph maison["Ta maison"]
+        direction TB
+        system["homeAutomationSystem<br/>gestion de la maison, centre du système"]
+        server["homeAutomationServer<br/>domotique"]
+        media["homeAutomationMediaSystem<br/>fichiers, audio, jeux"]
+        server <-->|messages chiffrés| system
+        media <-->|messages chiffrés| system
+    end
+    core(["senna : le core, installé avec chaque programme"])
+    core -.-> system
+    core -.-> server
+    core -.-> media
+```
+
+> Le core est le sujet de ce dépôt. Les programmes `homeAutomation...` sont ceux pour lesquels il est construit : ils n'en font pas partie.
+
+## Ce que senna sait faire
+
+| Partie | Exemples | Page |
+| --- | --- | --- |
+| Classes de base | sauvegarder, recharger, verrouiller et comparer un objet | [Classe de base](docs/core/classe-de-base.md) |
+| Events et erreurs | décrire ce qui se passe, dans tous les programmes de la même façon | [Events et erreurs](docs/core/events-et-erreurs.md) |
+| Fichiers et dossiers | texte, json, binaire, configuration, journaux (logs) | [Fichiers et dossiers](docs/core/fichiers-et-dossiers.md) |
+| Temps | dates, durées, fuseaux horaires | [Outils et temps](docs/core/outils-et-temps.md) |
+| Système | processeur, RAM, disques, système d'exploitation | [Système](docs/core/systeme.md) |
+| Programmes | lancer, arrêter, suspendre, retrouver un programme | [Programmes](docs/core/programmes.md) |
+| Surveillance | être prévenu si un programme plante, si un disque est plein, si une machine ne répond plus | [Surveillance](docs/core/surveillance.md) |
+| Réseau | envoyer des messages et des events entre machines, trouver les machines toutes seules | [Réseau](docs/core/reseau.md) |
+| Sécurité | clé secrète, chiffrement, fichiers chiffrés | [Sécurité](docs/core/securite.md) |
+| Registre | retrouver une classe par son nom, ajouter celles d'un mod | [Registre des classes](docs/core/registre.md) |
+| Applications | autoriser, lancer et arrêter les applications des utilisateurs | [Applications](docs/core/applications.md) |
+
+## Installation rapide
+
+Il faut **Python 3.12 ou plus récent**. senna est prévu pour Windows, Linux, macOS et Raspberry Pi.
+
+```bash
+git clone https://github.com/tetrew88/senna.git
+cd senna
+python -m venv .venv
+```
+
+Puis, sur **Linux, macOS ou Raspberry Pi** :
+
+```bash
+.venv/bin/python -m pip install psutil babel cryptography
+```
+
+Ou, sur **Windows** :
+
+```bat
+.venv\Scripts\python -m pip install psutil babel cryptography tzdata
+```
+
+Les détails et les problèmes possibles sont dans la page [Installation](docs/installation.md).
+
+## Premier exemple
+
+Crée un fichier `essai.py` dans le dossier de senna :
+
+```python
+from classes.systems.mainSystem import MainSystem
+
+computer = MainSystem()
+processor = computer.systemComponents["processor"]
+ram = computer.systemComponents["ram"]
+
+print("Machine :", computer.systemMachine)
+print("Processeur :", processor.componentName)
+print("RAM utilisée :", ram.stockageUsagePercentage, "% de", ram.strStockageTotalMemory)
+```
+
+Puis lance-le :
+
+```bash
+.venv/bin/python essai.py        # Linux, macOS, Raspberry Pi
+.venv\Scripts\python essai.py    # Windows
+```
+
+La suite est dans [Premiers pas](docs/premiers-pas.md).
+
+## Documentation
+
+- [**Sommaire de la documentation**](docs/README.md) : tout, dans l'ordre de lecture conseillé
+- [Créer une application](docs/guide/creer-une-application.md) : le guide de l'utilisateur
+- [Architecture](docs/architecture.md) : comment les parties s'emboîtent
+- [Référence](docs/reference/README.md) : toutes les classes, tous les events, toutes les valeurs
+
+## Où en est le projet
+
+| Partie | État |
+| --- | --- |
+| Tout ce qui est dans le tableau « Ce que senna sait faire » | disponible |
+| Système de mods (`Mod`, `ModTool`, `ModManager`) | en cours d'écriture |
+| Applications graphiques et web | prévu |

@@ -1,0 +1,49 @@
+# Documentation de senna
+
+## Par où commencer ?
+
+```mermaid
+flowchart TD
+    q{"Que veux-tu faire ?"}
+    q -->|découvrir senna| i["Installation, puis Premiers pas"]
+    q -->|créer une application| g["Guide : Créer une application"]
+    q -->|écrire un programme avec senna| a["Architecture, puis les pages du core"]
+    q -->|chercher une méthode précise| r["Référence"]
+    q -->|modifier senna| d["Développer senna"]
+    q -->|régler un problème| p["Dépannage"]
+```
+
+## Découvrir
+
+1. [Installation](installation.md) : Windows, Linux, macOS, Raspberry Pi
+2. [Premiers pas](premiers-pas.md) : un petit programme, étape par étape
+3. [Glossaire](glossaire.md) : les mots utilisés dans cette documentation
+
+## Guide de l'utilisateur
+
+- [Créer une application](guide/creer-une-application.md)
+
+La partie sur les mods sera ajoutée quand le système de mods sera terminé.
+
+## Comprendre le core
+
+Les pages se lisent dans cet ordre, mais chacune peut se lire seule.
+
+1. [Architecture](architecture.md) : la vue d'ensemble et les règles communes
+2. [Classe de base](core/classe-de-base.md) : `MainClass`
+3. [Outils et temps](core/outils-et-temps.md) : `Tool`, `TimeTool`
+4. [Events et erreurs](core/events-et-erreurs.md) : `Event`, `Error` et leurs familles
+5. [Fichiers et dossiers](core/fichiers-et-dossiers.md) : `File`, `Folder`, configuration, journaux
+6. [Système](core/systeme.md) : `MainSystem` et ses composants
+7. [Programmes](core/programmes.md) : `Process` et `ProcessTool`
+8. [Surveillance](core/surveillance.md) : `ProcessMonitor`, `SystemMonitor`, `NetworkMonitor`
+9. [Sécurité](core/securite.md) : clé secrète, chiffrement
+10. [Réseau](core/reseau.md) : `NetworkServer`, `NetworkClient`, `Message`, découverte
+11. [Registre des classes](core/registre.md) : `ClassRegistry`
+12. [Applications](core/applications.md) : `Application`, `ApplicationTool`
+
+## Aller plus loin
+
+- [Référence](reference/README.md) : toutes les classes, les events, les erreurs et les valeurs partagées
+- [Développer senna](developper.md) : style du code, tests, ajouter une classe
+- [Dépannage](depannage.md) : les problèmes fréquents et leur solution

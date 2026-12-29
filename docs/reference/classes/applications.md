@@ -1,0 +1,934 @@
+# Référence : Applications
+
+> Page générée par [`docs/generateReference.py`](https://github.com/tetrew88/senna/blob/master/docs/generateReference.py) : ne pas la modifier à la main.
+
+[Sommaire de la référence](../README.md)
+
+Classes de cette page : [`Application`](#application) · [`ApplicationTool`](#applicationtool) · [`ApplicationProcess`](#applicationprocess)
+
+## Application
+
+Fichier : [`classes/applications/application.py`](../../../classes/applications/application.py) · Hérite de : `MainClass`
+
+```text
+class mother of all the applications started by senna:
+
+    the class is used in two places:
+        in the file of the user (example: applications/weather/main.py): its daughter contains the code of the application
+        in senna: it describes the application, authorizes it, starts it and stops it (the code of the user is never loaded in senna)
+
+    example of application, the file main.py of the user:
+        from classes.applications.application import Application
+
+        class WeatherApplication(Application):
+            def on_start(self):
+                # wait_stop waits 60 seconds, it gives True when senna asks to stop
+                while self.wait_stop(60) == False:
+                    self.write_log("the weather is read")
+
+            def on_stop(self):
+                self.write_log("goodbye")
+
+    example of use in senna:
+        for directory in ApplicationTool.find_applications("applications"):
+            application = Application.__init_from_directory__(directory, readOnly=False)
+
+            if application.is_authorized() == False:
+                # show application.applicationName, applicationAuthor... then, only if the user accepts:
+                application.authorize()
+
+            if application.applicationStartsWithSenna:
+                application.start()
+
+    example with a monitor, which starts the application again if it crashes:
+        monitor = ProcessMonitor(monitorName="applications", readOnly=False)
+        application.watch(monitor)
+        monitor.start()
+
+    each application has its own program: if it crashes, senna continues, and if senna ends, the application continues
+    (the sheet of the application and its authorization are described in ApplicationTool)
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `applicationDirectory: str = ''`
+- `applicationName: str = ''`
+- `applicationVersion: str = '1.0.0'`
+- `applicationAuthor: str = ''`
+- `applicationDescription: str = ''`
+- `applicationStartFile: str = 'main.py'`
+- `applicationStartsWithSenna: bool = False`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `applicationDirectory` | non | folder of the application (str) |
+| `applicationName` | oui | name of the application (str) |
+| `applicationVersion` | oui | version of the application (str) |
+| `applicationAuthor` | oui | author of the application (str) |
+| `applicationDescription` | oui | what the application does (str) |
+| `applicationStartFile` | oui | python file started, from the folder of the application (str) |
+| `applicationStartsWithSenna` | oui | allow to know if the application must be started at the same time as senna, by the program which uses senna (bool) |
+| `applicationChecksum` | non | fingerprint of the files of the application when the class was created or reloaded, "" if a file can not be read (str) |
+| `applicationState` | non | state of the application at the last refresh: stopped, running or crashed (str) |
+| `applicationProcess` | non | program which executes the application, never saved (ApplicationProcess) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `launch` *(statique)*
+
+```python
+launch(applicationDirectory: str, authorizedChecksum: str)
+```
+
+```text
+method used by applicationLauncher.py for execute an application, in its own program
+(the content is checked just before the code is loaded: files changed after the authorization are never executed)
+```
+
+Renvoie : int (exit code of the program: APPLICATION\_SUCCESS\_CODE, APPLICATION\_FAILURE\_CODE or APPLICATION\_REFUSED\_CODE)
+
+#### `__init_from_directory__`
+
+```python
+__init_from_directory__(applicationDirectory: str, readOnly: bool = True)
+```
+
+```text
+initialize the class from the folder of an application: its sheet is read, its code is not executed
+(cls is the class which calls the method: a daughter gives its own type)
+```
+
+Renvoie : instance of the class which calls the method (ValueError if the application is not conform, see get\_application\_errors of the ApplicationTool)
+
+#### `set_application_directory`
+
+```python
+set_application_directory(applicationDirectory: str)
+```
+
+```text
+method used by the class for set the folder of the application, and the program which goes with it
+```
+
+Renvoie : None
+
+#### `on_start`
+
+```python
+on_start()
+```
+
+```text
+work of the application, written again by the user in its daughter
+(the application stays in progress after the end of the method, until senna asks to it to stop)
+```
+
+Renvoie : None
+
+#### `on_stop`
+
+```python
+on_stop()
+```
+
+```text
+last work of the application, written again by the user in its daughter: save a file, switch off a light...
+(always executed at the end of the application, even if on_start crashed, except if its program is killed)
+```
+
+Renvoie : None
+
+#### `is_stop_asked`
+
+```python
+is_stop_asked()
+```
+
+```text
+know if the application must stop
+```
+
+Renvoie : bool
+
+#### `ask_stop`
+
+```python
+ask_stop()
+```
+
+```text
+method used by the application for stop itself, when its work is finished
+```
+
+Renvoie : None
+
+#### `wait_stop`
+
+```python
+wait_stop(timeout: float = None)
+```
+
+```text
+wait until senna asks to the application to stop: use it in on_start in place of time.sleep
+(timeout: maximum duration in seconds, None for wait without limit)
+```
+
+Renvoie : bool (True if the application must stop, False if the duration is finished)
+
+#### `write_log`
+
+```python
+write_log(message: str, level: str = 'INFO')
+```
+
+```text
+write a message in the log of the application: data/application.log
+```
+
+Renvoie : bool (False if the log can not be written)
+
+#### `get_data_path`
+
+```python
+get_data_path(fileName: str)
+```
+
+```text
+get the path of a file in the data folder: the only folder where the application can write
+(a file written elsewhere in the folder of the application would remove its authorization)
+```
+
+Renvoie : str ("" if the application has no folder or if the name is not a text)
+
+#### `run`
+
+```python
+run()
+```
+
+```text
+method used by launch for execute the application until its end, in its own program: on_start, wait for the request to stop, on_stop
+(the errors of the user are written in the log of the application)
+```
+
+Renvoie : int (exit code of the program)
+
+#### `listen_system_requests`
+
+```python
+listen_system_requests()
+```
+
+```text
+method used by run for stop correctly when the computer asks it (example: Linux when it is switched off)
+```
+
+Renvoie : bool (False if the computer refuses: only the main thread of a program can receive these requests)
+
+#### `get_sheet`
+
+```python
+get_sheet()
+```
+
+```text
+get the values of the sheet from the class
+```
+
+Renvoie : dict
+
+#### `save_sheet`
+
+```python
+save_sheet()
+```
+
+```text
+write the values of the class in the sheet of the application
+(the content of the application changes: the user must authorize it again)
+```
+
+Renvoie : bool (False if the class is locked, if a value is not conform or if the file can not be written)
+
+#### `reload`
+
+```python
+reload()
+```
+
+```text
+read again the sheet and the content of the application, when its files changed
+```
+
+Renvoie : bool (False if the class is locked or if the application is not conform anymore)
+
+#### `is_authorized`
+
+```python
+is_authorized()
+```
+
+```text
+know if the exact content of the application is authorized by the user
+```
+
+Renvoie : bool
+
+#### `authorize`
+
+```python
+authorize()
+```
+
+```text
+keep the authorization of the user, call it only when the user accepted it
+(refused if a file changed since the class was created: the user must see the new content before, see reload)
+```
+
+Renvoie : bool
+
+#### `revoke_authorization`
+
+```python
+revoke_authorization()
+```
+
+```text
+remove the authorization: the application in progress continues, but it can not be started again, even by a monitor
+```
+
+Renvoie : bool (False if the class is locked or if the application was not authorized)
+
+#### `refresh`
+
+```python
+refresh()
+```
+
+```text
+search again the state of the application on the computer
+```
+
+Renvoie : bool (False if the class is locked)
+
+#### `get_state`
+
+```python
+get_state()
+```
+
+```text
+refresh and get the state of the application
+(a locked class gives its last known state)
+```
+
+Renvoie : str (one of APPLICATION\_STATES)
+
+#### `start`
+
+```python
+start()
+```
+
+```text
+start the application in its own program
+(an application which crashes just after its start gives True: get_state allows to know it)
+```
+
+Renvoie : bool (False if it is not authorized, if it is already in progress or if it can not be started)
+
+#### `stop`
+
+```python
+stop(timeout: float = 10, forceStop: bool = False)
+```
+
+```text
+ask to the application to stop: it executes on_stop, then its program ends
+    - forceStop: True for kill the program if it does not stop by itself
+    - a monitor which watches the application does not start it again
+```
+
+Renvoie : bool (True if the application is ended by the method)
+
+#### `restart`
+
+```python
+restart(timeout: float = 10, forceStop: bool = False)
+```
+
+```text
+stop the application and start it again: it is not stopped if it is not authorized
+(an application which is not in progress is only started)
+```
+
+Renvoie : bool (True if the application is started again)
+
+#### `watch`
+
+```python
+watch(monitor)
+```
+
+```text
+give the application to a ProcessMonitor: it starts it, and starts it again if it crashes
+(the application is known in the monitor by its applicationName)
+```
+
+Renvoie : bool (False if the application is not authorized, if it is already watched or if the monitor refuses it)
+
+#### `unwatch`
+
+```python
+unwatch()
+```
+
+```text
+stop watching the application: it is not stopped, it continues
+```
+
+Renvoie : bool (False if the class is locked, if the application is not watched or if the monitor refuses)
+
+#### `is_watched`
+
+```python
+is_watched()
+```
+
+```text
+know if a monitor watches the application
+(the application can also be removed directly from the monitor)
+```
+
+Renvoie : bool
+
+**Méthodes de ses mères réécrites par cette classe** : `get_restored_attributes_names`, `restore_informations`, `update`, `to_dict`, `from_dict`
+
+## ApplicationTool
+
+Fichier : [`classes/tools/applicationTools/applicationTool.py`](../../../classes/tools/applicationTools/applicationTool.py) · Hérite de : `Tool`
+
+```text
+class contained all basic information/functionality of an application tool: find, check and authorize the applications:
+
+    folder of an application:
+        applications/
+            weather/
+                application.json    (sheet of the application)
+                main.py             (class of the user, daughter of Application)
+                data/               (files written by the application: created at its first start)
+
+    example of sheet, only the name is mandatory:
+        {
+            "name": "weather",
+            "version": "1.0.0",
+            "author": "tetrew",
+            "description": "show the weather",
+            "startFile": "main.py",
+            "startsWithSenna": true
+        }
+
+    authorization of an application:
+        an application is a python program: it can do all that senna can do, the user must authorize it before its first start
+            - the authorization is given for the exact content of the folder: if a file changes, senna asks again
+            - only the data folder can change freely: never put python code in it
+            - the links (symlink, junction) are refused: the content could be changed elsewhere
+            - the authorizations are kept in the folder of the user, outside of the applications
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `is_application_conform` *(statique)*
+
+```python
+is_application_conform(applicationDirectory: str)
+```
+
+```text
+know if a folder contains an application which can be started, see get_application_errors for know what is wrong
+```
+
+Renvoie : bool
+
+#### `find_applications` *(statique)*
+
+```python
+find_applications(directory: str)
+```
+
+```text
+find the applications of a folder which are conform, each one is in its own subfolder
+(a found application is not authorized, and nothing of its code is executed)
+```
+
+Renvoie : list of str (sorted paths of the folders, \[\] if nothing is found)
+
+#### `find_refused_applications` *(statique)*
+
+```python
+find_refused_applications(directory: str)
+```
+
+```text
+find the applications of a folder which can not be started, get_application_errors gives the reasons
+```
+
+Renvoie : list of str (sorted paths of the folders, \[\] if nothing is found)
+
+#### `find_sheet_directories` *(statique)*
+
+```python
+find_sheet_directories(directory: str)
+```
+
+```text
+method used by the find methods for get the subfolders which contain a sheet, conform or not
+```
+
+Renvoie : list of str (sorted paths of the folders)
+
+#### `find_application_process` *(statique)*
+
+```python
+find_application_process(applicationDirectory: str)
+```
+
+```text
+find the program in progress of an application, even if it was started before the last start of senna
+(the application writes its number in its data folder: the command of the program is checked, the file could name another program)
+```
+
+Renvoie : int (number of the process, UNKNOWN\_PROCESS\_PID if the application is not in progress)
+
+#### `get_sheet_errors` *(statique)*
+
+```python
+get_sheet_errors(sheet: dict)
+```
+
+```text
+know what is wrong in a sheet, for help the author of the application
+(the values are not written in the texts, only their names)
+```
+
+Renvoie : list of str (\[\] if the sheet is conform)
+
+#### `get_application_errors` *(statique)*
+
+```python
+get_application_errors(applicationDirectory: str)
+```
+
+```text
+know why an application can not be started, for help its author
+```
+
+Renvoie : list of str (\[\] if the application is conform)
+
+#### `get_application_checksum` *(statique)*
+
+```python
+get_application_checksum(applicationDirectory: str)
+```
+
+```text
+get the fingerprint of all the files of an application: it changes if a file is added, removed, renamed or modified
+(the data folder is not read: the application writes in it)
+```
+
+Renvoie : str ("" if the folder is empty, if a file can not be read or if there is a link)
+
+#### `get_application_files` *(statique)*
+
+```python
+get_application_files(applicationDirectory: str)
+```
+
+```text
+method used by get_application_checksum for get all the files of an application, except its data
+```
+
+Renvoie : list of str (\[\] if a folder can not be read or if there is a link)
+
+#### `get_application_command` *(statique)*
+
+```python
+get_application_command(applicationDirectory: str)
+```
+
+```text
+get the command which starts an application, in its own program
+(the checksum is in the command: the program refuses to execute files changed after the start request)
+```
+
+Renvoie : list of str (\[\] if the application is not conform)
+
+#### `get_application_file_path` *(statique)*
+
+```python
+get_application_file_path(applicationDirectory: str, fileName: str)
+```
+
+```text
+get the path of a file of the data folder of an application (the file does not need to exist)
+```
+
+Renvoie : str ("" if a value is not conform)
+
+#### `join_path` *(statique)*
+
+```python
+join_path(directory: str, *names)
+```
+
+```text
+method used by the other methods for create the path of a file from its folder
+```
+
+Renvoie : str ("" if a value is not a text, or if the folder is empty)
+
+#### `get_launcher_path` *(statique)*
+
+```python
+get_launcher_path()
+```
+
+```text
+get the path of the program which executes the applications: it is next to the classes folder
+```
+
+Renvoie : str
+
+#### `get_authorizations_path` *(statique)*
+
+```python
+get_authorizations_path()
+```
+
+```text
+get the path of the file which keeps the authorizations
+    - the path chosen with set_authorizations_path
+    - or a file in the folder of the user: an application copied on the computer can not contain its own authorization
+```
+
+Renvoie : str
+
+#### `get_authorized_checksum` *(statique)*
+
+```python
+get_authorized_checksum(applicationDirectory: str)
+```
+
+```text
+get the checksum authorized by the user for an application
+```
+
+Renvoie : str ("" if the application is not authorized)
+
+#### `get_authorization_name` *(statique)*
+
+```python
+get_authorization_name(applicationDirectory: str)
+```
+
+```text
+get the name of an application in the file of the authorizations: the complete path of its folder
+(the name of the sheet is not used: two applications can have the same one)
+```
+
+Renvoie : str ("" if the path is not conform)
+
+#### `set_authorizations_path` *(statique)*
+
+```python
+set_authorizations_path(path: str)
+```
+
+```text
+choose the file which keeps the authorizations, "" for the file in the folder of the user
+(to do at the start of the program, never choose a file inside the folder of the applications)
+```
+
+Renvoie : bool (False if the path is not conform)
+
+#### `complete_sheet` *(statique)*
+
+```python
+complete_sheet(sheet: dict)
+```
+
+```text
+keep the known values of a sheet, and add the basic value of the missing ones
+```
+
+Renvoie : dict
+
+#### `read_application_sheet` *(statique)*
+
+```python
+read_application_sheet(applicationDirectory: str)
+```
+
+```text
+read the sheet of an application, with the basic value of the missing ones
+```
+
+Renvoie : dict ({} if the application is not conform)
+
+#### `write_application_sheet` *(statique)*
+
+```python
+write_application_sheet(applicationDirectory: str, sheet: dict)
+```
+
+```text
+write the sheet of an application, the other values already in the file are kept
+(the content of the application changes: the user must authorize it again)
+```
+
+Renvoie : bool (False if the sheet is not conform or if the file can not be written)
+
+#### `is_application_authorized` *(statique)*
+
+```python
+is_application_authorized(applicationDirectory: str)
+```
+
+```text
+know if the exact content of an application is authorized by the user
+(all the files are read: the method is a little long for a big application)
+```
+
+Renvoie : bool
+
+#### `authorize_application` *(statique)*
+
+```python
+authorize_application(applicationDirectory: str, checksum: str)
+```
+
+```text
+keep the authorization of the user, call it only when the user accepted it
+(checksum: content shown to the user, see get_application_checksum: if a file changed since, the authorization is refused)
+```
+
+Renvoie : bool (False if the application is not conform, if its content changed or if the file can not be written)
+
+#### `revoke_application_authorization` *(statique)*
+
+```python
+revoke_application_authorization(applicationDirectory: str)
+```
+
+```text
+remove the authorization of an application: if it is in progress it continues, but it can not be started again
+```
+
+Renvoie : bool (False if it was not authorized or if the file can not be written)
+
+#### `read_authorizations` *(statique)*
+
+```python
+read_authorizations()
+```
+
+```text
+read all the authorizations: {path of the folder: authorized checksum}
+```
+
+Renvoie : dict ({} if the file does not exist or if it is damaged: nothing is then authorized)
+
+#### `write_authorizations` *(statique)*
+
+```python
+write_authorizations(authorizations: dict)
+```
+
+```text
+method used by the authorization methods for write all the authorizations
+```
+
+Renvoie : bool
+
+#### `load_application_class` *(statique)*
+
+```python
+load_application_class(applicationDirectory: str, motherClass: type)
+```
+
+```text
+load the class written by the user in the start file: the code of the file is executed
+(only the program of the application calls it, never senna: a bad file can not disturb senna)
+(if a class of the file is the mother of another one, the daughter is taken)
+```
+
+Renvoie : class (None if the file has an error, or if it does not contain exactly one application: the reason is in the log)
+
+#### `write_process_record` *(statique)*
+
+```python
+write_process_record(applicationDirectory: str, fileName: str, pid: int, processIdentity: str)
+```
+
+```text
+write which program is concerned by a file of the data folder, the folder is created if it does not exist
+```
+
+Renvoie : bool
+
+#### `read_process_record` *(statique)*
+
+```python
+read_process_record(applicationDirectory: str, fileName: str)
+```
+
+```text
+read which program is concerned by a file of the data folder
+```
+
+Renvoie : dict ({} if the file does not exist or if it is not conform)
+
+#### `write_running_file` *(statique)*
+
+```python
+write_running_file(applicationDirectory: str)
+```
+
+```text
+write that the current program executes the application: senna finds it again after its own restart
+```
+
+Renvoie : bool
+
+#### `remove_running_file` *(statique)*
+
+```python
+remove_running_file(applicationDirectory: str)
+```
+
+```text
+write that the application ended normally
+```
+
+Renvoie : bool (False if the file does not exist)
+
+#### `is_running_file_present` *(statique)*
+
+```python
+is_running_file_present(applicationDirectory: str, processIdentity: str)
+```
+
+```text
+know if a program did not write its normal end: it is in progress, or it crashed
+```
+
+Renvoie : bool
+
+#### `ask_application_to_stop` *(statique)*
+
+```python
+ask_application_to_stop(applicationDirectory: str, pid: int, processIdentity: str)
+```
+
+```text
+method used by senna for ask to the application to stop, without wait for its end
+(a file is used because Windows can not ask to a program without window to stop)
+(the program is named in the file: a request forgotten never stops the next start)
+```
+
+Renvoie : bool (True if the request is written)
+
+#### `is_application_stop_asked` *(statique)*
+
+```python
+is_application_stop_asked(applicationDirectory: str)
+```
+
+```text
+method used by the program of the application for know if senna asked to it to stop
+```
+
+Renvoie : bool
+
+#### `remove_stop_file` *(statique)*
+
+```python
+remove_stop_file(applicationDirectory: str)
+```
+
+```text
+remove the request to stop when the application is ended
+```
+
+Renvoie : bool (False if the file does not exist)
+
+#### `write_application_log` *(statique)*
+
+```python
+write_application_log(applicationDirectory: str, message: str, level: str = 'INFO')
+```
+
+```text
+write a message in the log of the application: data/application.log
+(the data folder is created if it does not exist, and a log too big becomes an archive)
+```
+
+Renvoie : bool (False if the log can not be written)
+
+## ApplicationProcess
+
+Fichier : [`classes/utils/processes/applicationProcess.py`](../../../classes/utils/processes/applicationProcess.py) · Hérite de : `SennaProcess`
+
+```text
+class contained all informations of the program which executes an application, searched with the ProcessTool:
+
+    (created by the class Application, a ProcessMonitor can watch it like any other process)
+
+    differences with SennaProcess:
+        start and restart: refused if the exact content of the application is not authorized by the user, even when a monitor asks it
+        stop: the application is asked to stop with a file, it works on all the systems, and its on_stop method is executed
+        refresh: the program is found again if it was started before the last start of senna
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_application_state`
+
+```python
+get_application_state()
+```
+
+```text
+get the state of the application at the last refresh
+(the exit code of a program started before the last start of senna is unknown: the file written by the application tells if its end was normal)
+```
+
+Renvoie : str (one of APPLICATION\_STATES)
+
+#### `prepare_start`
+
+```python
+prepare_start()
+```
+
+```text
+method used by start and restart for check the authorization, and create the command from the authorized content
+```
+
+Renvoie : bool
+
+#### `finish_stop`
+
+```python
+finish_stop(isStopped: bool, processIdentity: str)
+```
+
+```text
+method used by stop and kill for remember that the end of the program was asked, and remove its files
+```
+
+Renvoie : None
+
+**Méthodes de ses mères réécrites par cette classe** : `refresh`, `start`, `stop`, `kill`, `restart`

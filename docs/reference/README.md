@@ -1,0 +1,95 @@
+# Référence du core
+
+> Page générée par [`docs/generateReference.py`](https://github.com/tetrew88/senna/blob/master/docs/generateReference.py) : ne pas la modifier à la main.
+
+[Sommaire de la documentation](../README.md)
+
+Cette référence décrit les 68 classes du core, puis ses 4613 events et erreurs. Les descriptions viennent directement du code : elles sont donc en anglais.
+
+Pour comprendre une partie avant d'en lire tous les détails, commence par les [pages du core](../README.md).
+
+## Classes
+
+| Page | Classes |
+| --- | --- |
+| [Classes de base](classes/base.md) | [`MainClass`](classes/base.md#mainclass), [`ClassRegistry`](classes/base.md#classregistry), [`Tool`](classes/base.md#tool) |
+| [Applications](classes/applications.md) | [`Application`](classes/applications.md#application), [`ApplicationTool`](classes/applications.md#applicationtool), [`ApplicationProcess`](classes/applications.md#applicationprocess) |
+| [Sécurité et chiffrement](classes/securite.md) | [`SecretKey`](classes/securite.md#secretkey), [`EncryptionTool`](classes/securite.md#encryptiontool), [`SecretKeyFile`](classes/securite.md#secretkeyfile), [`SecretKeyTool`](classes/securite.md#secretkeytool) |
+| [Outils des fichiers et des dossiers](classes/outils-fichiers.md) | [`FileTool`](classes/outils-fichiers.md#filetool), [`FolderTool`](classes/outils-fichiers.md#foldertool), [`BytesFileTool`](classes/outils-fichiers.md#bytesfiletool), [`EncryptedFileTool`](classes/outils-fichiers.md#encryptedfiletool), [`JsonFileTool`](classes/outils-fichiers.md#jsonfiletool), [`LogFileTool`](classes/outils-fichiers.md#logfiletool), [`BytesLogFileTool`](classes/outils-fichiers.md#byteslogfiletool), [`EncryptedLogFileTool`](classes/outils-fichiers.md#encryptedlogfiletool), [`JsonLogFileTool`](classes/outils-fichiers.md#jsonlogfiletool) |
+| [Fichiers et dossiers](classes/fichiers.md) | [`File`](classes/fichiers.md#file), [`Folder`](classes/fichiers.md#folder), [`BytesFile`](classes/fichiers.md#bytesfile), [`ConfigFile`](classes/fichiers.md#configfile), [`EncryptedFile`](classes/fichiers.md#encryptedfile), [`JsonFile`](classes/fichiers.md#jsonfile), [`LogFile`](classes/fichiers.md#logfile), [`BytesConfigFile`](classes/fichiers.md#bytesconfigfile), [`BytesLogFile`](classes/fichiers.md#byteslogfile), [`EncryptedConfigFile`](classes/fichiers.md#encryptedconfigfile), [`EncryptedLogFile`](classes/fichiers.md#encryptedlogfile), [`JsonConfigFile`](classes/fichiers.md#jsonconfigfile), [`JsonLogFile`](classes/fichiers.md#jsonlogfile) |
+| [Temps](classes/temps.md) | [`TimeTool`](classes/temps.md#timetool) |
+| [Système](classes/systeme.md) | [`System`](classes/systeme.md#system), [`SystemComponent`](classes/systeme.md#systemcomponent), [`MainSystem`](classes/systeme.md#mainsystem), [`MainSystemComponent`](classes/systeme.md#mainsystemcomponent), [`OperatingSystem`](classes/systeme.md#operatingsystem), [`OperatingSystemTool`](classes/systeme.md#operatingsystemtool), [`Processor`](classes/systeme.md#processor), [`ProcessorTool`](classes/systeme.md#processortool), [`RamTool`](classes/systeme.md#ramtool), [`SystemStockageTool`](classes/systeme.md#systemstockagetool), [`SystemTool`](classes/systeme.md#systemtool), [`SystemStockage`](classes/systeme.md#systemstockage), [`MainOperatingSystem`](classes/systeme.md#mainoperatingsystem), [`MainProcessor`](classes/systeme.md#mainprocessor), [`Ram`](classes/systeme.md#ram), [`MainSystemStockage`](classes/systeme.md#mainsystemstockage), [`MainRam`](classes/systeme.md#mainram) |
+| [Programmes](classes/programmes.md) | [`Process`](classes/programmes.md#process), [`ExternalProcess`](classes/programmes.md#externalprocess), [`ProcessTool`](classes/programmes.md#processtool), [`SennaProcess`](classes/programmes.md#sennaprocess), [`MainProcess`](classes/programmes.md#mainprocess) |
+| [Surveillance](classes/surveillance.md) | [`Monitor`](classes/surveillance.md#monitor), [`NetworkMonitor`](classes/surveillance.md#networkmonitor), [`ProcessMonitor`](classes/surveillance.md#processmonitor), [`SystemMonitor`](classes/surveillance.md#systemmonitor) |
+| [Réseau](classes/reseau.md) | [`Host`](classes/reseau.md#host), [`Message`](classes/reseau.md#message), [`NetworkClient`](classes/reseau.md#networkclient), [`NetworkServer`](classes/reseau.md#networkserver), [`ServerClient`](classes/reseau.md#serverclient), [`ExternalHost`](classes/reseau.md#externalhost), [`NetworkTool`](classes/reseau.md#networktool), [`SennaHost`](classes/reseau.md#sennahost), [`NetworkDiscoveryTool`](classes/reseau.md#networkdiscoverytool) |
+
+## Valeurs partagées
+
+[Toutes les valeurs de `globalValues.py`](valeurs.md) : durées, limites, ports, tailles maximales...
+
+## Events et erreurs
+
+| Page | Events | Erreurs |
+| --- | --- | --- |
+| [`application`](events/application.md) | 48 | 58 |
+| [`applicationTool`](events/applicationTool.md) | 1 | 1 |
+| [`base`](events/base.md) | 2 | 2 |
+| [`bytesConfigFile`](events/bytesConfigFile.md) | 58 | 93 |
+| [`bytesFile`](events/bytesFile.md) | 54 | 87 |
+| [`bytesFileTool`](events/bytesFileTool.md) | 1 | 1 |
+| [`bytesLogFile`](events/bytesLogFile.md) | 56 | 88 |
+| [`bytesLogFileTool`](events/bytesLogFileTool.md) | 1 | 1 |
+| [`class`](events/class.md) | 42 | 52 |
+| [`classRegistry`](events/classRegistry.md) | 5 | 9 |
+| [`configFile`](events/configFile.md) | 57 | 92 |
+| [`encryptedConfigFile`](events/encryptedConfigFile.md) | 58 | 93 |
+| [`encryptedFile`](events/encryptedFile.md) | 54 | 87 |
+| [`encryptedFileTool`](events/encryptedFileTool.md) | 1 | 1 |
+| [`encryptedLogFile`](events/encryptedLogFile.md) | 56 | 88 |
+| [`encryptedLogFileTool`](events/encryptedLogFileTool.md) | 1 | 1 |
+| [`encryptionTool`](events/encryptionTool.md) | 1 | 1 |
+| [`event`](events/event.md) | 49 | 61 |
+| [`externalHost`](events/externalHost.md) | 47 | 51 |
+| [`externalProcess`](events/externalProcess.md) | 50 | 67 |
+| [`file`](events/file.md) | 53 | 82 |
+| [`fileTool`](events/fileTool.md) | 1 | 1 |
+| [`folder`](events/folder.md) | 51 | 84 |
+| [`folderTool`](events/folderTool.md) | 1 | 1 |
+| [`host`](events/host.md) | 47 | 51 |
+| [`jsonConfigFile`](events/jsonConfigFile.md) | 57 | 93 |
+| [`jsonFile`](events/jsonFile.md) | 55 | 90 |
+| [`jsonFileTool`](events/jsonFileTool.md) | 1 | 1 |
+| [`jsonLogFile`](events/jsonLogFile.md) | 56 | 87 |
+| [`jsonLogFileTool`](events/jsonLogFileTool.md) | 1 | 1 |
+| [`logFile`](events/logFile.md) | 56 | 87 |
+| [`logFileTool`](events/logFileTool.md) | 1 | 1 |
+| [`message`](events/message.md) | 46 | 60 |
+| [`monitor`](events/monitor.md) | 44 | 55 |
+| [`networkClient`](events/networkClient.md) | 46 | 56 |
+| [`networkDiscoveryTool`](events/networkDiscoveryTool.md) | 1 | 1 |
+| [`networkMonitor`](events/networkMonitor.md) | 44 | 55 |
+| [`networkServer`](events/networkServer.md) | 46 | 57 |
+| [`networkTool`](events/networkTool.md) | 1 | 1 |
+| [`operatingSystem`](events/operatingSystem.md) | 42 | 53 |
+| [`operatingSystemTool`](events/operatingSystemTool.md) | 1 | 1 |
+| [`process`](events/process.md) | 50 | 67 |
+| [`processMonitor`](events/processMonitor.md) | 44 | 55 |
+| [`processTool`](events/processTool.md) | 1 | 1 |
+| [`processor`](events/processor.md) | 46 | 53 |
+| [`processorTool`](events/processorTool.md) | 1 | 1 |
+| [`ram`](events/ram.md) | 44 | 54 |
+| [`ramTool`](events/ramTool.md) | 1 | 1 |
+| [`secretKey`](events/secretKey.md) | 44 | 55 |
+| [`secretKeyFile`](events/secretKeyFile.md) | 52 | 87 |
+| [`secretKeyTool`](events/secretKeyTool.md) | 1 | 1 |
+| [`sennaHost`](events/sennaHost.md) | 47 | 51 |
+| [`sennaProcess`](events/sennaProcess.md) | 50 | 67 |
+| [`serverClient`](events/serverClient.md) | 44 | 54 |
+| [`system`](events/system.md) | 44 | 57 |
+| [`systemComponent`](events/systemComponent.md) | 42 | 53 |
+| [`systemMonitor`](events/systemMonitor.md) | 44 | 55 |
+| [`systemStockage`](events/systemStockage.md) | 44 | 55 |
+| [`systemStockageTool`](events/systemStockageTool.md) | 1 | 1 |
+| [`systemTool`](events/systemTool.md) | 1 | 1 |
+| [`timeTool`](events/timeTool.md) | 1 | 1 |
+| [`tool`](events/tool.md) | 43 | 53 |
