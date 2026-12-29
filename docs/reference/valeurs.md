@@ -279,6 +279,49 @@ GRAPHIC_FULL_CIRCLE = 360
 # opacity (0 to 100) of each of the rectangles which make a soft shadow
 GRAPHIC_SHADOW_OPACITY = 6
 
+# maximum number of characters of a text written by the user in a field
+GRAPHIC_TEXT_MAX_LENGTH = 1000
+
+# opacity (0 to 100) of an element that the user can not touch
+GRAPHIC_DISABLED_OPACITY = 40
+
+# value of partRadius for use the rounded corners of the theme
+GRAPHIC_THEME_RADIUS = -1
+
+# sizes of the elements, in pixels
+GRAPHIC_SHADOW_SIZE = 8
+GRAPHIC_CORNER_SIZE = 16
+GRAPHIC_LINE_HEIGHT = 28
+GRAPHIC_BUTTON_RADIUS = 14
+GRAPHIC_SWITCH_HEIGHT = 28
+GRAPHIC_BANNER_HEIGHT = 90
+GRAPHIC_HANDLE_SIZE = 24
+GRAPHIC_LIGHT_SIZE = 12
+GRAPHIC_FIELD_MARGIN = 12
+
+# limits of the scale of the elements: the size of the window compared to GRAPHIC_WINDOW_WIDTH and GRAPHIC_WINDOW_HEIGHT
+GRAPHIC_MINIMUM_SCALE = 0.85
+GRAPHIC_MAXIMUM_SCALE = 3
+
+# smallest column and row of a window, in pixels: under it, fewer columns, then the finger scrolls the content
+GRAPHIC_COLUMN_WIDTH = 250
+GRAPHIC_ROW_HEIGHT = 190
+
+# size under which a round gauge uses smaller letters
+GRAPHIC_SMALL_GAUGE_SIZE = 130
+
+# folder of the mods of an application with a window, in its data folder
+GRAPHIC_MODS_FOLDER_NAME = "mods"
+
+# theme chosen by the user for all the applications, in the folder .senna of the user
+GRAPHIC_THEME_FILE_NAME = "graphicTheme.json"
+
+# maximum number of columns of a container
+GRAPHIC_MAX_COLUMNS = 50
+
+# levels of an alert, each one has its color in the theme
+GRAPHIC_ALERT_LEVELS = ["good", "warning", "error"]
+
 # code given when the windows can not be shown
 GRAPHIC_FAILURE_CODE = 1
 ```
@@ -309,7 +352,8 @@ GRAPHIC_THEME_COLORS = {
 # fonts by order of preference: the first one found on the computer is used
 GRAPHIC_THEME_FONTS = {
     "text": ["Inter", "Segoe UI", "DejaVu Sans", "Helvetica Neue"],
-    "title": ["Inter", "Segoe UI", "DejaVu Sans", "Helvetica Neue"]
+    "title": ["Inter", "Segoe UI", "DejaVu Sans", "Helvetica Neue"],
+    "icon": ["Segoe UI Symbol", "DejaVu Sans", "Apple Symbols"]
 }
 
 # sizes in pixels

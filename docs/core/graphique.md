@@ -12,6 +12,8 @@ senna dessine ses fenêtres avec **Qt**, une bibliothèque qui marche sur Window
 
 > Qt est facultatif. Sans lui, ou sans écran, `QtTool` renvoie `False` ou `None`, et le reste de senna fonctionne normalement. Pour l'installer : [Installation](../installation.md#interface-graphique).
 
+> Pour une application complète, tu n'as pas besoin de dessiner toi-même : utilise les [éléments graphiques](elements-graphiques.md) (boutons, jauges, cartes...). Cette page explique ce qu'il y a dessous.
+
 ## Une première fenêtre
 
 Crée ce fichier à la racine du dossier de senna, puis lance-le avec le Python de `.venv` :

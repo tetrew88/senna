@@ -1,0 +1,144 @@
+# Éléments graphiques
+
+[Sommaire](../README.md) · [Référence](../reference/classes/graphique.md) · Avant cette page : [Interface graphique et tactile](graphique.md)
+
+Un **élément** est une chose que l'on voit dans une fenêtre : un bouton, une jauge, une carte... Tous héritent de `GraphicElement`, et chacun est composé de **morceaux** (texte, icône, fond, bordure...).
+
+![Exemple d'application avec le thème de base](../images/application-graphique.png)
+
+## Les familles
+
+```mermaid
+flowchart TD
+    element["GraphicElement"]
+    element --> part["GraphicPart<br/>les morceaux"]
+    element --> input["GraphicInput<br/>ce que l'on touche"]
+    element --> display["GraphicDisplay<br/>ce qui montre une information"]
+    element --> container["GraphicContainer<br/>ce qui contient d'autres éléments"]
+    part --> parts["TextPart, BackgroundPart<br/>CirclePart, ArcPart"]
+    parts --> parts2["IconPart, ShadowPart<br/>LightPart, BorderPart"]
+    input --> inputs["Button, Slider, TextInput"]
+    inputs --> inputs2["IconButton, SwitchButton<br/>PasswordInput, NumberInput"]
+    display --> displays["Label, StatusLight<br/>Banner, Gauge"]
+    displays --> displays2["AlertBanner<br/>RoundGauge, BarGauge"]
+    container --> containers["Card, GraphicWindow"]
+```
+
+| Élément | Ce qu'il fait | Ce que reçoit sa méthode |
+| --- | --- | --- |
+| `Button`, `IconButton` | un bouton avec un texte, ou avec une icône | le nom du bouton |
+| `SwitchButton` | un interrupteur | `True` ou `False` |
+| `Slider` | une ligne où l'on choisit une valeur au doigt | la valeur |
+| `TextInput`, `PasswordInput` | un champ de texte, ou de mot de passe | le texte |
+| `NumberInput` | un champ pour un nombre, entouré de rouge si le nombre est refusé | le nombre, ou `None` si le champ est vide |
+| `Label` | un texte sur une ligne | |
+| `StatusLight` | un voyant avec un texte | |
+| `Banner`, `AlertBanner` | une bannière : icône, titre, texte | |
+| `RoundGauge`, `BarGauge` | une jauge ronde ou horizontale | |
+| `Card` | une carte arrondie avec un titre | |
+| `GraphicWindow` | la fenêtre | |
+
+## Un exemple complet
+
+```python
+from classes.graphics.elements.containers.card import Card
+from classes.graphics.elements.containers.graphicWindow import GraphicWindow
+from classes.graphics.elements.displays.gauges.roundGauge import RoundGauge
+from classes.graphics.elements.inputs.slider import Slider
+from classes.tools.qtTools.qtTool import QtTool
+
+gauge = RoundGauge(elementName="gauge", displayText="Intensité", gaugeValue=60, elementRows=4, readOnly=False)
+slider = Slider(elementName="slider", sliderValue=60, readOnly=False)
+
+
+def change_light(value):
+    gauge.gaugeValue = value
+
+
+slider.set_change_method(change_light)
+
+card = Card(elementName="light", cardTitle="Lumière", cardLightColor="accent", containerColumns=1, readOnly=False)
+card.add_element(gauge)
+card.add_element(slider)
+
+window = GraphicWindow(windowTitle="Maison", windowWidth=400, windowHeight=500, containerColumns=1, readOnly=False)
+window.add_element(card)
+
+if window.open():
+    QtTool.run_application()
+```
+
+Change simplement la valeur (`gauge.gaugeValue = 80`) : l'élément se redessine tout seul, même si c'est un autre thread qui la change.
+
+> N'oublie pas `readOnly=False`, sinon l'élément est verrouillé et ne change jamais.
+
+## Placer les éléments
+
+Avec `containerColumns=3`, le conteneur se remplit de gauche à droite sur 3 colonnes, et s'adapte à la taille de la fenêtre. Un élément peut prendre plus de place avec `elementColumns` et `elementRows`.
+
+Avec `containerColumns=0`, chaque élément choisit sa place, en pixels : `elementArea=[gauche, haut, largeur, hauteur]`. Cette place ne s'adapte pas à l'écran : préfère les colonnes.
+
+## Toutes les tailles d'écran
+
+La fenêtre s'adapte toute seule, du téléphone à l'écran 4K, et aussi quand on la redimensionne ou qu'on tourne une tablette :
+
+| Situation | Ce que fait la fenêtre |
+| --- | --- |
+| grand écran | les textes, les marges et les boutons grandissent (jusqu'à 3 fois) |
+| petit écran | ils rétrécissent un peu, mais restent lisibles |
+| colonnes trop étroites | elle utilise moins de colonnes, et les éléments s'élargissent pour boucher les trous |
+| lignes trop basses | le contenu dépasse, et on le fait défiler au doigt ou à la molette |
+
+Tu n'as rien à écrire. Pour changer les limites d'une fenêtre, utilise `containerColumnWidth` (largeur minimum d'une colonne) et `containerRowHeight` (hauteur minimum d'une ligne). Les limites communes sont dans `globalValues.py`.
+
+Si tu crées ton propre élément, demande les tailles avec `GraphicElement.get_theme_size("margin")` ou `GraphicElement.scale(20)` : elles suivent alors l'écran.
+
+## Les gestes
+
+Chaque élément peut aussi recevoir un geste précis. La méthode reçoit l'élément :
+
+```python
+from globalValues import TOUCH_LONG_PRESS
+
+card.set_gesture_method(TOUCH_LONG_PRESS, lambda element: print(element.elementName))
+```
+
+## Sauvegarder et envoyer
+
+Un élément est une classe de senna comme les autres : `to_dict`, `to_json` et `__init_from_dict__` fonctionnent. Un conteneur emporte tous ses éléments. Une machine peut donc envoyer la description de sa carte, et une autre la dessiner avec son propre thème.
+
+Trois choses ne sont jamais sauvegardées : la fenêtre de Qt, tes méthodes, et le texte d'un `PasswordInput`.
+
+## Créer ton propre élément
+
+Hérite de l'élément le plus proche, et réécris deux méthodes : `create_parts` crée les morceaux, `place_parts` les place et leur donne leurs valeurs.
+
+```python
+from classes.graphics.elements.displays.label import Label
+
+
+class FramedLabel(Label):
+    def create_parts(self):
+        self.add_part("border", "BorderPart", partIsForced=True)
+        Label.create_parts(self)
+
+    def place_parts(self, width, height):
+        Label.place_parts(self, width, height)
+        self.get_part("border").update({"elementArea": [0, 0, width, height]})
+```
+
+## Changer un morceau partout
+
+Les morceaux sont créés **par leur nom**, avec le [registre](registre.md). Si un mod remplace `BorderPart`, la bordure change dans tous les éléments. Le mod d'exemple `examples/mods/spaceship` remplace ainsi le thème et la ligne des jauges :
+
+![La même application avec le mod spaceship](../images/application-graphique-vaisseau.png)
+
+> Une classe déjà héritée ne change pas : remplacer `TextPart` ne change pas `IconPart`, qui en hérite. Il faut remplacer les deux.
+
+## Limites
+
+- Un seul doigt est reconnu.
+- Quand le contenu dépasse, il n'y a pas de barre de défilement visible.
+- La taille des textes est calculée pour la dernière fenêtre redimensionnée : prévois une seule fenêtre par application.
+- senna n'affiche pas de clavier à l'écran : sur une tablette, il faut celui du système.
+- Un texte trop long pour sa place est coupé.

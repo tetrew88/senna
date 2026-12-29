@@ -23,6 +23,7 @@ flowchart TD
 ## Guide de l'utilisateur
 
 - [Créer une application](guide/creer-une-application.md) : un petit programme à part
+- [Créer une application avec une fenêtre](guide/creer-une-application-graphique.md) : boutons, jauges, écran tactile
 - [Créer un mod](guide/creer-un-mod.md) : ajouter ou changer quelque chose dans un programme de senna
 
 ## Comprendre le core
@@ -43,6 +44,7 @@ Les pages se lisent dans cet ordre, mais chacune peut se lire seule.
 12. [Applications](core/applications.md) : `Application`, `ApplicationTool`
 13. [Mods](core/mods.md) : `Mod`, `ModTool`, `ModManager`
 14. [Interface graphique et tactile](core/graphique.md) : `QtTool`, `TouchTool`, `GraphicTheme`
+15. [Éléments graphiques](core/elements-graphiques.md) : boutons, champs, jauges, bannières, cartes
 
 ## Aller plus loin
 

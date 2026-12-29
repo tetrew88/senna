@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`Application`](#application) · [`ApplicationTool`](#applicationtool) · [`ApplicationProcess`](#applicationprocess)
+Classes de cette page : [`Application`](#application) · [`ApplicationTool`](#applicationtool) · [`GraphicApplication`](#graphicapplication) · [`ApplicationProcess`](#applicationprocess)
 
 ## Application
 
@@ -889,6 +889,222 @@ write a message in the log of the application: data/application.log
 ```
 
 Renvoie : bool (False if the log can not be written)
+
+## GraphicApplication
+
+Fichier : [`classes/applications/graphicApplication.py`](../../../classes/applications/graphicApplication.py) · Hérite de : `Application`
+
+```text
+application with a window, class mother of the graphic applications created by the users:
+
+    example of application (file application.py, next to application.json):
+        from classes.applications.graphicApplication import GraphicApplication
+
+        class LightApplication(GraphicApplication):
+            def create_content(self, window):
+                button = self.get_element_class("Button")(elementName="light", inputText="Light", readOnly=False)
+                button.set_change_method(self.change_light)
+                window.add_element(button)
+
+            def change_light(self, name):
+                self.write_log("the button is touched")
+
+    the user starts it as any other application, see Application
+    closing the window stops the application, and senna closes the window when it stops the application
+
+    the user can personalise it without changing its files:
+        ~/.senna/graphicTheme.json: colors, fonts and sizes of all the applications, see GraphicTheme
+        data/mods: mods of the application, enabled only if the user authorized them, see ModManager
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `create_content`
+
+```python
+create_content(window: GraphicWindow)
+```
+
+```text
+method written again by the user in its daughter: it adds the elements in the window, before its opening
+```
+
+Renvoie : None
+
+#### `create_window`
+
+```python
+create_window()
+```
+
+```text
+create the window, the user can write it again for choose the size, the columns or the full screen
+(use get_element_class: a mod can then replace the class of the window)
+```
+
+Renvoie : GraphicWindow
+
+#### `create_theme`
+
+```python
+create_theme()
+```
+
+```text
+create the theme: the one of senna or of a mod, then the changes chosen by the user in ~/.senna/graphicTheme.json
+```
+
+Renvoie : GraphicTheme
+
+#### `get_window`
+
+```python
+get_window()
+```
+
+```text
+get the window of the application
+```
+
+Renvoie : GraphicWindow (None before the start of the application)
+
+#### `get_element`
+
+```python
+get_element(name: str)
+```
+
+```text
+get an element of the window from its name
+```
+
+Renvoie : GraphicElement (None if the name is unknown)
+
+#### `get_element_class`
+
+```python
+get_element_class(className: str)
+```
+
+```text
+get the class of an element, replaced or not by a mod
+
+    example:
+        button = self.get_element_class("Button")(elementName="open", inputText="Open", readOnly=False)
+```
+
+Renvoie : class (KeyError if the name is unknown)
+
+#### `repeat`
+
+```python
+repeat(method, interval)
+```
+
+```text
+call a method again and again during the life of the window (example: read a temperature)
+(interval: in seconds; the method must be short: the window waits its end, use a thread for a long work)
+```
+
+Renvoie : bool (False if the method can not be called)
+
+#### `get_mod_manager`
+
+```python
+get_mod_manager()
+```
+
+```text
+get the manager of the mods of the application, installed in data/mods
+```
+
+Renvoie : ModManager
+
+#### `get_class_registry`
+
+```python
+get_class_registry()
+```
+
+```text
+get the registry of the application, which contains the classes of its mods
+```
+
+Renvoie : ClassRegistry
+
+#### `enable_mods`
+
+```python
+enable_mods()
+```
+
+```text
+enable the mods authorized by the user, before the creation of the window
+```
+
+Renvoie : None
+
+#### `check_stop`
+
+```python
+check_stop()
+```
+
+```text
+method called regularly during the life of the window: it closes it if senna asks to the application to stop
+```
+
+Renvoie : None
+
+#### `close_window`
+
+```python
+close_window()
+```
+
+```text
+method called when the user closes the window: the application stops
+```
+
+Renvoie : None
+
+#### `end_window`
+
+```python
+end_window()
+```
+
+```text
+stop the timers, remove the window and disable the mods, at the end of the application
+```
+
+Renvoie : None
+
+#### `write_error`
+
+```python
+write_error(error)
+```
+
+```text
+method called when a method used by the window raises an error: the window continues, the error is in the log
+```
+
+Renvoie : bool
+
+#### `get_user_theme_path`
+
+```python
+get_user_theme_path()
+```
+
+```text
+get the path of the theme chosen by the user for all the applications
+```
+
+Renvoie : str
+
+**Méthodes de ses mères réécrites par cette classe** : `on_start`
 
 ## ApplicationProcess
 

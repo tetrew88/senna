@@ -32,6 +32,12 @@ class Test_qtTool_u(GraphicTests, CommonClassTests_u, unittest.TestCase):
                 timers
                 widgets
                 windows
+                resizeMethod
+                text fields
+                scroll area
+                draw_border
+                get_pixel_ratio
+                enable_widget and delete_widget
                 deleted widget
                 save_widget_picture
                 touch gestures
@@ -103,8 +109,11 @@ class Test_qtTool_u(GraphicTests, CommonClassTests_u, unittest.TestCase):
         assert min(QtTool.get_screen_size()) > 0
         assert QtTool.get_widget_size(None) == (0, 0)
 
-        with mock.patch.object(QFontDatabase, "families", return_value=["First", "Second"]):
+        with mock.patch.object(QFontDatabase, "families", return_value=["First", "Second"]) as families, mock.patch.object(QtTool, "foundFamilies", {}):
             assert QtTool.get_font_family(["Unknown", "Second", "First"]) == "Second"
+            assert QtTool.get_font_family(["Unknown", "Second", "First"]) == "Second"
+            # searched only one time
+            assert families.call_count == 1
             assert QtTool.get_font_family(["Unknown"]) == ""
             assert QtTool.get_font(12, ["Second"]).family() == "Second"
         assert QtTool.get_font_family(None) == ""
@@ -239,6 +248,37 @@ class Test_qtTool_u(GraphicTests, CommonClassTests_u, unittest.TestCase):
 
         for values in ((1,), ("window", 0), ("window", 10, "10"), ("window", 10, 10, "draw")):
             assert QtTool.create_window(*values) is None
+
+    def test_resize_method(self):
+        sizes = []
+        window = QtTool.create_window("window", 100, 100, resizeMethod=lambda width, height: sizes.append((width, height)))
+        QtTool.show_widget(window)
+        QtTool.place_widget(window, (0, 0, 150, 120))
+        assert self.wait_for(lambda: (150, 120) in sizes) == True
+
+    def test_text_fields(self):
+        texts = []
+        parent = QtTool.create_window("window", 200, 100)
+        field = QtTool.create_text_field(parent, "a", "write here", maxLength=3, changeMethod=texts.append)
+        assert (field.text(), field.placeholderText(), field.echoMode()) == ("a", "write here", QLineEdit.EchoMode.Normal)
+        QTest.keyClicks(field, "bcd")
+        assert texts == ["ab", "abc"]
+
+        # a change made by the program is not given
+        assert QtTool.set_text_field_text(field, "x") == QtTool.set_text_field_text(field, "x") == True
+        assert (field.text(), texts) == ("x", ["ab", "abc"])
+        assert QtTool.set_text_field_text(field, 1) == False
+        assert QtTool.set_text_field_text(parent, "x") == False
+
+        assert QtTool.create_text_field(parent, isHidden=True).echoMode() == QLineEdit.EchoMode.Password
+        for values in ({"text": 1}, {"placeholder": None}, {"isHidden": 1}, {"maxLength": 0}, {"maxLength": GRAPHIC_TEXT_MAX_LENGTH + 1}, {"changeMethod": "method"}):
+            assert QtTool.create_text_field(parent, **values) is None, values
+        assert QtTool.create_text_field(None) is None
+
+        assert QtTool.set_text_field_style(field, "#ffffff", "#ff8a3d", 20) == True
+        assert "#ff8a3d" in field.styleSheet()
+        for values in ((parent, "#ffffff", "#ff8a3d"), (field, "white; border: 1px", "#ff8a3d"), (field, "#ffffff", None), (field, "#ffffff", "#ff8a3d", 0)):
+            assert QtTool.set_text_field_style(*values) == False
 
     def test_deleted_widget(self):
         parent = QtTool.create_widget()
@@ -497,6 +537,47 @@ class Test_qtTool_u(GraphicTests, CommonClassTests_u, unittest.TestCase):
         thread.join()
         assert results == [False, False, None, None, True]
         assert self.wait_for(lambda: self.gestures == [("thread", "worker")]) == True
+
+    def test_scroll_area(self):
+        window = QtTool.create_window("test", 100, 100)
+        area = QtTool.create_scroll_area(window)
+        QtTool.place_widget(area, (0, 0, 100, 100))
+        QtTool.show_widget(window)
+        content = QtTool.get_scroll_content(area)
+        assert (content.width(), content.height()) == (100, 100)
+        assert QtTool.set_scroll_height(area, 300) == True
+        QtTool.refresh_application()
+        assert (content.width(), content.height()) == (100, 300)
+
+        for height in ["1", -1, MAX_GRAPHIC_SIZE + 1]:
+            assert QtTool.set_scroll_height(area, height) == False
+
+        assert (QtTool.create_scroll_area(None), QtTool.get_scroll_content(window), QtTool.set_scroll_height(None, 1)) == (None, None, False)
+        QtTool.delete_widget(window)
+
+    def test_draw_border(self):
+        picture = self.draw_in_picture(lambda painter, width, height: QtTool.draw_border(painter, (0, 0, width, height), "#ff0000", 4))
+        assert picture.pixelColor(1, 50).name() == "#ff0000"
+        assert picture.pixelColor(50, 50).alpha() == 0
+
+        for values in [(None, (0, 0, 1, 1), "#ff0000"), (None, "a", "red")]:
+            assert QtTool.draw_border(*values) == False
+
+    def test_get_pixel_ratio(self):
+        ratios = []
+        QtTool.create_picture(10, 10, lambda painter, width, height: ratios.append(QtTool.get_pixel_ratio(painter)), 2)
+        assert ratios == [2]
+        assert QtTool.get_pixel_ratio(None) == 1
+
+    def test_enable_and_delete_widget(self):
+        window = QtTool.create_window("test", 100, 100)
+        widget = QtTool.create_widget(window)
+        QtTool.show_widget(window)
+        assert (QtTool.enable_widget(widget, False), widget.isEnabled()) == (True, False)
+        assert (QtTool.enable_widget(widget), widget.isEnabled()) == (True, True)
+        assert (QtTool.enable_widget(widget, 1), QtTool.enable_widget(None)) == (False, False)
+        assert (QtTool.delete_widget(widget), QtTool.delete_widget(None)) == (True, False)
+        QtTool.delete_widget(window)
 
 
 class Test_qtTool_without_qt_u(unittest.TestCase):

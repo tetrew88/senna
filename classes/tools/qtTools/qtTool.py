@@ -13,7 +13,7 @@ try:
     import PySide6
     from PySide6.QtCore import QObject, QPointF, QRectF, Qt, QThread, QTimer, Signal
     from PySide6.QtGui import QColor, QFont, QFontDatabase, QFontMetricsF, QInputDevice, QLinearGradient, QPainter, QPen, QPixmap, QPolygonF, QRadialGradient
-    from PySide6.QtWidgets import QApplication, QScroller, QWidget
+    from PySide6.QtWidgets import QApplication, QFrame, QLineEdit, QScrollArea, QScroller, QWidget
     QT_IS_INSTALLED = True
 except ImportError:
     QT_IS_INSTALLED = False
@@ -24,6 +24,7 @@ from globalValues import GRAPHIC_FAILURE_CODE
 from globalValues import GRAPHIC_FULL_CIRCLE
 from globalValues import GRAPHIC_GAUGE_ANGLE
 from globalValues import GRAPHIC_SHADOW_OPACITY
+from globalValues import GRAPHIC_TEXT_MAX_LENGTH
 from globalValues import GRAPHIC_WINDOW_HEIGHT
 from globalValues import GRAPHIC_WINDOW_WIDTH
 from globalValues import MAX_GRAPHIC_SIZE
@@ -59,10 +60,11 @@ if QT_IS_INSTALLED:
         """
             widget drawn by a method of senna, created by create_widget and create_window of the QtTool
         """
-        def __init__(self, parent=None, drawMethod=None, closeMethod=None):
+        def __init__(self, parent=None, drawMethod=None, closeMethod=None, resizeMethod=None):
             QWidget.__init__(self, parent)
             self.drawMethod = drawMethod
             self.closeMethod = closeMethod
+            self.resizeMethod = resizeMethod
 
         def paintEvent(self, event):
             if self.drawMethod is not None:
@@ -72,6 +74,9 @@ if QT_IS_INSTALLED:
                 QtTool.execute_method(self.drawMethod, painter, self.width(), self.height())
                 # always ended, even after an error: a painter forgotten blocks the widget
                 painter.end()
+
+        def resizeEvent(self, event):
+            QtTool.execute_method(self.resizeMethod, self.width(), self.height())
 
         def mousePressEvent(self, event):
             # a listened widget keeps the touch: without it, the widget which contains it would receive the gesture
@@ -276,6 +281,7 @@ class QtTool(Tool):
             attributes shared by all the instances:
                 errorMethod: method which receives the errors of the methods given to the tool, see set_error_method (method (None: the errors are written in the terminal))
                 caller: messenger used by call_in_window, created by create_application (QtCaller)
+                foundFamilies: fonts already searched by get_font_family: the search is slow (dict ({names of the fonts: found font}))
 
             methods:
                 __init__: init of the class, raise an error if a value is not conform
@@ -333,17 +339,28 @@ class QtTool(Tool):
                         show_widget: method used for show a widget or a window, on all the screen with isFullScreen=True (example: a tablet on a wall) (return: bool)
                         hide_widget: method used for hide a widget, show_widget shows it again (return: bool)
                         close_widget: method used for close a window, like the user does (return: bool)
+                        delete_widget: method used for remove definitively a widget, Qt deletes it a little later (return: bool)
+                        enable_widget: method used for allow or refuse to the user to use a widget (example: a text field) (return: bool)
                         place_widget: method used for place a widget in its parent, or a window on the screen (return: bool)
                         redraw_widget: method used for ask a new drawing of a widget, when a value changed: Qt calls the drawMethod a little later (return: bool)
                         save_widget_picture: method used for save a picture of a widget in a file (.png, .jpg), its folder must exist (return: bool)
 
+                    text field methods:
+                        create_text_field: method used for create a field where the user writes a text on one line (return: QLineEdit (None if the field can not be created))
+                        set_text_field_style: method used for choose the appearance of a text field: its background is transparent, the widget which contains it draws it (return: bool)
+                        set_text_field_text: method used for change the text of a field, the changeMethod is not called (return: bool)
+
                     touch methods:
                         listen_touch: method used for receive the gestures of the finger, or of the mouse, on a widget (see the touch values of globalValues.py) (return: bool)
                         stop_listen_touch: method used for stop receiving the gestures of a widget (return: bool (False if the widget was not listened))
+                        create_scroll_area: method used for create an area whose content can be higher than itself: the finger or the wheel of the mouse scrolls it (return: QScrollArea (None if the area can not be created))
+                        get_scroll_content: method used for get the widget which moves in a scroll area (return: QtDrawnWidget (None if the value is not a scroll area))
+                        set_scroll_height: method used for choose the height of the content of a scroll area, never lower than the area (return: bool)
                         enable_touch_scroll: method used for scroll the content of a scroll area with the finger, like on a phone (return: bool)
 
                     draw methods:
                         draw_rectangle: method used for draw a full rectangle (return: bool)
+                        draw_border: method used for draw only the border of a rectangle, its center stays empty (return: bool)
                         draw_shadow: method used for draw a soft shadow around an area, before drawing the area (return: bool)
                         draw_light: method used for draw a light in the center of an area, it disappears softly before the borders (return: bool)
                         draw_text: method used for draw a text on one line, in the middle of the height of an area: a too long text ends with "..." (return: bool)
@@ -352,6 +369,7 @@ class QtTool(Tool):
                         draw_arc: method used for draw the line of a round gauge, open at the bottom (return: bool)
 
                     picture methods:
+                        get_pixel_ratio: method used for get the precision of the screen where a painter draws: 2 for a very precise screen, see create_picture (return: float (1.0 if the painter can not draw))
                         create_picture: method used for draw in memory: a heavy drawing is done one time, then draw_picture shows it quickly (return: QPixmap (None if the picture can not be created or if the drawMethod raised an error))
                         load_picture: method used for read a picture in a file (.png, .jpg...) (return: QPixmap (None if the file is not found or is not a picture))
                         draw_picture: method used for draw a picture given by create_picture or load_picture, stretched to the size of the area (return: bool)
@@ -359,6 +377,7 @@ class QtTool(Tool):
 
     errorMethod = None
     caller = None
+    foundFamilies = {}
 
     def __init__(self, toolId: int = 1, toolType: str = "qtTool", toolName: str = "QtTool", toolVersion: str = "1.0.0", toolConfig: dict = None, id: int = 0, readOnly: bool = True, classType: str = "QtTool", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "QtTool", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
@@ -607,12 +626,18 @@ class QtTool(Tool):
         """
         foundFamily = ""
 
-        if QtTool.is_application_created() and QtTool.check_attribute_type_conformity(families, (list, tuple)):
-            availableFamilies = QFontDatabase.families()
+        if QtTool.is_application_created() and QtTool.check_attribute_type_conformity(families, (list, tuple)) and all(QtTool.check_attribute_type_conformity(family, str) for family in families):
+            # the search is slow and the fonts do not change: the result is kept for the next drawings
+            if tuple(families) not in QtTool.foundFamilies:
+                availableFamilies = QFontDatabase.families()
 
-            for family in families:
-                if foundFamily == "" and family in availableFamilies:
-                    foundFamily = family
+                for family in families:
+                    if foundFamily == "" and family in availableFamilies:
+                        foundFamily = family
+
+                QtTool.foundFamilies[tuple(families)] = foundFamily
+
+            foundFamily = QtTool.foundFamilies[tuple(families)]
 
         return foundFamily
 
@@ -846,12 +871,13 @@ class QtTool(Tool):
 
     """widget methods"""
     @staticmethod
-    def create_widget(parent=None, drawMethod=None, closeMethod=None):
+    def create_widget(parent=None, drawMethod=None, closeMethod=None, resizeMethod=None):
         """
             method used for create an empty widget
                 - parent: widget which contains the new one (None: the widget is a window)
                 - drawMethod: method called each time the widget must be drawn, it receives (painter, width, height)
                 - closeMethod: method called when the user closes the window
+                - resizeMethod: method called when the size changes, it receives (width, height)
 
                 return:
                     QtDrawnWidget (None if the widget can not be created)
@@ -859,13 +885,13 @@ class QtTool(Tool):
         widget = None
 
         if QtTool.is_window_thread() and (parent is None or QtTool.check_widget_conformity(parent)):
-            if all(method is None or callable(method) for method in (drawMethod, closeMethod)):
-                widget = QtDrawnWidget(parent, drawMethod, closeMethod)
+            if all(method is None or callable(method) for method in (drawMethod, closeMethod, resizeMethod)):
+                widget = QtDrawnWidget(parent, drawMethod, closeMethod, resizeMethod)
 
         return widget
 
     @staticmethod
-    def create_window(title: str, width: int = GRAPHIC_WINDOW_WIDTH, height: int = GRAPHIC_WINDOW_HEIGHT, drawMethod=None, closeMethod=None):
+    def create_window(title: str, width: int = GRAPHIC_WINDOW_WIDTH, height: int = GRAPHIC_WINDOW_HEIGHT, drawMethod=None, closeMethod=None, resizeMethod=None):
         """
             method used for create a window, never bigger than the screen: show_widget shows it
 
@@ -875,7 +901,7 @@ class QtTool(Tool):
         window = None
 
         if QtTool.check_attribute_type_conformity(title, str) and QtTool.check_size_conformity(width) and QtTool.check_size_conformity(height):
-            window = QtTool.create_widget(None, drawMethod, closeMethod)
+            window = QtTool.create_widget(None, drawMethod, closeMethod, resizeMethod)
 
             if window is not None:
                 screenWidth, screenHeight = QtTool.get_screen_size()
@@ -936,6 +962,39 @@ class QtTool(Tool):
         return success
 
     @staticmethod
+    def delete_widget(widget):
+        """
+            method used for remove definitively a widget, Qt deletes it a little later
+
+                return:
+                    bool
+        """
+        success = False
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(widget):
+            widget.hide()
+            widget.deleteLater()
+            success = True
+
+        return success
+
+    @staticmethod
+    def enable_widget(widget, isEnabled: bool = True):
+        """
+            method used for allow or refuse to the user to use a widget (example: a text field)
+
+                return:
+                    bool
+        """
+        success = False
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(widget) and QtTool.check_attribute_type_conformity(isEnabled, bool):
+            widget.setEnabled(isEnabled)
+            success = True
+
+        return success
+
+    @staticmethod
     def place_widget(widget, area: tuple):
         """
             method used for place a widget in its parent, or a window on the screen
@@ -982,6 +1041,75 @@ class QtTool(Tool):
 
         return success
 
+    """text field methods"""
+    @staticmethod
+    def create_text_field(parent, text: str = "", placeholder: str = "", isHidden: bool = False, maxLength: int = GRAPHIC_TEXT_MAX_LENGTH, changeMethod=None):
+        """
+            method used for create a field where the user writes a text on one line
+                - placeholder: text shown when the field is empty
+                - isHidden: the characters are replaced by points (example: a password)
+                - changeMethod: method called at each change made by the user, it receives the text
+
+                return:
+                    QLineEdit (None if the field can not be created)
+        """
+        field = None
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(parent) and (changeMethod is None or callable(changeMethod)):
+            if all(QtTool.check_attribute_type_conformity(value, str) for value in (text, placeholder)) and QtTool.check_attribute_type_conformity(isHidden, bool):
+                if QtTool.check_attribute_type_conformity(maxLength, int) and 0 < maxLength <= GRAPHIC_TEXT_MAX_LENGTH:
+                    field = QLineEdit(parent)
+                    field.setMaxLength(maxLength)
+                    field.setText(text)
+                    field.setPlaceholderText(placeholder)
+
+                    if isHidden:
+                        field.setEchoMode(QLineEdit.EchoMode.Password)
+
+                    # textEdited: the changes made by the program are not given
+                    field.textEdited.connect(lambda newText: QtTool.execute_method(changeMethod, newText))
+
+        return field
+
+    @staticmethod
+    def set_text_field_style(field, textColor: str, selectionColor: str, size=14, families: list = None):
+        """
+            method used for choose the appearance of a text field: its background is transparent, the widget which contains it draws it
+
+                return:
+                    bool
+        """
+        success = False
+        font = QtTool.get_font(size, families)
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(field) and QtTool.check_attribute_type_conformity(field, QLineEdit) and font is not None:
+            # the colors are checked: a text can not add another rule in the style
+            if QtTool.check_color_conformity(textColor) and QtTool.check_color_conformity(selectionColor):
+                field.setFont(font)
+                field.setStyleSheet(f"QLineEdit {{ background: transparent; border: none; color: {textColor}; selection-background-color: {selectionColor}; }}")
+                success = True
+
+        return success
+
+    @staticmethod
+    def set_text_field_text(field, text: str):
+        """
+            method used for change the text of a field, the changeMethod is not called
+
+                return:
+                    bool
+        """
+        success = False
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(field) and QtTool.check_attribute_type_conformity(field, QLineEdit) and QtTool.check_attribute_type_conformity(text, str):
+            # the cursor of the user does not move if nothing changes
+            if field.text() != text:
+                field.setText(text)
+
+            success = True
+
+        return success
+
     """touch methods"""
     @staticmethod
     def listen_touch(widget, gestureMethod):
@@ -1017,6 +1145,64 @@ class QtTool(Tool):
             widget.sennaTouchListener.cancel_touch()
             widget.sennaTouchListener.deleteLater()
             widget.sennaTouchListener = None
+            success = True
+
+        return success
+
+    @staticmethod
+    def create_scroll_area(parentWidget):
+        """
+            method used for create an area whose content can be higher than itself: the finger or the wheel of the mouse scrolls it
+            (the elements are put in get_scroll_content)
+
+                return:
+                    QScrollArea (None if the area can not be created)
+        """
+        area = None
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(parentWidget):
+            area = QScrollArea(parentWidget)
+            area.setFrameShape(QFrame.Shape.NoFrame)
+            area.setWidgetResizable(True)
+            # the bars would take the place of the elements
+            area.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            area.setWidget(QtDrawnWidget())
+            # the background of the window stays visible
+            area.viewport().setAutoFillBackground(False)
+            area.widget().setAutoFillBackground(False)
+            QtTool.enable_touch_scroll(area.viewport())
+
+        return area
+
+    @staticmethod
+    def get_scroll_content(area):
+        """
+            method used for get the widget which moves in a scroll area
+
+                return:
+                    QtDrawnWidget (None if the value is not a scroll area)
+        """
+        content = None
+
+        if QtTool.is_window_thread() and QtTool.check_attribute_type_conformity(area, QScrollArea):
+            content = area.widget()
+
+        return content
+
+    @staticmethod
+    def set_scroll_height(area, height):
+        """
+            method used for choose the height of the content of a scroll area, never lower than the area
+
+                return:
+                    bool
+        """
+        success = False
+        content = QtTool.get_scroll_content(area)
+
+        if content is not None and QtTool.check_number_conformity(height) and 0 <= height <= MAX_GRAPHIC_SIZE:
+            content.setMinimumHeight(round(height))
             success = True
 
         return success
@@ -1071,6 +1257,29 @@ class QtTool(Tool):
                     rectangle.adjust(borderWidth / 2, borderWidth / 2, -borderWidth / 2, -borderWidth / 2)
 
                 painter.drawRoundedRect(rectangle, radius, radius)
+                painter.restore()
+                success = True
+
+        return success
+
+    @staticmethod
+    def draw_border(painter, area: tuple, color: str, width=1, radius=0, opacity=100):
+        """
+            method used for draw only the border of a rectangle, its center stays empty
+
+                return:
+                    bool
+        """
+        success = False
+        borderColor = QtTool.get_color(color, opacity)
+
+        if QtTool.check_painter_conformity(painter) and QtTool.check_area_conformity(area) and borderColor is not None:
+            if QtTool.check_size_conformity(width) and QtTool.check_number_conformity(radius) and radius >= 0:
+                painter.save()
+                painter.setBrush(Qt.BrushStyle.NoBrush)
+                painter.setPen(QPen(borderColor, width))
+                # half of the line is outside of a rectangle: without it, the border would be cut
+                painter.drawRoundedRect(QRectF(*area).adjusted(width / 2, width / 2, -width / 2, -width / 2), radius, radius)
                 painter.restore()
                 success = True
 
@@ -1233,6 +1442,21 @@ class QtTool(Tool):
         return success
 
     """picture methods"""
+    @staticmethod
+    def get_pixel_ratio(painter):
+        """
+            method used for get the precision of the screen where a painter draws: 2 for a very precise screen, see create_picture
+
+                return:
+                    float (1.0 if the painter can not draw)
+        """
+        pixelRatio = 1.0
+
+        if QtTool.check_painter_conformity(painter):
+            pixelRatio = painter.device().devicePixelRatioF()
+
+        return pixelRatio
+
     @staticmethod
     def create_picture(width, height, drawMethod, pixelRatio=1):
         """

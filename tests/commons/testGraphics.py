@@ -15,6 +15,7 @@ os.environ["QT_QPA_PLATFORM"] = "offscreen"
 from classes.tools.qtTools.qtTool import *
 
 if QT_IS_INSTALLED:
+    from PySide6.QtCore import QPoint
     from PySide6.QtTest import QTest
 
 QT_MISSING_TEXT = "Qt (PySide6-Essentials) is not installed on this computer"

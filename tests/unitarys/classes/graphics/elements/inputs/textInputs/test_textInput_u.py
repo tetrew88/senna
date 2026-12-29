@@ -1,0 +1,37 @@
+"""extra import"""
+import unittest
+
+"""core imports"""
+from classes.graphics.elements.inputs.textInputs.textInput import *
+from tests.commons.commonElementTests_u import *
+
+class Test_textInput_u(CommonElementTests_u, unittest.TestCase):
+    """
+        testing class of the TextInput
+
+            heritage:
+                CommonElementTests_u
+
+            test list (in addition to the inherited tests):
+                field
+                get input
+    """
+
+    coreClass = TextInput
+    values = {"inputValue": "12", "inputMaxLength": 20}
+    badValues = {"inputValue": [1, None], "inputMaxLength": [0, "1", GRAPHIC_TEXT_MAX_LENGTH + 1]}
+
+    def test_field(self):
+        widget = self.instance.create_widget()
+        field = self.instance._field
+        assert (field.text(), field.x(), field.width()) == ("12", GRAPHIC_FIELD_MARGIN, 200 - 2 * GRAPHIC_FIELD_MARGIN)
+        self.instance.inputValue = "13"
+        assert field.text() == "13"
+        self.instance.elementIsEnabled = False
+        assert field.isEnabled() == False
+        self.instance.place([0, 0, 100, 50])
+        QtTool.show_widget(widget)
+        assert field.width() == 100 - 2 * GRAPHIC_FIELD_MARGIN
+
+    def test_get_input(self):
+        assert self.instance.get_input() == "12"

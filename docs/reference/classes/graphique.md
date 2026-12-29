@@ -4,7 +4,458 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`GraphicTheme`](#graphictheme) · [`QtTool`](#qttool) · [`TouchTool`](#touchtool)
+Classes de cette page : [`GraphicElement`](#graphicelement) · [`GraphicTheme`](#graphictheme) · [`GraphicContainer`](#graphiccontainer) · [`GraphicDisplay`](#graphicdisplay) · [`GraphicInput`](#graphicinput) · [`GraphicPart`](#graphicpart) · [`QtTool`](#qttool) · [`TouchTool`](#touchtool) · [`ArcPart`](#arcpart) · [`BackgroundPart`](#backgroundpart) · [`Banner`](#banner) · [`Button`](#button) · [`Card`](#card) · [`CirclePart`](#circlepart) · [`Gauge`](#gauge) · [`GraphicWindow`](#graphicwindow) · [`Label`](#label) · [`Slider`](#slider) · [`StatusLight`](#statuslight) · [`TextInput`](#textinput) · [`TextPart`](#textpart) · [`AlertBanner`](#alertbanner) · [`BarGauge`](#bargauge) · [`BorderPart`](#borderpart) · [`IconButton`](#iconbutton) · [`IconPart`](#iconpart) · [`LightPart`](#lightpart) · [`NumberInput`](#numberinput) · [`PasswordInput`](#passwordinput) · [`RoundGauge`](#roundgauge) · [`ShadowPart`](#shadowpart) · [`SwitchButton`](#switchbutton)
+
+## GraphicElement
+
+Fichier : [`classes/graphics/elements/graphicElement.py`](../../../classes/graphics/elements/graphicElement.py) · Hérite de : `MainClass`
+
+```text
+class mother of all the graphic elements of senna: buttons, gauges, cards... and the parts which compose them:
+
+    example of use:
+        button = Button(elementName="light", inputText="Light", elementArea=[10, 10, 150, 50], readOnly=False)
+        button.set_change_method(lambda name: print(name, "is touched"))
+        button.create_widget(window)
+
+    families:
+        GraphicPart: the parts of an element (text, icon, background, border...)
+        GraphicInput: what the user touches or fills (Button, Slider, TextInput...)
+        GraphicDisplay: what shows an information (Label, Banner, Gauge...)
+        GraphicContainer: what contains other elements (Card...)
+
+    each element is composed of parts, created by their name: a mod which replaces the class BorderPart changes the border of all the elements
+
+    all the elements of a program have the same theme and the same registry of classes, see set_graphic_theme and set_class_registry
+
+    the attributes describe the element: it can be saved, sent to another program with to_dict, and drawn there with another theme
+    (the methods given by the program and the widget of Qt are never saved)
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `elementName: str = ''`
+- `elementArea: list = None`
+- `elementColumns: int = 1`
+- `elementRows: int = 1`
+- `elementIsVisible: bool = True`
+- `elementIsEnabled: bool = True`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `elementName` | oui | name of the element, unique in its container (str) |
+| `elementArea` | oui | place of the element in its container, in pixels: \[left, top, width, height\] (list) |
+| `elementColumns` | oui | number of columns taken by the element in a container with columns (int) |
+| `elementRows` | oui | number of rows taken by the element in a container with columns (int) |
+| `elementIsVisible` | oui | allow to know if the element is drawn (bool) |
+| `elementIsEnabled` | oui | allow to know if the user can touch the element, a disabled element is paler (bool) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_gestures` *(statique)*
+
+```python
+get_gestures()
+```
+
+```text
+get the names of all the gestures
+```
+
+Renvoie : list of str
+
+#### `set_graphic_theme` *(statique)*
+
+```python
+set_graphic_theme(theme: GraphicTheme)
+```
+
+```text
+choose the theme of all the elements of the program, before their creation
+(an element already shown takes it at its next drawing, see redraw)
+```
+
+Renvoie : bool (False if the value is not a theme)
+
+#### `get_graphic_theme` *(statique)*
+
+```python
+get_graphic_theme()
+```
+
+```text
+get the theme of the program: if nothing was chosen, it is created with the registry (a mod can replace it)
+```
+
+Renvoie : GraphicTheme
+
+#### `set_display_scale` *(statique)*
+
+```python
+set_display_scale(width, height)
+```
+
+```text
+calculate the size of the letters, margins... from the size of the window: bigger on a big screen, smaller on a small one
+(it stays between two limits: the texts can always be read, see GRAPHIC_MINIMUM_SCALE and GRAPHIC_MAXIMUM_SCALE)
+```
+
+Renvoie : bool (True if the scale is different)
+
+#### `scale` *(statique)*
+
+```python
+scale(size)
+```
+
+```text
+adapt a size to the size of the window
+```
+
+Renvoie : float (in pixels)
+
+#### `get_theme_size` *(statique)*
+
+```python
+get_theme_size(name: str)
+```
+
+```text
+get a size of the theme, adapted to the size of the window
+```
+
+Renvoie : float (in pixels)
+
+#### `set_class_registry` *(statique)*
+
+```python
+set_class_registry(classRegistry: ClassRegistry)
+```
+
+```text
+give to the elements the registry of the program, which contains the classes of the mods
+```
+
+Renvoie : bool (False if the value is not a registry)
+
+#### `get_class_registry` *(statique)*
+
+```python
+get_class_registry()
+```
+
+```text
+get the registry of the program, a new one is created if nothing was given
+```
+
+Renvoie : ClassRegistry
+
+#### `get_element_class` *(statique)*
+
+```python
+get_element_class(className: str)
+```
+
+```text
+get the class of an element from its name, replaced or not by a mod
+```
+
+Renvoie : class (KeyError if it is not the name of a graphic element: it is an error of the program)
+
+#### `create_parts`
+
+```python
+create_parts()
+```
+
+```text
+create the parts of the element with add_part, written again by the daughters
+```
+
+Renvoie : None
+
+#### `place_parts`
+
+```python
+place_parts(width, height)
+```
+
+```text
+place the parts and give them their values before each drawing, written again by the daughters
+```
+
+Renvoie : None
+
+#### `add_part`
+
+```python
+add_part(name: str, className: str, **values)
+```
+
+```text
+create a part from the name of its class: the parts are drawn in the order of their creation
+```
+
+Renvoie : GraphicPart
+
+#### `get_parts`
+
+```python
+get_parts()
+```
+
+```text
+get the parts of the element, they are created at the first call
+```
+
+Renvoie : dict ({name: GraphicPart})
+
+#### `get_part`
+
+```python
+get_part(name: str)
+```
+
+```text
+get a part of the element (example: "text")
+```
+
+Renvoie : GraphicPart (None if the name is unknown)
+
+#### `draw`
+
+```python
+draw(painter, width, height)
+```
+
+```text
+method called by Qt when the element must be drawn
+(a disabled element, or an element which keeps its picture, is first drawn in memory)
+```
+
+Renvoie : None
+
+#### `draw_parts`
+
+```python
+draw_parts(painter, width, height)
+```
+
+```text
+draw all the visible parts of the element
+```
+
+Renvoie : None
+
+#### `redraw`
+
+```python
+redraw()
+```
+
+```text
+ask a new drawing, called at each modification of the element: any thread can use it
+```
+
+Renvoie : bool (False if the element has no widget)
+
+#### `create_widget`
+
+```python
+create_widget(parentWidget=None)
+```
+
+```text
+show the element in a widget of Qt, in the main thread of the program
+(parentWidget: widget of the window or of the container)
+```
+
+Renvoie : QtDrawnWidget (None if the widget can not be created)
+
+#### `build_widget`
+
+```python
+build_widget(parentWidget=None)
+```
+
+```text
+method used by create_widget for create the widget of Qt, at the place of the element
+```
+
+Renvoie : QtDrawnWidget (None if the widget can not be created)
+
+#### `get_widget`
+
+```python
+get_widget()
+```
+
+```text
+get the widget created by create_widget
+```
+
+Renvoie : QtDrawnWidget (None if the element is not shown)
+
+#### `remove_widget`
+
+```python
+remove_widget()
+```
+
+```text
+remove the element from the window, create_widget can show it again
+```
+
+Renvoie : bool (False if the element has no widget)
+
+#### `update_widget`
+
+```python
+update_widget()
+```
+
+```text
+give to the widget the new values of the element: any thread can use it
+```
+
+Renvoie : None
+
+#### `place`
+
+```python
+place(area: list)
+```
+
+```text
+place the element in its container, its widget moves too
+```
+
+Renvoie : bool (False if the class is locked or if the area is not conform)
+
+#### `move_widget`
+
+```python
+move_widget(area: tuple)
+```
+
+```text
+method used by a container with columns for move the widget: elementArea does not change, the description of the element stays the same on all the screens
+```
+
+Renvoie : bool (False if the element has no widget)
+
+#### `set_gesture_method`
+
+```python
+set_gesture_method(gesture: str, method)
+```
+
+```text
+choose the method called when the user does a gesture on the element, it receives the element
+(gesture: see the touch values of globalValues.py; None in place of the method: nothing is called)
+```
+
+Renvoie : bool (False if the gesture is unknown or if the value is not a method)
+
+#### `receive_gesture`
+
+```python
+receive_gesture(gesture: str, point: tuple)
+```
+
+```text
+method called by QtTool at each gesture: the element reacts, then the method of the program is called
+```
+
+Renvoie : bool (False if the element can not be touched)
+
+#### `on_press`
+
+```python
+on_press(point: tuple)
+```
+
+```text
+method called when the finger arrives on the element
+```
+
+Renvoie : None
+
+#### `on_drag`
+
+```python
+on_drag(point: tuple)
+```
+
+```text
+method called at each movement of the finger
+```
+
+Renvoie : None
+
+#### `on_release`
+
+```python
+on_release(point: tuple)
+```
+
+```text
+method called when the finger leaves the element
+```
+
+Renvoie : None
+
+#### `on_tap`
+
+```python
+on_tap(point: tuple)
+```
+
+```text
+method called after a short touch
+```
+
+Renvoie : None
+
+#### `on_long_press`
+
+```python
+on_long_press(point: tuple)
+```
+
+```text
+method called during a long touch
+```
+
+Renvoie : None
+
+#### `on_swipe`
+
+```python
+on_swipe(gesture: str)
+```
+
+```text
+method called after a quick movement (gesture: "swipeLeft", "swipeRight", "swipeUp" or "swipeDown")
+```
+
+Renvoie : None
+
+#### `on_resize`
+
+```python
+on_resize(width, height)
+```
+
+```text
+method called when the size of the widget changes
+```
+
+Renvoie : None
+
+**Méthodes de ses mères réécrites par cette classe** : `update_update_informations`, `update`, `to_dict`, `from_dict`
 
 ## GraphicTheme
 
@@ -210,6 +661,336 @@ get only the values of the theme, without the informations of the class
 ```
 
 Renvoie : dict
+
+**Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
+
+## GraphicContainer
+
+Fichier : [`classes/graphics/elements/containers/graphicContainer.py`](../../../classes/graphics/elements/containers/graphicContainer.py) · Hérite de : `GraphicElement`
+
+```text
+element which contains other elements:
+
+    example of use:
+        container = GraphicContainer(containerColumns=2, readOnly=False)
+        container.add_element(Button(elementName="open", inputText="Open", readOnly=False))
+        container.create_widget(window)
+
+    places of the elements:
+        containerColumns=0: each element is at its own elementArea
+        containerColumns=3: the elements fill 3 columns, from the left to the right (see elementColumns and elementRows for a bigger element)
+
+    the elements are saved with the container: to_dict describes all its content
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `containerColumns: int = 0`
+- `containerSpacing: int = 12`
+- `containerColumnWidth: int = 0`
+- `containerRowHeight: int = 0`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `containerColumns` | oui | number of columns, 0 if the elements choose their own place (int) |
+| `containerSpacing` | oui | space between the elements, in pixels (int) |
+| `containerColumnWidth` | oui | smallest width of a column in pixels: on a small screen, the container uses fewer columns (0: always containerColumns) (int) |
+| `containerRowHeight` | oui | smallest height of a row in pixels: on a small screen, the content of a window is then higher than the screen, the finger scrolls it (0: no limit) (int) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_elements`
+
+```python
+get_elements()
+```
+
+```text
+get the elements of the container
+```
+
+Renvoie : dict ({name: GraphicElement})
+
+#### `get_element`
+
+```python
+get_element(name: str)
+```
+
+```text
+get an element of the container, or of the containers that it contains
+```
+
+Renvoie : GraphicElement (None if the name is unknown)
+
+#### `contains`
+
+```python
+contains(element: GraphicElement)
+```
+
+```text
+know if an element is in the container, or in the containers that it contains
+```
+
+Renvoie : bool
+
+#### `add_element`
+
+```python
+add_element(element: GraphicElement)
+```
+
+```text
+add an element at the end of the container, it is shown immediately if the container is shown
+```
+
+Renvoie : bool (False if the class is locked, if the element has no name or if the name is already used)
+
+#### `remove_element`
+
+```python
+remove_element(name: str)
+```
+
+```text
+remove an element from the container
+```
+
+Renvoie : bool (False if the class is locked or if the name is unknown)
+
+#### `get_content_area`
+
+```python
+get_content_area(width, height)
+```
+
+```text
+get the area of the elements, written again by the daughters which have a title or a border
+```
+
+Renvoie : tuple
+
+#### `get_columns_count`
+
+```python
+get_columns_count(width)
+```
+
+```text
+know how many columns can be used in a width
+```
+
+Renvoie : int (from 1 to containerColumns, 0 if the container has no columns)
+
+#### `get_cells`
+
+```python
+get_cells(columnsCount: int)
+```
+
+```text
+calculate the column and the row of each visible element: each one takes the first free place
+```
+
+Renvoie : dict ({name: (column, row, columns, rows)})
+
+#### `place_elements`
+
+```python
+place_elements()
+```
+
+```text
+place all the elements, called when the size or the content changes
+```
+
+Renvoie : None
+
+#### `get_content_widget`
+
+```python
+get_content_widget()
+```
+
+```text
+get the widget which contains the elements
+```
+
+Renvoie : QtDrawnWidget (None if the container is not shown)
+
+#### `get_content_size`
+
+```python
+get_content_size()
+```
+
+```text
+get the size where the elements are placed
+```
+
+Renvoie : tuple (width, height)
+
+#### `set_content_height`
+
+```python
+set_content_height(height)
+```
+
+```text
+method used by place_elements for give the height needed by the elements: only a window can be higher than its screen, see GraphicWindow
+```
+
+Renvoie : None
+
+#### `redraw_all`
+
+```python
+redraw_all()
+```
+
+```text
+place and draw again the container and all its elements (example: after a change of theme)
+```
+
+Renvoie : None
+
+**Méthodes de ses mères réécrites par cette classe** : `create_widget`, `remove_widget`, `on_resize`, `restore_informations`, `update`, `to_dict`, `from_dict`
+
+## GraphicDisplay
+
+Fichier : [`classes/graphics/elements/displays/graphicDisplay.py`](../../../classes/graphics/elements/displays/graphicDisplay.py) · Hérite de : `GraphicElement`
+
+```text
+class mother of the elements which show an information: the user does not change it:
+
+    example of use, any thread can change the value:
+        label.displayText = "21 degrees"
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `displayText: str = ''`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `displayText` | oui | text shown by the element (str) |
+
+**Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
+
+## GraphicInput
+
+Fichier : [`classes/graphics/elements/inputs/graphicInput.py`](../../../classes/graphics/elements/inputs/graphicInput.py) · Hérite de : `GraphicElement`
+
+```text
+class mother of the elements that the user touches or fills:
+
+    example of use:
+        slider.set_change_method(lambda value: print("new value:", value))
+
+    the method is called when the user changes the value, never when the program changes it
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `inputText: str = ''`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `inputText` | oui | text which explains the element to the user (str) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `set_change_method`
+
+```python
+set_change_method(changeMethod)
+```
+
+```text
+choose the method called when the user changes the value, it receives the new value
+(None: nothing is called)
+```
+
+Renvoie : bool (False if the value is not a method)
+
+#### `give_change`
+
+```python
+give_change(value)
+```
+
+```text
+method used by the daughters for give the new value to the program: an error of its method never stops the window
+```
+
+Renvoie : bool (False if the method of the program raised an error)
+
+**Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
+
+## GraphicPart
+
+Fichier : [`classes/graphics/elements/parts/graphicPart.py`](../../../classes/graphics/elements/parts/graphicPart.py) · Hérite de : `GraphicElement`
+
+```text
+class mother of the parts which compose the graphic elements: text, icon, background, border...:
+
+    a part has no widget: the element which contains it places it, then draws it with draw_part
+    (its elementArea is its place in the element)
+
+    example of a mod which changes all the borders:
+        from classes.graphics.elements.parts.borderPart import BorderPart as SennaBorderPart
+
+        class BorderPart(SennaBorderPart):
+            def draw_part(self, painter):
+                ...
+
+        in on_enable: self.register_class(BorderPart, replaceClass=True)
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `partColor: str = 'text'`
+- `partOpacity: int = 100`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `partColor` | oui | color of the part: name of a color of the theme, or #rrggbb (str) |
+| `partOpacity` | oui | opacity of the part, from 0 (invisible) to 100 (int) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `draw_part`
+
+```python
+draw_part(painter)
+```
+
+```text
+draw the part in its area, written again by the daughters
+```
+
+Renvoie : None
+
+#### `get_theme_color`
+
+```python
+get_theme_color(color: str)
+```
+
+```text
+get a color which can be drawn, from its name in the theme
+```
+
+Renvoie : str (#rrggbb)
 
 **Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
 
@@ -505,7 +1286,7 @@ Renvoie : bool (False if the value is not a timer)
 #### `create_widget` *(statique)*
 
 ```python
-create_widget(parent=None, drawMethod=None, closeMethod=None)
+create_widget(parent=None, drawMethod=None, closeMethod=None, resizeMethod=None)
 ```
 
 ```text
@@ -513,6 +1294,7 @@ create an empty widget
     - parent: widget which contains the new one (None: the widget is a window)
     - drawMethod: method called each time the widget must be drawn, it receives (painter, width, height)
     - closeMethod: method called when the user closes the window
+    - resizeMethod: method called when the size changes, it receives (width, height)
 ```
 
 Renvoie : QtDrawnWidget (None if the widget can not be created)
@@ -520,7 +1302,7 @@ Renvoie : QtDrawnWidget (None if the widget can not be created)
 #### `create_window` *(statique)*
 
 ```python
-create_window(title: str, width: int = 1280, height: int = 800, drawMethod=None, closeMethod=None)
+create_window(title: str, width: int = 1280, height: int = 800, drawMethod=None, closeMethod=None, resizeMethod=None)
 ```
 
 ```text
@@ -565,6 +1347,30 @@ close a window, like the user does
 
 Renvoie : bool
 
+#### `delete_widget` *(statique)*
+
+```python
+delete_widget(widget)
+```
+
+```text
+remove definitively a widget, Qt deletes it a little later
+```
+
+Renvoie : bool
+
+#### `enable_widget` *(statique)*
+
+```python
+enable_widget(widget, isEnabled: bool = True)
+```
+
+```text
+allow or refuse to the user to use a widget (example: a text field)
+```
+
+Renvoie : bool
+
 #### `place_widget` *(statique)*
 
 ```python
@@ -601,6 +1407,45 @@ save a picture of a widget in a file (.png, .jpg), its folder must exist
 
 Renvoie : bool
 
+#### `create_text_field` *(statique)*
+
+```python
+create_text_field(parent, text: str = '', placeholder: str = '', isHidden: bool = False, maxLength: int = 1000, changeMethod=None)
+```
+
+```text
+create a field where the user writes a text on one line
+    - placeholder: text shown when the field is empty
+    - isHidden: the characters are replaced by points (example: a password)
+    - changeMethod: method called at each change made by the user, it receives the text
+```
+
+Renvoie : QLineEdit (None if the field can not be created)
+
+#### `set_text_field_style` *(statique)*
+
+```python
+set_text_field_style(field, textColor: str, selectionColor: str, size=14, families: list = None)
+```
+
+```text
+choose the appearance of a text field: its background is transparent, the widget which contains it draws it
+```
+
+Renvoie : bool
+
+#### `set_text_field_text` *(statique)*
+
+```python
+set_text_field_text(field, text: str)
+```
+
+```text
+change the text of a field, the changeMethod is not called
+```
+
+Renvoie : bool
+
 #### `listen_touch` *(statique)*
 
 ```python
@@ -626,6 +1471,43 @@ stop receiving the gestures of a widget
 
 Renvoie : bool (False if the widget was not listened)
 
+#### `create_scroll_area` *(statique)*
+
+```python
+create_scroll_area(parentWidget)
+```
+
+```text
+create an area whose content can be higher than itself: the finger or the wheel of the mouse scrolls it
+(the elements are put in get_scroll_content)
+```
+
+Renvoie : QScrollArea (None if the area can not be created)
+
+#### `get_scroll_content` *(statique)*
+
+```python
+get_scroll_content(area)
+```
+
+```text
+get the widget which moves in a scroll area
+```
+
+Renvoie : QtDrawnWidget (None if the value is not a scroll area)
+
+#### `set_scroll_height` *(statique)*
+
+```python
+set_scroll_height(area, height)
+```
+
+```text
+choose the height of the content of a scroll area, never lower than the area
+```
+
+Renvoie : bool
+
 #### `enable_touch_scroll` *(statique)*
 
 ```python
@@ -648,6 +1530,18 @@ draw_rectangle(painter, area: tuple, color: str, secondColor: str = '', radius=0
 draw a full rectangle
     - secondColor: the color changes softly from color (top) to secondColor (bottom)
     - radius: size of the rounded corners
+```
+
+Renvoie : bool
+
+#### `draw_border` *(statique)*
+
+```python
+draw_border(painter, area: tuple, color: str, width=1, radius=0, opacity=100)
+```
+
+```text
+draw only the border of a rectangle, its center stays empty
 ```
 
 Renvoie : bool
@@ -727,6 +1621,18 @@ draw the line of a round gauge, open at the bottom
 ```
 
 Renvoie : bool
+
+#### `get_pixel_ratio` *(statique)*
+
+```python
+get_pixel_ratio(painter)
+```
+
+```text
+get the precision of the screen where a painter draws: 2 for a very precise screen, see create_picture
+```
+
+Renvoie : float (1.0 if the painter can not draw)
 
 #### `create_picture` *(statique)*
 
@@ -860,3 +1766,837 @@ know if a point is in an area: (left, top, width, height)
 ```
 
 Renvoie : bool
+
+## ArcPart
+
+Fichier : [`classes/graphics/elements/parts/arcPart.py`](../../../classes/graphics/elements/parts/arcPart.py) · Hérite de : `GraphicPart`
+
+```text
+part which draws the line of a round gauge:
+
+    example: two parts for a gauge, a dark complete line, and the line of the value on it
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `partPercentage: int = 100`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `partPercentage` | oui | part of the line which is drawn, from the left (int) |
+
+**Méthodes de ses mères réécrites par cette classe** : `draw_part`, `update`, `to_dict`, `from_dict`
+
+## BackgroundPart
+
+Fichier : [`classes/graphics/elements/parts/backgroundPart.py`](../../../classes/graphics/elements/parts/backgroundPart.py) · Hérite de : `GraphicPart`
+
+```text
+part which draws the background of an element:
+
+    the color changes softly from partColor (top) to partSecondColor (bottom)
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `partSecondColor: str = ''`
+- `partRadius: int = -1`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `partSecondColor` | oui | color of the bottom of the part (empty: only partColor is used) (str) |
+| `partRadius` | oui | size of the rounded corners in pixels, GRAPHIC\_THEME\_RADIUS for use the size of the theme (int) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_radius`
+
+```python
+get_radius()
+```
+
+```text
+get the size of the rounded corners: never more than the half of the part
+```
+
+Renvoie : int or float
+
+**Méthodes de ses mères réécrites par cette classe** : `draw_part`, `update`, `to_dict`, `from_dict`
+
+## Banner
+
+Fichier : [`classes/graphics/elements/displays/banners/banner.py`](../../../classes/graphics/elements/displays/banners/banner.py) · Hérite de : `GraphicDisplay`
+
+```text
+banner: an icon, a title, and a text under it:
+
+    example of use:
+        Banner(bannerIcon="☀", bannerTitle="Good morning", displayText="21 degrees outside", readOnly=False)
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `bannerTitle: str = ''`
+- `bannerIcon: str = ''`
+- `bannerColor: str = 'accent'`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `bannerTitle` | oui | title of the banner (str) |
+| `bannerIcon` | oui | character shown as an icon (str) |
+| `bannerColor` | oui | color of the icon and of the line on the left (str) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_banner_color`
+
+```python
+get_banner_color()
+```
+
+```text
+get the color of the icon and of the line
+```
+
+Renvoie : str
+
+**Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `update`, `to_dict`, `from_dict`
+
+## Button
+
+Fichier : [`classes/graphics/elements/inputs/buttons/button.py`](../../../classes/graphics/elements/inputs/buttons/button.py) · Hérite de : `GraphicInput`
+
+```text
+button with a text:
+
+    the changeMethod receives the name of the button: one method can be used by several buttons
+
+    example of use:
+        button = Button(elementName="open", inputText="Open", buttonIsMain=True, readOnly=False)
+        button.set_change_method(lambda name: print(name))
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `buttonIsMain: bool = False`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `buttonIsMain` | oui | allow to know if it is the most important button: it has the luminous color of the theme (bool) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_background_color`
+
+```python
+get_background_color()
+```
+
+```text
+get the color of the button now
+```
+
+Renvoie : str
+
+#### `get_text_color`
+
+```python
+get_text_color()
+```
+
+```text
+get a color which can be read on the button
+```
+
+Renvoie : str
+
+**Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `on_press`, `on_release`, `on_tap`, `update`, `to_dict`, `from_dict`
+
+## Card
+
+Fichier : [`classes/graphics/elements/containers/card.py`](../../../classes/graphics/elements/containers/card.py) · Hérite de : `GraphicContainer`
+
+```text
+rounded card with a title, which contains other elements:
+
+    example of use:
+        card = Card(elementName="light", cardTitle="Light", containerColumns=1, readOnly=False)
+        card.add_element(RoundGauge(elementName="intensity", gaugeValue=80, readOnly=False))
+
+    the theme chooses the shadow, the light and the border, see GraphicTheme
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `cardTitle: str = ''`
+- `cardLightColor: str = ''`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `cardTitle` | oui | title of the card (str) |
+| `cardLightColor` | oui | color of the light in the card (empty: no light) (str) |
+
+**Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `get_content_area`, `update`, `to_dict`, `from_dict`
+
+## CirclePart
+
+Fichier : [`classes/graphics/elements/parts/circlePart.py`](../../../classes/graphics/elements/parts/circlePart.py) · Hérite de : `GraphicPart`
+
+```text
+part which draws a full circle in the center of its area:
+
+    example: handle of a slider, light of a state
+```
+
+**Méthodes de ses mères réécrites par cette classe** : `draw_part`
+
+## Gauge
+
+Fichier : [`classes/graphics/elements/displays/gauges/gauge.py`](../../../classes/graphics/elements/displays/gauges/gauge.py) · Hérite de : `GraphicDisplay`
+
+```text
+class mother of the gauges: a value between a minimum and a maximum:
+
+    displayText is the name of the value (example: "Processor")
+    the color changes when the value is high if gaugeHasLevels is True, see get_level_color of the GraphicTheme
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `gaugeValue: float = 0`
+- `gaugeMinimum: float = 0`
+- `gaugeMaximum: float = 100`
+- `gaugeUnit: str = '%'`
+- `gaugeColor: str = 'accent'`
+- `gaugeHasLevels: bool = False`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `gaugeValue` | oui | value shown (float) |
+| `gaugeMinimum` | oui | smallest value (float) |
+| `gaugeMaximum` | oui | biggest value (float) |
+| `gaugeUnit` | oui | unit written after the value (str) |
+| `gaugeColor` | oui | color of the gauge (str) |
+| `gaugeHasLevels` | oui | allow to change the color when the value is high (example: usage of a disk) (bool) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_percentage`
+
+```python
+get_percentage()
+```
+
+```text
+get the place of the value between the minimum and the maximum
+```
+
+Renvoie : float (from 0 to 100, 0 if the maximum is not bigger than the minimum)
+
+#### `get_value_text`
+
+```python
+get_value_text()
+```
+
+```text
+get the value with its unit, without useless decimal
+```
+
+Renvoie : str
+
+#### `get_value_color`
+
+```python
+get_value_color()
+```
+
+```text
+get the color of the gauge now
+```
+
+Renvoie : str
+
+**Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
+
+## GraphicWindow
+
+Fichier : [`classes/graphics/elements/containers/graphicWindow.py`](../../../classes/graphics/elements/containers/graphicWindow.py) · Hérite de : `GraphicContainer`
+
+```text
+window of a program: a container without parent:
+
+    example of use:
+        window = GraphicWindow(windowTitle="House", containerColumns=2, readOnly=False)
+        window.add_element(Card(elementName="light", cardTitle="Light", readOnly=False))
+        window.open()
+        QtTool.run_application()
+
+    in an application, the window is created by GraphicApplication
+
+    the window adapts itself to all the screens (phone, tablet, television...):
+        - the letters, margins and buttons are bigger on a big screen
+        - if the columns become too narrow, there are fewer columns
+        - if the rows become too low, the content is higher than the window, and the finger scrolls it
+    (only one window at a time: the scale is the same for all the elements of the program)
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `windowTitle: str = ''`
+- `windowWidth: int = 1280`
+- `windowHeight: int = 800`
+- `windowIsFullScreen: bool = False`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `windowTitle` | oui | title of the window (str) |
+| `windowWidth` | oui | width at the opening, in pixels (never more than the screen) (int) |
+| `windowHeight` | oui | height at the opening, in pixels (never more than the screen) (int) |
+| `windowIsFullScreen` | oui | allow to use all the screen (example: tablet on a wall) (bool) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `open`
+
+```python
+open()
+```
+
+```text
+create the window with all its elements, then show it
+```
+
+Renvoie : bool (False if Qt is not installed, or if there is no screen)
+
+#### `close`
+
+```python
+close()
+```
+
+```text
+close the window, open can show it again
+```
+
+Renvoie : bool (False if the window is not opened)
+
+#### `set_close_method`
+
+```python
+set_close_method(closeMethod)
+```
+
+```text
+choose the method called when the window is closed, it receives nothing
+(None: nothing is called)
+```
+
+Renvoie : bool (False if the value is not a method)
+
+#### `on_close`
+
+```python
+on_close()
+```
+
+```text
+method called when the user or the program closes the window
+```
+
+Renvoie : None
+
+**Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `on_resize`, `get_content_widget`, `set_content_height`, `get_content_area`, `build_widget`, `remove_widget`, `update_widget`, `update`, `to_dict`, `from_dict`
+
+## Label
+
+Fichier : [`classes/graphics/elements/displays/label.py`](../../../classes/graphics/elements/displays/label.py) · Hérite de : `GraphicDisplay`
+
+```text
+text on one line:
+
+    example of use:
+        Label(elementName="title", displayText="Kitchen", labelSize="title", readOnly=False)
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `labelSize: str = 'text'`
+- `labelColor: str = 'text'`
+- `labelAlignment: str = 'left'`
+- `labelIsBold: bool = False`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `labelSize` | oui | name of the size of the letters in the theme (text, smallText, title, bigText) (str) |
+| `labelColor` | oui | color of the text (str) |
+| `labelAlignment` | oui | place of the text: left, center or right (str) |
+| `labelIsBold` | oui | allow to know if the letters are bold (bool) |
+
+**Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `update`, `to_dict`, `from_dict`
+
+## Slider
+
+Fichier : [`classes/graphics/elements/inputs/slider.py`](../../../classes/graphics/elements/inputs/slider.py) · Hérite de : `GraphicInput`
+
+```text
+line where the user chooses a value with the finger:
+
+    the changeMethod receives the new value, during the movement of the finger
+
+    example of use:
+        slider = Slider(elementName="volume", sliderMaximum=50, sliderValue=20, readOnly=False)
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `sliderValue: float = 0`
+- `sliderMinimum: float = 0`
+- `sliderMaximum: float = 100`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `sliderValue` | oui | value shown (float) |
+| `sliderMinimum` | oui | smallest value (float) |
+| `sliderMaximum` | oui | biggest value (float) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_percentage`
+
+```python
+get_percentage()
+```
+
+```text
+get the place of the value between the minimum and the maximum
+```
+
+Renvoie : float (from 0 to 100, 0 if the maximum is not bigger than the minimum)
+
+#### `choose_value`
+
+```python
+choose_value(point: tuple)
+```
+
+```text
+calculate the value under the finger, and give it to the program if it changed
+```
+
+Renvoie : None
+
+**Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `on_press`, `on_drag`, `update`, `to_dict`, `from_dict`
+
+## StatusLight
+
+Fichier : [`classes/graphics/elements/displays/statusLight.py`](../../../classes/graphics/elements/displays/statusLight.py) · Hérite de : `GraphicDisplay`
+
+```text
+small light, with a text: state of a machine, of an application...:
+
+    example of use:
+        StatusLight(displayText="Raspberry connected", lightColor="good", readOnly=False)
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `lightColor: str = 'good'`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `lightColor` | oui | color of the light (str) |
+
+**Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `update`, `to_dict`, `from_dict`
+
+## TextInput
+
+Fichier : [`classes/graphics/elements/inputs/textInputs/textInput.py`](../../../classes/graphics/elements/inputs/textInputs/textInput.py) · Hérite de : `GraphicInput`
+
+```text
+field where the user writes a text on one line:
+
+    the changeMethod receives the text at each change, only if it is accepted by check_input
+    (on a touch screen without keyboard, the keyboard of the system must be opened)
+
+    example of use:
+        field = TextInput(elementName="city", inputText="Name of the city", readOnly=False)
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `inputValue: str = ''`
+- `inputMaxLength: int = 1000`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `inputValue` | oui | text written in the field (str) |
+| `inputMaxLength` | oui | maximum number of characters (int) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `check_input`
+
+```python
+check_input(text: str)
+```
+
+```text
+know if a text is accepted, written again by the daughters
+```
+
+Renvoie : bool
+
+#### `receive_text`
+
+```python
+receive_text(text: str)
+```
+
+```text
+method called by Qt when the user changes the text
+```
+
+Renvoie : None
+
+#### `get_input`
+
+```python
+get_input()
+```
+
+```text
+get the value written by the user
+```
+
+Renvoie : str
+
+#### `get_saved_value`
+
+```python
+get_saved_value()
+```
+
+```text
+get the text written in to_dict and __str__
+```
+
+Renvoie : str
+
+**Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `create_widget`, `remove_widget`, `update_widget`, `on_resize`, `update`, `to_dict`, `from_dict`
+
+## TextPart
+
+Fichier : [`classes/graphics/elements/parts/textPart.py`](../../../classes/graphics/elements/parts/textPart.py) · Hérite de : `GraphicPart`
+
+```text
+part which shows a text on one line:
+
+    example of use, in the create_parts of an element:
+        self.add_part("text", "TextPart", partText="hello", partSize="title")
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `partText: str = ''`
+- `partSize: str = 'text'`
+- `partFont: str = 'text'`
+- `partAlignment: str = 'left'`
+- `partIsBold: bool = False`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `partText` | oui | text shown (str) |
+| `partSize` | oui | name of the size of the letters in the theme (text, smallText, title, bigText) (str) |
+| `partFont` | oui | name of the font in the theme (text, title, icon) (str) |
+| `partAlignment` | oui | place of the text in its area: left, center or right (str) |
+| `partIsBold` | oui | allow to know if the letters are bold (bool) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_letter_size`
+
+```python
+get_letter_size()
+```
+
+```text
+get the size of the letters in pixels
+```
+
+Renvoie : int or float
+
+**Méthodes de ses mères réécrites par cette classe** : `draw_part`, `update`, `to_dict`, `from_dict`
+
+## AlertBanner
+
+Fichier : [`classes/graphics/elements/displays/banners/alertBanner.py`](../../../classes/graphics/elements/displays/banners/alertBanner.py) · Hérite de : `Banner`
+
+```text
+banner which shows an alert: its color depends on its level:
+
+    example of use:
+        AlertBanner(alertLevel="error", bannerTitle="Disk almost full", displayText="4 % free", readOnly=False)
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `alertLevel: str = 'warning'`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `alertLevel` | oui | level of the alert: good, warning or error (str) |
+
+**Méthodes de ses mères réécrites par cette classe** : `get_banner_color`, `update`, `to_dict`, `from_dict`
+
+## BarGauge
+
+Fichier : [`classes/graphics/elements/displays/gauges/barGauge.py`](../../../classes/graphics/elements/displays/gauges/barGauge.py) · Hérite de : `Gauge`
+
+```text
+horizontal gauge, with its name on the left and its value on the right:
+
+    example of use:
+        BarGauge(elementName="disk", displayText="Disk", gaugeValue=80, gaugeHasLevels=True, readOnly=False)
+```
+
+**Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`
+
+## BorderPart
+
+Fichier : [`classes/graphics/elements/parts/borderPart.py`](../../../classes/graphics/elements/parts/borderPart.py) · Hérite de : `BackgroundPart`
+
+```text
+part which draws the border of an element:
+
+    the theme chooses the decorations:
+        option "border": thin line around the element
+        option "corners": luminous corners, like the control panel of a spaceship
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `partIsForced: bool = False`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `partIsForced` | oui | allow to draw the line even if the theme does not ask it (example: field with an error) (bool) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `draw_corners`
+
+```python
+draw_corners(painter)
+```
+
+```text
+draw the four luminous corners
+```
+
+Renvoie : None
+
+**Méthodes de ses mères réécrites par cette classe** : `draw_part`, `update`, `to_dict`, `from_dict`
+
+## IconButton
+
+Fichier : [`classes/graphics/elements/inputs/buttons/iconButton.py`](../../../classes/graphics/elements/inputs/buttons/iconButton.py) · Hérite de : `Button`
+
+```text
+button with an icon, above its text:
+
+    without text, the icon takes all the place
+    (example: icon of an application on the home page)
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `buttonIcon: str = ''`
+- `buttonPicturePath: str = ''`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `buttonIcon` | oui | character shown as an icon (str) |
+| `buttonPicturePath` | oui | path of a picture, used in place of the character (str) |
+
+**Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `update`, `to_dict`, `from_dict`
+
+## IconPart
+
+Fichier : [`classes/graphics/elements/parts/iconPart.py`](../../../classes/graphics/elements/parts/iconPart.py) · Hérite de : `TextPart`
+
+```text
+part which shows an icon: a character, or a picture:
+
+    examples:
+        IconPart(partText="☀")                 (character: a sun)
+        IconPart(partPicturePath="data/sun.png")    (file .png, .jpg...)
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `partPicturePath: str = ''`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `partPicturePath` | oui | path of a picture, used in place of the character (str) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_picture_area`
+
+```python
+get_picture_area()
+```
+
+```text
+get the biggest square in the center of the area: the picture keeps its shape
+```
+
+Renvoie : tuple
+
+**Méthodes de ses mères réécrites par cette classe** : `draw_part`, `get_letter_size`, `update`, `to_dict`, `from_dict`
+
+## LightPart
+
+Fichier : [`classes/graphics/elements/parts/lightPart.py`](../../../classes/graphics/elements/parts/lightPart.py) · Hérite de : `BackgroundPart`
+
+```text
+part which draws a light in the center of an area:
+
+    it is only drawn if the theme asks it: option "light"
+```
+
+**Méthodes de ses mères réécrites par cette classe** : `draw_part`
+
+## NumberInput
+
+Fichier : [`classes/graphics/elements/inputs/textInputs/numberInput.py`](../../../classes/graphics/elements/inputs/textInputs/numberInput.py) · Hérite de : `TextInput`
+
+```text
+field where the user writes a number, with a comma or a point:
+
+    the changeMethod receives the number, and nothing if the text is not a number between the minimum and the maximum: the border is then red
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `numberMinimum: float = -1000000`
+- `numberMaximum: float = 1000000`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `numberMinimum` | oui | smallest number accepted (float) |
+| `numberMaximum` | oui | biggest number accepted (float) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `read_number` *(statique)*
+
+```python
+read_number(text: str)
+```
+
+```text
+read a number in a text
+```
+
+Renvoie : float (None if the text is not a number)
+
+**Méthodes de ses mères réécrites par cette classe** : `check_input`, `get_input`, `update`, `to_dict`, `from_dict`
+
+## PasswordInput
+
+Fichier : [`classes/graphics/elements/inputs/textInputs/passwordInput.py`](../../../classes/graphics/elements/inputs/textInputs/passwordInput.py) · Hérite de : `TextInput`
+
+```text
+field where the user writes a password: the characters are replaced by points:
+
+    the password is never saved: to_dict and __str__ give an empty text, only get_input gives it
+```
+
+**Méthodes de ses mères réécrites par cette classe** : `get_saved_value`
+
+## RoundGauge
+
+Fichier : [`classes/graphics/elements/displays/gauges/roundGauge.py`](../../../classes/graphics/elements/displays/gauges/roundGauge.py) · Hérite de : `Gauge`
+
+```text
+round gauge, with the value in its center:
+
+    example of use:
+        RoundGauge(elementName="processor", displayText="Processor", gaugeValue=42, gaugeHasLevels=True, readOnly=False)
+```
+
+**Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`
+
+## ShadowPart
+
+Fichier : [`classes/graphics/elements/parts/shadowPart.py`](../../../classes/graphics/elements/parts/shadowPart.py) · Hérite de : `BackgroundPart`
+
+```text
+part which draws a soft shadow around an area:
+
+    it is only drawn if the theme asks it: option "shadow"
+```
+
+**Méthodes de ses mères réécrites par cette classe** : `draw_part`
+
+## SwitchButton
+
+Fichier : [`classes/graphics/elements/inputs/buttons/switchButton.py`](../../../classes/graphics/elements/inputs/buttons/switchButton.py) · Hérite de : `Button`
+
+```text
+switch: a text, and a button which stays on or off:
+
+    the changeMethod receives True or False
+
+    example of use:
+        switch = SwitchButton(elementName="light", inputText="Light", switchIsOn=True, readOnly=False)
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `switchIsOn: bool = False`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `switchIsOn` | oui | state of the switch (bool) |
+
+**Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `on_tap`, `update`, `to_dict`, `from_dict`

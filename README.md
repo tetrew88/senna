@@ -30,7 +30,7 @@ flowchart TB
 | Events et erreurs | décrire ce qui se passe, dans tous les programmes de la même façon | [Events et erreurs](docs/core/events-et-erreurs.md) |
 | Fichiers et dossiers | texte, json, binaire, configuration, journaux (logs) | [Fichiers et dossiers](docs/core/fichiers-et-dossiers.md) |
 | Temps | dates, durées, fuseaux horaires | [Outils et temps](docs/core/outils-et-temps.md) |
-| Interface graphique | fenêtres, dessin, écran tactile | [Interface graphique et tactile](docs/core/graphique.md) |
+| Interface graphique | fenêtres, boutons, jauges, thèmes, écran tactile | [Interface graphique et tactile](docs/core/graphique.md), [Éléments graphiques](docs/core/elements-graphiques.md) |
 | Système | processeur, RAM, disques, système d'exploitation | [Système](docs/core/systeme.md) |
 | Programmes | lancer, arrêter, suspendre, retrouver un programme | [Programmes](docs/core/programmes.md) |
 | Surveillance | être prévenu si un programme plante, si un disque est plein, si une machine ne répond plus | [Surveillance](docs/core/surveillance.md) |
@@ -101,4 +101,4 @@ La suite est dans [Premiers pas](docs/premiers-pas.md).
 | Partie | État |
 | --- | --- |
 | Tout ce qui est dans le tableau « Ce que senna sait faire » | disponible |
-| Applications graphiques et web | prévu |
+| Page d'accueil des applications, applications web | prévu |

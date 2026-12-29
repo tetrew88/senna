@@ -1,0 +1,8 @@
+{
+    "name": "house",
+    "version": "1.0.0",
+    "author": "senna",
+    "description": "Démonstration de l'interface graphique : les valeurs sont inventées",
+    "startFile": "application.py",
+    "startsWithSenna": false
+}

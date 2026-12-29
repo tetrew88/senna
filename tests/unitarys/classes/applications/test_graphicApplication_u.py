@@ -1,0 +1,98 @@
+"""extra import"""
+import unittest
+from unittest import mock
+
+"""core imports"""
+from classes.applications.graphicApplication import *
+from tests.commons.commonClassTests_u import *
+from tests.commons.testGraphicApplications import *
+
+class Test_graphicApplication_u(GraphicApplicationTests, CommonClassTests_u, unittest.TestCase):
+    """
+        testing class of the GraphicApplication
+
+            heritage:
+                GraphicApplicationTests
+                CommonClassTests_u
+
+            test list (in addition to the inherited tests):
+                class conformity
+                bad creation
+                create_window and create_content
+                get_element
+                create_theme
+                repeat
+                on_start
+                stop asked before the opening
+                no screen
+                get_user_theme_path
+    """
+
+    coreClass = GraphicApplication
+
+    def setUp(self):
+        self.userThemeMethod = GraphicApplication.get_user_theme_path
+        GraphicApplicationTests.setUp(self)
+        self.instance = self.create_graphic_application()
+
+    def test_class_conformity(self):
+        assert isinstance(self.instance, Application)
+        assert (self.instance.classType, self.instance.className) == ("GraphicApplication", "GraphicApplication")
+        assert self.instance.isConform == True
+        assert GraphicApplication().readOnly == True
+
+    def test_bad_creation(self):
+        with self.assertRaises(TypeError):
+            GraphicApplication(applicationDirectory=1)
+
+    def test_create_window(self):
+        window = self.instance.create_window()
+        assert isinstance(window, GraphicWindow)
+        assert window.windowTitle == "weather"
+        assert self.instance.create_content(window) is None
+
+    def test_get_element(self):
+        assert self.instance.get_window() is None
+        assert self.instance.get_element("label") is None
+        self.instance._window = self.instance.create_window()
+        label = self.instance.get_element_class("Label")(elementName="label")
+        self.instance._window.add_element(label)
+        assert self.instance.get_element("label") is label
+
+    def test_create_theme(self):
+        assert self.instance.create_theme().get_color("accent") == GRAPHIC_THEME_COLORS["accent"]
+        self.write_file(self.themePath, '{"themeColors": {"accent": "#00ff00"}}')
+        assert self.instance.create_theme().get_color("accent") == "#00ff00"
+        self.write_file(self.themePath, '{"themeColors": {"accent": 1}}')
+        assert self.instance.create_theme().get_color("accent") == GRAPHIC_THEME_COLORS["accent"]
+        assert "the theme of the user is not conform" in self.read_log(self.instance)
+
+    def test_repeat(self):
+        calls = []
+        assert self.instance.repeat(lambda: calls.append(1), 0.01) == True
+        assert self.instance.repeat("print", 1) == False
+        assert self.wait_for(lambda: len(calls) >= 2) == True
+        self.instance.end_window()
+        assert self.instance._timers == []
+
+    def test_on_start(self):
+        # the user closes the window after a short time
+        self.instance.repeat(lambda: self.instance.get_window().close(), 0.05)
+        self.instance.on_start()
+        assert self.instance.is_stop_asked() == True
+        assert self.instance.get_window().get_widget() is None
+
+    def test_stop_before_the_opening(self):
+        self.instance.ask_stop()
+        self.instance.on_start()
+        assert self.instance.get_window().get_widget() is None
+
+    def test_no_screen(self):
+        with mock.patch.object(QtTool, "create_application", return_value=False):
+            with self.assertRaises(RuntimeError):
+                self.instance.on_start()
+
+    def test_get_user_theme_path(self):
+        path = self.userThemeMethod(self.instance)
+        assert os.path.basename(path) == GRAPHIC_THEME_FILE_NAME
+        assert os.path.basename(os.path.dirname(path)) == SENNA_USER_FOLDER_NAME

@@ -1,0 +1,407 @@
+"""extra import"""
+import os
+import traceback
+
+"""core imports"""
+from globalValues import APPLICATION_STOP_CHECK_INTERVAL
+from globalValues import BASIC_APPLICATION_START_FILE
+from globalValues import BASIC_APPLICATION_VERSION
+from globalValues import GRAPHIC_MODS_FOLDER_NAME
+from globalValues import GRAPHIC_THEME_FILE_NAME
+from globalValues import SENNA_USER_FOLDER_NAME
+from classes.applications.application import *
+from classes.graphics.elements.containers.graphicWindow import GraphicWindow
+from classes.graphics.elements.graphicElement import GraphicElement
+from classes.mods.modManager import ModManager
+from classes.tools.fileTools.fileTool import FileTool
+from classes.tools.qtTools.qtTool import QtTool
+
+"""basic values"""
+BASIC_DESCRIPTION = "instance of graphic application"
+BASIC_CLASS_DESCRIPTION = "application with a window"
+
+class GraphicApplication(Application):
+    """
+        application with a window, class mother of the graphic applications created by the users:
+
+            example of application (file application.py, next to application.json):
+                from classes.applications.graphicApplication import GraphicApplication
+
+                class LightApplication(GraphicApplication):
+                    def create_content(self, window):
+                        button = self.get_element_class("Button")(elementName="light", inputText="Light", readOnly=False)
+                        button.set_change_method(self.change_light)
+                        window.add_element(button)
+
+                    def change_light(self, name):
+                        self.write_log("the button is touched")
+
+            the user starts it as any other application, see Application
+            closing the window stops the application, and senna closes the window when it stops the application
+
+            the user can personalise it without changing its files:
+                ~/.senna/graphicTheme.json: colors, fonts and sizes of all the applications, see GraphicTheme
+                data/mods: mods of the application, enabled only if the user authorized them, see ModManager
+
+            heritage:
+                MainClass
+                Application
+
+            parameters:
+                id: int
+                readOnly: bool
+                isActive: bool
+                instanceVersion: int
+                classId: int
+                classCode: int
+                classLevel: int (0: default, 1: low, 2: medium, 3: high)
+                className: str
+                classDescription: str
+                classType: str
+                description: str
+                extraData: dict
+                tags: list
+                sourceName: str
+                timeToLive: int (in seconds, 0: immortal)
+                priority: int (0: default, 1: low, 2: medium, 3: high)
+
+                applicationDirectory: str
+                applicationName: str
+                applicationVersion: str
+                applicationAuthor: str
+                applicationDescription: str
+                applicationStartFile: str
+                applicationStartsWithSenna: bool
+
+            properties:
+                readOnly: allow to know if the class is locked, a locked class can not be modified (bool)
+
+                identifications informations:
+                    id: id of the element (int)
+                    uuid: unique identifier of the element, created automatically (str) (readonly)
+                    sourceName: identification of the source of the class (str)
+
+                life cycle of the class:
+                    timeToLive: duration of validity of the element in seconds, counted since the last modification (int (0: immortal))
+                    instantiationDatetime: datetime of the creation of the class, in UTC (datetime) (readonly)
+                    strInstantiationDatetime: text in the local time of the computer (str) (readonly)
+                    instantiationDatetimeIsoFormat: iso text in UTC, used for save and transmit the datetime (str) (readonly)
+
+                    update informations:
+                        instanceVersion: version of the instance, increased by 1 at each modification (int)
+                        lastModificationDatetime: datetime of the last modification of the class, in UTC (datetime)
+                        strLastModificationDatetime: text in the local time of the computer (str) (readonly)
+                        lastModificationDatetimeIsoFormat: iso text in UTC, used for save and transmit the datetime (str) (readonly)
+
+                main class informations:
+                    classType: type of class (str)
+                    classId: id of the class (int)
+                    classCode: code of the class (int(hexa))
+                    classLevel: level of the class (int (0: default, 1: low, 2: medium, 3: high))
+                    className: name of the class (str)
+                    classDescription: description of the class (str)
+
+                graphic application informations (values of the sheet, see ApplicationTool):
+                    applicationDirectory: folder of the application (str) (readonly)
+                    applicationName: name of the application (str)
+                    applicationVersion: version of the application (str)
+                    applicationAuthor: author of the application (str)
+                    applicationDescription: what the application does (str)
+                    applicationStartFile: python file started, from the folder of the application (str)
+                    applicationStartsWithSenna: allow to know if the application must be started at the same time as senna, by the program which uses senna (bool)
+                    applicationChecksum: fingerprint of the files of the application when the class was created or reloaded, "" if a file can not be read (str) (readonly)
+                    applicationState: state of the application at the last refresh: stopped, running or crashed (str) (readonly)
+                    applicationProcess: program which executes the application, never saved (ApplicationProcess) (readonly)
+
+                extra:
+                    description: description of the element (str)
+                    extraData: used for store extra data of the element, the keys must be str (dict)
+                    tags: list of tag (list(str))
+                    checksum: fingerprint of the content of the class, it changes if an attribute changes (str) (readonly)
+                    priority: priority of the element (int (0: default, 1: low, 2: medium, 3: high))
+
+                status informations:
+                    isActive: allow to know if the element is active (bool)
+                    isConform: allow to know if the class is conform, all its attributes have an awaited value (bool) (readonly)
+                    isExpired: allow to know if the class is expired, its timeToLive is exceeded (bool) (readonly)
+
+            methods:
+                __init__: init of the class, raise an error if a value is not conform (written in Application)
+                    create_content: method written again by the user in its daughter: it adds the elements in the window, before its opening (return: None)
+                    create_window: method used for create the window, the user can write it again for choose the size, the columns or the full screen (return: GraphicWindow)
+                    create_theme: method used for create the theme: the one of senna or of a mod, then the changes chosen by the user in ~/.senna/graphicTheme.json (return: GraphicTheme)
+                    get_window: method used for get the window of the application (return: GraphicWindow (None before the start of the application))
+                    get_element: method used for get an element of the window from its name (return: GraphicElement (None if the name is unknown))
+                    get_element_class: method used for get the class of an element, replaced or not by a mod (return: class (KeyError if the name is unknown))
+                    repeat: method used for call a method again and again during the life of the window (example: read a temperature) (return: bool (False if the method can not be called))
+
+                mods methods:
+                    get_mod_manager: method used for get the manager of the mods of the application, installed in data/mods (return: ModManager)
+                    get_class_registry: method used for get the registry of the application, which contains the classes of its mods (return: ClassRegistry)
+                    enable_mods: method used for enable the mods authorized by the user, before the creation of the window (return: None)
+
+                window methods:
+                    on_start: work of the application: it enables the mods, creates the window, and shows it until its closing or the request of senna (return: None (RuntimeError if there is no screen, or if Qt is not installed: senna writes it in the log of the application))
+                    check_stop: method called regularly during the life of the window: it closes it if senna asks to the application to stop (return: None)
+                    close_window: method called when the user closes the window: the application stops (return: None)
+                    end_window: method used for stop the timers, remove the window and disable the mods, at the end of the application (return: None)
+
+                tools methods:
+                    write_error: method called when a method used by the window raises an error: the window continues, the error is in the log (return: bool)
+                    get_user_theme_path: method used for get the path of the theme chosen by the user for all the applications (return: str)
+    """
+
+    # values which only exist in the current program, never saved
+    _window = None
+    _modManager = None
+
+    def __init__(self, applicationDirectory: str = "", applicationName: str = "", applicationVersion: str = BASIC_APPLICATION_VERSION, applicationAuthor: str = "", applicationDescription: str = "", applicationStartFile: str = BASIC_APPLICATION_START_FILE, applicationStartsWithSenna: bool = False, id: int = 0, readOnly: bool = True, classType: str = "GraphicApplication", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "GraphicApplication", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
+        try:
+            Application.__init__(self,
+                                 applicationDirectory=applicationDirectory,
+                                 applicationName=applicationName,
+                                 applicationVersion=applicationVersion,
+                                 applicationAuthor=applicationAuthor,
+                                 applicationDescription=applicationDescription,
+                                 applicationStartFile=applicationStartFile,
+                                 applicationStartsWithSenna=applicationStartsWithSenna,
+                                 id=id,
+                                 readOnly=readOnly,
+                                 classType=classType,
+                                 description=description,
+                                 extraData=extraData,
+                                 classId=classId,
+                                 classLevel=classLevel,
+                                 classCode=classCode,
+                                 className=className,
+                                 isActive=isActive,
+                                 instanceVersion=instanceVersion,
+                                 classDescription=classDescription,
+                                 tags=tags,
+                                 sourceName=sourceName,
+                                 timeToLive=timeToLive,
+                                 priority=priority
+                                 )
+
+            # timers of the window, see repeat
+            self._timers = []
+
+        except Exception as error:
+            raise error
+
+    ###methods###
+    """methods written by the user in its daughter"""
+    def create_content(self, window: GraphicWindow):
+        """
+            method written again by the user in its daughter: it adds the elements in the window, before its opening
+
+                return:
+                    None
+        """
+        pass
+
+    def create_window(self):
+        """
+            method used for create the window, the user can write it again for choose the size, the columns or the full screen
+            (use get_element_class: a mod can then replace the class of the window)
+
+                return:
+                    GraphicWindow
+        """
+        return self.get_element_class("GraphicWindow")(elementName="window", windowTitle=self.applicationName, readOnly=False)
+
+    def create_theme(self):
+        """
+            method used for create the theme: the one of senna or of a mod, then the changes chosen by the user in ~/.senna/graphicTheme.json
+
+                return:
+                    GraphicTheme
+        """
+        theme = self.get_class_registry().get_class("GraphicTheme")(readOnly=False)
+        themePath = self.get_user_theme_path()
+
+        if FileTool.file_exists(themePath) and theme.load_theme(themePath) == False:
+            self.write_log("the theme of the user is not conform, the basic one is used", "WARNING")
+
+        return theme
+
+    """methods used in the code of the application"""
+    def get_window(self):
+        """
+            method used for get the window of the application
+
+                return:
+                    GraphicWindow (None before the start of the application)
+        """
+        return self._window
+
+    def get_element(self, name: str):
+        """
+            method used for get an element of the window from its name
+
+                return:
+                    GraphicElement (None if the name is unknown)
+        """
+        element = None
+
+        if self._window is not None:
+            element = self._window.get_element(name)
+
+        return element
+
+    def get_element_class(self, className: str):
+        """
+            method used for get the class of an element, replaced or not by a mod
+
+                example:
+                    button = self.get_element_class("Button")(elementName="open", inputText="Open", readOnly=False)
+
+                return:
+                    class (KeyError if the name is unknown)
+        """
+        return GraphicElement.get_element_class(className)
+
+    def repeat(self, method, interval):
+        """
+            method used for call a method again and again during the life of the window (example: read a temperature)
+            (interval: in seconds; the method must be short: the window waits its end, use a thread for a long work)
+
+                return:
+                    bool (False if the method can not be called)
+        """
+        success = False
+        timer = QtTool.start_timer(method, interval)
+
+        if timer is not None:
+            # kept: Qt stops a timer that nobody uses
+            self._timers.append(timer)
+            success = True
+
+        return success
+
+    """mods methods"""
+    def get_mod_manager(self):
+        """
+            method used for get the manager of the mods of the application, installed in data/mods
+
+                return:
+                    ModManager
+        """
+        if self._modManager is None:
+            self._modManager = ModManager(modsDirectory=self.get_data_path(GRAPHIC_MODS_FOLDER_NAME), readOnly=False)
+
+        return self._modManager
+
+    def get_class_registry(self):
+        """
+            method used for get the registry of the application, which contains the classes of its mods
+
+                return:
+                    ClassRegistry
+        """
+        return self.get_mod_manager().classRegistry
+
+    def enable_mods(self):
+        """
+            method used for enable the mods authorized by the user, before the creation of the window
+
+                return:
+                    None
+        """
+        modManager = self.get_mod_manager()
+        modManager.find_mods()
+        modManager.enable_mods()
+
+        for name in modManager.enabledModsNames:
+            self.write_log(f"mod enabled: {name}")
+
+        for name in modManager.get_unauthorized_mods():
+            self.write_log(f"mod not authorized: {name}", "WARNING")
+
+    """window methods"""
+    def on_start(self):
+        """
+            work of the application: it enables the mods, creates the window, and shows it until its closing or the request of senna
+            (the user writes create_content, not this method)
+
+                return:
+                    None (RuntimeError if there is no screen, or if Qt is not installed: senna writes it in the log of the application)
+        """
+        if QtTool.create_application(self.applicationName) == False:
+            raise RuntimeError("the window can not be opened: Qt (PySide6-Essentials) is not installed, or there is no screen")
+
+        QtTool.set_error_method(self.write_error)
+
+        try:
+            self.enable_mods()
+            GraphicElement.set_class_registry(self.get_class_registry())
+            GraphicElement.set_graphic_theme(self.create_theme())
+
+            self._window = self.create_window()
+            self.create_content(self._window)
+            self._window.set_close_method(self.close_window)
+            self.repeat(self.check_stop, APPLICATION_STOP_CHECK_INTERVAL)
+
+            if self.is_stop_asked() == False:
+                self._window.open()
+                QtTool.run_application()
+        finally:
+            self.end_window()
+
+    def check_stop(self):
+        """
+            method called regularly during the life of the window: it closes it if senna asks to the application to stop
+
+                return:
+                    None
+        """
+        if self.is_stop_asked():
+            QtTool.stop_application()
+
+    def close_window(self):
+        """
+            method called when the user closes the window: the application stops
+
+                return:
+                    None
+        """
+        self.ask_stop()
+        QtTool.stop_application()
+
+    def end_window(self):
+        """
+            method used for stop the timers, remove the window and disable the mods, at the end of the application
+
+                return:
+                    None
+        """
+        for timer in self._timers:
+            QtTool.stop_timer(timer)
+
+        self._timers.clear()
+
+        if self._window is not None:
+            self._window.set_close_method(None)
+            self._window.remove_widget()
+
+        self.get_mod_manager().disable_mods()
+        QtTool.set_error_method(None)
+
+    """tools methods"""
+    def write_error(self, error):
+        """
+            method called when a method used by the window raises an error: the window continues, the error is in the log
+
+                return:
+                    bool
+        """
+        return self.write_log("".join(traceback.format_exception(error)), "ERROR")
+
+    def get_user_theme_path(self):
+        """
+            method used for get the path of the theme chosen by the user for all the applications
+
+                return:
+                    str
+        """
+        return os.path.join(os.path.expanduser("~"), SENNA_USER_FOLDER_NAME, GRAPHIC_THEME_FILE_NAME)
