@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`Monitor`](#monitor) · [`EventMonitor`](#eventmonitor) · [`ModMonitor`](#modmonitor) · [`NetworkMonitor`](#networkmonitor) · [`ProcessMonitor`](#processmonitor) · [`SystemMonitor`](#systemmonitor) · [`ApplicationMonitor`](#applicationmonitor)
+Classes de cette page : [`Monitor`](#monitor) · [`EventMonitor`](#eventmonitor) · [`ModMonitor`](#modmonitor) · [`NetworkMonitor`](#networkmonitor) · [`ProcessMonitor`](#processmonitor) · [`SystemMonitor`](#systemmonitor) · [`UserMonitor`](#usermonitor) · [`ApplicationMonitor`](#applicationmonitor)
 
 ## Monitor
 
@@ -1568,6 +1568,150 @@ end the alerts of the unplugged stockages: their usage will never be normal agai
 Renvoie : list of str (paths of these stockages)
 
 **Méthodes de ses mères réécrites par cette classe** : `run_checks`, `execute_check`, `get_event_classes`, `get_event_text`, `get_event_log_level`, `update`, `to_dict`, `from_dict`
+
+## UserMonitor
+
+Fichier : [`classes/monitors/userMonitor.py`](../../../classes/monitors/userMonitor.py) · Hérite de : `Monitor`
+
+```text
+class which watches the accounts of a UserManager and signals the logins, the logouts, the repeated wrong passwords and the changes of the accounts
+(it only signals: it never closes a session, and never changes or disables an account, the administrator decides)
+```
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `userManager` | non | manager of the watched accounts, see set\_user\_manager (UserManager (None: nothing is watched)) |
+| `monitorUserCount` | non | number of accounts, seen at the last check (int) |
+| `monitorConnectedUserCount` | non | number of users who have an open session, seen at the last check (int) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `set_user_manager`
+
+```python
+set_user_manager(userManager: UserManager)
+```
+
+```text
+give the manager of the accounts to watch, the monitor only reads them
+```
+
+Renvoie : bool (False if the monitor is locked, or if the value is not a manager)
+
+#### `forget_checks`
+
+```python
+forget_checks()
+```
+
+```text
+forget the previous checks: the next one learns the accounts again, without signal them
+```
+
+Renvoie : None
+
+#### `get_connected_users`
+
+```python
+get_connected_users()
+```
+
+```text
+get the users who had an open session at the last check
+```
+
+Renvoie : list of str (their names, in the order of the alphabet)
+
+#### `check_users`
+
+```python
+check_users()
+```
+
+```text
+read the accounts and the sessions, then signal what changed since the last check
+```
+
+Renvoie : bool (False if the accounts can not be read: nothing is signaled as removed)
+
+#### `get_open_sessions`
+
+```python
+get_open_sessions(sessions: list, users: dict)
+```
+
+```text
+method used by check_users for keep the sessions which can still be used: not expired, and whose account is active
+(sessions: list(UserSession), users: {name key: User})
+```
+
+Renvoie : dict ({fingerprint of the session: UserSession})
+
+#### `signal_users_changes`
+
+```python
+signal_users_changes(oldUsers: dict, newUsers: dict)
+```
+
+```text
+method used by check_users for signal the new accounts, the removed ones and the changed ones
+```
+
+Renvoie : None
+
+#### `signal_user_changes`
+
+```python
+signal_user_changes(oldUser: User, newUser: User)
+```
+
+```text
+method used by signal_users_changes for signal what changed in one account
+```
+
+Renvoie : None
+
+#### `signal_sessions_changes`
+
+```python
+signal_sessions_changes(oldSessions: dict, newSessions: dict, users: dict)
+```
+
+```text
+method used by check_users for signal the opened sessions, the closed ones and the expired ones
+(users: {name key: User}, with the accounts removed since the last check)
+```
+
+Renvoie : None
+
+#### `check_logins`
+
+```python
+check_logins()
+```
+
+```text
+signal the repeated wrong passwords: the manager started a pause, or made it longer after a new error
+```
+
+Renvoie : bool (False if a pause is in progress)
+
+#### `emit_user_event`
+
+```python
+emit_user_event(eventClass, user: User = None, subEvent: str = '')
+```
+
+```text
+create an event about a user and emit it
+(user: None if the name is not the one of an account, some people write their password in place of their name)
+```
+
+Renvoie : bool
+
+**Méthodes de ses mères réécrites par cette classe** : `execute_check`, `get_event_classes`, `get_event_text`
 
 ## ApplicationMonitor
 

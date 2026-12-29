@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`User`](#user) · [`UserConsole`](#userconsole) · [`UserIdentifier`](#useridentifier) · [`UserServer`](#userserver) · [`UserSession`](#usersession) · [`UserStorage`](#userstorage) · [`EncryptedUserStorage`](#encrypteduserstorage) · [`Invited`](#invited) · [`PasswordTool`](#passwordtool) · [`SuperUser`](#superuser) · [`UserClient`](#userclient) · [`UserManager`](#usermanager) · [`Admin`](#admin)
+Classes de cette page : [`User`](#user) · [`UserConsole`](#userconsole) · [`UserIdentifier`](#useridentifier) · [`UserServer`](#userserver) · [`UserSession`](#usersession) · [`UserStorage`](#userstorage) · [`EncryptedUserStorage`](#encrypteduserstorage) · [`Invited`](#invited) · [`PasswordTool`](#passwordtool) · [`SuperUser`](#superuser) · [`UserClient`](#userclient) · [`UserManager`](#usermanager) · [`UserTool`](#usertool) · [`Admin`](#admin)
 
 ## User
 
@@ -46,18 +46,6 @@ class which describes the account of a user, without its password
 | `userHasPassword` | non | allow to know if the fingerprint of the password is known by this instance (bool) |
 
 **Méthodes ajoutées par cette classe**
-
-#### `get_name_key` *(statique)*
-
-```python
-get_name_key(name: str)
-```
-
-```text
-compare two names: "Tetrew" and "tetrew" are the same account
-```
-
-Renvoie : str ("" if the name is not conform)
 
 #### `has_category`
 
@@ -480,31 +468,6 @@ class which describes the connection of a user to a program, from its login to i
 | `userCategory` | non | category of the user, "" if it is not known (str) |
 
 **Méthodes ajoutées par cette classe**
-
-#### `create_session_token` *(statique)*
-
-```python
-create_session_token()
-```
-
-```text
-create a new token
-```
-
-Renvoie : str
-
-#### `get_token_fingerprint` *(statique)*
-
-```python
-get_token_fingerprint(sessionToken: str)
-```
-
-```text
-get the fingerprint of a token
-(a token is long and random: this fingerprint does not need to be slow, unlike the one of a password)
-```
-
-Renvoie : str ("" if the token is empty or not conform)
 
 #### `set_session_token`
 
@@ -970,56 +933,6 @@ compute the fingerprint of a password (slow on purpose)
 
 Renvoie : bytes (b"" if it fails: not enough memory...)
 
-#### `get_system_user_name` *(statique)*
-
-```python
-get_system_user_name()
-```
-
-```text
-get the name of the user of the computer who executes this program
-```
-
-Renvoie : str ("" if it is not known)
-
-#### `check_system_password` *(statique)*
-
-```python
-check_system_password(password: str)
-```
-
-```text
-ask to the computer if a password is the one of the session of this user
-(the computer never gives this password, it only checks it. The answer can take a few seconds: call it in a thread if a window is open)
-```
-
-Renvoie : bool (None if the computer can not check it: PIN code, no password...)
-
-#### `check_pam_password` *(statique)*
-
-```python
-check_pam_password(userName: str, password: str)
-```
-
-```text
-method used by check_system_password on linux and macOS
-```
-
-Renvoie : bool (None if PAM can not check it)
-
-#### `check_windows_password` *(statique)*
-
-```python
-check_windows_password(userName: str, password: str)
-```
-
-```text
-method used by check_system_password on windows
-(a PIN code is not a password: windows refuses it)
-```
-
-Renvoie : bool (None if windows can not check it)
-
 ## SuperUser
 
 Fichier : [`classes/users/superUser.py`](../../../classes/users/superUser.py) · Hérite de : `User`
@@ -1399,6 +1312,19 @@ get a fingerprint which is the one of nobody
 
 Renvoie : str
 
+#### `get_login_pauses`
+
+```python
+get_login_pauses()
+```
+
+```text
+method used by UserMonitor for know the pauses in progress
+(counter is only a key: it can contain an address, never write it or give it to an interface)
+```
+
+Renvoie : list(dict) ({"counter": tuple, "errorCount": int, "user": User (None if the name is not the one of an account)})
+
 #### `get_errors_limits`
 
 ```python
@@ -1432,6 +1358,18 @@ method used by login for create and save a session
 ```
 
 Renvoie : UserSession (with its token, False if it can not be saved)
+
+#### `read_sessions`
+
+```python
+read_sessions()
+```
+
+```text
+read all the sessions, without their tokens: never give them to an interface
+```
+
+Renvoie : list(UserSession) (None if they can not be read)
 
 #### `close_sessions`
 
@@ -1495,6 +1433,114 @@ write a message in the log of the manager
 Renvoie : bool (False if the manager has no log, or if the log can not be written)
 
 **Méthodes de ses mères réécrites par cette classe** : `is_available`, `login`, `change_password`, `get_waiting_time`, `check_session`, `logout`, `update`, `to_dict`, `from_dict`
+
+## UserTool
+
+Fichier : [`classes/tools/userTools/userTool.py`](../../../classes/tools/userTools/userTool.py) · Hérite de : `Tool`
+
+```text
+class contained all basic information/functinality of a user tool
+
+    (it answers to simple questions about the users: it keeps nothing, and it does not know the accounts, see UserManager)
+    (the fingerprints of the passwords are the work of PasswordTool)
+
+    example:
+        UserTool.get_system_user_name()                 # "senna"
+        UserTool.check_user_name_conformity("tetrew")   # True
+        UserTool.get_user_name_key("Tetrew") == UserTool.get_user_name_key("tetrew")   # True
+
+        token = UserTool.create_session_token()
+        fingerprint = UserTool.get_token_fingerprint(token)   # the only value to save
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_user_name_key` *(statique)*
+
+```python
+get_user_name_key(name: str)
+```
+
+```text
+compare two names: "Tetrew" and "tetrew" are the same account
+```
+
+Renvoie : str ("" if the name is not conform)
+
+#### `create_session_token` *(statique)*
+
+```python
+create_session_token()
+```
+
+```text
+create a new token
+```
+
+Renvoie : str
+
+#### `get_token_fingerprint` *(statique)*
+
+```python
+get_token_fingerprint(sessionToken: str)
+```
+
+```text
+get the fingerprint of a token
+(a token is long and random: this fingerprint does not need to be slow, unlike the one of a password)
+```
+
+Renvoie : str ("" if the token is empty or not conform)
+
+#### `get_system_user_name` *(statique)*
+
+```python
+get_system_user_name()
+```
+
+```text
+get the name of the user of the computer who executes this program
+```
+
+Renvoie : str ("" if it is not known)
+
+#### `check_system_password` *(statique)*
+
+```python
+check_system_password(password: str)
+```
+
+```text
+ask to the computer if a password is the one of the session of this user
+(the computer never gives this password, it only checks it. The answer can take a few seconds: call it in a thread if a window is open)
+```
+
+Renvoie : bool (None if the computer can not check it: PIN code, no password...)
+
+#### `check_pam_password` *(statique)*
+
+```python
+check_pam_password(userName: str, password: str)
+```
+
+```text
+method used by check_system_password on linux and macOS
+```
+
+Renvoie : bool (None if PAM can not check it)
+
+#### `check_windows_password` *(statique)*
+
+```python
+check_windows_password(userName: str, password: str)
+```
+
+```text
+method used by check_system_password on windows
+(a PIN code is not a password: windows refuses it)
+```
+
+Renvoie : bool (None if windows can not check it)
 
 ## Admin
 

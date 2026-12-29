@@ -26,10 +26,10 @@ class Test_userStorage_f(UsersTests, unittest.TestCase):
             def read_users(self):
                 return [self.build_user(data) for data in self.users.values()]
             def save_user(self, user):
-                self.users[User.get_name_key(user.userName)] = user.get_saved_data()
+                self.users[UserTool.get_user_name_key(user.userName)] = user.get_saved_data()
                 return True
             def remove_user(self, userName):
-                return self.users.pop(User.get_name_key(userName), None) is not None
+                return self.users.pop(UserTool.get_user_name_key(userName), None) is not None
             def read_sessions(self):
                 return [UserSession.__init_from_dict__(data) for data in self.sessions.values()]
             def save_session(self, session):

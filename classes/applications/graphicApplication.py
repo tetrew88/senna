@@ -16,6 +16,7 @@ from classes.graphics.elements.graphicElement import GraphicElement
 from classes.mods.modManager import ModManager
 from classes.tools.fileTools.fileTool import FileTool
 from classes.tools.qtTools.qtTool import QtTool
+from classes.tools.userTools.userTool import UserTool
 from classes.users.userSession import UserSession
 
 """basic values"""
@@ -515,7 +516,7 @@ class GraphicApplication(Application):
         """
         success = False
 
-        if self.readOnly == False and UserSession.check_token_conformity(sessionToken):
+        if self.readOnly == False and UserTool.check_token_conformity(sessionToken):
             self._userSessionToken = sessionToken
             self._userIsVisitor = True
             success = True

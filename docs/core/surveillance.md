@@ -13,6 +13,7 @@ classDiagram
     Monitor <|-- NetworkMonitor
     Monitor <|-- ModMonitor
     Monitor <|-- EventMonitor
+    Monitor <|-- UserMonitor
     ProcessMonitor <|-- ApplicationMonitor
     class Monitor {
         +monitorName
@@ -32,6 +33,7 @@ classDiagram
 | `ApplicationMonitor` | les applications des utilisateurs | oui : il lance et relance celles qui sont autorisées |
 | `ModMonitor` | les mods d'un `ModManager` | non : il prévient |
 | `EventMonitor` | les events des autres classes | non : il prévient |
+| `UserMonitor` | les comptes d'un `UserManager` | non : il prévient |
 
 ## La vie d'un moniteur
 
@@ -205,6 +207,44 @@ monitor.stop()
 - Un mod activé dont les fichiers changent continue avec son ancien code. Désactive-le, attends la vérification suivante, puis autorise-le et active-le.
 - Avec un moniteur, donne l'empreinte montrée à l'utilisateur : `manager.authorize_mod(nom, empreinte)`. Elle est dans `manager.get_mod(nom).modChecksum`.
 - Le `on_event` du **manager** ne doit pas appeler le moniteur : chacun pourrait attendre l'autre sans fin.
+
+## UserMonitor : les comptes
+
+`UserMonitor` suit les [comptes](utilisateurs.md) : qui est connecté, les connexions, les mots de passe faux répétés, les comptes ajoutés ou modifiés. Il lit seulement. Il ne ferme jamais une session et ne bloque jamais un compte : c'est l'administrateur qui décide.
+
+```python
+from classes.events.errors.userErrors.userOperationErrors.userLoginPaused import UserLoginPaused
+from classes.monitors.userMonitor import UserMonitor
+
+
+class MyMonitor(UserMonitor):
+    def on_event(self, event):
+        if isinstance(event, UserLoginPaused):
+            print("quelqu'un essaie des mots de passe :", self.get_event_text(event))
+
+
+monitor = MyMonitor(monitorName="users", logFilePath="logs/surveillance-comptes.log", readOnly=False)
+monitor.set_user_manager(manager)   # le UserManager de la machine qui garde les comptes
+monitor.start()
+
+print(monitor.get_connected_users())   # par exemple ["lea", "tetrew"]
+```
+
+| Event | Quand |
+| --- | --- |
+| `UserLoggedIn`, `UserLoggedOut` | une session s'ouvre, ou se ferme (déconnexion, nouveau mot de passe, compte désactivé) |
+| `UserSessionExpired` | une session est arrivée à sa fin |
+| `UserLoginPaused` | trop de mots de passe faux : une pause commence, ou s'allonge |
+| `UserRegistered`, `UserUnregistered` | un compte est ajouté, ou supprimé |
+| `UserCategoryChanged`, `UserPasswordChanged` | la catégorie ou le mot de passe a changé |
+| `UserActivated`, `UserDisabled` | un compte est réactivé, ou désactivé |
+
+- La première vérification apprend les comptes et les sessions, sans rien signaler.
+- Il voit aussi ce que fait un autre programme de la même machine, par exemple l'accueil dans le navigateur. Les mots de passe faux, eux, sont comptés par chaque `UserManager` : donne au moniteur celui qui reçoit les connexions.
+- Une session ouverte puis fermée entre deux vérifications n'est pas vue. Le `on_event` du `UserManager` la reçoit toujours.
+- « Connecté » veut dire qu'une session est ouverte. Avec **Rester connecté**, la personne le reste quand sa fenêtre est fermée.
+- Aucun event ne contient un mot de passe ou une adresse. Un nom qui n'est pas celui d'un compte n'est pas donné non plus : certaines personnes tapent leur mot de passe à la place de leur nom.
+- Le `on_event` du **UserManager** ne doit pas appeler le moniteur : chacun pourrait attendre l'autre sans fin.
 
 ## SystemMonitor : l'ordinateur
 

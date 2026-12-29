@@ -26,6 +26,7 @@ from classes.events.event import Event
 from classes.tools.fileTools.logFileTools.logFileTool import LogFileTool
 from classes.tools.folderTools.folderTool import FolderTool
 from classes.tools.passwordTools.passwordTool import PasswordTool
+from classes.tools.userTools.userTool import UserTool
 from classes.users.encryptedUserStorage import EncryptedUserStorage
 from classes.users.userStorage import UserStorage
 from classes.users.userIdentifier import *
@@ -169,11 +170,13 @@ class UserManager(UserIdentifier):
 
                 pause methods:
                     get_waiting_time: method used for know how long a user must wait before a new try, after too many wrong passwords (return: int (in seconds, 0: no wait))
+                    get_login_pauses: method used by UserMonitor for know the pauses in progress (return: list(dict) ({"counter": tuple, "errorCount": int, "user": User (None if the name is not the one of an account)}))
                     get_errors_limits: method used for get the counters of errors of a try, with the number of errors that each one accepts (return: dict ({counter: int}))
                     add_login_error: method used for count a wrong password, and start a pause if there are too many (return: None)
 
                 sessions methods:
                     open_session: method used by login for create and save a session (return: UserSession (with its token, False if it can not be saved))
+                    read_sessions: method used for read all the sessions, without their tokens: never give them to an interface (return: list(UserSession) (None if they can not be read))
                     check_session: method used for find again the session of a token, with the current category of its user (return: UserSession (False if the session is expired, closed, or if the account is removed or disabled))
                     logout: method used for close a session (return: bool (False if the session does not exist))
                     close_sessions: method used for close the sessions of an account (return: None)
@@ -337,7 +340,7 @@ class UserManager(UserIdentifier):
         users = self.read_users()
 
         if users is not None:
-            users = sorted([self.hide_password(user) for user in users], key=lambda user: User.get_name_key(user.userName))
+            users = sorted([self.hide_password(user) for user in users], key=lambda user: UserTool.get_user_name_key(user.userName))
 
         return users
 
@@ -377,11 +380,11 @@ class UserManager(UserIdentifier):
 
         with self._loginLock:
             if self.has_users() == False:
-                userName = PasswordTool.get_system_user_name()
+                userName = UserTool.get_system_user_name()
                 answer = False
 
                 if self.get_waiting_time(userName) == 0:
-                    answer = PasswordTool.check_system_password(password)
+                    answer = UserTool.check_system_password(password)
 
                     if answer is False:
                         self.add_login_error(userName, "")
@@ -400,7 +403,7 @@ class UserManager(UserIdentifier):
         failure = ""
 
         with self._changeLock:
-            if User.get_name_key(userName) == "" or self.get_category_class(userCategory) is None or PasswordTool.check_password_conformity(password) == False:
+            if UserTool.get_user_name_key(userName) == "" or self.get_category_class(userCategory) is None or PasswordTool.check_password_conformity(password) == False:
                 failure = "value not conform"
             elif self.read_users() is None:
                 failure = "accounts not available"
@@ -566,9 +569,9 @@ class UserManager(UserIdentifier):
                 return:
                     bool
         """
-        administrators = [User.get_name_key(savedUser.userName) for savedUser in self.read_users() or [] if savedUser.has_category(USER_CATEGORY_ADMIN)]
+        administrators = [UserTool.get_user_name_key(savedUser.userName) for savedUser in self.read_users() or [] if savedUser.has_category(USER_CATEGORY_ADMIN)]
 
-        return administrators == [User.get_name_key(user.userName)]
+        return administrators == [UserTool.get_user_name_key(user.userName)]
 
     def read_users(self):
         """
@@ -592,10 +595,10 @@ class UserManager(UserIdentifier):
                     User (which can be modified, None if it does not exist)
         """
         foundUser = None
-        key = User.get_name_key(userName)
+        key = UserTool.get_user_name_key(userName)
 
         for user in self.read_users() or []:
-            if key != "" and User.get_name_key(user.userName) == key:
+            if key != "" and UserTool.get_user_name_key(user.userName) == key:
                 foundUser = user.clone(readOnly=False)
 
         return foundUser
@@ -629,7 +632,7 @@ class UserManager(UserIdentifier):
         """
         session = False
 
-        if UserSession.check_address_conformity(userAddress) and self.check_attribute_type_conformity(stayConnected, bool):
+        if UserTool.check_user_address_conformity(userAddress) and self.check_attribute_type_conformity(stayConnected, bool):
             user = self.check_user_password(userName, password, userAddress)
 
             if user is not None:
@@ -662,7 +665,7 @@ class UserManager(UserIdentifier):
                     # an unknown name takes the same time as a wrong password: the names can not be guessed
                     if PasswordTool.check_password(password, passwordHash) and passwordHash != self.get_false_hash():
                         acceptedUser = user
-                        self._loginErrors.pop(("both", User.get_name_key(userName), userAddress), None)
+                        self._loginErrors.pop(("both", UserTool.get_user_name_key(userName), userAddress), None)
 
                         # the fingerprints become stronger with the versions of senna
                         if PasswordTool.is_password_hash_old(passwordHash) and user.set_password(password):
@@ -681,7 +684,7 @@ class UserManager(UserIdentifier):
                     str
         """
         if self._falseHash == "":
-            self._falseHash = PasswordTool.create_password_hash(UserSession.create_session_token())
+            self._falseHash = PasswordTool.create_password_hash(UserTool.create_session_token())
 
         return self._falseHash
 
@@ -723,6 +726,30 @@ class UserManager(UserIdentifier):
 
         return math.ceil(waitingTime)
 
+    def get_login_pauses(self):
+        """
+            method used by UserMonitor for know the pauses in progress
+            (counter is only a key: it can contain an address, never write it or give it to an interface)
+
+                return:
+                    list(dict) ({"counter": tuple, "errorCount": int, "user": User (None if the name is not the one of an account)})
+        """
+        pauses = []
+
+        with self._errorsLock:
+            records = {counter: dict(record) for counter, record in self._loginErrors.items() if record["pauseEnd"] > time.monotonic()}
+
+        for counter, record in records.items():
+            user = None
+
+            # the counter of an address has no name
+            if counter[0] != "address":
+                user = self.find_user(counter[1])
+
+            pauses.append({"counter": counter, "errorCount": record["count"], "user": user})
+
+        return pauses
+
     def get_errors_limits(self, userName: str, userAddress: str):
         """
             method used for get the counters of errors of a try, with the number of errors that each one accepts
@@ -730,7 +757,7 @@ class UserManager(UserIdentifier):
                 return:
                     dict ({counter: int})
         """
-        key = User.get_name_key(userName)
+        key = UserTool.get_user_name_key(userName)
         limits = {("both", key, str(userAddress)): MAX_LOGIN_ERRORS}
 
         # the screen of this computer only has the first counter: somebody else on the network can not block it
@@ -781,7 +808,7 @@ class UserManager(UserIdentifier):
         if stayConnected:
             duration = USER_LONG_SESSION_DURATION
 
-        session = UserSession(userSessionToken=UserSession.create_session_token(), userName=user.userName, userCategories=user.userCategories, userAddress=userAddress, timeToLive=duration)
+        session = UserSession(userSessionToken=UserTool.create_session_token(), userName=user.userName, userCategories=user.userCategories, userAddress=userAddress, timeToLive=duration)
 
         if self._userStorage.save_session(session):
             self.emit_user_event("loggedIn", user)
@@ -791,6 +818,20 @@ class UserManager(UserIdentifier):
 
         return session
 
+    def read_sessions(self):
+        """
+            method used for read all the sessions, without their tokens: never give them to an interface
+
+                return:
+                    list(UserSession) (None if they can not be read)
+        """
+        sessions = None
+
+        if self._userStorage is not None:
+            sessions = self._userStorage.read_sessions()
+
+        return sessions
+
     def check_session(self, sessionToken: str):
         """
             method used for find again the session of a token, with the current category of its user
@@ -799,7 +840,7 @@ class UserManager(UserIdentifier):
                     UserSession (False if the session is expired, closed, or if the account is removed or disabled)
         """
         foundSession = False
-        fingerprint = UserSession.get_token_fingerprint(sessionToken)
+        fingerprint = UserTool.get_token_fingerprint(sessionToken)
 
         if fingerprint != "" and self._userStorage is not None:
             for session in self._userStorage.read_sessions() or []:
@@ -834,7 +875,7 @@ class UserManager(UserIdentifier):
             (keptFingerprint: session which stays open)
         """
         for session in self._userStorage.read_sessions() or []:
-            if User.get_name_key(session.userName) == User.get_name_key(user.userName) and session.userSessionFingerprint != keptFingerprint:
+            if UserTool.get_user_name_key(session.userName) == UserTool.get_user_name_key(user.userName) and session.userSessionFingerprint != keptFingerprint:
                 self._userStorage.remove_session(session.userSessionFingerprint)
 
     """event methods"""

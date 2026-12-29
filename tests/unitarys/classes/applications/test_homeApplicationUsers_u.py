@@ -43,7 +43,7 @@ class Test_homeApplicationUsers_u(HomeUsersTests, unittest.TestCase):
 
         # name that senna can not use
         self.home._systemUserIsProposed = True
-        with mock.patch.object(PasswordTool, "get_system_user_name", return_value="a" * 40):
+        with mock.patch.object(UserTool, "get_system_user_name", return_value="a" * 40):
             self.open_home()
             assert self.home.get_element("firstName").inputValue == ""
 

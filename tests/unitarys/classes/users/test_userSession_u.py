@@ -20,7 +20,6 @@ class Test_userSession_u(CommonClassTests_u, unittest.TestCase):
                 properties
                 check methods
                 has category
-                token
                 update
                 from dict
                 clone
@@ -49,7 +48,7 @@ class Test_userSession_u(CommonClassTests_u, unittest.TestCase):
                 setattr(self.instance, name, badValue)
             with self.assertRaises(PermissionError):
                 setattr(UserSession(), name, value)
-        assert self.instance.userSessionFingerprint == UserSession.get_token_fingerprint("other")
+        assert self.instance.userSessionFingerprint == UserTool.get_token_fingerprint("other")
 
         for name in ["userSessionFingerprint", "userCategory"]:
             with self.assertRaises(PermissionError):
@@ -76,11 +75,6 @@ class Test_userSession_u(CommonClassTests_u, unittest.TestCase):
 
         with freeze_time("2100-01-01"):
             assert self.instance.has_category("SuperUser") == False
-
-    def test_token(self):
-        assert len({UserSession.create_session_token() for index in range(100)}) == 100
-        assert UserSession.get_token_fingerprint("") == UserSession.get_token_fingerprint(None) == ""
-        assert UserSession.get_token_fingerprint("\ud800") != ""
 
     def test_update(self):
         assert self.instance.update({"userSessionToken": "new", "userName": "lea", "userCategories": [], "userAddress": ""}) == True

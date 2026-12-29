@@ -32,6 +32,7 @@ from classes.monitors.monitor import Monitor
 from classes.monitors.networkMonitor import NetworkMonitor
 from classes.monitors.processMonitor import ProcessMonitor
 from classes.monitors.systemMonitor import SystemMonitor
+from classes.monitors.userMonitor import UserMonitor
 from classes.networks.externalHost import ExternalHost
 from classes.networks.host import Host
 from classes.networks.networkClient import NetworkClient
@@ -76,6 +77,7 @@ from classes.utils.secretKeys.secretKey import SecretKey
 from classes.users.admin import Admin
 from classes.users.superUser import SuperUser
 from classes.users.user import User
+from classes.users.userSession import UserSession
 from tests.commons.testPrograms import *
 
 # secret key used by the tests for encrypt the files
@@ -1040,6 +1042,40 @@ class EventMonitorTarget(MonitorTarget):
         # the received events can contain some secrets
         monitor = MonitorTarget.build_source(self)
         monitor.receive_event(Event(event="valeur-secrete", subEvent="jeton-secret", extraData={"password": "compte-secret"}))
+        yield monitor
+
+        yield from MonitorTarget.get_secret_sources(self, directory)
+
+
+class UserMonitorTarget(MonitorTarget):
+    """
+        target: a monitor which watches the accounts of the users
+    """
+    targetClass = UserMonitor
+    targetAttributes = {
+        **MonitorTarget.targetAttributes,
+        "targetMonitorUserCount": "monitorUserCount",
+        "targetMonitorConnectedUserCount": "monitorConnectedUserCount"
+    }
+    defaultValues = {
+        **MonitorTarget.defaultValues,
+        "targetMonitorUserCount": 0,
+        "targetMonitorConnectedUserCount": 0
+    }
+
+    def build_source(self):
+        monitor = MonitorTarget.build_source(self)
+
+        # result of a check: two accounts, one is connected
+        monitor._watchedUsers = {"tetrew": User(userName="tetrew"), "lea": User(userName="lea")}
+        monitor._watchedSessions = {"fingerprint": UserSession(userName="tetrew")}
+
+        return monitor
+
+    def get_secret_sources(self, directory: str):
+        monitor = MonitorTarget.build_source(self)
+        monitor._watchedUsers = {"jeton-secret": User(userName="jeton-secret", userPasswordHash=USER_PASSWORD_HASH)}
+        monitor._watchedSessions = {"valeur-secrete": UserSession(userName="jeton-secret", userSessionToken="valeur-secrete", userAddress="compte-secret")}
         yield monitor
 
         yield from MonitorTarget.get_secret_sources(self, directory)

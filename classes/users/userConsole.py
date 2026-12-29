@@ -5,6 +5,7 @@ import getpass
 from globalValues import MIN_PASSWORD_LENGTH
 from globalValues import USER_CONSOLE_TEXTS
 from classes.tools.passwordTools.passwordTool import PasswordTool
+from classes.tools.userTools.userTool import UserTool
 from classes.users.encryptedUserStorage import EncryptedUserStorage
 from classes.users.userManager import UserManager
 from classes.mainClass import *
@@ -171,7 +172,7 @@ class UserConsole(MainClass):
                     bool
         """
         success = False
-        name = PasswordTool.get_system_user_name()
+        name = UserTool.get_system_user_name()
         password = ""
 
         if isFirst:

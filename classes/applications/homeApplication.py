@@ -66,6 +66,7 @@ from classes.tools.passwordTools.passwordTool import PasswordTool
 from classes.tools.processTools.processTool import ProcessTool
 from classes.tools.secretKeyTools.secretKeyTool import SecretKeyTool
 from classes.tools.timeTools.timeTool import TimeTool
+from classes.tools.userTools.userTool import UserTool
 from classes.users.user import User
 from classes.users.userManager import UserManager
 
@@ -1672,10 +1673,10 @@ class HomeApplication(GraphicApplication):
                     None
         """
         card.cardTitle = self.get_text("firstUser")
-        name = PasswordTool.get_system_user_name()
+        name = UserTool.get_system_user_name()
 
         # a name that senna can not use is not proposed
-        if User.get_name_key(name) == "":
+        if UserTool.get_user_name_key(name) == "":
             name = ""
 
         if self._systemUserIsProposed and name != "":
@@ -1719,7 +1720,7 @@ class HomeApplication(GraphicApplication):
         success = False
 
         if self.is_first_start():
-            name = PasswordTool.get_system_user_name()
+            name = UserTool.get_system_user_name()
             manager = self.get_user_identifier()
             answer = manager.check_system_password(password)
 

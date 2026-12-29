@@ -14,7 +14,7 @@ class Test_userSession_s(unittest.TestCase):
     """
 
     def test_security_token_never_exported(self):
-        token = UserSession.create_session_token()
+        token = UserTool.create_session_token()
         session = UserSession(userSessionToken=token, userName="tetrew")
 
         for exported in [str(session), repr(session), session.to_json(), str(session.to_bytes()), str(session.diff(UserSession()))]:
