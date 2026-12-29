@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>senna</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+html,body{margin:0;background:#10141c;color:#e8edf5;font:16px system-ui,sans-serif;overscroll-behavior-y:none}
+#screen{position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#picture{display:block}
+#fixed{position:fixed;left:0;top:0;touch-action:none}
+#screen input{position:absolute;box-sizing:border-box;border:0;padding:0;margin:0;background:transparent;color:transparent;caret-color:transparent;outline:0;font-size:16px;touch-action:pan-y}
+#screen input::selection{background:transparent}
+form,#choice{max-width:320px;margin:16vh auto 0;padding:24px;display:grid;gap:14px}
+form input,button{font:inherit;padding:13px 15px;border-radius:12px;border:1px solid #364054;background:#1a202c;color:inherit}
+button{cursor:pointer}form button{background:#3d7bfd;border-color:#3d7bfd;color:#fff}
+#message{min-height:1.4em;max-width:320px;margin:0 auto;padding:0 24px;color:#ff9d94}
+h1{font-size:20px;margin:0}[hidden]{display:none!important}
+</style></head><body>
+<form id="door"><label for="password">Mot de passe de senna</label><input id="password" type="password" autocomplete="current-password" autofocus><button>Entrer</button></form>
+<div id="choice" hidden><h1>Mes applis</h1><div id="applications" style="display:grid;gap:12px"></div></div>
+<div id="screen" hidden><canvas id="picture"></canvas><canvas id="fixed"></canvas></div>
+<div id="message" role="alert"></div>
+<script>
+"use strict";
+/* page of the class WebServer: door (password), choice (applications), screen (window of the application)
+   the window is as high as its content: the browser scrolls it alone, without waiting for the computer of the house */
+const get=id=>document.getElementById(id);
+const door=get("door"),choice=get("choice"),screenBox=get("screen"),canvas=get("picture"),fixed=get("fixed"),message=get("message");
+const pen=canvas.getContext("2d"),fixedPen=fixed.getContext("2d"),ratio=Math.min(2,Math.max(1,devicePixelRatio));
+/* a phone refuses a canvas with too many points */
+const MAX_POINTS=16000000;
+let link=null,inputs=[],lastMove=null,isDown=false,drawing=Promise.resolve(),session="",layout={fixedWidth:0,page:"",fields:[]},scale=1,width=0,height=0,lastWidth=0,application="",isLeaving=false;
+try{session=sessionStorage.getItem("senna")||""}catch(error){}
+const send=value=>{if(link&&link.readyState===1)link.send(JSON.stringify(value))};
+const sizes=()=>({width:document.documentElement.clientWidth,height:innerHeight,pixelRatio:ratio});
+const keepSession=value=>{session=value;try{value?sessionStorage.setItem("senna",value):sessionStorage.removeItem("senna")}catch(error){}};
+const show=part=>{for(const one of [door,choice,screenBox])one.hidden=one!==part;message.hidden=part===screenBox};
+
+function connect(identity){
+  let refusal="";
+  const current=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/link");
+  link=current;current.binaryType="arraybuffer";
+  current.onopen=()=>send(identity);
+  current.onmessage=event=>{
+    if(typeof event.data!=="string"){drawing=drawing.then(()=>draw(event.data,current)).catch(console.error);return}
+    const data=JSON.parse(event.data);
+    if(data.refused){refusal=data.refused;if(data.reason==="sessionEnded")keepSession("")}
+    if(data.session)keepSession(data.session);
+    if(data.applications)showApplications(data.applications);
+    if(data.layout)place(data.layout);
+  };
+  current.onclose=()=>{
+    if(link!==current)return;
+    link=null;isDown=false;
+    const wasOpen=application!=="";application="";
+    if(wasOpen&&!isLeaving&&history.state==="application")history.back();
+    message.textContent=isLeaving?"":refusal||"La connexion est fermée.";
+    if(isLeaving||refusal&&wasOpen&&session){isLeaving=false;connect({session})}else show(door);
+  };
+}
+door.addEventListener("submit",event=>{event.preventDefault();message.textContent="";connect({password:get("password").value});get("password").value=""});
+
+function showApplications(applications){
+  const box=get("applications");box.replaceChildren();
+  for(const one of applications){
+    const button=document.createElement("button");button.textContent=one.title;
+    button.addEventListener("click",()=>{
+      message.textContent="";application=one.name;layout={fixedWidth:0,page:"",fields:[]};width=height=0;lastWidth=innerWidth;
+      /* the button "back" of the browser closes the application */
+      history.pushState("application","");send({application:one.name,...sizes()});
+    });
+    box.append(button);
+  }
+  if(applications.length===0)box.textContent="Aucune appli autorisée. Autorise-la d'abord sur l'accueil de senna.";
+  show(choice);
+}
+addEventListener("popstate",()=>{if(application!==""&&link){isLeaving=true;link.close()}});
+
+async function draw(data,current){
+  const view=new DataView(data),count=view.getUint16(4,true),parts=[];let place=6;
+  for(let number=0;number<count;number++){
+    const x=view.getUint16(place,true),y=view.getUint16(place+2,true),size=view.getUint32(place+8,true);
+    parts.push(createImageBitmap(new Blob([new Uint8Array(data,place+12,size)],{type:"image/jpeg"})).then(image=>({x,y,image})));
+    place+=12+size;
+  }
+  const images=await Promise.all(parts);
+  if(link!==current)return;
+  if(width!==view.getUint16(0,true)||height!==view.getUint16(2,true)){
+    width=view.getUint16(0,true);height=view.getUint16(2,true);
+    scale=Math.min(1,Math.sqrt(MAX_POINTS/(width*height)));
+    canvas.width=Math.floor(width*scale);canvas.height=Math.floor(height*scale);
+    canvas.style.width=width/ratio+"px";canvas.style.height=height/ratio+"px";
+  }
+  for(const part of images){
+    pen.drawImage(part.image,part.x*scale,part.y*scale,part.image.width*scale,part.image.height*scale);part.image.close();
+  }
+  drawFixed();
+  if(screenBox.hidden){show(screenBox);scrollTo(0,0)}
+  send({kind:"seen"});
+}
+
+/* part on the left which does not move (bar of the pages): a copy of the top of the picture */
+function drawFixed(){
+  const fixedWidth=Math.ceil(layout.fixedWidth*ratio*scale);
+  fixed.hidden=fixedWidth===0;
+  if(fixedWidth===0||width===0)return;
+  const fixedHeight=Math.min(canvas.height,Math.round(innerHeight*ratio*scale));
+  if(fixed.width!==fixedWidth||fixed.height!==fixedHeight){fixed.width=fixedWidth;fixed.height=fixedHeight;fixed.style.width=layout.fixedWidth+"px";fixed.style.height=fixedHeight/ratio/scale+"px"}
+  fixedPen.drawImage(canvas,0,0,fixedWidth,fixedHeight,0,0,fixedWidth,fixedHeight);
+}
+
+function place(newLayout){
+  if(newLayout.page!==layout.page)scrollTo(0,0);
+  layout=newLayout;drawFixed();
+  while(inputs.length>layout.fields.length)inputs.pop().remove();
+  layout.fields.forEach(({area:[x,y,fieldWidth,fieldHeight],text,isHidden},number)=>{
+    let input=inputs[number];
+    if(!input){
+      input=document.createElement("input");input.autocomplete="off";input.setAttribute("aria-label","Texte");
+      input.addEventListener("input",()=>send({kind:"text",field:number,text:input.value.slice(0,1000)}));
+      inputs.push(input);screenBox.append(input);
+    }
+    input.type=isHidden?"password":"text";
+    Object.assign(input.style,{left:x+"px",top:y+"px",width:fieldWidth+"px",height:fieldHeight+"px"});
+    if(!isHidden&&document.activeElement!==input&&input.value!==text)input.value=text;
+  });
+}
+
+/* the fixed part is not scrolled: its points are the ones of the top of the window */
+function touch(gesture,event){
+  const box=(isOnFixed?fixed:canvas).getBoundingClientRect();
+  send({kind:"touch",gesture,x:event.clientX-box.left,y:event.clientY-box.top});
+}
+let isOnFixed=false;
+screenBox.addEventListener("pointerdown",event=>{
+  if(!event.isPrimary||event.button!==0)return;
+  isDown=true;lastMove=null;isOnFixed=event.target===fixed;
+  if(event.pointerType==="mouse")screenBox.setPointerCapture(event.pointerId);
+  touch("press",event);
+  if(event.target.tagName!=="INPUT"&&document.activeElement)document.activeElement.blur();
+});
+screenBox.addEventListener("pointermove",event=>{
+  if(!isDown||!event.isPrimary)return;
+  if(lastMove===null)requestAnimationFrame(()=>{if(lastMove&&isDown)touch("drag",lastMove);lastMove=null});
+  lastMove=event;
+});
+const end=(gesture,event)=>{if(isDown&&event.isPrimary){if(lastMove&&gesture==="release")touch("drag",lastMove);isDown=false;lastMove=null;touch(gesture,event)}};
+screenBox.addEventListener("pointerup",event=>end("release",event));
+/* the browser takes the finger for scroll the page: nothing must be touched in the application */
+screenBox.addEventListener("pointercancel",event=>end("cancel",event));
+screenBox.addEventListener("contextmenu",event=>event.preventDefault());
+/* the keyboard of a phone and its hidden address bar change the height only: the application does not move */
+addEventListener("resize",()=>{
+  const isPhone=matchMedia("(pointer: coarse)").matches;
+  if(application!==""&&(innerWidth!==lastWidth||!isPhone)){lastWidth=innerWidth;send({kind:"size",...sizes()})}
+  drawFixed();
+});
+if(session)connect({session});
+</script></body></html>

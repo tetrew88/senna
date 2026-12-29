@@ -163,6 +163,7 @@ class PagedWindow(GraphicWindow):
                 place methods:
                     on_resize: method called when the size of the window changes: the bar takes its place first, the page takes the rest (return: None)
                     get_content_size: method used for get the size of the page, without the bar (return: tuple (width, height))
+                    get_visitor_layout: method used for know what the browser of a visitor must do when it scrolls the window: the bar does not move (return: dict (see GraphicWindow))
 
                 widget methods:
                     create_widget: method used for create the window, its elements, then its bar (return: QtDrawnWidget (None if the window can not be created))
@@ -569,19 +570,21 @@ class PagedWindow(GraphicWindow):
                 return:
                     None
         """
-        scaleIsDifferent = GraphicElement.set_display_scale(width, height)
+        # in the browser of a visitor, the bar takes the height of its screen, and the page the height of its content
+        visibleHeight = self.get_visible_height(height)
+        scaleIsDifferent = GraphicElement.set_display_scale(width, visibleHeight)
         margin = GraphicElement.get_theme_size("margin")
         barWidth = 0
 
         if self._sideBar is not None:
             self._sideBar.elementIsVisible = self.sideBarIsVisible
             self._sideBarHandle.elementIsVisible = self.sideBarIsVisible == False
-            self._sideBarHandle.move_widget((0, 0, GraphicElement.scale(GRAPHIC_HANDLE_SIZE), height))
+            self._sideBarHandle.move_widget((0, 0, GraphicElement.scale(GRAPHIC_HANDLE_SIZE), visibleHeight))
 
             if self.sideBarIsVisible:
                 size = GraphicElement.scale(GRAPHIC_SIDE_BAR_WIDTH)
                 barWidth = size + margin / 2
-                self._sideBar.move_widget((margin / 2, margin, size, max(0, height - 2 * margin)))
+                self._sideBar.move_widget((margin / 2, margin, size, max(0, visibleHeight - 2 * margin)))
                 self._sideBar.place_elements()
 
         QtTool.place_widget(self._scrollArea, (barWidth, 0, max(0, width - barWidth), height))
@@ -598,7 +601,23 @@ class PagedWindow(GraphicWindow):
                 return:
                     tuple (width, height)
         """
-        return QtTool.get_widget_size(self._scrollArea)
+        width, height = QtTool.get_widget_size(self._scrollArea)
+
+        return (width, self.get_visible_height(height))
+
+    def get_visitor_layout(self):
+        """
+            method used for know what the browser of a visitor must do when it scrolls the window: the bar does not move
+
+                return:
+                    dict (see GraphicWindow)
+        """
+        fixedWidth = 0
+
+        if self.sideBarIsVisible:
+            fixedWidth = QtTool.get_widget_size(self._widget)[0] - QtTool.get_widget_size(self._scrollArea)[0]
+
+        return {"fixedWidth": fixedWidth, "page": self.windowPage}
 
     """widget methods"""
     def create_widget(self, parentWidget=None):

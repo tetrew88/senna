@@ -19,3 +19,6 @@ TOUCH_RELEASE = "release"
 TOUCH_TAP = "tap"
 TOUCH_LONG_PRESS = "longPress"
 TOUCH_SWIPES = {"left": "swipeLeft", "right": "swipeRight", "up": "swipeUp", "down": "swipeDown"}
+
+# touch interrupted: the finger is used for something else (example: the browser of a visitor scrolls the page), it is given only by QtTool.give_touch
+TOUCH_CANCEL = "cancel"

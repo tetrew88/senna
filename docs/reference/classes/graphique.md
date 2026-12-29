@@ -1599,6 +1599,142 @@ scroll the content of a scroll area with the finger, like on a phone
 
 Renvoie : bool
 
+#### `listen_drawing` *(statique)*
+
+```python
+listen_drawing(window)
+```
+
+```text
+follow the changes of a window without screen: draw_window_changes gives them
+(Qt does not draw the window itself anymore: do not use it for a window shown on a real screen)
+```
+
+Renvoie : QtDrawingListener (None if the value is not a window)
+
+#### `stop_listen_drawing` *(statique)*
+
+```python
+stop_listen_drawing(listener)
+```
+
+```text
+stop following the changes of a window
+```
+
+Renvoie : bool
+
+#### `draw_window_changes` *(statique)*
+
+```python
+draw_window_changes(listener, squareSize: int = 64)
+```
+
+```text
+draw in the picture of the listener the places of the window which changed since the last call
+(the picture is compared by squares: a place drawn again with the same colors is not given)
+```
+
+Renvoie : list of tuple (left, top, width, height), in points of the picture (all the picture the first time, or if the size of the window changed)
+
+#### `get_picture_size` *(statique)*
+
+```python
+get_picture_size(picture)
+```
+
+```text
+get the size of a picture, in points of the screen
+```
+
+Renvoie : tuple ((width, height), (0, 0) if the value is not a picture)
+
+#### `get_changed_areas` *(statique)*
+
+```python
+get_changed_areas(picture, lastPicture, squareSize: int = 64)
+```
+
+```text
+compare two pictures of the same size, by squares
+```
+
+Renvoie : list of tuple (left, top, width, height) (\[\] if the pictures are the same, or if they can not be compared)
+
+#### `compress_picture` *(statique)*
+
+```python
+compress_picture(picture, area: tuple, quality: int = 88)
+```
+
+```text
+transform a part of a picture in the format jpg
+(quality: from 0 to 100)
+```
+
+Renvoie : bytes (b"" if a value is not conform)
+
+#### `resize_widget` *(statique)*
+
+```python
+resize_widget(widget, width, height)
+```
+
+```text
+change the size of a window
+```
+
+Renvoie : bool
+
+#### `give_touch` *(statique)*
+
+```python
+give_touch(window, gesture: str, point: tuple)
+```
+
+```text
+give to a window the touch of a finger which is on another screen
+(gesture: TOUCH_PRESS, TOUCH_DRAG, TOUCH_RELEASE, or TOUCH_CANCEL if the finger is used for something else; point: (x, y) in the window)
+```
+
+Renvoie : bool (False if a value is not conform)
+
+#### `get_text_fields` *(statique)*
+
+```python
+get_text_fields(window)
+```
+
+```text
+get the fields of a window where the user can write
+```
+
+Renvoie : list of QLineEdit
+
+#### `describe_text_field` *(statique)*
+
+```python
+describe_text_field(window, field)
+```
+
+```text
+get the place and the text of a field, a hidden text (example: a password) is never given
+```
+
+Renvoie : dict ({} if a value is not conform)
+
+#### `write_text_field` *(statique)*
+
+```python
+write_text_field(field, text: str)
+```
+
+```text
+write in a field like the user does: the changeMethod is called
+```
+
+Renvoie : bool
+
 #### `draw_rectangle` *(statique)*
 
 ```python
@@ -2199,7 +2335,46 @@ method called when the user or the program closes the window
 
 Renvoie : None
 
-**Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `on_resize`, `get_content_widget`, `set_content_height`, `get_content_area`, `build_widget`, `remove_widget`, `update_widget`, `update`, `to_dict`, `from_dict`
+#### `set_visitor_size`
+
+```python
+set_visitor_size(width, height)
+```
+
+```text
+show the window in the browser of a visitor (see WebWindow), instead of a screen
+(width, height: size of its screen; the window becomes as high as its content, and the browser scrolls it alone)
+```
+
+Renvoie : bool (False if a size is not conform)
+
+#### `get_visible_height`
+
+```python
+get_visible_height(height)
+```
+
+```text
+get the height of the screen: the one of the window, except in the browser of a visitor
+```
+
+Renvoie : float (in pixels)
+
+#### `get_visitor_layout`
+
+```python
+get_visitor_layout()
+```
+
+```text
+know what the browser of a visitor must do when it scrolls the window
+    - fixedWidth: width of the part on the left which does not move (example: a bar)
+    - page: name of the page shown, the browser goes back to the top when it changes
+```
+
+Renvoie : dict
+
+**Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `on_resize`, `get_content_widget`, `set_content_height`, `get_content_size`, `get_content_area`, `build_widget`, `remove_widget`, `update_widget`, `update`, `to_dict`, `from_dict`
 
 ## Label
 
@@ -3024,7 +3199,7 @@ give the pages to the bar
 
 Renvoie : None
 
-**Méthodes de ses mères réécrites par cette classe** : `remove_element`, `on_resize`, `get_content_size`, `create_widget`, `remove_widget`, `redraw_all`, `update`, `to_dict`, `from_dict`
+**Méthodes de ses mères réécrites par cette classe** : `remove_element`, `on_resize`, `get_content_size`, `get_visitor_layout`, `create_widget`, `remove_widget`, `redraw_all`, `update`, `to_dict`, `from_dict`
 
 ## PasswordInput
 

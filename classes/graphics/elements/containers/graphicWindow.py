@@ -1,8 +1,12 @@
+"""extra import"""
+import math
+
 """core imports"""
 from globalValues import GRAPHIC_COLUMN_WIDTH
 from globalValues import GRAPHIC_ROW_HEIGHT
 from globalValues import GRAPHIC_WINDOW_HEIGHT
 from globalValues import GRAPHIC_WINDOW_WIDTH
+from globalValues import WEB_MAXIMUM_PAGE_HEIGHT
 from classes.graphics.elements.containers.graphicContainer import *
 
 """basic values"""
@@ -145,6 +149,11 @@ class GraphicWindow(GraphicContainer):
                     set_close_method: method used for choose the method called when the window is closed, it receives nothing (return: bool (False if the value is not a method))
                     on_close: method called when the user or the program closes the window (return: None)
 
+                visitor methods:
+                    set_visitor_size: method used for show the window in the browser of a visitor (see WebWindow), instead of a screen (return: bool (False if a size is not conform))
+                    get_visible_height: method used for get the height of the screen: the one of the window, except in the browser of a visitor (return: float (in pixels))
+                    get_visitor_layout: method used for know what the browser of a visitor must do when it scrolls the window (return: dict)
+
                 parts methods:
                     create_parts: method used for create the background of the window (return: None)
                     place_parts: method used for place the background on all the window (return: None)
@@ -153,6 +162,7 @@ class GraphicWindow(GraphicContainer):
                     on_resize: method called when the size of the window changes (example: a tablet is turned): the letters, the columns and the places are adapted (return: None)
                     get_content_widget: method used for get the widget which contains the elements: it can be higher than the window (return: QtDrawnWidget (None if the window is not created))
                     set_content_height: method used by place_elements for give the height needed by the elements: the finger or the wheel of the mouse scrolls the content (return: None)
+                    get_content_size: method used for get the size where the elements are placed: only the visible part (return: tuple (width, height))
                     get_content_area: method used for keep a margin around the elements (return: tuple)
 
                 widget methods:
@@ -173,6 +183,9 @@ class GraphicWindow(GraphicContainer):
 
     # method of the program, never saved
     _closeMethod = None
+
+    # height of the screen of a visitor, see set_visitor_size (0: the window is on a real screen), never saved
+    _visibleHeight = 0
 
     # scroll area of Qt which contains the elements, never saved
     _scrollArea = None
@@ -377,7 +390,7 @@ class GraphicWindow(GraphicContainer):
         success = False
 
         if QtTool.create_application(self.windowTitle) and self.create_widget() is not None:
-            success = QtTool.show_widget(self._widget, self.windowIsFullScreen)
+            success = QtTool.show_widget(self._widget, self.windowIsFullScreen and self._visibleHeight == 0)
 
         return success
 
@@ -415,6 +428,54 @@ class GraphicWindow(GraphicContainer):
         """
         QtTool.execute_method(self._closeMethod)
 
+    """visitor methods"""
+    def set_visitor_size(self, width, height):
+        """
+            method used for show the window in the browser of a visitor (see WebWindow), instead of a screen
+            (width, height: size of its screen; the window becomes as high as its content, and the browser scrolls it alone)
+
+                return:
+                    bool (False if a size is not conform)
+        """
+        success = False
+
+        if QtTool.check_size_conformity(width) and QtTool.check_size_conformity(height):
+            self._visibleHeight = height
+
+            if self._widget is not None:
+                QtTool.resize_widget(self._widget, width, height)
+                # called again: Qt says nothing if the new size of the window is the same as the last one
+                self.on_resize(*QtTool.get_widget_size(self._widget))
+
+            success = True
+
+        return success
+
+    def get_visible_height(self, height):
+        """
+            method used for get the height of the screen: the one of the window, except in the browser of a visitor
+
+                return:
+                    float (in pixels)
+        """
+        visibleHeight = height
+
+        if self._visibleHeight > 0:
+            visibleHeight = self._visibleHeight
+
+        return visibleHeight
+
+    def get_visitor_layout(self):
+        """
+            method used for know what the browser of a visitor must do when it scrolls the window
+                - fixedWidth: width of the part on the left which does not move (example: a bar)
+                - page: name of the page shown, the browser goes back to the top when it changes
+
+                return:
+                    dict
+        """
+        return {"fixedWidth": 0, "page": ""}
+
     """parts methods"""
     def create_parts(self):
         """
@@ -444,7 +505,7 @@ class GraphicWindow(GraphicContainer):
         """
         QtTool.place_widget(self._scrollArea, (0, 0, width, height))
 
-        if GraphicElement.set_display_scale(width, height):
+        if GraphicElement.set_display_scale(width, self.get_visible_height(height)):
             self.redraw_all()
         else:
             self.place_elements()
@@ -466,6 +527,24 @@ class GraphicWindow(GraphicContainer):
                     None
         """
         QtTool.set_scroll_height(self._scrollArea, height)
+
+        if self._visibleHeight > 0:
+            width, windowHeight = QtTool.get_widget_size(self._widget)
+            neededHeight = min(math.ceil(max(height, self._visibleHeight)), WEB_MAXIMUM_PAGE_HEIGHT)
+
+            if neededHeight != windowHeight:
+                QtTool.resize_widget(self._widget, width, neededHeight)
+
+    def get_content_size(self):
+        """
+            method used for get the size where the elements are placed: only the visible part, the elements choose then the height of the content
+
+                return:
+                    tuple (width, height)
+        """
+        width, height = GraphicContainer.get_content_size(self)
+
+        return (width, self.get_visible_height(height))
 
     def get_content_area(self, width, height):
         """

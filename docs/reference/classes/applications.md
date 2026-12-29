@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`Application`](#application) · [`WidgetLink`](#widgetlink) · [`ApplicationTool`](#applicationtool) · [`GraphicApplication`](#graphicapplication) · [`WidgetClient`](#widgetclient) · [`WidgetServer`](#widgetserver) · [`ApplicationProcess`](#applicationprocess) · [`HomeApplication`](#homeapplication)
+Classes de cette page : [`Application`](#application) · [`WebServer`](#webserver) · [`WebWindow`](#webwindow) · [`WidgetLink`](#widgetlink) · [`ApplicationTool`](#applicationtool) · [`GraphicApplication`](#graphicapplication) · [`WebApplication`](#webapplication) · [`WebTool`](#webtool) · [`WidgetClient`](#widgetclient) · [`WidgetServer`](#widgetserver) · [`ApplicationProcess`](#applicationprocess) · [`HomeApplication`](#homeapplication)
 
 ## Application
 
@@ -478,6 +478,491 @@ know if a monitor watches the application
 Renvoie : bool
 
 **Méthodes de ses mères réécrites par cette classe** : `get_restored_attributes_names`, `restore_informations`, `update`, `to_dict`, `from_dict`
+
+## WebServer
+
+Fichier : [`classes/applications/web/webServer.py`](../../../classes/applications/web/webServer.py) · Hérite de : `MainClass`
+
+```text
+server which shows the applications in the browsers of the house:
+
+    example of use:
+        server = WebServer(readOnly=False)
+        server.set_password_record(WebTool.create_password_record("a long password"))
+        server.set_applications_method(lambda: ["applications/house"])
+        server.start()
+        print(server.get_url())
+
+    the user rather starts webLauncher.py, see WebApplication
+
+    way of a visitor:
+        1. its browser receives the page (webPage.html)
+        2. the page opens a link, and gives the password: check_visitor (then only the session: check_session)
+        3. the visitor chooses an authorized application
+        4. the server starts a program for it, and stays between the browser and the program, see WebWindow
+
+    security:
+        - closed by default: only the computer itself can enter, serverIsOpen=True opens the server to the house
+        - an open server refuses to start without certificate: the password always crosses the network in https
+        - an address of internet is always refused
+        - nothing is started before the password: a stranger can not use the memory of the computer
+        - after WEB_MAX_FAILURES wrong passwords, the address waits WEB_FAILURES_PAUSE seconds
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `serverPort: int = 8443`
+- `serverIsOpen: bool = False`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `serverPort` | oui | port of the computer where the browsers enter (int) |
+| `serverIsOpen` | oui | allow to know who can enter: only the computer itself, or all the house (bool) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `set_password_record`
+
+```python
+set_password_record(passwordRecord: dict)
+```
+
+```text
+choose the password of the visitors, see create_password_record of the WebTool
+(the sessions already opened are closed)
+```
+
+Renvoie : bool (False if the class is locked or if the value is not a dict)
+
+#### `set_certificate_path`
+
+```python
+set_certificate_path(certificatePath: str)
+```
+
+```text
+choose the certificate of the https, see create_certificate of the WebTool
+```
+
+Renvoie : bool (False if the class is locked or if the value is not a text)
+
+#### `set_applications_method`
+
+```python
+set_applications_method(applicationsMethod)
+```
+
+```text
+choose the method which gives the applications proposed to the visitors: a list of folders
+(the applications which are not authorized are never proposed)
+```
+
+Renvoie : bool (False if the class is locked or if the value is not a method)
+
+#### `start`
+
+```python
+start()
+```
+
+```text
+start the server in the background
+```
+
+Renvoie : bool (False if the class is locked, if the server is already started, or if the computer refuses: port already used, websockets not installed...)
+
+#### `is_started`
+
+```python
+is_started()
+```
+
+```text
+know if the server waits the visitors
+```
+
+Renvoie : bool
+
+#### `stop`
+
+```python
+stop()
+```
+
+```text
+stop the server and close the windows of the visitors
+```
+
+Renvoie : bool (False if the server was not started, or if it does not answer)
+
+#### `get_url`
+
+```python
+get_url()
+```
+
+```text
+get the address to write in a browser
+```
+
+Renvoie : str
+
+#### `check_visitor`
+
+```python
+check_visitor(userName: str, password: str, address: str)
+```
+
+```text
+check a visitor, before any other work: a daughter can write it again with its own accounts
+(userName is not used here: there is only one password for the house)
+```
+
+Renvoie : str (session given to the browser, "" if the visitor is refused)
+
+#### `get_waiting_time`
+
+```python
+get_waiting_time(userName: str, address: str)
+```
+
+```text
+know how long a visitor must wait after too many wrong passwords
+```
+
+Renvoie : int (in seconds, 0 if it can try)
+
+#### `create_session`
+
+```python
+create_session()
+```
+
+```text
+remember a visitor: its browser does not ask again the password during WEB_SESSION_DURATION
+```
+
+Renvoie : str
+
+#### `check_session`
+
+```python
+check_session(session: str)
+```
+
+```text
+recognize a visitor at each link
+```
+
+Renvoie : str (name of the user, "" if the session is unknown or finished)
+
+#### `answer_request`
+
+```python
+answer_request(connection, request)
+```
+
+```text
+method called before the opening of each link: it gives the page, or lets the page open its link
+```
+
+Renvoie : Response of websockets (None: the link can be opened)
+
+#### `serve_visitor`
+
+```python
+serve_visitor(connection)
+```
+
+```text
+work of the thread of a visitor: its password, the choice of an application, then its window
+```
+
+Renvoie : None
+
+#### `identify_visitor`
+
+```python
+identify_visitor(connection)
+```
+
+```text
+wait the session or the password of a visitor
+```
+
+Renvoie : bool (False if the visitor is refused: a message tells why)
+
+#### `get_applications`
+
+```python
+get_applications()
+```
+
+```text
+get the applications proposed to the visitors: only the authorized ones
+```
+
+Renvoie : dict ({name of the folder: (name of the application, folder)})
+
+#### `refuse`
+
+```python
+refuse(connection, textName: str)
+```
+
+```text
+tell to a visitor why it is refused
+```
+
+Renvoie : bool (False if the visitor left)
+
+#### `send_text`
+
+```python
+send_text(connection, message: dict)
+```
+
+```text
+send a message to the browser
+```
+
+Renvoie : bool (False if the visitor left)
+
+#### `send_content`
+
+```python
+send_content(connection, content)
+```
+
+```text
+send a text or a picture to the browser
+```
+
+Renvoie : bool (False if the visitor left)
+
+#### `receive_message`
+
+```python
+receive_message(connection, timeout: float = None)
+```
+
+```text
+wait a message of the browser
+```
+
+Renvoie : dict ({} if the visitor left, if it is too slow, or if the message is not conform)
+
+#### `open_window`
+
+```python
+open_window(connection, applicationDirectory: str, size: dict)
+```
+
+```text
+show an application to a visitor, in a new program, until one of them leaves
+```
+
+Renvoie : None
+
+#### `start_window`
+
+```python
+start_window(applicationDirectory: str, size: dict)
+```
+
+```text
+start the program which shows an application, without screen
+```
+
+Renvoie : subprocess.Popen (None if the program can not be started)
+
+#### `give_messages`
+
+```python
+give_messages(program: Popen, connection, size: dict)
+```
+
+```text
+give to the window what the visitor does, until one of them leaves
+```
+
+Renvoie : None
+
+#### `give_pictures`
+
+```python
+give_pictures(program: Popen, connection)
+```
+
+```text
+work of the thread which gives to the browser the pictures of the window, until one of them leaves
+```
+
+Renvoie : None
+
+#### `end_window`
+
+```python
+end_window(program: Popen)
+```
+
+```text
+end the program of a visitor: it stops when its input is closed, and it is killed if it does not answer
+```
+
+Renvoie : None
+
+**Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
+
+## WebWindow
+
+Fichier : [`classes/applications/web/webWindow.py`](../../../classes/applications/web/webWindow.py) · Hérite de : `MainClass`
+
+```text
+window of an application, shown in the browser of a visitor:
+
+    the application is not modified: same elements, same theme, same mods
+    each visitor has its own window, in its own program, started by the WebServer with webWindowLauncher.py:
+        1. Qt draws in memory: no screen is needed
+        2. the window is as high as its content, and the width is the one of the screen of the visitor: its browser scrolls it alone, without waiting
+        3. only the parts which changed are sent, in jpg
+        4. the touches and the texts of the visitor are given to the window, as those of a real finger and a real keyboard
+
+    this program speaks to the server by its input and its output: no port is opened
+    the data folder is shared with the application started on the computer: a value kept only in memory is not the same in the two windows
+
+    example of use (done by launch):
+        webWindow = WebWindow(readOnly=False)
+        webWindow.set_link(application, inputFile, outputFile)
+        application.run_for_visitor(webWindow)
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `launch` *(statique)*
+
+```python
+launch(applicationDirectory: str, authorizedChecksum: str)
+```
+
+```text
+method used by webWindowLauncher.py for show an application to one visitor, until it leaves
+(the content is checked just before the code is loaded: files changed after the authorization are never executed)
+```
+
+Renvoie : int (exit code of the program: APPLICATION\_SUCCESS\_CODE, APPLICATION\_FAILURE\_CODE or APPLICATION\_REFUSED\_CODE)
+
+#### `take_program_files` *(statique)*
+
+```python
+take_program_files()
+```
+
+```text
+method used by launch for keep the input and the output of the program for the server: the code of the user, and the programs that it starts, can not use them anymore
+```
+
+Renvoie : tuple (input file, output file)
+
+#### `set_link`
+
+```python
+set_link(application, inputFile, outputFile)
+```
+
+```text
+choose the application shown, and the two files which speak to the server
+```
+
+Renvoie : bool (False if the class is locked)
+
+#### `open`
+
+```python
+open(window)
+```
+
+```text
+method called by the application when its window is ready: it is shown in the browser, not on a screen
+```
+
+Renvoie : bool (False if the visitor already left, or if the window can not be created)
+
+#### `receive_message`
+
+```python
+receive_message()
+```
+
+```text
+wait the next message of the visitor
+```
+
+Renvoie : dict ({} if the visitor left)
+
+#### `listen_visitor`
+
+```python
+listen_visitor()
+```
+
+```text
+work of the thread which receives the messages of the visitor, until it leaves: the application then stops
+```
+
+Renvoie : None
+
+#### `use_message`
+
+```python
+use_message(message: dict)
+```
+
+```text
+give to the window what the visitor does, see read_window_message of the WebTool
+```
+
+Renvoie : bool (False if nothing was done)
+
+#### `refresh`
+
+```python
+refresh()
+```
+
+```text
+method called regularly: it sends to the browser what changed in the window
+```
+
+Renvoie : None
+
+#### `create_picture_message`
+
+```python
+create_picture_message(picture, areas: list)
+```
+
+```text
+gather in one message the parts of the window which changed
+(width and height of the picture, number of parts, then for each part: left, top, width, height, size of its data, data in jpg)
+```
+
+Renvoie : bytes
+
+#### `send_layout`
+
+```python
+send_layout()
+```
+
+```text
+send the places of the text fields and of the fixed part, if they changed
+(the browser puts a real field on each one: the keyboard of a phone opens by itself)
+```
+
+Renvoie : bool (False if the server is ended)
 
 ## WidgetLink
 
@@ -1231,6 +1716,19 @@ enable the mods authorized by the user, before the creation of the window
 
 Renvoie : None
 
+#### `run_for_visitor`
+
+```python
+run_for_visitor(webWindow)
+```
+
+```text
+method used by WebWindow for execute the application in a second program, for only one visitor: the window is shown in its browser
+(the application started by senna is not touched: this program does not write its running file, but the two share the data folder)
+```
+
+Renvoie : int (exit code of the program)
+
 #### `check_stop`
 
 ```python
@@ -1279,7 +1777,370 @@ get the path of the theme chosen by the user for all the applications
 
 Renvoie : str
 
-**Méthodes de ses mères réécrites par cette classe** : `prepare_start`, `receive_widget_change`, `on_start`
+**Méthodes de ses mères réécrites par cette classe** : `prepare_start`, `start_widget`, `receive_widget_change`, `on_start`
+
+## WebApplication
+
+Fichier : [`classes/applications/webApplication.py`](../../../classes/applications/webApplication.py) · Hérite de : `Application`
+
+```text
+application which shows the other applications in the browsers of the house:
+
+    the user opens it with webLauncher.py:
+        python webLauncher.py              only on this computer
+        python webLauncher.py --house      on all the computers and phones of the house, with https
+
+    the visitors see the applications of the home page (folder .senna/applications) which are authorized, and only those with a window
+    the data folder (.senna/web/data) contains the fingerprint of the password, and the certificate
+
+    another program can use it in the same way: homeAutomationSystem shows its applications with a daughter of this class
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `launch_web` *(statique)*
+
+```python
+launch_web(webDirectory: str = '', isOpenToTheHouse: bool = False, port: int = 8443, newPasswordIsAsked: bool = False)
+```
+
+```text
+method used by webLauncher.py for show the applications in the browsers, until ctrl+c
+(webDirectory: "" for the folder .senna/web of the user)
+```
+
+Renvoie : int (exit code of the program)
+
+#### `get_user_path` *(statique)*
+
+```python
+get_user_path(name: str)
+```
+
+```text
+get the path of a folder of senna in the folder of the user
+```
+
+Renvoie : str
+
+#### `set_start_choices`
+
+```python
+set_start_choices(isOpenToTheHouse: bool = False, port: int = 8443)
+```
+
+```text
+choose who can enter: only this computer, or all the computers and phones of the house
+```
+
+Renvoie : bool (False if the class is locked or if a value is not conform)
+
+#### `prepare_password`
+
+```python
+prepare_password(newPasswordIsAsked: bool = False)
+```
+
+```text
+create the password of the visitors, the first time or if the user asks a new one
+```
+
+Renvoie : str (new password, "" if the old one is kept or if the file can not be written)
+
+#### `prepare_certificate`
+
+```python
+prepare_certificate()
+```
+
+```text
+get the certificate of the https, created again if it ends soon or if the address of the computer changed
+```
+
+Renvoie : str (path of the file, "" if it can not be created)
+
+#### `create_server`
+
+```python
+create_server()
+```
+
+```text
+create the server, a daughter can write it again (example: with other accounts, see check_visitor of the WebServer)
+```
+
+Renvoie : WebServer
+
+#### `find_applications`
+
+```python
+find_applications()
+```
+
+```text
+find the applications of the user, the same as on the home page
+```
+
+Renvoie : list of str (folders)
+
+**Méthodes de ses mères réécrites par cette classe** : `on_start`, `on_stop`
+
+## WebTool
+
+Fichier : [`classes/tools/webTools/webTool.py`](../../../classes/tools/webTools/webTool.py) · Hérite de : `Tool`
+
+```text
+class contained all basic information/functionality of a web tool: the only class of senna which speaks to websockets, the library which speaks to the browsers:
+
+    example of use:
+        password = WebTool.create_password()
+        record = WebTool.create_password_record(password) -> only this record is kept in a file
+        WebTool.check_password(password, record) -> True
+
+    websockets is optional: python -m pip install websockets (without it, create_server returns None and senna continues)
+    all what comes from a browser is read here: read_message, read_visitor_size and read_window_message only keep the awaited values
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `check_password` *(statique)*
+
+```python
+check_password(password: str, record: dict)
+```
+
+```text
+check if a password is the one of a record, see create_password_record
+(slow on purpose: a program can not try a lot of passwords)
+```
+
+Renvoie : bool (False too if a value is not conform)
+
+#### `is_house_address` *(statique)*
+
+```python
+is_house_address(address: str)
+```
+
+```text
+know if a visitor is in the house: an address of internet is refused, even if the box of the house lets it enter
+```
+
+Renvoie : bool
+
+#### `is_web_installed` *(statique)*
+
+```python
+is_web_installed()
+```
+
+```text
+know if the library which speaks to the browsers (websockets) is installed on the computer
+```
+
+Renvoie : bool
+
+#### `is_certificate_usable` *(statique)*
+
+```python
+is_certificate_usable(filePath: str, address: str)
+```
+
+```text
+know if a certificate can still be used by the computer
+```
+
+Renvoie : bool (False if the file is not a certificate, if it ends soon, or if the address of the computer changed)
+
+#### `get_house_address` *(statique)*
+
+```python
+get_house_address()
+```
+
+```text
+get the address of the computer in the house
+(nothing is sent: the computer only chooses its network card)
+```
+
+Renvoie : str (WEB\_LOCAL\_ADDRESS if there is no network)
+
+#### `get_window_command` *(statique)*
+
+```python
+get_window_command(applicationDirectory: str)
+```
+
+```text
+get the command which shows an authorized application to a visitor, in its own program
+(the authorized checksum is in the command: the program refuses files changed after the authorization)
+```
+
+Renvoie : list of str (\[\] if the application is not conform or not authorized)
+
+#### `create_password` *(statique)*
+
+```python
+create_password()
+```
+
+```text
+create a password by chance, easy to write on a phone (example: 3f2a-91bc-04d7-e85c)
+```
+
+Renvoie : str
+
+#### `create_password_record` *(statique)*
+
+```python
+create_password_record(password: str)
+```
+
+```text
+get what must be kept in a file for recognize a password: the password itself is never written
+```
+
+Renvoie : dict ({} if the password is not conform)
+
+#### `calculate_fingerprint` *(statique)*
+
+```python
+calculate_fingerprint(password: str, salt: bytes)
+```
+
+```text
+method used by the tool for calculate the fingerprint of a password
+```
+
+Renvoie : bytes
+
+#### `write_private_file` *(statique)*
+
+```python
+write_private_file(filePath: str, content: bytes)
+```
+
+```text
+write a file that only the user can read
+```
+
+Renvoie : bool
+
+#### `create_certificate` *(statique)*
+
+```python
+create_certificate(filePath: str, address: str)
+```
+
+```text
+create the certificate of the https, with its key, in a file that only the user can read
+(the browser warns the first time: nobody else guarantees this certificate)
+```
+
+Renvoie : bool
+
+#### `read_message` *(statique)*
+
+```python
+read_message(text)
+```
+
+```text
+read a message of a browser: a dict in json
+```
+
+Renvoie : dict ({} if the message is not conform)
+
+#### `read_number` *(statique)*
+
+```python
+read_number(value, minimum, maximum)
+```
+
+```text
+read a number given by a browser, always kept between two limits
+```
+
+Renvoie : float (minimum if the value is not a number)
+
+#### `read_visitor_size` *(statique)*
+
+```python
+read_visitor_size(message: dict)
+```
+
+```text
+read the size of the screen of a visitor: a false value can not fill the memory of the computer
+```
+
+Renvoie : dict (width and height: int, pixelRatio: float)
+
+#### `read_window_message` *(statique)*
+
+```python
+read_window_message(message: dict)
+```
+
+```text
+read a message that a browser sends to its window: only the awaited messages and values are kept
+    - seen: the browser showed a picture
+    - size: the size of the screen changed
+    - touch: a finger touches the window
+    - text: the user writes in a field
+```
+
+Renvoie : dict ({} if the message is not conform)
+
+#### `send_to_program` *(statique)*
+
+```python
+send_to_program(outputFile, content: bytes)
+```
+
+```text
+send a message to the other program: its size, then its content
+```
+
+Renvoie : bool (False if the other program is ended)
+
+#### `receive_from_program` *(statique)*
+
+```python
+receive_from_program(inputFile)
+```
+
+```text
+read a message of the other program: it waits the message
+```
+
+Renvoie : bytes (None if the other program is ended, or if the message is not conform)
+
+#### `create_server` *(statique)*
+
+```python
+create_server(visitorMethod, requestMethod, address: str, port: int, certificatePath: str = '')
+```
+
+```text
+wait the browsers on a port of the computer
+    - visitorMethod: method which receives the link of each visitor, in its own thread
+    - requestMethod: method which answers before the opening of the link (example: gives the page)
+    - certificatePath: certificate of the https ("" for http: only for the computer itself)
+```
+
+Renvoie : Server of websockets, its method serve\_forever waits the browsers (None if websockets is not installed, or if the computer refuses)
+
+#### `create_page_answer` *(statique)*
+
+```python
+create_page_answer(content: bytes)
+```
+
+```text
+give the page to the browser: another web site can not show it in its own page, nor add a code in it
+```
+
+Renvoie : Response of websockets (None if websockets is not installed)
 
 ## WidgetClient
 

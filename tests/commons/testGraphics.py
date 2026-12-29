@@ -31,6 +31,8 @@ class GraphicTests:
     """
     def setUp(self):
         assert QtTool.create_application("senna tests") == True
+        # a stop asked by the previous test, and not yet received, would close the window of this one
+        QtTool.refresh_application()
         self.directory = tempfile.mkdtemp()
         self.receivedErrors = []
         self.gestures = []

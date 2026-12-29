@@ -26,6 +26,7 @@ class Test_graphicApplication_u(GraphicApplicationTests, CommonClassTests_u, uni
                 stop asked before the opening
                 no screen
                 get_user_theme_path
+                run_for_visitor
     """
 
     coreClass = GraphicApplication
@@ -106,3 +107,23 @@ class Test_graphicApplication_u(GraphicApplicationTests, CommonClassTests_u, uni
         path = self.userThemeMethod(self.instance)
         assert os.path.basename(path) == GRAPHIC_THEME_FILE_NAME
         assert os.path.basename(os.path.dirname(path)) == SENNA_USER_FOLDER_NAME
+
+    def test_run_for_visitor(self):
+        # the visitor leaves immediately
+        webWindow = mock.Mock()
+        webWindow.open.side_effect = lambda window: self.instance.ask_stop()
+        assert self.instance.run_for_visitor(webWindow) == APPLICATION_SUCCESS_CODE
+        assert webWindow.open.call_count == 1
+        assert os.path.exists(self.instance.get_data_path(APPLICATION_RUNNING_FILE_NAME)) == False
+
+        # the widget is created for the methods of the user, but not given to the home page
+        assert self.instance.start_widget() == False
+        with mock.patch.object(self.instance, "create_widget", return_value=mock.Mock()):
+            assert self.instance.start_widget() == True
+        assert self.instance._widgetServer is None
+
+    def test_run_for_visitor_with_errors(self):
+        with mock.patch.object(self.instance, "on_start", side_effect=RuntimeError("first")), mock.patch.object(self.instance, "on_stop", side_effect=RuntimeError("second")):
+            assert self.instance.run_for_visitor(mock.Mock()) == APPLICATION_FAILURE_CODE
+
+        assert all(text in self.read_log(self.instance) for text in ("first", "second"))

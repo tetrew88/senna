@@ -19,6 +19,7 @@ class Test_pagedWindow_u(CommonElementTests_u, unittest.TestCase):
                 side bar
                 redraw all
                 no window
+                layout for a visitor
     """
 
     coreClass = PagedWindow
@@ -127,3 +128,21 @@ class Test_pagedWindow_u(CommonElementTests_u, unittest.TestCase):
 
         with mock.patch.object(QtTool, "create_window", return_value=None):
             assert self.instance.create_widget() is None
+
+    def test_visitor_layout(self):
+        window = self.create_pages()
+        window.set_visitor_size(600, 400)
+        window.open()
+        window.set_visitor_size(600, 400)
+        layout = window.get_visitor_layout()
+        assert layout["page"] == window.windowPage
+        assert layout["fixedWidth"] > 0
+
+        # a high page: the bar keeps the height of the screen
+        window.add_page_element(window.windowPage, GraphicElement.get_element_class("Button")(elementName="high", inputText="a", elementRows=20, readOnly=False))
+        assert QtTool.get_widget_size(window.get_widget())[1] > 1000
+        assert QtTool.get_widget_size(window._sideBar.get_widget())[1] < 400
+        assert window.get_content_size() == (600 - layout["fixedWidth"], 400)
+        window.show_side_bar(False)
+        assert window.get_visitor_layout()["fixedWidth"] == 0
+        window.remove_widget()

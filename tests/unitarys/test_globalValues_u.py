@@ -30,6 +30,7 @@ class Test_globalValues_u(unittest.TestCase):
                 application values
                 widget values
                 home page values
+                web values
                 mod values
                 network values
                 message values
@@ -166,6 +167,14 @@ class Test_globalValues_u(unittest.TestCase):
         assert all(len(color) == 7 and color[0] == "#" for color in globalValues.HOME_COLORS)
         assert (len(globalValues.HOME_DAYS), len(globalValues.HOME_MONTHS)) == (7, 12)
         assert list(globalValues.HOME_MESSAGE_ICONS) == globalValues.GRAPHIC_ALERT_LEVELS
+
+    def test_web_values(self):
+        # closed by default: only the computer itself
+        assert globalValues.WEB_LOCAL_ADDRESS == "127.0.0.1"
+        assert globalValues.WEB_FILE_PERMISSIONS == 0o600
+        assert globalValues.WEB_PICTURE_MARK != globalValues.WEB_TEXT_MARK
+        # the password created by senna is long enough
+        assert globalValues.WEB_PASSWORD_GROUPS * globalValues.WEB_PASSWORD_GROUP_SIZE >= 8
 
     def test_mod_values(self):
         assert globalValues.SENNA_VERSION == "1.0.0"

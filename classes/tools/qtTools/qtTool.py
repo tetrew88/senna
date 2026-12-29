@@ -11,8 +11,8 @@ import traceback
 # Qt draws the windows: a computer without screen (example: a small server) can use senna without it
 try:
     import PySide6
-    from PySide6.QtCore import QObject, QPointF, QRectF, Qt, QThread, QTimer, Signal
-    from PySide6.QtGui import QColor, QFont, QFontDatabase, QFontMetricsF, QInputDevice, QLinearGradient, QPainter, QPen, QPixmap, QPolygonF, QRadialGradient
+    from PySide6.QtCore import QBuffer, QByteArray, QEvent, QIODevice, QObject, QPoint, QPointF, QRectF, Qt, QThread, QTimer, Signal
+    from PySide6.QtGui import QColor, QFont, QFontDatabase, QFontMetricsF, QImage, QInputDevice, QLinearGradient, QMouseEvent, QPainter, QPen, QPixmap, QPolygonF, QRadialGradient, QRegion
     from PySide6.QtWidgets import QApplication, QFileDialog, QFrame, QLineEdit, QScrollArea, QScroller, QScrollerProperties, QWidget
     QT_IS_INSTALLED = True
 except ImportError:
@@ -28,11 +28,14 @@ from globalValues import GRAPHIC_TEXT_MAX_LENGTH
 from globalValues import GRAPHIC_WINDOW_HEIGHT
 from globalValues import GRAPHIC_WINDOW_WIDTH
 from globalValues import MAX_GRAPHIC_SIZE
+from globalValues import TOUCH_CANCEL
 from globalValues import TOUCH_DRAG
 from globalValues import TOUCH_LONG_PRESS
 from globalValues import TOUCH_LONG_PRESS_DURATION
 from globalValues import TOUCH_PRESS
 from globalValues import TOUCH_RELEASE
+from globalValues import WEB_PICTURE_QUALITY
+from globalValues import WEB_SQUARE_SIZE
 from classes.tools.tool import *
 from classes.tools.touchTools.touchTool import TouchTool
 
@@ -203,6 +206,39 @@ if QT_IS_INSTALLED:
         def cancel_touch(self):
             self.longPressTimer.stop()
             self.startPoint = None
+
+
+    class QtDrawingListener(QObject):
+        """
+            listener of the drawings of a window without screen: it notes the places which changed, draw_window_changes draws them one time in its picture
+            (it listens the whole application: an element can be added in the window at any time)
+        """
+        def __init__(self, window: QWidget):
+            QObject.__init__(self, window)
+            self.window = window
+            self.picture = QImage()
+            self.changedRegion = QRegion(window.rect())
+            self.isDrawing = False
+            QApplication.instance().installEventFilter(self)
+
+        def note_change(self, widget: QWidget, region):
+            self.changedRegion += region.translated(widget.mapTo(self.window, QPoint(0, 0)))
+
+        def eventFilter(self, widget, event):
+            isRefused = False
+
+            # (getattr: at the end of the program, python can empty the listener before Qt deletes the window)
+            if getattr(self, "isDrawing", True) == False and event.type() in (QEvent.Type.Paint, QEvent.Type.Move, QEvent.Type.Resize):
+                if widget.isWidgetType() and widget.window() is self.window:
+                    if event.type() == QEvent.Type.Paint:
+                        # Qt wants to draw on a screen which does not exist: the work would be done two times
+                        self.note_change(widget, event.region())
+                        isRefused = True
+                    elif widget is not self.window:
+                        # the old place of the widget must be drawn again too
+                        self.note_change(widget.parentWidget(), QRegion(widget.parentWidget().rect()))
+
+            return isRefused
 
 class QtTool(Tool):
     """
@@ -390,6 +426,19 @@ class QtTool(Tool):
                         set_scroll_height: method used for choose the height of the content of a scroll area, never lower than the area (return: bool)
                         scroll_to_top: method used for show the beginning of a scroll area (return: bool)
                         enable_touch_scroll: method used for scroll the content of a scroll area with the finger, like on a phone (return: bool)
+
+                    distant window methods (window shown in a browser, see WebWindow):
+                        listen_drawing: method used for follow the changes of a window without screen: draw_window_changes gives them (return: QtDrawingListener (None if the value is not a window))
+                        stop_listen_drawing: method used for stop following the changes of a window (return: bool)
+                        draw_window_changes: method used for draw in the picture of the listener the places of the window which changed since the last call (return: list of tuple (left, top, width, height))
+                        get_picture_size: method used for get the size of a picture, in points of the screen (return: tuple ((width, height), (0, 0) if the value is not a picture))
+                        get_changed_areas: method used for compare two pictures of the same size, by squares (return: list of tuple (left, top, width, height))
+                        compress_picture: method used for transform a part of a picture in the format jpg (return: bytes (b"" if a value is not conform))
+                        resize_widget: method used for change the size of a window (return: bool)
+                        give_touch: method used for give to a window the touch of a finger which is on another screen (return: bool (False if a value is not conform))
+                        get_text_fields: method used for get the fields of a window where the user can write (return: list of QLineEdit)
+                        describe_text_field: method used for get the place and the text of a field, a hidden text (example: a password) is never given (return: dict ({} if a value is not conform))
+                        write_text_field: method used for write in a field like the user does: the changeMethod is called (return: bool)
 
                     draw methods:
                         draw_rectangle: method used for draw a full rectangle (return: bool)
@@ -1311,6 +1360,260 @@ class QtTool(Tool):
             properties.setScrollMetric(QScrollerProperties.ScrollMetric.MousePressEventDelay, 0.0)
             scroller.setScrollerProperties(properties)
             success = QScroller.hasScroller(widget)
+
+        return success
+
+    """distant window methods"""
+    @staticmethod
+    def listen_drawing(window):
+        """
+            method used for follow the changes of a window without screen: draw_window_changes gives them
+            (Qt does not draw the window itself anymore: do not use it for a window shown on a real screen)
+
+                return:
+                    QtDrawingListener (None if the value is not a window)
+        """
+        listener = None
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(window) and window.isWindow():
+            listener = QtDrawingListener(window)
+
+        return listener
+
+    @staticmethod
+    def stop_listen_drawing(listener):
+        """
+            method used for stop following the changes of a window
+
+                return:
+                    bool
+        """
+        success = False
+
+        if QtTool.is_window_thread() and QtTool.check_attribute_type_conformity(listener, QtDrawingListener):
+            QApplication.instance().removeEventFilter(listener)
+            success = True
+
+        return success
+
+    @staticmethod
+    def draw_window_changes(listener, squareSize: int = WEB_SQUARE_SIZE):
+        """
+            method used for draw in the picture of the listener the places of the window which changed since the last call
+            (the picture is compared by squares: a place drawn again with the same colors is not given)
+
+                return:
+                    list of tuple (left, top, width, height), in points of the picture (all the picture the first time, or if the size of the window changed)
+        """
+        areas = []
+
+        if QtTool.is_window_thread() and QtTool.check_attribute_type_conformity(listener, QtDrawingListener) and QtTool.check_widget_conformity(listener.window):
+            window = listener.window
+            ratio = window.devicePixelRatioF()
+            size = window.size() * ratio
+            pictureIsNew = listener.picture.size() != size
+
+            if pictureIsNew:
+                listener.picture = QImage(size, QImage.Format.Format_RGB32)
+                listener.picture.setDevicePixelRatio(ratio)
+                listener.changedRegion = QRegion(window.rect())
+
+            region = listener.changedRegion.intersected(QRegion(window.rect()))
+            listener.changedRegion = QRegion()
+
+            if region.isEmpty() == False:
+                place = region.boundingRect()
+                left, top = round(place.x() * ratio), round(place.y() * ratio)
+                area = (left, top, min(round(place.width() * ratio), size.width() - left), min(round(place.height() * ratio), size.height() - top))
+                lastPicture = listener.picture.copy(*area)
+                listener.isDrawing = True
+
+                try:
+                    window.render(listener.picture, place.topLeft(), region)
+                finally:
+                    listener.isDrawing = False
+
+                if pictureIsNew:
+                    areas = [area]
+                else:
+                    areas = [(left + changedArea[0], top + changedArea[1]) + changedArea[2:] for changedArea in QtTool.get_changed_areas(listener.picture.copy(*area), lastPicture, squareSize)]
+
+        return areas
+
+    @staticmethod
+    def get_picture_size(picture):
+        """
+            method used for get the size of a picture, in points of the screen
+
+                return:
+                    tuple ((width, height), (0, 0) if the value is not a picture)
+        """
+        size = (0, 0)
+
+        if QtTool.is_qt_installed() and QtTool.check_attribute_type_conformity(picture, QImage):
+            size = (picture.width(), picture.height())
+
+        return size
+
+    @staticmethod
+    def get_changed_areas(picture, lastPicture, squareSize: int = WEB_SQUARE_SIZE):
+        """
+            method used for compare two pictures of the same size, by squares
+
+                return:
+                    list of tuple (left, top, width, height) ([] if the pictures are the same, or if they can not be compared)
+        """
+        areas = []
+        width, height = QtTool.get_picture_size(picture)
+
+        if QtTool.get_picture_size(lastPicture) == (width, height) and QtTool.check_attribute_type_conformity(squareSize, int) and squareSize > 0:
+            for top in range(0, height, squareSize):
+                bandHeight = min(squareSize, height - top)
+                columns = []
+
+                # the whole band first: most of the time, nothing changed in it
+                if picture.copy(0, top, width, bandHeight) != lastPicture.copy(0, top, width, bandHeight):
+                    for left in range(0, width, squareSize):
+                        square = (left, top, min(squareSize, width - left), bandHeight)
+
+                        if picture.copy(*square) != lastPicture.copy(*square):
+                            columns.append(left)
+
+                if columns != []:
+                    left, right = columns[0], min(columns[-1] + squareSize, width)
+
+                    # same columns as the band above: only one area
+                    if areas != [] and (areas[-1][0], areas[-1][2]) == (left, right - left) and areas[-1][1] + areas[-1][3] == top:
+                        areas[-1] = (left, areas[-1][1], right - left, areas[-1][3] + bandHeight)
+                    else:
+                        areas.append((left, top, right - left, bandHeight))
+
+        return areas
+
+    @staticmethod
+    def compress_picture(picture, area: tuple, quality: int = WEB_PICTURE_QUALITY):
+        """
+            method used for transform a part of a picture in the format jpg
+            (quality: from 0 to 100)
+
+                return:
+                    bytes (b"" if a value is not conform)
+        """
+        data = b""
+
+        if QtTool.get_picture_size(picture) != (0, 0) and QtTool.check_area_conformity(area) and QtTool.check_attribute_type_conformity(quality, int) and 0 <= quality <= 100:
+            content = QByteArray()
+            buffer = QBuffer(content)
+            buffer.open(QIODevice.OpenModeFlag.WriteOnly)
+
+            if picture.copy(*[int(value) for value in area]).save(buffer, "JPG", quality):
+                data = content.data()
+
+        return data
+
+    @staticmethod
+    def resize_widget(widget, width, height):
+        """
+            method used for change the size of a window
+
+                return:
+                    bool
+        """
+        success = False
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(widget) and QtTool.check_size_conformity(width) and QtTool.check_size_conformity(height):
+            widget.resize(round(width), round(height))
+            success = True
+
+        return success
+
+    @staticmethod
+    def give_touch(window, gesture: str, point: tuple):
+        """
+            method used for give to a window the touch of a finger which is on another screen
+            (gesture: TOUCH_PRESS, TOUCH_DRAG, TOUCH_RELEASE, or TOUCH_CANCEL if the finger is used for something else; point: (x, y) in the window)
+
+                return:
+                    bool (False if a value is not conform)
+        """
+        success = False
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(window) and window.windowHandle() is not None:
+            if gesture in (TOUCH_PRESS, TOUCH_DRAG, TOUCH_RELEASE, TOUCH_CANCEL) and TouchTool.check_point_conformity(point):
+                eventType, button, pressedButton = {
+                    TOUCH_PRESS: (QEvent.Type.MouseButtonPress, Qt.MouseButton.LeftButton, Qt.MouseButton.LeftButton),
+                    TOUCH_DRAG: (QEvent.Type.MouseMove, Qt.MouseButton.NoButton, Qt.MouseButton.LeftButton),
+                    TOUCH_RELEASE: (QEvent.Type.MouseButtonRelease, Qt.MouseButton.LeftButton, Qt.MouseButton.NoButton),
+                    TOUCH_CANCEL: (QEvent.Type.MouseButtonRelease, Qt.MouseButton.LeftButton, Qt.MouseButton.NoButton)
+                }[gesture]
+                place = QPointF(*point)
+
+                # very far from the window, as Qt does: no element is touched, see end_touch of the listener
+                if gesture == TOUCH_CANCEL:
+                    place = QPointF(-10 * MAX_GRAPHIC_SIZE, -10 * MAX_GRAPHIC_SIZE)
+
+                event = QMouseEvent(eventType, place, place, button, pressedButton, Qt.KeyboardModifier.NoModifier)
+                # the scroll of the page uses this time for know the speed of the finger
+                event.setTimestamp(int(time.monotonic() * 1000))
+                QApplication.sendEvent(window.windowHandle(), event)
+                success = True
+
+        return success
+
+    @staticmethod
+    def get_text_fields(window):
+        """
+            method used for get the fields of a window where the user can write
+
+                return:
+                    list of QLineEdit
+        """
+        fields = []
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(window):
+            fields = [field for field in window.findChildren(QLineEdit) if field.isVisible() and field.isEnabled()]
+
+        return fields
+
+    @staticmethod
+    def describe_text_field(window, field):
+        """
+            method used for get the place and the text of a field, a hidden text (example: a password) is never given
+
+                return:
+                    dict ({} if a value is not conform)
+        """
+        description = {}
+
+        if field in QtTool.get_text_fields(window):
+            place = field.mapTo(window, QPoint(0, 0))
+            isHidden = field.echoMode() != QLineEdit.EchoMode.Normal
+            description = {
+                "area": [place.x(), place.y(), field.width(), field.height()],
+                "isHidden": isHidden,
+                "text": "" if isHidden else field.text()
+            }
+
+        return description
+
+    @staticmethod
+    def write_text_field(field, text: str):
+        """
+            method used for write in a field like the user does: the changeMethod is called
+
+                return:
+                    bool
+        """
+        success = False
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(field) and QtTool.check_attribute_type_conformity(field, QLineEdit) and QtTool.check_attribute_type_conformity(text, str):
+            text = text[:field.maxLength()]
+
+            if field.isEnabled() and field.text() != text:
+                field.setText(text)
+                field.textEdited.emit(field.text())
+
+            success = field.isEnabled()
 
         return success
 

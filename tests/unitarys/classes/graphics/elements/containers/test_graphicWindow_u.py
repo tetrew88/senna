@@ -15,6 +15,8 @@ class Test_graphicWindow_u(CommonElementTests_u, unittest.TestCase):
             test list (in addition to the inherited tests):
                 open and close
                 get content area
+                size of a visitor
+                maximum height for a visitor
     """
 
     coreClass = GraphicWindow
@@ -38,3 +40,39 @@ class Test_graphicWindow_u(CommonElementTests_u, unittest.TestCase):
         margin = GRAPHIC_THEME_SIZES["margin"]
         assert self.instance.get_content_widget() is None
         assert self.instance.get_content_area(300, 200) == (margin, margin, 300 - 2 * margin, 200 - 2 * margin)
+
+    def test_visitor_size(self):
+        assert self.instance.get_visible_height(200) == 200
+        assert self.instance.get_visitor_layout() == {"fixedWidth": 0, "page": ""}
+        assert (self.instance.set_visitor_size(0, 100), self.instance.set_visitor_size(300, "1")) == (False, False)
+        assert self.instance.set_visitor_size(300, 200) == True
+        assert self.instance.get_visible_height(5000) == 200
+
+        # never in full screen: there is no screen
+        self.instance.windowIsFullScreen = True
+        assert self.instance.open() == True
+        assert self.instance.set_visitor_size(300, 200) == True
+        assert QtTool.get_widget_size(self.instance.get_widget()) == (300, 200)
+
+        for number in range(12):
+            self.instance.add_element(GraphicElement.get_element_class("Button")(elementName=f"visitor{number}", inputText="a", elementRows=2, readOnly=False))
+
+        # the window is as high as its content, but the sizes of the elements are those of the screen of the visitor
+        height = QtTool.get_widget_size(self.instance.get_widget())[1]
+        assert height > 400
+        assert self.instance.get_content_size()[1] == 200
+        assert GraphicElement.displayScale == GRAPHIC_MINIMUM_SCALE
+
+        for number in range(12):
+            self.instance.remove_element(f"visitor{number}")
+
+        assert QtTool.get_widget_size(self.instance.get_widget()) == (300, 200)
+
+    def test_visitor_maximum_height(self):
+        self.instance.set_visitor_size(300, 200)
+        self.instance.open()
+
+        for number in range(20):
+            self.instance.add_element(GraphicElement.get_element_class("Button")(elementName=f"high{number}", inputText="a", elementRows=20, readOnly=False))
+
+        assert QtTool.get_widget_size(self.instance.get_widget())[1] == WEB_MAXIMUM_PAGE_HEIGHT

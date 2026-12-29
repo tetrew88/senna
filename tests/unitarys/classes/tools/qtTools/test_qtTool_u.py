@@ -8,6 +8,7 @@ import warnings
 from unittest import mock
 
 """core imports"""
+from globalValues import TOUCH_TAP
 from tests.commons.testGraphics import *
 from tests.commons.commonClassTests_u import *
 
@@ -53,6 +54,10 @@ class Test_qtTool_u(GraphicTests, CommonClassTests_u, unittest.TestCase):
                 pictures
                 other threads
                 Qt not installed
+                draw_window_changes
+                pictures of a distant window
+                give_touch
+                distant text fields
     """
 
     coreClass = QtTool
@@ -647,6 +652,108 @@ class Test_qtTool_u(GraphicTests, CommonClassTests_u, unittest.TestCase):
         assert (QtTool.delete_widget(widget), QtTool.delete_widget(None)) == (True, False)
         QtTool.delete_widget(window)
 
+    """distant window methods"""
+    def create_drawn_window(self):
+        """
+            method used for create a window with a red square, whose color can be changed
+        """
+        self.color = "#ff0000"
+        window = QtTool.create_window("distant", 200, 150, drawMethod=lambda painter, width, height: QtTool.draw_rectangle(painter, (0, 0, width, height), "#000000"))
+        square = QtTool.create_widget(window, drawMethod=lambda painter, width, height: QtTool.draw_rectangle(painter, (0, 0, width, height), self.color))
+        QtTool.place_widget(square, (100, 70, 20, 20))
+        QtTool.show_widget(window)
+        self.addCleanup(QtTool.delete_widget, window)
+
+        return window, square
+
+    def test_draw_window_changes(self):
+        window, square = self.create_drawn_window()
+        listener = QtTool.listen_drawing(window)
+        assert QtTool.draw_window_changes(listener) == [(0, 0, 200, 150)]
+        assert QtTool.get_picture_size(listener.picture) == (200, 150)
+        assert listener.picture.pixelColor(110, 80).name() == "#ff0000"
+        assert QtTool.draw_window_changes(listener) == []
+
+        # a new color: only its place is given
+        self.color = "#00ff00"
+        QtTool.redraw_widget(square)
+        areas = []
+        assert self.wait_for(lambda: areas.extend(QtTool.draw_window_changes(listener)) or areas != []) == True
+        left, top, width, height = areas[0]
+        assert (len(areas), width <= WEB_SQUARE_SIZE, height <= WEB_SQUARE_SIZE) == (1, True, True)
+        assert left <= 100 and top <= 70 and left + width >= 120 and top + height >= 90
+        assert listener.picture.pixelColor(110, 80).name() == "#00ff00"
+
+        # drawn again with the same color: nothing to give
+        QtTool.redraw_widget(square)
+        self.wait_for(lambda: False, 0.05)
+        assert QtTool.draw_window_changes(listener) == []
+
+        # moved: its old place is drawn again
+        QtTool.place_widget(square, (10, 10, 20, 20))
+        self.wait_for(lambda: False, 0.05)
+        assert QtTool.draw_window_changes(listener) != []
+        assert [listener.picture.pixelColor(*point).name() for point in ((110, 80), (15, 15))] == ["#000000", "#00ff00"]
+
+        # new size: all the picture is given
+        assert QtTool.resize_widget(window, 220, 150) == True
+        assert QtTool.draw_window_changes(listener) == [(0, 0, 220, 150)]
+        assert (QtTool.stop_listen_drawing(listener), QtTool.stop_listen_drawing(None)) == (True, False)
+        assert (QtTool.listen_drawing(square), QtTool.listen_drawing(None), QtTool.draw_window_changes(None)) == (None, None, [])
+        assert (QtTool.resize_widget(None, 10, 10), QtTool.resize_widget(window, -1, 10)) == (False, False)
+
+    def test_pictures_of_a_distant_window(self):
+        def create(points):
+            picture = QImage(200, 150, QImage.Format.Format_RGB32)
+            picture.fill(QColor("#000000"))
+
+            for point in points:
+                picture.setPixelColor(*point, QColor("#ffffff"))
+
+            return picture
+
+        for points, areas in [([], []), ([(0, 0)], [(0, 0, 64, 64)]), ([(199, 149)], [(192, 128, 8, 22)]), ([(70, 10), (70, 70)], [(64, 0, 64, 128)]), ([(70, 10), (5, 70)], [(64, 0, 64, 64), (0, 64, 64, 64)])]:
+            assert QtTool.get_changed_areas(create(points), create([])) == areas, points
+
+        assert QtTool.get_changed_areas(create([(0, 0)]), create([]), 0) == []
+        assert QtTool.get_changed_areas(create([]), None) == []
+        assert QtTool.get_picture_size(None) == (0, 0)
+        assert QtTool.compress_picture(create([]), (0, 0, 64, 64))[:2] == b"\xff\xd8"
+        assert (QtTool.compress_picture(None, (0, 0, 1, 1)), QtTool.compress_picture(create([]), (0, 0, 64, 64), 101)) == (b"", b"")
+
+    def test_give_touch(self):
+        window = self.create_listened_widget()
+        assert QtTool.give_touch(window, TOUCH_PRESS, (10, 10)) == True
+        assert QtTool.give_touch(window, TOUCH_RELEASE, (10, 10)) == True
+        assert self.get_gestures_names() == [TOUCH_PRESS, TOUCH_TAP, TOUCH_RELEASE]
+
+        # the finger is used for something else: nothing is touched
+        self.gestures.clear()
+        QtTool.give_touch(window, TOUCH_PRESS, (10, 10))
+        QtTool.give_touch(window, TOUCH_DRAG, (10, 40))
+        QtTool.give_touch(window, TOUCH_CANCEL, (10, 40))
+        assert self.get_gestures_names() == [TOUCH_PRESS, TOUCH_DRAG, TOUCH_RELEASE]
+
+        for values in ((None, TOUCH_PRESS, (1, 1)), (window, "other", (1, 1)), (window, TOUCH_PRESS, (1, None))):
+            assert QtTool.give_touch(*values) == False
+
+    def test_distant_text_fields(self):
+        window = QtTool.create_window("distant", 200, 150)
+        texts = []
+        field = QtTool.create_text_field(window, "one", maxLength=5, changeMethod=texts.append)
+        QtTool.place_widget(field, (10, 20, 100, 30))
+        hiddenField = QtTool.create_text_field(window, "secret", isHidden=True)
+        QtTool.show_widget(window)
+        self.addCleanup(QtTool.delete_widget, window)
+        assert QtTool.get_text_fields(window) == [field, hiddenField]
+        assert QtTool.describe_text_field(window, field) == {"area": [10, 20, 100, 30], "isHidden": False, "text": "one"}
+        assert QtTool.describe_text_field(window, hiddenField)["text"] == ""
+        assert (QtTool.write_text_field(field, "one"), QtTool.write_text_field(field, "long text")) == (True, True)
+        assert texts == ["long "]
+        QtTool.enable_widget(field, False)
+        assert QtTool.write_text_field(field, "two") == False
+        assert (QtTool.get_text_fields(window), QtTool.describe_text_field(window, field)) == ([hiddenField], {})
+        assert (QtTool.write_text_field(None, "a"), QtTool.write_text_field(hiddenField, 1), QtTool.get_text_fields(None)) == (False, False, [])
 
 class Test_qtTool_without_qt_u(unittest.TestCase):
     """
@@ -676,7 +783,9 @@ class Test_qtTool_without_qt_u(unittest.TestCase):
 
         for result in (tool.is_application_created(), tool.is_window_thread(), tool.is_touch_screen_available(), tool.stop_application(), tool.refresh_application(),
                        tool.call_in_window(print), tool.stop_timer(None), tool.show_widget(None), tool.listen_touch(None, print), tool.draw_rectangle(None, (0, 0, 1, 1), "#ffffff"),
-                       tool.draw_text(None, (0, 0, 1, 1), "a", "#ffffff"), tool.draw_picture(None, (0, 0, 1, 1), None), tool.check_painter_conformity(None), tool.check_widget_conformity(None)):
+                       tool.draw_text(None, (0, 0, 1, 1), "a", "#ffffff"), tool.draw_picture(None, (0, 0, 1, 1), None), tool.check_painter_conformity(None), tool.check_widget_conformity(None),
+                       tool.stop_listen_drawing(None), tool.resize_widget(None, 1, 1), tool.give_touch(None, TOUCH_PRESS, (1, 1)), tool.write_text_field(None, "a")):
             assert result == False
-        for result in (tool.create_widget(), tool.create_window("a"), tool.start_timer(print, 1), tool.create_picture(1, 1, print), tool.load_picture(path), tool.get_color("#ffffff"), tool.get_font(10)):
+        for result in (tool.create_widget(), tool.create_window("a"), tool.start_timer(print, 1), tool.create_picture(1, 1, print), tool.load_picture(path), tool.get_color("#ffffff"), tool.get_font(10), tool.listen_drawing(None)):
             assert result is None
+        assert (tool.draw_window_changes(None), tool.get_text_fields(None), tool.describe_text_field(None, None), tool.compress_picture(None, (0, 0, 1, 1))) == ([], [], {}, b"")

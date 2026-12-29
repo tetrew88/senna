@@ -2,7 +2,9 @@
 import os
 
 """core imports"""
+from globalValues import APPLICATION_FAILURE_CODE
 from globalValues import APPLICATION_STOP_CHECK_INTERVAL
+from globalValues import APPLICATION_SUCCESS_CODE
 from globalValues import BASIC_APPLICATION_START_FILE
 from globalValues import BASIC_APPLICATION_VERSION
 from globalValues import GRAPHIC_MODS_FOLDER_NAME
@@ -141,7 +143,11 @@ class GraphicApplication(Application):
 
                 widget methods:
                     prepare_start: method used by run before on_start: the widget is created later by on_start, it can need the mods (return: None)
+                    start_widget: method used for give the widget to the home page; in the browser of a visitor, it is created but not given (return: bool (False if the application has no widget))
                     receive_widget_change: method called when the user touches the widget on the home page: the main thread does the work, as for a touch on the window (return: None)
+
+                web methods:
+                    run_for_visitor: method used by WebWindow for execute the application in a second program, for only one visitor: the window is shown in its browser (return: int (exit code of the program))
 
                 window methods:
                     on_start: work of the application: it enables the mods, creates the window, and shows it until its closing or the request of senna (return: None (RuntimeError if there is no screen, or if Qt is not installed: senna writes it in the log of the application))
@@ -156,6 +162,7 @@ class GraphicApplication(Application):
     # values which only exist in the current program, never saved
     _window = None
     _modManager = None
+    _webWindow = None
 
     def __init__(self, applicationDirectory: str = "", applicationName: str = "", applicationVersion: str = BASIC_APPLICATION_VERSION, applicationAuthor: str = "", applicationDescription: str = "", applicationStartFile: str = BASIC_APPLICATION_START_FILE, applicationStartsWithSenna: bool = False, id: int = 0, readOnly: bool = True, classType: str = "GraphicApplication", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "GraphicApplication", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
@@ -330,6 +337,21 @@ class GraphicApplication(Application):
         """
         pass
 
+    def start_widget(self):
+        """
+            method used for give the widget to the home page
+            (in the browser of a visitor, it is only created: the methods of the user can use its elements, but the home page already has the widget of the real application)
+
+                return:
+                    bool (False if the application has no widget)
+        """
+        if self._webWindow is None:
+            success = Application.start_widget(self)
+        else:
+            success = self.create_widget() is not None
+
+        return success
+
     def receive_widget_change(self, element, value):
         """
             method called when the user touches the widget on the home page: the main thread does the work, as for a touch on the window
@@ -338,6 +360,31 @@ class GraphicApplication(Application):
                     None
         """
         QtTool.call_in_window(element.receive_change, value)
+
+    """web methods"""
+    def run_for_visitor(self, webWindow):
+        """
+            method used by WebWindow for execute the application in a second program, for only one visitor: the window is shown in its browser
+            (the application started by senna is not touched: this program does not write its running file, but the two share the data folder)
+
+                return:
+                    int (exit code of the program)
+        """
+        exitCode = APPLICATION_SUCCESS_CODE
+        self._webWindow = webWindow
+
+        try:
+            self.on_start()
+        except Exception as error:
+            self.write_error(error)
+            exitCode = APPLICATION_FAILURE_CODE
+
+        try:
+            self.on_stop()
+        except Exception as error:
+            self.write_error(error)
+
+        return exitCode
 
     """window methods"""
     def on_start(self):
@@ -366,7 +413,11 @@ class GraphicApplication(Application):
             self.repeat(self.check_stop, APPLICATION_STOP_CHECK_INTERVAL)
 
             if self.is_stop_asked() == False:
-                self._window.open()
+                if self._webWindow is None:
+                    self._window.open()
+                else:
+                    self._webWindow.open(self._window)
+
                 QtTool.run_application()
         finally:
             self.end_window()

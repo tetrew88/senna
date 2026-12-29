@@ -27,4 +27,5 @@ from globalValues.secretKeyValues import *
 from globalValues.networkServerValues import *
 from globalValues.networkClientValues import *
 from globalValues.networkDiscoveryValues import *
+from globalValues.webValues import *
 from globalValues.monitorValues import *

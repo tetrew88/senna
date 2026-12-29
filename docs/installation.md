@@ -66,7 +66,7 @@ Pour ouvrir des fenêtres, ajoute Qt (environ 85 Mo à télécharger, 250 Mo une
 .venv\Scripts\python -m pip install PySide6-Essentials    # Windows
 ```
 
-Sur un Raspberry Pi, le système doit être en 64 bits : `uname -m` affiche alors `aarch64`. Sur macOS, il faut la version 14 ou plus récente. Une machine sans écran n'en a pas besoin.
+Sur un Raspberry Pi, le système doit être en 64 bits : `uname -m` affiche alors `aarch64`. Sur macOS, il faut la version 14 ou plus récente. Une machine sans écran n'en a besoin que pour montrer ses applis [dans un navigateur](core/web.md).
 
 ## Vérifier l'installation
 

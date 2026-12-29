@@ -36,7 +36,7 @@ WARNING_TEXT = "> Page générée par [`docs/generateReference.py`](https://gith
 # the first page which accepts a class receives it
 CLASSES_PAGES = [
     ("base.md", "Classes de base", ["classes/mainClass.py", "classes/tools/tool.py", "classes/registries/"]),
-    ("applications.md", "Applications", ["classes/applications/", "classes/tools/applicationTools/", "classes/utils/processes/applicationProcess.py"]),
+    ("applications.md", "Applications", ["classes/applications/", "classes/tools/applicationTools/", "classes/tools/webTools/", "classes/utils/processes/applicationProcess.py"]),
     ("mods.md", "Mods", ["classes/mods/", "classes/tools/modTools/"]),
     ("securite.md", "Sécurité et chiffrement", ["classes/tools/encryptionTools/", "classes/tools/secretKeyTools/", "classes/utils/secretKeys/", "classes/utils/files/secretKeyFile.py"]),
     ("outils-fichiers.md", "Outils des fichiers et des dossiers", ["classes/tools/fileTools/", "classes/tools/folderTools/"]),
