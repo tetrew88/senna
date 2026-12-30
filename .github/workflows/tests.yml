@@ -17,9 +17,10 @@ permissions:
   contents: read
 
 # a new push on a branch stops the tests of its previous push
+# except on master: the tests in progress always finish, then GitHub tests the most recent push
 concurrency:
   group: tests-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 
 jobs:
   tests:

@@ -5,7 +5,7 @@
 ```mermaid
 flowchart TD
     q{"Que veux-tu faire ?"}
-    q -->|découvrir senna| i["Installation, puis Premiers pas"]
+    q -->|découvrir senna| i["Présentation, puis Installation"]
     q -->|créer une application| g["Guide : Créer une application"]
     q -->|modifier ou compléter un programme| m["Guide : Créer un mod"]
     q -->|écrire un programme avec senna| a["Architecture, puis les pages du core"]
@@ -16,9 +16,10 @@ flowchart TD
 
 ## Découvrir
 
-1. [Installation](installation.md) : Windows, Linux, macOS, Raspberry Pi
-2. [Premiers pas](premiers-pas.md) : un petit programme, étape par étape
-3. [Glossaire](glossaire.md) : les mots utilisés dans cette documentation
+1. [Présentation](presentation.md) : le projet et le core en une page, avec des schémas
+2. [Installation](installation.md) : Windows, Linux, macOS, Raspberry Pi
+3. [Premiers pas](premiers-pas.md) : un petit programme, étape par étape
+4. [Glossaire](glossaire.md) : les mots utilisés dans cette documentation
 
 ## Guide de l'utilisateur
 
