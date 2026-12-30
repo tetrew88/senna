@@ -4,19 +4,21 @@
 
 Au lieu de réécrire les mêmes choses dans chaque programme, ils utilisent tous senna : lire un fichier, surveiller l'ordinateur, relancer un programme qui plante, parler à une autre machine en sécurité, lancer l'application d'un utilisateur.
 
+**Pour comprendre le projet en quelques minutes, avec des schémas : [la présentation](docs/presentation.md).**
+
 ```mermaid
 flowchart TB
     subgraph maison["Ta maison"]
         direction TB
         system["homeAutomationSystem<br/>gestion de la maison, centre du système"]
-        server["homeAutomationServer<br/>domotique"]
+        engine["homeAutomationEngine<br/>domotique : commande les appareils"]
         media["homeAutomationMediaSystem<br/>fichiers, audio, jeux"]
-        server <-->|messages chiffrés| system
+        engine <-->|messages chiffrés| system
         media <-->|messages chiffrés| system
     end
     core(["senna : le core, installé avec chaque programme"])
     core -.-> system
-    core -.-> server
+    core -.-> engine
     core -.-> media
 ```
 
@@ -39,6 +41,8 @@ flowchart TB
 | Réseau | envoyer des messages et des events entre machines, trouver les machines toutes seules | [Réseau](docs/core/reseau.md) |
 | Sécurité | clé secrète, chiffrement, fichiers chiffrés | [Sécurité](docs/core/securite.md) |
 | Comptes | se connecter, invités, habitants et administrateurs, les mêmes comptes sur toutes les machines | [Comptes des utilisateurs](docs/core/utilisateurs.md) |
+| Domotique | domicile, pièces, lampes, relais, capteurs, télécommandes | [Référence](docs/reference/classes/domotique.md) |
+| Tâches programmées | faire une action chaque jour à la même heure, ou à intervalles réguliers | [Référence](docs/reference/classes/temps.md) |
 | Registre | retrouver une classe par son nom, ajouter celles d'un mod | [Registre des classes](docs/core/registre.md) |
 | Applications | autoriser, lancer et arrêter les applications des utilisateurs | [Applications](docs/core/applications.md) |
 | Mods | compléter ou modifier un programme de senna, avec l'accord de l'utilisateur | [Mods](docs/core/mods.md) |
@@ -94,6 +98,7 @@ La suite est dans [Premiers pas](docs/premiers-pas.md).
 
 ## Documentation
 
+- [**Présentation**](docs/presentation.md) : le projet et le core, en une page
 - [**Sommaire de la documentation**](docs/README.md) : tout, dans l'ordre de lecture conseillé
 - [Créer une application](docs/guide/creer-une-application.md) et [créer un mod](docs/guide/creer-un-mod.md) : les guides de l'utilisateur
 - [Architecture](docs/architecture.md) : comment les parties s'emboîtent
@@ -104,3 +109,4 @@ La suite est dans [Premiers pas](docs/premiers-pas.md).
 | Partie | État |
 | --- | --- |
 | Tout ce qui est dans le tableau « Ce que senna sait faire » | disponible |
+| Les programmes `homeAutomation...` et le Z-Wave | prévu |
