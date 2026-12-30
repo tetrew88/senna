@@ -23,6 +23,9 @@ from classes.mainClass import MainClass
 from classes.applications.application import Application
 from classes.events.event import Event
 from classes.messages.message import Message
+from classes.homeAutomation.homeAutomationDevices.homeAutomationDevice import HomeAutomationDevice
+from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.homeAutomationDeviceNumberValue import HomeAutomationDeviceNumberValue
+from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.homeAutomationDeviceValue import HomeAutomationDeviceValue
 from classes.mods.mod import Mod
 from classes.mods.modManager import ModManager
 from classes.monitors.applicationMonitor import ApplicationMonitor
@@ -1744,3 +1747,102 @@ class RamTarget(SystemStockageTarget):
 
     def get_refused_sources(self):
         return [SystemStockage(id=666), *SystemStockageTarget.get_refused_sources(self)]
+
+
+"""home automation device"""
+class HomeAutomationDeviceTarget(MainClassTarget):
+    """
+        target: a device of the domicile
+    """
+    targetClass = HomeAutomationDevice
+    setTargetMethods = ["set_target_from_instance", "set_target_from_homeAutomationDevice"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetHomeAutomationDeviceName": "homeAutomationDeviceName",
+        "targetHomeAutomationDeviceRole": "homeAutomationDeviceRole",
+        "targetHomeAutomationDeviceDomicileId": "homeAutomationDeviceDomicileId",
+        "targetHomeAutomationDevicePlaceId": "homeAutomationDevicePlaceId",
+        "targetHomeAutomationDeviceProtocolName": "homeAutomationDeviceProtocolName",
+        "targetHomeAutomationDeviceEngineName": "homeAutomationDeviceEngineName",
+        "targetHomeAutomationDeviceIsReachable": "homeAutomationDeviceIsReachable"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetHomeAutomationDeviceName": "",
+        "targetHomeAutomationDeviceRole": "",
+        "targetHomeAutomationDeviceDomicileId": "",
+        "targetHomeAutomationDevicePlaceId": "",
+        "targetHomeAutomationDeviceProtocolName": "",
+        "targetHomeAutomationDeviceEngineName": "",
+        "targetHomeAutomationDeviceIsReachable": False
+    }
+    corruptedAttributes = ["_id", "_homeAutomationDeviceName", "_homeAutomationDeviceAddress"]
+
+    def build_source(self):
+        return HomeAutomationDevice(**SOURCE_VALUES, homeAutomationDeviceName="ceiling", homeAutomationDeviceRole=HOME_AUTOMATION_ROLE_LIGHTING, homeAutomationDeviceDomicileId="uuid of the domicile", homeAutomationDevicePlaceId="uuid of the kitchen", homeAutomationDeviceProtocolName="zwave", homeAutomationDeviceEngineName="engine", homeAutomationDeviceIsReachable=True)
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), HomeAutomationDeviceValue(id=666), Host(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        device = HomeAutomationDevice(homeAutomationDeviceName="ceiling", homeAutomationDeviceRole=HOME_AUTOMATION_ROLE_LIGHTING, readOnly=False)
+        yield "device never seen", device, {"targetHomeAutomationDeviceName": "ceiling", "targetHomeAutomationDeviceIsReachable": False}
+
+        assert device.set_reachable() == True
+        yield "device which answers", device, {"targetHomeAutomationDeviceName": "ceiling", "targetHomeAutomationDeviceIsReachable": True}
+
+        device.homeAutomationDeviceRole = HOME_AUTOMATION_ROLE_ALARM
+        assert device.set_unreachable() == True
+        yield "device which does not answer anymore", device, {"targetHomeAutomationDeviceRole": HOME_AUTOMATION_ROLE_ALARM, "targetHomeAutomationDeviceIsReachable": False}
+
+    def get_secret_sources(self, directory: str):
+        value = HomeAutomationDeviceValue(homeAutomationDeviceValueKey="code", homeAutomationDeviceValueConfirmed="valeur-secrete", homeAutomationDeviceValueIsSecret=True)
+        yield HomeAutomationDevice(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, homeAutomationDeviceAddress="198.51.100.7", homeAutomationDeviceValues=[value])
+
+
+"""home automation device value"""
+class HomeAutomationDeviceValueTarget(MainClassTarget):
+    """
+        target: a value of a device (brightness, color, code of a door...)
+    """
+    targetClass = HomeAutomationDeviceValue
+    setTargetMethods = ["set_target_from_instance", "set_target_from_homeAutomationDeviceValue"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetHomeAutomationDeviceValueKey": "homeAutomationDeviceValueKey",
+        "targetHomeAutomationDeviceValueName": "homeAutomationDeviceValueName",
+        "targetHomeAutomationDeviceValueConfirmed": "homeAutomationDeviceValueConfirmed",
+        "targetHomeAutomationDeviceValueRequested": "homeAutomationDeviceValueRequested",
+        "targetHomeAutomationDeviceValueIsSecret": "homeAutomationDeviceValueIsSecret"
+    }
+    # the uuid and the name of the device are given by set_device: a value does not know its device
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetHomeAutomationDeviceValueKey": "",
+        "targetHomeAutomationDeviceValueName": "",
+        "targetHomeAutomationDeviceValueConfirmed": None,
+        "targetHomeAutomationDeviceValueRequested": None,
+        "targetHomeAutomationDeviceValueIsSecret": False,
+        "targetHomeAutomationDeviceUuid": "",
+        "targetHomeAutomationDeviceName": ""
+    }
+    corruptedAttributes = ["_id", "_homeAutomationDeviceValueKey", "_homeAutomationDeviceValueConfirmed"]
+
+    def build_source(self):
+        return HomeAutomationDeviceValue(**SOURCE_VALUES, homeAutomationDeviceValueKey="brightness", homeAutomationDeviceValueName="brightness of the lamp", homeAutomationDeviceValueConfirmed=20, homeAutomationDeviceValueRequested=50, homeAutomationDeviceValueIsWritable=True)
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), HomeAutomationDevice(id=666), Host(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        value = HomeAutomationDeviceNumberValue(homeAutomationDeviceValueKey="brightness", homeAutomationDeviceValueIsWritable=True, readOnly=False)
+        yield "unknown value", value, {"targetHomeAutomationDeviceValueConfirmed": None, "targetHomeAutomationDeviceValueRequested": None}
+
+        assert value.request_value(50) == True
+        yield "value asked", value, {"targetHomeAutomationDeviceValueConfirmed": None, "targetHomeAutomationDeviceValueRequested": 50}
+
+        assert value.confirm_value(50) == True
+        yield "value confirmed", value, {"targetHomeAutomationDeviceValueConfirmed": 50, "targetHomeAutomationDeviceValueRequested": None}
+
+    def get_secret_sources(self, directory: str):
+        yield HomeAutomationDeviceValue(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, homeAutomationDeviceValueConfirmed="valeur-secrete", homeAutomationDeviceValueRequested="jeton-secret", homeAutomationDeviceValueIsWritable=True, homeAutomationDeviceValueIsSecret=True)
