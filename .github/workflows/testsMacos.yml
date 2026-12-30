@@ -1,0 +1,64 @@
+# runs all the tests of senna on GitHub, on macOS
+name: Tests de senna (macOS)
+
+on:
+  # every Monday at 03:00 UTC, on master: GitHub has too few macOS computers to do it at each push
+  schedule:
+    - cron: "0 3 * * 1"
+  # button "Run workflow" of the Actions page, to run the tests by hand
+  workflow_dispatch:
+  # when this file changes, to check it
+  push:
+    paths:
+      - ".github/workflows/testsMacos.yml"
+
+# the tests only need to read the code
+permissions:
+  contents: read
+
+# a new push on a branch stops the tests of its previous push
+concurrency:
+  group: tests-macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: ${{ matrix.system.name }} - ${{ matrix.part.name }}
+    runs-on: ${{ matrix.system.runner }}
+    timeout-minutes: 45
+
+    strategy:
+      # a failure in one part does not stop the others
+      fail-fast: false
+      matrix:
+        system:
+          - {name: "macOS", runner: "macos-latest"}
+        part:
+          # everything except the events: one test at a time, because these tests start programs and measure time
+          - {name: "core", options: "tests --ignore=tests/unitarys/classes/events --ignore=tests/functionnals/classes/events --ignore=tests/securitys/classes/events"}
+          # the events are more than 200 000 small tests: shared between all the cores of the processor (-n auto)
+          - {name: "events unitarys", options: "tests/unitarys/classes/events -n auto --dist loadfile"}
+          - {name: "events functionnals", options: "tests/functionnals/classes/events -n auto --dist loadfile"}
+          - {name: "events securitys", options: "tests/securitys/classes/events -n auto --dist loadfile"}
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      # same version as the Raspberry Pi
+      - name: Install Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install the libraries of senna and of the tests
+        run: python -m pip install psutil babel cryptography tzdata websockets PySide6-Essentials pytest pytest-xdist freezegun
+
+      - name: Run the tests
+        # temporary folder with a full path: the one of GitHub is a shortened path on Windows (RUNNER~1) and a link on macOS,
+        # and the tests compare it with the real path given by senna
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+          TMPDIR: ${{ runner.temp }}
+        run: python -m pytest -q --disable-warnings -ra ${{ matrix.part.options }}
