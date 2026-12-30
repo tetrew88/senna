@@ -8,10 +8,16 @@ from classes.mainClass import *
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.homeAutomationDeviceValue import HomeAutomationDeviceValue
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.homeAutomationDeviceBooleanValue import HomeAutomationDeviceBooleanValue
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.homeAutomationDeviceNumberValue import HomeAutomationDeviceNumberValue
+from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.homeAutomationDeviceChoiceValue import HomeAutomationDeviceChoiceValue
+from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.homeAutomationDeviceColorValue import HomeAutomationDeviceColorValue
+from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.homeAutomationDeviceTextValue import HomeAutomationDeviceTextValue
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of home automation device"
 BASIC_CLASS_DESCRIPTION = "class mother of all the devices of the domicile"
+
+# classes of values written in the core (the other ones come from the mods)
+CORE_VALUES_CLASSES = (HomeAutomationDeviceValue, HomeAutomationDeviceBooleanValue, HomeAutomationDeviceNumberValue, HomeAutomationDeviceChoiceValue, HomeAutomationDeviceColorValue, HomeAutomationDeviceTextValue)
 
 class HomeAutomationDevice(MainClass):
     """
@@ -1139,7 +1145,7 @@ class HomeAutomationDevice(MainClass):
                     value = valueClass.__init_from_dict__(valueData)
                 except Exception as error:
                     # a class of the core refuses only bad data: its mother must not hide the problem
-                    if valueClass in (HomeAutomationDeviceValue, HomeAutomationDeviceBooleanValue, HomeAutomationDeviceNumberValue):
+                    if valueClass in CORE_VALUES_CLASSES:
                         raise error
 
             if value is not None:
