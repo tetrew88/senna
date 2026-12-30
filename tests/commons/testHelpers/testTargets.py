@@ -34,6 +34,7 @@ from classes.monitors.modMonitor import ModMonitor
 from classes.monitors.monitor import Monitor
 from classes.monitors.networkMonitor import NetworkMonitor
 from classes.monitors.processMonitor import ProcessMonitor
+from classes.monitors.programmedTaskMonitor import ProgrammedTaskMonitor
 from classes.monitors.systemMonitor import SystemMonitor
 from classes.monitors.userMonitor import UserMonitor
 from classes.networks.hosts.externalHost import ExternalHost
@@ -44,6 +45,7 @@ from classes.networks.hosts.sennaHost import SennaHost
 from classes.networks.serverClient import ServerClient
 from classes.programmedTasks.dailyProgrammedTask import DailyProgrammedTask
 from classes.programmedTasks.programmedTask import ProgrammedTask
+from classes.programmedTasks.programmedTaskManager import ProgrammedTaskManager
 from classes.registries.classRegistry import ClassRegistry
 from classes.systems.system import System
 from classes.systems.systemComponents.systemComponent import SystemComponent
@@ -511,6 +513,59 @@ class ProgrammedTaskTarget(MainClassTarget):
 
     def get_secret_sources(self, directory: str):
         yield DailyProgrammedTask(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, programmedTaskActionParameters={"account": "compte-secret", "address": "198.51.100.7"})
+
+
+class ProgrammedTaskManagerTarget(MainClassTarget):
+    """
+        target: a manager which launches the programmed tasks
+    """
+    targetClass = ProgrammedTaskManager
+    setTargetMethods = ["set_target_from_instance", "set_target_from_programmedTaskManager"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetProgrammedTaskManagerName": "programmedTaskManagerName",
+        "targetProgrammedTaskManagerTasksCount": "programmedTasksCount",
+        "targetProgrammedTaskManagerRunningTasksCount": "runningProgrammedTasksCount",
+        "targetProgrammedTaskManagerIsRunning": "programmedTaskManagerIsRunning"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetProgrammedTaskManagerName": "",
+        "targetProgrammedTaskManagerTasksCount": 0,
+        "targetProgrammedTaskManagerRunningTasksCount": 0,
+        "targetProgrammedTaskManagerIsRunning": False
+    }
+    corruptedAttributes = ["_id", "_programmedTaskManagerName", "_programmedTasksFilePath"]
+
+    def build_source(self):
+        manager = ProgrammedTaskManager(**SOURCE_VALUES, programmedTaskManagerName="home")
+
+        # three tasks, one is in progress
+        manager._programmedTasks = {name: DailyProgrammedTask(programmedTaskName=name) for name in ("shutters", "bins", "save")}
+        manager._executions = {"shutters": 0.0}
+
+        return manager
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), Monitor(id=666), ProgrammedTask(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        manager = ProgrammedTaskManager(programmedTaskManagerName="home", readOnly=False)
+        yield "manager not started", manager, {"targetProgrammedTaskManagerName": "home", "targetProgrammedTaskManagerTasksCount": 0, "targetProgrammedTaskManagerRunningTasksCount": 0, "targetProgrammedTaskManagerIsRunning": False}
+
+        try:
+            assert manager.add_programmed_task(DailyProgrammedTask(programmedTaskName="shutters", readOnly=False)) == True
+            assert manager.start() == True
+            yield "manager started", manager, {"targetProgrammedTaskManagerTasksCount": 1, "targetProgrammedTaskManagerIsRunning": True}
+        finally:
+            assert manager.stop() == True
+
+        yield "manager stopped", manager, {"targetProgrammedTaskManagerTasksCount": 1, "targetProgrammedTaskManagerIsRunning": False}
+
+    def get_secret_sources(self, directory: str):
+        manager = ProgrammedTaskManager(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, programmedTasksFilePath="compte-secret", logFilePath="valeur-secrete")
+        manager._programmedTasks = {"jeton-secret": DailyProgrammedTask(programmedTaskName="jeton-secret", programmedTaskActionParameters={"account": "compte-secret"})}
+        yield manager
 
 
 """secret key"""
@@ -1126,6 +1181,39 @@ class UserMonitorTarget(MonitorTarget):
         monitor = MonitorTarget.build_source(self)
         monitor._watchedUsers = {"jeton-secret": User(userName="jeton-secret", userPasswordHash=USER_PASSWORD_HASH)}
         monitor._watchedSessions = {"valeur-secrete": UserSession(userName="jeton-secret", userSessionToken="valeur-secrete", userAddress="compte-secret")}
+        yield monitor
+
+        yield from MonitorTarget.get_secret_sources(self, directory)
+
+
+class ProgrammedTaskMonitorTarget(MonitorTarget):
+    """
+        target: a monitor which watches the programmed tasks
+    """
+    targetClass = ProgrammedTaskMonitor
+    targetAttributes = {
+        **MonitorTarget.targetAttributes,
+        "targetMonitorProgrammedTaskCount": "monitorProgrammedTaskCount",
+        "targetMonitorProblemCount": "monitorProblemCount"
+    }
+    defaultValues = {
+        **MonitorTarget.defaultValues,
+        "targetMonitorProgrammedTaskCount": 0,
+        "targetMonitorProblemCount": 0
+    }
+
+    def build_source(self):
+        monitor = MonitorTarget.build_source(self)
+
+        # result of a check: two tasks, one has a problem
+        monitor._watchedTasksCount = 2
+        monitor._problems = {"shutters": "late"}
+
+        return monitor
+
+    def get_secret_sources(self, directory: str):
+        monitor = MonitorTarget.build_source(self)
+        monitor._problems = {"jeton-secret": "late"}
         yield monitor
 
         yield from MonitorTarget.get_secret_sources(self, directory)
