@@ -23,6 +23,7 @@ from classes.mainClass import MainClass
 from classes.applications.application import Application
 from classes.events.event import Event
 from classes.homeAutomation.domiciles.domicile import Domicile
+from classes.homeAutomation.homeAutomationManagers.homeAutomationManager import HomeAutomationManager
 from classes.homeAutomation.domiciles.places.place import Place
 from classes.homeAutomation.domiciles.places.exteriors.exterior import Exterior
 from classes.homeAutomation.domiciles.places.rooms.room import Room
@@ -49,6 +50,8 @@ from classes.networks.serverClient import ServerClient
 from classes.programmedTasks.dailyProgrammedTask import DailyProgrammedTask
 from classes.programmedTasks.programmedTask import ProgrammedTask
 from classes.registries.classRegistry import ClassRegistry
+from classes.storages.elementStorage import ElementStorage
+from classes.storages.encryptedElementStorage import EncryptedElementStorage
 from classes.systems.system import System
 from classes.systems.systemComponents.systemComponent import SystemComponent
 from classes.systems.systemComponents.operatingSystems.operatingSystem import OperatingSystem
@@ -1002,6 +1005,80 @@ class ExteriorTarget(PlaceTarget):
 
     def get_refused_sources(self):
         return [Place(id=666), Room(id=666), *PlaceTarget.get_refused_sources(self)]
+
+
+"""storages and managers of the home"""
+class ElementStorageTarget(MainClassTarget):
+    """
+        target: a storage of elements (domiciles, devices...)
+    """
+    targetClass = ElementStorage
+    setTargetMethods = ["set_target_from_instance", "set_target_from_elementStorage"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetStorageName": "storageName",
+        "targetStorageIsOpen": "storageIsOpen"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetStorageName": "",
+        "targetStorageIsOpen": False
+    }
+    corruptedAttributes = ["_id", "_storageName"]
+
+    def build_source(self):
+        return ElementStorage(**SOURCE_VALUES, storageName="domiciles")
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), HomeAutomationManager(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        storage = EncryptedElementStorage(storageName="domiciles", storagePath=str(Path(directory) / "domiciles.sen"))
+        yield "storage not opened", storage, {"targetStorageName": "domiciles", "targetStorageIsOpen": False}
+
+        assert storage.open() == True
+        yield "storage opened", storage, {"targetStorageName": "domiciles", "targetStorageIsOpen": True}
+
+    def get_secret_sources(self, directory: str):
+        storage = EncryptedElementStorage(**SOURCE_VALUES, storagePath=str(Path(directory) / "valeur-secrete" / "domiciles.sen"), extraData={"token": "jeton-secret"})
+        assert storage.open() == True
+        assert storage.save_element({"uuid": "valeur-secrete", "name": "jeton-secret"}) == True
+        yield storage
+
+
+class HomeAutomationManagerTarget(MainClassTarget):
+    """
+        target: a manager of the home (domiciles, devices...)
+    """
+    targetClass = HomeAutomationManager
+    setTargetMethods = ["set_target_from_instance", "set_target_from_homeAutomationManager"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetManagerName": "managerName",
+        "targetManagerIsOpen": "managerIsOpen"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetManagerName": "",
+        "targetManagerIsOpen": False
+    }
+    corruptedAttributes = ["_id", "_managerName"]
+
+    def build_source(self):
+        return HomeAutomationManager(**SOURCE_VALUES, managerName="home")
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), ElementStorage(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        manager = HomeAutomationManager(managerName="home", readOnly=False)
+        yield "manager not opened", manager, {"targetManagerName": "home", "targetManagerIsOpen": False}
+
+        assert manager.open(ElementStorage()) == True
+        yield "manager opened", manager, {"targetManagerName": "home", "targetManagerIsOpen": True}
+
+    def get_secret_sources(self, directory: str):
+        yield HomeAutomationManager(**SOURCE_VALUES, logFilePath="valeur-secrete.log", extraData={"token": "jeton-secret"})
 
 
 """monitors"""
