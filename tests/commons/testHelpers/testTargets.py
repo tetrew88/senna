@@ -34,6 +34,7 @@ from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.hom
 from classes.mods.mod import Mod
 from classes.mods.modManager import ModManager
 from classes.monitors.applicationMonitor import ApplicationMonitor
+from classes.monitors.domicileMonitor import DomicileMonitor
 from classes.monitors.eventMonitor import EventMonitor
 from classes.monitors.modMonitor import ModMonitor
 from classes.monitors.monitor import Monitor
@@ -1274,6 +1275,40 @@ class EventMonitorTarget(MonitorTarget):
         # the received events can contain some secrets
         monitor = MonitorTarget.build_source(self)
         monitor.receive_event(Event(event="valeur-secrete", subEvent="jeton-secret", extraData={"password": "compte-secret"}))
+        yield monitor
+
+        yield from MonitorTarget.get_secret_sources(self, directory)
+
+
+class DomicileMonitorTarget(MonitorTarget):
+    """
+        target: a monitor which watches the domiciles
+    """
+    targetClass = DomicileMonitor
+    targetAttributes = {
+        **MonitorTarget.targetAttributes,
+        "targetMonitorDomicileCount": "monitorDomicileCount",
+        "targetMonitorPlaceCount": "monitorPlaceCount"
+    }
+    defaultValues = {
+        **MonitorTarget.defaultValues,
+        "targetMonitorDomicileCount": 0,
+        "targetMonitorPlaceCount": 0
+    }
+
+    def build_source(self):
+        monitor = MonitorTarget.build_source(self)
+
+        # result of a check: a domicile with two places
+        domicile = Domicile(domicileName="Maison", domicilePlaces=[Room(placeName="Salon"), Exterior(placeName="Jardin")])
+        monitor._watchedDomiciles = {domicile.domicileId: domicile}
+
+        return monitor
+
+    def get_secret_sources(self, directory: str):
+        monitor = MonitorTarget.build_source(self)
+        domicile = Domicile(domicileName="valeur-secrete", description="jeton-secret")
+        monitor._watchedDomiciles = {domicile.domicileId: domicile}
         yield monitor
 
         yield from MonitorTarget.get_secret_sources(self, directory)

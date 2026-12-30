@@ -8,6 +8,9 @@ import shutil
 import tempfile
 
 """core imports"""
+from classes.homeAutomation.domiciles.places.exteriors.exterior import Exterior
+from classes.homeAutomation.domiciles.places.rooms.room import Room
+from classes.homeAutomation.homeAutomationManagers.domicileManager import DomicileManager
 from classes.storages.encryptedElementStorage import EncryptedElementStorage
 
 class StoragesTests:
@@ -38,3 +41,23 @@ class StoragesTests:
         self.receivedEvents.clear()
 
         return names
+
+
+class DomicilesTests(StoragesTests):
+    """
+        mother of the tests which use a domicile: Maison, occupied, with a room (Salon) and an exterior (Jardin)
+    """
+    def create_manager(self, managerClass: type = DomicileManager):
+        """
+            method used for create a manager which keeps its events in receivedEvents
+        """
+        manager = managerClass(managerName="domiciles", logFilePath=os.path.join(self.directory, "logs", "domiciles.log"), readOnly=False)
+        manager.on_event = self.receivedEvents.append
+        assert manager.open(self.create_storage()) == True
+        self.domicileId = manager.create_domicile("Maison", "occupied", 1).domicileId
+        self.room = Room(placeName="Salon", placeType="livingRoom", readOnly=False)
+        self.exterior = Exterior(placeName="Jardin", placeType="garden", readOnly=False)
+        assert manager.add_place(self.domicileId, self.room) == manager.add_place(self.domicileId, self.exterior) == True
+        self.receivedEvents.clear()
+
+        return manager
