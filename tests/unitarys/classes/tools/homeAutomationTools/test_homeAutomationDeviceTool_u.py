@@ -6,13 +6,13 @@ from classes.tools.homeAutomationTools.homeAutomationDeviceTool import *
 from tests.commons.commonClassTests_u import *
 from tests.commons.testHelpers.testDevices import *
 
-class GardenPump(HomeAutomationDevice):
+class ToolTestPump(HomeAutomationDevice):
     """
         example of device written by a mod
     """
     pass
 
-class BrokenPump(HomeAutomationDevice):
+class ToolTestBrokenPump(HomeAutomationDevice):
     """
         device of a mod which can not be loaded
     """
@@ -74,13 +74,13 @@ class Test_homeAutomationDeviceTool_u(DevicesTests, CommonClassTests_u, unittest
 
     def test_get_device_class(self):
         assert HomeAutomationDeviceTool.get_device_class("HomeAutomationDevice") is HomeAutomationDevice
-        assert HomeAutomationDeviceTool.get_device_class("GardenPump") is GardenPump
+        assert HomeAutomationDeviceTool.get_device_class("ToolTestPump") is ToolTestPump
 
         for name in ["Monitor", "", None]:
             assert HomeAutomationDeviceTool.get_device_class(name) is None
 
     def test_get_device_classes_names(self):
-        assert HomeAutomationDeviceTool.get_device_classes_names(GardenPump()) == ["GardenPump", "HomeAutomationDevice"]
+        assert HomeAutomationDeviceTool.get_device_classes_names(ToolTestPump()) == ["ToolTestPump", "HomeAutomationDevice"]
         assert HomeAutomationDeviceTool.get_device_classes_names(None) == []
 
     def test_record(self):
@@ -103,8 +103,8 @@ class Test_homeAutomationDeviceTool_u(DevicesTests, CommonClassTests_u, unittest
         assert len(lamp.get_waiting_values()) == 1
         assert record["deviceData"]["homeAutomationDeviceIsReachable"] == True
 
-        pump = HomeAutomationDeviceTool.build_device(HomeAutomationDeviceTool.get_device_record(GardenPump()))
-        assert type(pump) is GardenPump
+        pump = HomeAutomationDeviceTool.build_device(HomeAutomationDeviceTool.get_device_record(ToolTestPump()))
+        assert type(pump) is ToolTestPump
 
     def test_record_not_conform(self):
         lamp = self.create_lamp()
@@ -132,7 +132,7 @@ class Test_homeAutomationDeviceTool_u(DevicesTests, CommonClassTests_u, unittest
         assert "poolPumpFlow" not in HomeAutomationDeviceTool.get_device_record(device, record)["deviceData"]
 
     def test_mod_which_fails(self):
-        device = BrokenPump(homeAutomationDeviceName="pump")
+        device = ToolTestBrokenPump(homeAutomationDeviceName="pump")
         loadedDevice = HomeAutomationDeviceTool.build_device(HomeAutomationDeviceTool.get_device_record(device))
         assert (type(loadedDevice), loadedDevice.uuid, loadedDevice.homeAutomationDeviceName) == (HomeAutomationDevice, device.uuid, "pump")
 
