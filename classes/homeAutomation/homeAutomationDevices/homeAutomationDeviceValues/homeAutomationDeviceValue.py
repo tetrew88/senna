@@ -160,6 +160,7 @@ class HomeAutomationDeviceValue(MainClass):
 
                 get methods:
                     get_choice_name: method used for get the name of a choice from its value (return: str ("" if there is no such choice))
+                    get_hidden_attributes_names: method used for get the names of the attributes which are not written in an event (return: list(str))
 
                 update methods:
                     update: method used for update the class from a dict: the keys are the names of the attributes, the unknown keys are ignored (return: bool)
@@ -760,6 +761,21 @@ class HomeAutomationDeviceValue(MainClass):
                 break
 
         return choiceName
+
+    def get_hidden_attributes_names(self):
+        """
+            method used for get the names of the attributes which are not written in an event: the contents of a secret value
+            (HomeAutomationDeviceValueDiffChecked replaces their values. Written again by a daughter or a mod which has other private informations)
+
+                return:
+                    list(str) ([] if the value is not secret)
+        """
+        hiddenAttributesNames = []
+
+        if self.homeAutomationDeviceValueIsSecret:
+            hiddenAttributesNames = ["homeAutomationDeviceValueConfirmed", "homeAutomationDeviceValueRequested"]
+
+        return hiddenAttributesNames
 
     """update methods"""
     def update(self, updateData: dict):

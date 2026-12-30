@@ -149,6 +149,7 @@ class HomeAutomationDeviceBooleanValue(HomeAutomationDeviceValue):
 
                 get methods:
                     get_choice_name: method used for get the name of a choice from its value (return: str ("" if there is no such choice))
+                    get_hidden_attributes_names: method used for get the names of the attributes which are not written in an event (return: list(str))
 
                 update methods:
                     update: method used for update the class from a dict: the keys are the names of the attributes, the unknown keys are ignored (return: bool)

@@ -149,6 +149,7 @@ class HomeAutomationDevice(MainClass):
                     check_values_conformity: method used for check if a value is a list of conform HomeAutomationDeviceValue, with different keys (return: bool)
                     get_value_class: method used for get a class of value from its name (return: class (None if the name is unknown))
                     get_value_classes_names: method used for get the name of the class of a value, then the names of its mothers (return: list(str))
+                    get_hidden_attributes_names: method used for get the names of the attributes which are never written in an event (return: list(str))
                     get_restored_attributes_names: method used for get the names of the attributes which are not given to the __init__ by __init_from_dict__ (return: list(str))
                     __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: HomeAutomationDevice)
                     __init_from_json__: method used for initialize the class from json value, written in MainClass (return: HomeAutomationDevice)
@@ -180,6 +181,7 @@ class HomeAutomationDevice(MainClass):
                     get_value: method used for get a value from its key (return: HomeAutomationDeviceValue (None if the device does not have it))
                     get_writable_values: method used for get the values that the user can change (return: list(HomeAutomationDeviceValue))
                     get_waiting_values: method used for get the values asked and not yet confirmed by the device (return: list(HomeAutomationDeviceValue))
+                    get_values_contents: method used for get the contents of all the values, the secret ones are hidden (return: dict)
 
                 add methods:
                     add_value: method used for add a value at the end of the values (return: bool)
@@ -412,6 +414,17 @@ class HomeAutomationDevice(MainClass):
                 classesNames.append(currentClass.__name__)
 
         return classesNames
+
+    @staticmethod
+    def get_hidden_attributes_names():
+        """
+            method used for get the names of the attributes which are never written in an event
+            (HomeAutomationDeviceDiffChecked replaces their values. Written again by a daughter or a mod which has other private informations)
+
+                return:
+                    list(str)
+        """
+        return ["homeAutomationDeviceAddress"]
 
     @staticmethod
     def get_restored_attributes_names():
@@ -901,6 +914,26 @@ class HomeAutomationDevice(MainClass):
                 foundValues.append(value)
 
         return foundValues
+
+    def get_values_contents(self):
+        """
+            method used for get the contents of all the values, for example for write them in a log or in an event: the secret ones are hidden
+
+                example:
+                    {"brightness": {"confirmed": 20, "requested": 50}, "code": {"confirmed": "hidden", "requested": "hidden"}}
+
+                return:
+                    dict (the keys are the keys of the values)
+        """
+        contents = {}
+
+        for value in self._homeAutomationDeviceValues:
+            if value.homeAutomationDeviceValueIsSecret:
+                contents[value.homeAutomationDeviceValueKey] = {"confirmed": "hidden", "requested": "hidden"}
+            else:
+                contents[value.homeAutomationDeviceValueKey] = {"confirmed": value.homeAutomationDeviceValueConfirmed, "requested": value.homeAutomationDeviceValueRequested}
+
+        return contents
 
     """add methods"""
     def add_value(self, value: HomeAutomationDeviceValue):

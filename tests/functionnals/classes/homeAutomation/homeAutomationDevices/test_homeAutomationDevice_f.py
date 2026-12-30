@@ -7,6 +7,9 @@ import unittest
 from globalValues import HOME_AUTOMATION_ROLE_DOOR_OPENING
 from globalValues import HOME_AUTOMATION_ROLE_LIGHTING
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDevice import *
+from classes.events.errors.homeAutomationDeviceErrors.homeAutomationDeviceOperationErrors.homeAutomationDeviceNotReachable import HomeAutomationDeviceNotReachable
+from classes.events.homeAutomationDeviceEvents.homeAutomationDeviceStateEvents.homeAutomationDeviceUnreachable import HomeAutomationDeviceUnreachable
+from classes.events.homeAutomationDeviceValueEvents.homeAutomationDeviceValueOperationEvents.homeAutomationDeviceValueConfirmed import HomeAutomationDeviceValueConfirmed
 from classes.messages.message import Message
 from classes.registries.classRegistry import ClassRegistry
 
@@ -41,6 +44,7 @@ class Test_homeAutomationDevice_f(unittest.TestCase):
                 6. The user changes the brightness of a lamp, the protocol sends the value and the lamp answers
                 7. A page shows all the values that the user can change, the settings apart
                 8. A device with a value of a mod is sent to an other program
+                9. The events tell what happens to a lamp, an other program reads them
     """
 
     def create_lamp(self):
@@ -85,6 +89,30 @@ class Test_homeAutomationDevice_f(unittest.TestCase):
         assert received.checksum == lamp.checksum
         assert type(received.get_value("color")) is ColorValue
         assert received.get_value("color").homeAutomationDeviceValueRequested == "#ff0000"
+
+    def test_functional_events_of_a_lamp(self):
+        lamp = self.create_lamp()
+        lamp.confirm_value("brightness", 20)
+        lamp.request_value("brightness", 50)
+        lamp.confirm_value("brightness", 50)
+
+        event = HomeAutomationDeviceValueConfirmed(readOnly=False)
+        assert event.set_change(lamp.get_value("brightness"), 20, 50) == True
+        assert event.set_device(lamp) == True
+
+        received = HomeAutomationDeviceValueConfirmed.__init_from_json__(event.to_json())
+        assert (received.targetHomeAutomationDeviceName, received.targetHomeAutomationDeviceValueKey) == ("ceiling", "brightness")
+        assert (received.oldValue, received.newValue) == (20, 50)
+
+        # the lamp is unplugged: the event tells it, then an order fails
+        lamp.set_unreachable()
+        event = HomeAutomationDeviceUnreachable(readOnly=False)
+        assert event.set_target_from_instance(lamp) == True
+        assert (event.targetHomeAutomationDeviceName, event.stateName, event.oldState, event.newState) == ("ceiling", "homeAutomationDeviceIsReachable", "True", "False")
+
+        with self.assertRaises(HomeAutomationDeviceNotReachable) as context:
+            raise HomeAutomationDeviceNotReachable(homeAutomationDeviceValueKey="brightness")
+        assert context.exception.homeAutomationDeviceAction == "sendOrder"
 
     def test_functional_life_of_a_device(self):
         device = HomeAutomationDevice(homeAutomationDeviceName="ceiling", homeAutomationDevicePlaceId="kitchen", homeAutomationDeviceProtocolName="simulated", readOnly=False)

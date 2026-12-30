@@ -32,6 +32,7 @@ class Test_homeAutomationDevice_u(CommonClassTests_u, unittest.TestCase):
                 values conformity
                 add, get and remove methods of the values
                 lists of values
+                contents of the values and hidden attributes
                 request methods
                 values of a locked class
                 values and update
@@ -266,6 +267,14 @@ class Test_homeAutomationDevice_u(CommonClassTests_u, unittest.TestCase):
         assert self.instance.get_waiting_values() == []
         values[0].request_on()
         assert self.instance.get_waiting_values() == [values[0]]
+
+    def test_contents_of_the_values_and_hidden_attributes(self):
+        assert HomeAutomationDevice.get_hidden_attributes_names() == ["homeAutomationDeviceAddress"]
+        assert self.instance.get_values_contents() == {}
+
+        self.instance.homeAutomationDeviceValues = self.create_values()[:2] + [HomeAutomationDeviceValue(homeAutomationDeviceValueKey="code", homeAutomationDeviceValueConfirmed="4821", homeAutomationDeviceValueIsSecret=True)]
+        self.instance.request_value("brightness", 50)
+        assert self.instance.get_values_contents() == {"switch": {"confirmed": False, "requested": None}, "brightness": {"confirmed": None, "requested": 50}, "code": {"confirmed": "hidden", "requested": "hidden"}}
 
     def test_request_methods(self):
         self.instance.homeAutomationDeviceValues = self.create_values()

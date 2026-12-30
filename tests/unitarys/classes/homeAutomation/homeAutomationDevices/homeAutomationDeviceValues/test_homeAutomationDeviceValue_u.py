@@ -28,6 +28,7 @@ class Test_homeAutomationDeviceValue_u(CommonClassTests_u, unittest.TestCase):
                 impossible request
                 confirmed value
                 get_choice_name
+                get_hidden_attributes_names
                 update
                 to_dict and from_dict
                 refusal of the mother
@@ -215,6 +216,10 @@ class Test_homeAutomationDeviceValue_u(CommonClassTests_u, unittest.TestCase):
     def test_get_choice_name(self):
         for value, name in ((1, "bell"), (2, "alarm"), (3, ""), (True, ""), (None, "")):
             assert self.instance.get_choice_name(value) == name
+
+    def test_get_hidden_attributes_names(self):
+        assert self.instance.get_hidden_attributes_names() == ["homeAutomationDeviceValueConfirmed", "homeAutomationDeviceValueRequested"]
+        assert HomeAutomationDeviceValue().get_hidden_attributes_names() == []
 
     def test_update(self):
         # the value asked is given before the choices and the right to write that it needs
