@@ -22,6 +22,10 @@ from globalValues import *
 from classes.mainClass import MainClass
 from classes.applications.application import Application
 from classes.events.event import Event
+from classes.homeAutomation.domiciles.domicile import Domicile
+from classes.homeAutomation.domiciles.places.place import Place
+from classes.homeAutomation.domiciles.places.exteriors.exterior import Exterior
+from classes.homeAutomation.domiciles.places.rooms.room import Room
 from classes.messages.message import Message
 from classes.mods.mod import Mod
 from classes.mods.modManager import ModManager
@@ -847,6 +851,107 @@ class ExternalHostTarget(HostTarget):
 
     def get_secret_sources(self, directory: str):
         yield ExternalHost(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, hostAddress="198.51.100.7", externalHostMacAddress="a4:2b:b0:01:02:03")
+
+
+"""domicile"""
+class DomicileTarget(MainClassTarget):
+    """
+        target: a domicile, with its rooms and its exteriors
+    """
+    targetClass = Domicile
+    setTargetMethods = ["set_target_from_instance", "set_target_from_domicile"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetDomicileName": "domicileName",
+        "targetDomicileStatus": "domicileStatus"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetDomicileName": "",
+        "targetDomicileStatus": ""
+    }
+    corruptedAttributes = ["_id", "_domicileName", "_domicileStatus"]
+
+    def build_source(self):
+        return Domicile(**SOURCE_VALUES, domicileName="Maison", domicileStatus="occupied")
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), Room(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        domicile = Domicile(domicileName="Maison", domicileStatus="occupied", readOnly=False)
+        assert domicile.add_place(Room(placeName="Salon", placeType="livingRoom")) == True
+        yield "domicile occupied", domicile, {"targetDomicileName": "Maison", "targetDomicileStatus": "occupied"}
+
+        domicile.domicileStatus = "holiday"
+        yield "domicile in holiday", domicile, {"targetDomicileName": "Maison", "targetDomicileStatus": "holiday"}
+
+    def get_secret_sources(self, directory: str):
+        yield Domicile(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"})
+
+
+class PlaceTarget(MainClassTarget):
+    """
+        target: a place of a domicile, mother of the room and of the exterior
+    """
+    targetClass = Place
+    setTargetMethods = ["set_target_from_instance", "set_target_from_place"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetPlaceName": "placeName",
+        "targetPlaceType": "placeType"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetPlaceName": "",
+        "targetPlaceType": ""
+    }
+    corruptedAttributes = ["_id", "_placeName", "_placeType"]
+
+    def build_source(self):
+        return Place(**SOURCE_VALUES, placeName="Salon", placeType="livingRoom")
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), Domicile(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        # the place is read from its domicile, after a save and a load
+        domicile = Domicile(domicileName="Maison", readOnly=False)
+        source = self.build_source()
+        assert domicile.add_place(source) == True
+
+        loadedDomicile = Domicile.__init_from_bytes__(domicile.to_bytes())
+        yield "place of a loaded domicile", loadedDomicile.get_place(source.placeId), {"targetPlaceName": source.placeName, "targetPlaceType": source.placeType}
+
+    def get_secret_sources(self, directory: str):
+        yield self.targetClass(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"})
+
+
+class RoomTarget(PlaceTarget):
+    """
+        target: a room of a domicile
+    """
+    targetClass = Room
+    corruptedAttributes = [*PlaceTarget.corruptedAttributes, "_roomFloor"]
+
+    def build_source(self):
+        return Room(**SOURCE_VALUES, placeName="Chambre", placeType="bedroom", roomFloor=1)
+
+    def get_refused_sources(self):
+        return [Place(id=666), Exterior(id=666), *PlaceTarget.get_refused_sources(self)]
+
+
+class ExteriorTarget(PlaceTarget):
+    """
+        target: an exterior of a domicile
+    """
+    targetClass = Exterior
+
+    def build_source(self):
+        return Exterior(**SOURCE_VALUES, placeName="Jardin", placeType="garden")
+
+    def get_refused_sources(self):
+        return [Place(id=666), Room(id=666), *PlaceTarget.get_refused_sources(self)]
 
 
 """monitors"""
