@@ -265,7 +265,31 @@ TEST_VALUES = {
     "systemValue": ("testSystemValue", "otherSystemValue"),
     "systemAction": ("testSystemAction", "otherSystemAction"),
     "timeValue": ("testTimeValue", "otherTimeValue"),
-    "timeAction": ("testTimeAction", "otherTimeAction")
+    "timeAction": ("testTimeAction", "otherTimeAction"),
+
+    # target values: home automation device
+    "targetHomeAutomationDeviceName": ("testTargetHomeAutomationDeviceName", "otherTargetHomeAutomationDeviceName"),
+    "targetHomeAutomationDeviceRole": ("testTargetHomeAutomationDeviceRole", "otherTargetHomeAutomationDeviceRole"),
+    "targetHomeAutomationDeviceDomicileId": ("testTargetHomeAutomationDeviceDomicileId", "otherTargetHomeAutomationDeviceDomicileId"),
+    "targetHomeAutomationDevicePlaceId": ("testTargetHomeAutomationDevicePlaceId", "otherTargetHomeAutomationDevicePlaceId"),
+    "targetHomeAutomationDeviceProtocolName": ("testTargetHomeAutomationDeviceProtocolName", "otherTargetHomeAutomationDeviceProtocolName"),
+    "targetHomeAutomationDeviceEngineName": ("testTargetHomeAutomationDeviceEngineName", "otherTargetHomeAutomationDeviceEngineName"),
+    "targetHomeAutomationDeviceIsReachable": (True, False),
+
+    # target values: home automation device value
+    "targetHomeAutomationDeviceValueKey": ("testTargetHomeAutomationDeviceValueKey", "otherTargetHomeAutomationDeviceValueKey"),
+    "targetHomeAutomationDeviceValueName": ("testTargetHomeAutomationDeviceValueName", "otherTargetHomeAutomationDeviceValueName"),
+    "targetHomeAutomationDeviceValueConfirmed": (20, True),
+    "targetHomeAutomationDeviceValueRequested": (50.5, "red"),
+    "targetHomeAutomationDeviceValueIsSecret": (True, False),
+    "targetHomeAutomationDeviceUuid": ("testTargetHomeAutomationDeviceUuid", "otherTargetHomeAutomationDeviceUuid"),
+
+    # home automation operations
+    "homeAutomationDeviceAction": ("testHomeAutomationDeviceAction", "otherHomeAutomationDeviceAction"),
+    "homeAutomationDeviceValueKey": ("testHomeAutomationDeviceValueKey", "otherHomeAutomationDeviceValueKey"),
+    "homeAutomationDeviceValueAction": ("testHomeAutomationDeviceValueAction", "otherHomeAutomationDeviceValueAction"),
+    "oldValue": (20, False),
+    "newValue": (50.5, "red")
 }
 
 # extraData and tags have None in the signature and give an empty dict and an empty list
@@ -293,5 +317,7 @@ BAD_VALUES = {
     float: "bad_float",
     bool: "bad_bool",
     dict: "bad_dict",
-    list: "bad_list"
+    list: "bad_list",
+    # content of the value of a device: bool, int, float, str or None
+    object: ["bad_content"]
 }
