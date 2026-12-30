@@ -8,11 +8,11 @@ from classes.mainClass import *
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of home automation device"
-BASIC_CLASS_DESCRIPTION = "class mother of all the devices of the house"
+BASIC_CLASS_DESCRIPTION = "class mother of all the devices of the domicile"
 
 class HomeAutomationDevice(MainClass):
     """
-        class mother of all the devices of the house (light, relay, socket...): it contains what they all have in common
+        class mother of all the devices of the domicile (light, relay, socket...): it contains what they all have in common
 
             the class only describes the device, it never speaks to it:
                 the program which controls the devices sends the orders with the protocol of the device (Z-Wave, relay, wifi...)
@@ -93,7 +93,7 @@ class HomeAutomationDevice(MainClass):
 
                 home automation device informations:
                     homeAutomationDeviceName: name of the device, chosen by the user, "" if it is unknown (str)
-                    homeAutomationDeviceRole: what the device does in the house, for example a relay which opens a door, "" if it is unknown (str (see HOME_AUTOMATION_ROLES in globalValues, any other text is accepted))
+                    homeAutomationDeviceRole: what the device does in the domicile, for example a relay which opens a door, "" if it is unknown (str (see HOME_AUTOMATION_ROLES in globalValues, any other text is accepted))
                     homeAutomationDeviceDomicileId: identifier of the domicile where the device is (its uuid, not its attribute id), "" if it is unknown (str)
                     homeAutomationDeviceRoomId: identifier of the room where the device is (its uuid, not its attribute id), "" if it is unknown (str)
 

@@ -5,7 +5,7 @@ MAX_HOME_AUTOMATION_NAME_LENGTH = 100
 # maximum number of characters of the address of a device
 MAX_HOME_AUTOMATION_ADDRESS_LENGTH = 200
 
-# roles proposed for a device: what it does in the house (any other text is accepted, a mod can use its own roles)
+# roles proposed for a device: what it does in the domicile (any other text is accepted, a mod can use its own roles)
 HOME_AUTOMATION_ROLE_LIGHTING = "lighting"
 HOME_AUTOMATION_ROLE_DOOR_OPENING = "doorOpening"
 HOME_AUTOMATION_ROLE_GATE_OPENING = "gateOpening"
