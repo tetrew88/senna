@@ -18,6 +18,7 @@ from globalValues.applicationValues import *
 from globalValues.modValues import *
 from globalValues.graphicValues import *
 from globalValues.homeValues import *
+from globalValues.houseValues import *
 from globalValues.graphicThemeValues import *
 from globalValues.touchValues import *
 from globalValues.networkValues import *
