@@ -85,6 +85,67 @@ LOCAL_DATETIME_KEYS = {
 TEXT_FORMATS = ["short", "medium", "long", "full"]
 ```
 
+## programmed task values
+
+Fichier : [`programmedTaskValues.py`](../../globalValues/programmedTaskValues.py)
+
+```python
+# maximum number of characters of the name and of the action of a programmed task
+MAX_PROGRAMMED_TASK_NAME_LENGTH = 100
+
+# states of a programmed task
+# waiting: it waits its next execution, running: its action is in progress, crashed: its last execution has failed (the next one is still planned)
+# finished: it has no more execution
+PROGRAMMED_TASK_WAITING = "waiting"
+PROGRAMMED_TASK_RUNNING = "running"
+PROGRAMMED_TASK_CRASHED = "crashed"
+PROGRAMMED_TASK_FINISHED = "finished"
+PROGRAMMED_TASK_STATES = [PROGRAMMED_TASK_WAITING, PROGRAMMED_TASK_RUNNING, PROGRAMMED_TASK_CRASHED, PROGRAMMED_TASK_FINISHED]
+
+# maximum delay (in seconds) of an execution: after it (computer off, program stopped), the execution is missed
+PROGRAMMED_TASK_MAXIMUM_DELAY = 60
+
+# maximum duration (in seconds) between two executions of a task repeated regularly: 10 years, a bigger number is a mistake
+MAX_PROGRAMMED_TASK_INTERVAL = 315360000
+```
+
+## cron values
+
+Fichier : [`programmedTaskValues.py`](../../globalValues/programmedTaskValues.py)
+
+```python
+# limits of the 5 fields of a cron text, in their order: "minute hour day month weekDay" ("0 22 * * *": every day at 22:00)
+# week days: 0 is the sunday, 1 the monday... 7 is also the sunday
+CRON_FIELDS = {
+    "minutes": (0, 59),
+    "hours": (0, 23),
+    "days": (1, 31),
+    "months": (1, 12),
+    "weekDays": (0, 7)
+}
+
+# names accepted in the cron texts in place of the numbers
+CRON_MONTH_NAMES = {"jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6, "jul": 7, "aug": 8, "sep": 9, "oct": 10, "nov": 11, "dec": 12}
+CRON_WEEK_DAY_NAMES = {"sun": 0, "mon": 1, "tue": 2, "wed": 3, "thu": 4, "fri": 5, "sat": 6}
+
+# short texts accepted in place of the 5 fields
+CRON_SHORTCUTS = {
+    "@hourly": "0 * * * *",
+    "@daily": "0 0 * * *",
+    "@midnight": "0 0 * * *",
+    "@weekly": "0 0 * * 0",
+    "@monthly": "0 0 1 * *",
+    "@yearly": "0 0 1 1 *",
+    "@annually": "0 0 1 1 *"
+}
+
+# number of days read for find the next execution of a cron text: the 29 february can be absent during 8 years (1896 -> 1904, 2096 -> 2104)
+CRON_SEARCHED_DAYS = 3000
+
+# a change of hour moves the clock of 1 hour (more in very rare cases): around it, the hours are not in their usual order (in hours)
+CRON_HOUR_CHANGE_MARGIN = 3
+```
+
 ## file and folder values
 
 Fichier : [`fileValues.py`](../../globalValues/fileValues.py)
@@ -645,6 +706,117 @@ HOME_TEXTS = {
 }
 ```
 
+## home automation values
+
+Fichier : [`homeAutomationValues.py`](../../globalValues/homeAutomationValues.py)
+
+```python
+# maximum number of characters of the name of a device, of its role, of its protocol, of its program, of its manufacturer, of its model and of its values
+MAX_HOME_AUTOMATION_NAME_LENGTH = 100
+
+# maximum number of characters of the address of a device
+MAX_HOME_AUTOMATION_ADDRESS_LENGTH = 200
+
+# maximum number of characters of the key of a value of a device
+MAX_HOME_AUTOMATION_VALUE_KEY_LENGTH = 200
+
+# maximum number of characters of a value of a device, when it is a text
+MAX_HOME_AUTOMATION_VALUE_TEXT_LENGTH = 1000
+
+# roles proposed for a device: what it does in the domicile (any other text is accepted, a mod can use its own roles)
+HOME_AUTOMATION_ROLE_LIGHTING = "lighting"
+HOME_AUTOMATION_ROLE_DOOR_OPENING = "doorOpening"
+HOME_AUTOMATION_ROLE_GATE_OPENING = "gateOpening"
+HOME_AUTOMATION_ROLE_SHUTTER = "shutter"
+HOME_AUTOMATION_ROLE_HEATING = "heating"
+HOME_AUTOMATION_ROLE_VENTILATION = "ventilation"
+HOME_AUTOMATION_ROLE_WATERING = "watering"
+HOME_AUTOMATION_ROLE_SOCKET = "socket"
+HOME_AUTOMATION_ROLE_ALARM = "alarm"
+HOME_AUTOMATION_ROLE_MEASURE = "measure"
+HOME_AUTOMATION_ROLES = [HOME_AUTOMATION_ROLE_LIGHTING, HOME_AUTOMATION_ROLE_DOOR_OPENING, HOME_AUTOMATION_ROLE_GATE_OPENING, HOME_AUTOMATION_ROLE_SHUTTER, HOME_AUTOMATION_ROLE_HEATING, HOME_AUTOMATION_ROLE_VENTILATION, HOME_AUTOMATION_ROLE_WATERING, HOME_AUTOMATION_ROLE_SOCKET, HOME_AUTOMATION_ROLE_ALARM, HOME_AUTOMATION_ROLE_MEASURE]
+
+# duration (in seconds) given to a device for confirm a content asked, and for give its first answer after the start of the monitor
+HOME_AUTOMATION_ANSWER_LIMIT = 60.0
+
+# duration (in seconds) without any sign of a device before the alert: a sensor with a battery can sleep for hours
+HOME_AUTOMATION_SILENCE_LIMIT = 86400.0
+
+# states of a device watched by a home automation device monitor
+HOME_AUTOMATION_DEVICE_UNKNOWN = "unknown"
+HOME_AUTOMATION_DEVICE_REACHABLE = "reachable"
+HOME_AUTOMATION_DEVICE_UNREACHABLE = "unreachable"
+```
+
+## domicile values
+
+Fichier : [`domicileValues.py`](../../globalValues/domicileValues.py)
+
+```python
+# maximum number of characters of the name and of the status of a domicile, of the name and of the type of a place
+MAX_DOMICILE_NAME_LENGTH = 100
+
+# maximum length, width and height (in meters) of a domicile and of a place: a bigger number is a mistake
+MAX_DOMICILE_DIMENSION = 100000
+
+# maximum number of characters of the path of the plan (2D) and of the model (3D) of a domicile and of a place
+MAX_DOMICILE_FILE_LENGTH = 200
+
+# status proposed for a domicile: a domicile accepts also an other text, a user or a mod can add its own status
+DOMICILE_STATUS_OCCUPIED = "occupied"
+DOMICILE_STATUS_EMPTY = "empty"
+DOMICILE_STATUS_NIGHT = "night"
+DOMICILE_STATUS_HOLIDAY = "holiday"
+DOMICILE_STATUSES = [DOMICILE_STATUS_OCCUPIED, DOMICILE_STATUS_EMPTY, DOMICILE_STATUS_NIGHT, DOMICILE_STATUS_HOLIDAY]
+
+# types proposed for a room: a room accepts also an other text, a user or a mod can add its own types
+ROOM_TYPE_LIVING_ROOM = "livingRoom"
+ROOM_TYPE_DINING_ROOM = "diningRoom"
+ROOM_TYPE_KITCHEN = "kitchen"
+ROOM_TYPE_PANTRY = "pantry"
+ROOM_TYPE_BEDROOM = "bedroom"
+ROOM_TYPE_CHILD_BEDROOM = "childBedroom"
+ROOM_TYPE_GUEST_BEDROOM = "guestBedroom"
+ROOM_TYPE_DRESSING_ROOM = "dressingRoom"
+ROOM_TYPE_BATHROOM = "bathroom"
+ROOM_TYPE_TOILET = "toilet"
+ROOM_TYPE_OFFICE = "office"
+ROOM_TYPE_LIBRARY = "library"
+ROOM_TYPE_PLAYROOM = "playroom"
+ROOM_TYPE_HOME_CINEMA = "homeCinema"
+ROOM_TYPE_GYM = "gym"
+ROOM_TYPE_ENTRANCE = "entrance"
+ROOM_TYPE_HALLWAY = "hallway"
+ROOM_TYPE_STAIRS = "stairs"
+ROOM_TYPE_LAUNDRY_ROOM = "laundryRoom"
+ROOM_TYPE_STORAGE_ROOM = "storageRoom"
+ROOM_TYPE_TECHNICAL_ROOM = "technicalRoom"
+ROOM_TYPE_WORKSHOP = "workshop"
+ROOM_TYPE_CELLAR = "cellar"
+ROOM_TYPE_ATTIC = "attic"
+ROOM_TYPE_VERANDA = "veranda"
+ROOM_TYPE_GARAGE = "garage"
+ROOM_TYPES = [ROOM_TYPE_LIVING_ROOM, ROOM_TYPE_DINING_ROOM, ROOM_TYPE_KITCHEN, ROOM_TYPE_PANTRY, ROOM_TYPE_BEDROOM, ROOM_TYPE_CHILD_BEDROOM, ROOM_TYPE_GUEST_BEDROOM, ROOM_TYPE_DRESSING_ROOM, ROOM_TYPE_BATHROOM, ROOM_TYPE_TOILET, ROOM_TYPE_OFFICE, ROOM_TYPE_LIBRARY, ROOM_TYPE_PLAYROOM, ROOM_TYPE_HOME_CINEMA, ROOM_TYPE_GYM, ROOM_TYPE_ENTRANCE, ROOM_TYPE_HALLWAY, ROOM_TYPE_STAIRS, ROOM_TYPE_LAUNDRY_ROOM, ROOM_TYPE_STORAGE_ROOM, ROOM_TYPE_TECHNICAL_ROOM, ROOM_TYPE_WORKSHOP, ROOM_TYPE_CELLAR, ROOM_TYPE_ATTIC, ROOM_TYPE_VERANDA, ROOM_TYPE_GARAGE]
+
+# types proposed for an exterior: an other text is accepted too
+EXTERIOR_TYPE_GARDEN = "garden"
+EXTERIOR_TYPE_VEGETABLE_GARDEN = "vegetableGarden"
+EXTERIOR_TYPE_TERRACE = "terrace"
+EXTERIOR_TYPE_BALCONY = "balcony"
+EXTERIOR_TYPE_COURTYARD = "courtyard"
+EXTERIOR_TYPE_DRIVEWAY = "driveway"
+EXTERIOR_TYPE_PARKING = "parking"
+EXTERIOR_TYPE_POOL = "pool"
+EXTERIOR_TYPE_SHED = "shed"
+EXTERIOR_TYPE_GREENHOUSE = "greenhouse"
+EXTERIOR_TYPES = [EXTERIOR_TYPE_GARDEN, EXTERIOR_TYPE_VEGETABLE_GARDEN, EXTERIOR_TYPE_TERRACE, EXTERIOR_TYPE_BALCONY, EXTERIOR_TYPE_COURTYARD, EXTERIOR_TYPE_DRIVEWAY, EXTERIOR_TYPE_PARKING, EXTERIOR_TYPE_POOL, EXTERIOR_TYPE_SHED, EXTERIOR_TYPE_GREENHOUSE]
+
+# folder of the domiciles in the folder .senna of the user, with their file and the log of their changes
+DOMICILES_FOLDER_NAME = "domiciles"
+DOMICILES_FILE_NAME = "domiciles.sen"
+DOMICILES_LOG_FILE_NAME = "domiciles.log"
+```
+
 ## graphic theme values
 
 Fichier : [`graphicThemeValues.py`](../../globalValues/graphicThemeValues.py)
@@ -1080,6 +1252,23 @@ WEB_TEXTS = {
     "unknownApplication": "Cette appli n'existe pas, ou n'est pas autoris\u00e9e.",
     "windowFailed": "Cette appli n'a pas de fen\u00eatre, ou elle s'est arr\u00eat\u00e9e."
 }
+```
+
+## storage values
+
+Fichier : [`storageValues.py`](../../globalValues/storageValues.py)
+
+```python
+# extension of the key which encrypts a file of elements (beside it), and of the file which forbids two changes at the same time
+STORAGE_KEY_EXTENSION = ".key"
+STORAGE_LOCK_EXTENSION = ".lock"
+
+# maximum duration (in seconds) of the wait for the change of another program, and pause between two tries
+STORAGE_LOCK_TIMEOUT = 5.0
+STORAGE_LOCK_INTERVAL = 0.02
+
+# duration (in seconds) of the tries of a reading or of a writing: Windows refuses them while another program uses the file
+STORAGE_READ_DURATION = 0.2
 ```
 
 ## monitor values

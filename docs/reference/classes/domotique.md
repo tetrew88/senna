@@ -1,0 +1,2566 @@
+# Référence : Domotique : domicile et appareils
+
+> Page générée par [`docs/generateReference.py`](https://github.com/tetrew88/senna/blob/master/docs/generateReference.py) : ne pas la modifier à la main.
+
+[Sommaire de la référence](../README.md)
+
+Classes de cette page : [`Domicile`](#domicile) · [`ElementStorage`](#elementstorage) · [`HomeAutomationDevice`](#homeautomationdevice) · [`HomeAutomationDeviceValue`](#homeautomationdevicevalue) · [`HomeAutomationManager`](#homeautomationmanager) · [`Place`](#place) · [`DomicileManager`](#domicilemanager) · [`DomicileTool`](#domiciletool) · [`EncryptedElementStorage`](#encryptedelementstorage) · [`Exterior`](#exterior) · [`HomeAutomationDeviceBooleanValue`](#homeautomationdevicebooleanvalue) · [`HomeAutomationDeviceChoiceValue`](#homeautomationdevicechoicevalue) · [`HomeAutomationDeviceColorValue`](#homeautomationdevicecolorvalue) · [`HomeAutomationDeviceManager`](#homeautomationdevicemanager) · [`HomeAutomationDeviceNumberValue`](#homeautomationdevicenumbervalue) · [`HomeAutomationDeviceTextValue`](#homeautomationdevicetextvalue) · [`HomeAutomationDeviceTool`](#homeautomationdevicetool) · [`Room`](#room)
+
+## Domicile
+
+Fichier : [`classes/homeAutomation/domiciles/domicile.py`](../../../classes/homeAutomation/domiciles/domicile.py) · Hérite de : `MainClass`
+
+```text
+class which describes a domicile and contains its rooms and its exteriors
+
+    the domicileId identifies the domicile: it is saved with it and does not change when its name changes
+    the domicile does not know its devices: each device keeps the domicileId of its domicile and the placeId of its place
+
+    example:
+        domicile = Domicile(domicileName="maison", domicileFloorsCount=1, domicileStatus=DOMICILE_STATUS_OCCUPIED, readOnly=False)
+        kitchen = Room(placeName="cuisine", placeType=ROOM_TYPE_KITCHEN, readOnly=False)
+        garden = Exterior(placeName="jardin", placeType=EXTERIOR_TYPE_GARDEN, readOnly=False)
+        domicile.add_place(kitchen)
+        domicile.add_place(garden)
+
+        place = domicile.get_place(kitchen.placeId)
+
+        if place is not None:
+            print(place.placeName)
+
+    example of mod, a room with its own class: the domicile finds this class alone when it is loaded, the mod has nothing to register
+        class PaintedRoom(Room):
+            @property
+            def color(self):
+                return self.extraData.get("color", "")
+
+        domicile.add_place(PaintedRoom(placeName="chambre", extraData={"color": "blue"}))
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `domicileName: str = ''`
+- `domicilePlaces: list = None`
+- `domicileFloorsCount: int = 0`
+- `domicileStatus: str = ''`
+- `domicileLength: float = None`
+- `domicileWidth: float = None`
+- `domicileHeight: float = None`
+- `domicilePlanFile: str = ''`
+- `domicileModelFile: str = ''`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `domicileId` | non | identifier of the domicile, it is its uuid: the devices keep it (str) |
+| `domicileName` | oui | name of the domicile, chosen by the user, "" if it is unknown (str) |
+| `domicilePlaces` | oui | rooms and exteriors of the domicile, in the order of their addition, the list is a copy: use add\_place and remove\_place for change it (list(Place)) |
+| `domicileRooms` | non | only the rooms (list(Room)) |
+| `domicileExteriors` | non | only the exteriors (list(Exterior)) |
+| `domicilePlacesCount` | non | number of places (int) |
+| `domicileRoomsFloors` | non | floors which have a room, from the lowest to the highest (list(int)) |
+| `domicileFloorsCount` | oui | number of floors above the ground floor, it does not depend on the rooms (int (0: only a ground floor)) |
+| `domicileStatus` | oui | status of the domicile, one of DOMICILE\_STATUSES or an other text, "" if it is unknown (str) |
+| `domicileLength` | oui | length of the domicile in meters (float (None: unknown)) |
+| `domicileWidth` | oui | width of the domicile in meters (float (None: unknown)) |
+| `domicileHeight` | oui | height of the domicile in meters (float (None: unknown)) |
+| `domicileSurface` | non | length x width, in square meters (float (None: a dimension is unknown)) |
+| `domicileVolume` | non | length x width x height, in cubic meters (float (None: a dimension is unknown)) |
+| `domicilePlanFile` | oui | file of the plan of the domicile, for show it later in 2D, "" if there is none (str) |
+| `domicileModelFile` | oui | file of the model of the domicile, for show it later in 3D, "" if there is none (str) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `convert_dimension` *(statique)*
+
+```python
+convert_dimension(dimension)
+```
+
+```text
+convert a conform dimension in float: same rule as the dimensions of a place
+```
+
+Renvoie : float (None if the dimension is unknown)
+
+#### `get_place_class` *(statique)*
+
+```python
+get_place_class(placeClassName: str)
+```
+
+```text
+get a class of place from its name: Place, or one of its daughters (Room, Exterior...)
+(a daughter written by a mod is found as soon as the mod is loaded)
+```
+
+Renvoie : class (None if the name is unknown)
+
+#### `get_place_classes_names` *(statique)*
+
+```python
+get_place_classes_names(place: Place)
+```
+
+```text
+get the name of the class of a place, then the names of its mothers until Place
+(they are saved with the place: if the class of a mod is not found, the place is loaded with the first known mother)
+
+    example:
+        PaintedRoom -> ["PaintedRoom", "Room", "Place"]
+```
+
+Renvoie : list(str)
+
+#### `have_place`
+
+```python
+have_place(placeId: str)
+```
+
+```text
+check if the domicile has a place
+```
+
+Renvoie : bool
+
+#### `have_status`
+
+```python
+have_status(status: str)
+```
+
+```text
+check if the domicile has a specific status
+
+    example:
+        domicile.have_status(DOMICILE_STATUS_HOLIDAY)
+```
+
+Renvoie : bool
+
+#### `get_place`
+
+```python
+get_place(placeId: str)
+```
+
+```text
+get a place from its placeId
+(the place is the one of the domicile and can be modified, except if the domicile is locked: it is then a copy)
+
+    example, place of a device:
+        domicile.get_place(device.homeAutomationDevicePlaceId)
+```
+
+Renvoie : Place (None if the domicile does not have it)
+
+#### `get_places_by_name`
+
+```python
+get_places_by_name(placeName: str)
+```
+
+```text
+get the places which have a name, capital letters or not
+```
+
+Renvoie : list(Place) (\[\] if there is none)
+
+#### `get_places_by_type`
+
+```python
+get_places_by_type(placeType: str)
+```
+
+```text
+get the places of a type
+```
+
+Renvoie : list(Place) (\[\] if there is none)
+
+#### `get_rooms_by_floor`
+
+```python
+get_rooms_by_floor(roomFloor: int)
+```
+
+```text
+get the rooms of a floor (0: ground floor)
+```
+
+Renvoie : list(Room) (\[\] if there is none)
+
+#### `add_place`
+
+```python
+add_place(place: Place)
+```
+
+```text
+add a place at the end of the places
+```
+
+Renvoie : bool (False if the class is locked, if the place is not conform or already in the domicile)
+
+#### `remove_place`
+
+```python
+remove_place(placeId: str)
+```
+
+```text
+remove a place from its placeId
+(the devices of the place are not changed: the program must give them another place)
+```
+
+Renvoie : bool (False if the class is locked or if the domicile does not have the place)
+
+#### `restore_places`
+
+```python
+restore_places(placesData: list)
+```
+
+```text
+build again the places from their data (given by to_dict), an exception is raised if a data is bad
+```
+
+Renvoie : bool
+
+#### `restore_place`
+
+```python
+restore_place(placeClassesNames: list, placeData: dict)
+```
+
+```text
+build again one place, with the first of its classes which is known
+(the class of a mod which is disabled, or which fails, is replaced by its mother: a mod must not prevent the domicile from being loaded)
+```
+
+Renvoie : Place (an exception is raised if a data of the place is bad, or if no class is known)
+
+**Méthodes de ses mères réécrites par cette classe** : `get_restored_attributes_names`, `restore_informations`, `update`, `to_dict`, `from_dict`
+
+## ElementStorage
+
+Fichier : [`classes/storages/elementStorage.py`](../../../classes/storages/elementStorage.py) · Hérite de : `MainClass`
+
+```text
+class which keeps elements (domiciles, devices...), in the memory of the program
+
+    an element is a dict with a key "uuid" (str): the storage does not look at the other keys, the manager which uses it builds its instances
+
+    everything is lost at the end of the program: for keep the elements, a daughter writes them somewhere (see EncryptedElementStorage)
+
+    for write a daughter, two ways:
+        one file or one text: write again read_data, write_data and is_ready
+        a database: write again is_ready, read_elements, read_element, save_element, change_element and remove_element
+
+    no method raises an exception, they return None or False if the elements can not be read or written
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `storageName: str = ''`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `storageName` | oui | name of the storage, written in its events, example: "domiciles" (str) |
+| `storageIsOpen` | non | allow to know if the storage was opened (bool) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `is_ready`
+
+```python
+is_ready()
+```
+
+```text
+know if the elements can be read and written now
+```
+
+Renvoie : bool
+
+#### `read_data`
+
+```python
+read_data()
+```
+
+```text
+read all the elements
+```
+
+Renvoie : dict ({"elements": list(dict)}, None if they can not be read)
+
+#### `write_data`
+
+```python
+write_data(data: dict)
+```
+
+```text
+write all the elements
+```
+
+Renvoie : bool
+
+#### `change_data`
+
+```python
+change_data(method, *values)
+```
+
+```text
+read the data, change it and write it, without another change at the same time
+(method: it receives the data then the values, and returns True if the data must be written)
+```
+
+Renvoie : bool (False if nothing is written)
+
+#### `read_elements`
+
+```python
+read_elements()
+```
+
+```text
+read the elements, in the order of their creation
+```
+
+Renvoie : list(dict) (None if they can not be read: it does not mean that there is no element)
+
+#### `read_element`
+
+```python
+read_element(elementUuid: str)
+```
+
+```text
+read one element
+```
+
+Renvoie : dict (None if it does not exist or if it can not be read)
+
+#### `save_element`
+
+```python
+save_element(element: dict)
+```
+
+```text
+add an element, or replace the one with the same uuid
+```
+
+Renvoie : bool
+
+#### `change_element`
+
+```python
+change_element(elementUuid: str, method)
+```
+
+```text
+read an element, change it and write it, without another change at the same time
+(method: it receives a copy of the element and returns the element to write, None for write nothing)
+```
+
+Renvoie : bool (False if the element does not exist or if nothing is written)
+
+#### `remove_element`
+
+```python
+remove_element(elementUuid: str)
+```
+
+```text
+remove an element
+```
+
+Renvoie : bool (False if the element does not exist)
+
+#### `put_element`
+
+```python
+put_element(data: dict, element: dict)
+```
+
+```text
+method used by save_element for change the data
+```
+
+Renvoie : bool
+
+#### `modify_element`
+
+```python
+modify_element(data: dict, elementUuid: str, method)
+```
+
+```text
+method used by change_element for change the data
+```
+
+Renvoie : bool
+
+#### `take_element`
+
+```python
+take_element(data: dict, elementUuid: str)
+```
+
+```text
+method used by remove_element for change the data
+```
+
+Renvoie : bool
+
+**Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
+
+## HomeAutomationDevice
+
+Fichier : [`classes/homeAutomation/homeAutomationDevices/homeAutomationDevice.py`](../../../classes/homeAutomation/homeAutomationDevices/homeAutomationDevice.py) · Hérite de : `MainClass`
+
+```text
+class mother of all the devices of the domicile (light, relay, socket...): it contains what they all have in common
+
+    the class only describes the device, it never speaks to it:
+        the program which controls the devices sends the orders with the protocol of the device (Z-Wave, relay, wifi...)
+        a device can change its protocol without changing its class
+
+    example, a relay which opens a door:
+        relay = HomeAutomationDevice(homeAutomationDeviceName="relay of the entrance", homeAutomationDeviceRole=HOME_AUTOMATION_ROLE_DOOR_OPENING, homeAutomationDeviceProtocolName="gpio", homeAutomationDeviceAddress="17", readOnly=False)
+
+        if relay.is_usable() and relay.has_role(HOME_AUTOMATION_ROLE_DOOR_OPENING):
+            ...
+
+    example, a lamp whose brightness can be changed:
+        lamp = HomeAutomationDevice(homeAutomationDeviceName="ceiling", readOnly=False)
+        lamp.add_value(HomeAutomationDeviceNumberValue(homeAutomationDeviceValueKey="brightness", homeAutomationDeviceNumberValueMinimum=0, homeAutomationDeviceNumberValueMaximum=99, homeAutomationDeviceValueIsWritable=True, readOnly=False))
+
+        lamp.request_value("brightness", 50)    -> asked by the user
+        lamp.get_waiting_values()               -> read by the protocol, which sends them to the lamp
+        lamp.confirm_value("brightness", 50)    -> the lamp has answered
+
+    example of mod, a pump which knows its flow:
+        class GardenPump(HomeAutomationDevice):
+            @property
+            def flow(self):
+                return self.extraData.get("flow", 0)
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `homeAutomationDeviceName: str = ''`
+- `homeAutomationDeviceRole: str = ''`
+- `homeAutomationDeviceDomicileId: str = ''`
+- `homeAutomationDevicePlaceId: str = ''`
+- `homeAutomationDeviceProtocolName: str = ''`
+- `homeAutomationDeviceAddress: str = ''`
+- `homeAutomationDeviceEngineName: str = ''`
+- `homeAutomationDeviceManufacturer: str = ''`
+- `homeAutomationDeviceModel: str = ''`
+- `homeAutomationDeviceIsReachable: bool = False`
+- `homeAutomationDeviceLastSeenDatetime: datetime.datetime = None`
+- `homeAutomationDeviceValues: list = None`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `homeAutomationDeviceName` | oui | name of the device, chosen by the user, "" if it is unknown (str) |
+| `homeAutomationDeviceRole` | oui | what the device does in the domicile, for example a relay which opens a door, "" if it is unknown (str (see HOME\_AUTOMATION\_ROLES in globalValues, any other text is accepted)) |
+| `homeAutomationDeviceDomicileId` | oui | identifier of the domicile where the device is (its uuid, not its attribute id), "" if it is unknown (str) |
+| `homeAutomationDevicePlaceId` | oui | identifier of the place where the device is, a room or an exterior (its uuid, not its attribute id), "" if it is unknown (str) |
+| `homeAutomationDeviceProtocolName` | oui | name of the protocol used for speak to the device, "" if it is unknown (str) |
+| `homeAutomationDeviceAddress` | oui | address of the device in its protocol (number of a node, pin of a relay, ip address...), "" if it is unknown, it is never written in an event (str) |
+| `homeAutomationDeviceEngineName` | oui | name on the network of the program which controls the device, "" if it is unknown (str) |
+| `homeAutomationDeviceManufacturer` | oui | manufacturer of the device, "" if it is unknown (str) |
+| `homeAutomationDeviceModel` | oui | model of the device, "" if it is unknown (str) |
+| `homeAutomationDeviceIsReachable` | oui | allow to know if the device answers, False as long as it has not been seen (bool) |
+| `homeAutomationDeviceLastSeenDatetime` | oui | datetime of the last answer of the device, in UTC (datetime (None: never seen)) |
+| `homeAutomationDeviceLastSeenDatetimeIsoFormat` | non | iso text in UTC, used for save and transmit the datetime (str ("": never seen)) |
+| `homeAutomationDeviceValues` | oui | values of the device (brightness, color, internal settings...), in the order of their addition, the list is a copy: use add\_value and remove\_value for change it (list(HomeAutomationDeviceValue)) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `convert_device_datetime` *(statique)*
+
+```python
+convert_device_datetime(value: datetime)
+```
+
+```text
+convert a datetime of the device in UTC, a datetime without timezone is in the local time of the computer
+```
+
+Renvoie : datetime (None if the datetime is unknown)
+
+#### `get_value_class` *(statique)*
+
+```python
+get_value_class(valueClassName: str)
+```
+
+```text
+get a class of value from its name: HomeAutomationDeviceValue, or one of its daughters
+(a daughter written by a mod is found as soon as the mod is loaded)
+```
+
+Renvoie : class (None if the name is unknown)
+
+#### `get_value_classes_names` *(statique)*
+
+```python
+get_value_classes_names(value: HomeAutomationDeviceValue)
+```
+
+```text
+get the name of the class of a value, then the names of its mothers until HomeAutomationDeviceValue
+(they are saved with the value: if the class of a mod is not found, the value is loaded with the first known mother)
+```
+
+Renvoie : list(str)
+
+#### `get_hidden_attributes_names` *(statique)*
+
+```python
+get_hidden_attributes_names()
+```
+
+```text
+get the names of the attributes which are never written in an event
+(HomeAutomationDeviceDiffChecked replaces their values. Written again by a daughter or a mod which has other private informations)
+```
+
+Renvoie : list(str)
+
+#### `is_usable`
+
+```python
+is_usable()
+```
+
+```text
+know if an order can be sent to the device: it is active and it answers
+```
+
+Renvoie : bool
+
+#### `has_role`
+
+```python
+has_role(role: str)
+```
+
+```text
+know if the device has a role
+
+    example:
+        device.has_role(HOME_AUTOMATION_ROLE_DOOR_OPENING)
+```
+
+Renvoie : bool (False if the role of the device is unknown)
+
+#### `have_value`
+
+```python
+have_value(key: str)
+```
+
+```text
+check if the device has a value
+```
+
+Renvoie : bool
+
+#### `get_value`
+
+```python
+get_value(key: str)
+```
+
+```text
+get a value from its key
+(the value is the one of the device and can be modified, except if the device is locked: it is then a copy)
+
+    example:
+        device.get_value("brightness")
+```
+
+Renvoie : HomeAutomationDeviceValue (None if the device does not have it)
+
+#### `get_writable_values`
+
+```python
+get_writable_values()
+```
+
+```text
+get the values that the user can change, for example for show them on a page of settings
+```
+
+Renvoie : list(HomeAutomationDeviceValue) (\[\] if there is none)
+
+#### `get_waiting_values`
+
+```python
+get_waiting_values()
+```
+
+```text
+get the values asked and not yet confirmed by the device: the protocol reads them for know what to send
+```
+
+Renvoie : list(HomeAutomationDeviceValue) (\[\] if there is none)
+
+#### `get_values_contents`
+
+```python
+get_values_contents()
+```
+
+```text
+get the contents of all the values, for example for write them in a log or in an event: the secret ones are hidden
+
+    example:
+        {"brightness": {"confirmed": 20, "requested": 50}, "code": {"confirmed": "hidden", "requested": "hidden"}}
+```
+
+Renvoie : dict (the keys are the keys of the values)
+
+#### `add_value`
+
+```python
+add_value(value: HomeAutomationDeviceValue)
+```
+
+```text
+add a value at the end of the values
+```
+
+Renvoie : bool (False if the class is locked, if the value is not conform or has no key, or if its key is already used)
+
+#### `remove_value`
+
+```python
+remove_value(key: str)
+```
+
+```text
+remove a value from its key
+```
+
+Renvoie : bool (False if the class is locked or if the device does not have the value)
+
+#### `request_value`
+
+```python
+request_value(key: str, content)
+```
+
+```text
+ask a new content for a value of the device: it is waiting until the device confirms it
+(the class does not send anything: the protocol of the device reads the waiting values)
+
+    example:
+        device.request_value("brightness", 50)
+```
+
+Renvoie : bool (False if the device or the value is locked, if the device does not have the value or if it does not accept the content)
+
+#### `cancel_request`
+
+```python
+cancel_request(key: str)
+```
+
+```text
+forget the content asked for a value of the device
+```
+
+Renvoie : bool (False if the device or the value is locked, if the device does not have the value or if nothing is asked)
+
+#### `confirm_value`
+
+```python
+confirm_value(key: str, content)
+```
+
+```text
+note the content of a value given by the device
+```
+
+Renvoie : bool (False if the device or the value is locked, if the device does not have the value or if the content does not have the awaited type)
+
+#### `set_reachable`
+
+```python
+set_reachable()
+```
+
+```text
+note that the device answers, now
+```
+
+Renvoie : bool (False if the class is locked)
+
+#### `set_unreachable`
+
+```python
+set_unreachable()
+```
+
+```text
+note that the device does not answer anymore: the datetime of its last answer is kept
+```
+
+Renvoie : bool (False if the class is locked)
+
+#### `restore_values`
+
+```python
+restore_values(valuesData: list)
+```
+
+```text
+build again the values from their data (given by to_dict), an exception is raised if a data is bad
+```
+
+Renvoie : bool
+
+#### `restore_value`
+
+```python
+restore_value(valueClassesNames: list, valueData: dict)
+```
+
+```text
+build again one value, with the first of its classes which is known
+(the class of a mod which is disabled, or which fails, is replaced by its mother: a mod must not prevent the device from being loaded)
+```
+
+Renvoie : HomeAutomationDeviceValue (an exception is raised if a data of the value is bad, or if no class is known)
+
+**Méthodes de ses mères réécrites par cette classe** : `get_restored_attributes_names`, `restore_informations`, `update`, `to_dict`, `from_dict`
+
+## HomeAutomationDeviceValue
+
+Fichier : [`classes/homeAutomation/homeAutomationDevices/homeAutomationDeviceValues/homeAutomationDeviceValue.py`](../../../classes/homeAutomation/homeAutomationDevices/homeAutomationDeviceValues/homeAutomationDeviceValue.py) · Hérite de : `MainClass`
+
+```text
+class mother of all the values of a device: brightness, color, internal setting...
+
+    a value has two contents:
+        the value asked by the user (homeAutomationDeviceValueRequested)
+        the value given by the device (homeAutomationDeviceValueConfirmed)
+
+    example, a siren which has a list of sounds:
+        sound = HomeAutomationDeviceValue(homeAutomationDeviceValueKey="sound", homeAutomationDeviceValueName="sound of the siren", homeAutomationDeviceValueChoices=[{"value": 1, "name": "bell"}, {"value": 2, "name": "alarm"}], homeAutomationDeviceValueIsWritable=True, readOnly=False)
+
+        sound.request_value(2)
+        sound.is_waiting()          -> True
+        sound.confirm_value(2)
+        sound.is_waiting()          -> False
+        sound.get_choice_name(2)    -> "alarm"
+
+    example of mod, a value which only accepts even numbers:
+        class EvenValue(HomeAutomationDeviceValue):
+            @staticmethod
+            def check_value_type_conformity(value):
+                return HomeAutomationDeviceValue.check_value_type_conformity(value) and type(value) is int and value % 2 == 0
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `homeAutomationDeviceValueKey: str = ''`
+- `homeAutomationDeviceValueName: str = ''`
+- `homeAutomationDeviceValueConfirmed=None`
+- `homeAutomationDeviceValueRequested=None`
+- `homeAutomationDeviceValueChoices: list = None`
+- `homeAutomationDeviceValueIsReadable: bool = True`
+- `homeAutomationDeviceValueIsWritable: bool = False`
+- `homeAutomationDeviceValueIsSecret: bool = False`
+- `homeAutomationDeviceValueIsAdvanced: bool = False`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `homeAutomationDeviceValueKey` | non | technical name of the value, given by the protocol, unique in the device, it never changes, "" if it is unknown (str) |
+| `homeAutomationDeviceValueName` | oui | name of the value, shown to the user, "" if it is unknown (str) |
+| `homeAutomationDeviceValueConfirmed` | oui | last value given by the device (bool, int, float or str (None: unknown)) |
+| `homeAutomationDeviceValueRequested` | oui | value asked by the user and not yet confirmed by the device (bool, int, float or str (None: nothing is asked)) |
+| `homeAutomationDeviceValueChoices` | oui | only values accepted by the device, with the name shown to the user, example: \[{"value": 0, "name": "off"}, {"value": 1, "name": "blinking"}\] (list(dict) (\[\]: no list of choices)) |
+| `homeAutomationDeviceValueIsReadable` | oui | allow to know if the device gives this value (bool) |
+| `homeAutomationDeviceValueIsWritable` | oui | allow to know if the user can change this value, False by default (bool) |
+| `homeAutomationDeviceValueIsSecret` | oui | allow to know if the value must be hidden (code of a door...), it is then never in the text of the class (bool) |
+| `homeAutomationDeviceValueIsAdvanced` | oui | allow to know if the value is an internal setting, to show only to an experienced user (bool) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `compare_values` *(statique)*
+
+```python
+compare_values(firstValue, secondValue)
+```
+
+```text
+check if two values are the same
+(for python True == 1: here they are different, but 20 and 20.0 are the same)
+```
+
+Renvoie : bool
+
+#### `request_value`
+
+```python
+request_value(value)
+```
+
+```text
+ask a new value: it is waiting until the device confirms it
+(the class does not send anything: the protocol of the device reads the value asked)
+```
+
+Renvoie : bool (False if the class is locked, if the value can not be changed or if the device does not accept it)
+
+#### `cancel_request`
+
+```python
+cancel_request()
+```
+
+```text
+forget the value asked
+```
+
+Renvoie : bool (False if the class is locked or if nothing is asked)
+
+#### `cancel_impossible_request`
+
+```python
+cancel_impossible_request()
+```
+
+```text
+forget the value asked if the device does not accept it anymore, called when the rules of the value change
+```
+
+Renvoie : bool (True if a request is cancelled)
+
+#### `confirm_value`
+
+```python
+confirm_value(value)
+```
+
+```text
+note the value given by the device: if it is the value asked, nothing is waiting anymore
+(only the type is checked: a device can give a value out of its choices, and it is right)
+```
+
+Renvoie : bool (False if the class is locked or if the value does not have the awaited type)
+
+#### `is_waiting`
+
+```python
+is_waiting()
+```
+
+```text
+know if a value is asked and not yet confirmed by the device
+```
+
+Renvoie : bool
+
+#### `get_choice_name`
+
+```python
+get_choice_name(value)
+```
+
+```text
+get the name of a choice from its value
+```
+
+Renvoie : str ("" if there is no such choice)
+
+#### `get_hidden_attributes_names`
+
+```python
+get_hidden_attributes_names()
+```
+
+```text
+get the names of the attributes which are not written in an event: the contents of a secret value
+(HomeAutomationDeviceValueDiffChecked replaces their values. Written again by a daughter or a mod which has other private informations)
+```
+
+Renvoie : list(str) (\[\] if the value is not secret)
+
+**Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
+
+## HomeAutomationManager
+
+Fichier : [`classes/homeAutomation/homeAutomationManagers/homeAutomationManager.py`](../../../classes/homeAutomation/homeAutomationManagers/homeAutomationManager.py) · Hérite de : `MainClass`
+
+```text
+class contained all basic information/functionality of the managers of the home (domiciles, devices...)
+
+    a manager keeps its elements in an ElementStorage, given to open: another storage (database...) does not change the managers
+    each change gives an event, written in the log of the manager and given to on_event
+
+    example:
+        class MyManager(DomicileManager):
+            def on_event(self, event):
+                print(event.event)
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `managerName: str = ''`
+- `logFilePath: str = ''`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `managerName` | oui | name of the manager, written in its log (str) |
+| `logFilePath` | oui | path of the log where the events are written, "" for write nothing (str) |
+| `managerIsOpen` | non | allow to know if the manager received its storage, see open (bool) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `open`
+
+```python
+open(storage: ElementStorage)
+```
+
+```text
+choose where the elements are kept
+```
+
+Renvoie : bool (False if the class is locked or if the storage is not ready)
+
+#### `is_available`
+
+```python
+is_available()
+```
+
+```text
+know if the elements can be read now
+```
+
+Renvoie : bool
+
+#### `on_event`
+
+```python
+on_event(event: Event)
+```
+
+```text
+method called for each event and each error of the manager: written again for react to them (send them to the other programs...)
+```
+
+Renvoie : None
+
+#### `get_event_classes`
+
+```python
+get_event_classes()
+```
+
+```text
+get the classes of the events of the manager: a daughter adds its own events
+(imported here and not at the beginning of the file: these events import the class HomeAutomationManager)
+```
+
+Renvoie : dict ({name of the operation: class of the event})
+
+#### `get_event_text`
+
+```python
+get_event_text(event: Event)
+```
+
+```text
+get the text of an event written in the log: a daughter adds the name of its element
+```
+
+Renvoie : str
+
+#### `emit_event`
+
+```python
+emit_event(event: Event)
+```
+
+```text
+write an event in the log, then give it to on_event
+(an error in the on_event of a mod never stops the manager: it is only written in the log)
+```
+
+Renvoie : bool (False if on\_event failed)
+
+#### `emit_manager_event`
+
+```python
+emit_manager_event(operation: str, subEvent: str = '')
+```
+
+```text
+create an event about the manager and emit it
+(operation: key of get_event_classes, example: "opened")
+```
+
+Renvoie : bool
+
+#### `write_log`
+
+```python
+write_log(message: str, level: str = 'INFO')
+```
+
+```text
+write a message in the log of the manager
+(the folder of the log is created if it does not exist, and a log too big becomes an archive)
+```
+
+Renvoie : bool (False if the manager has no log, or if the log can not be written)
+
+**Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
+
+## Place
+
+Fichier : [`classes/homeAutomation/domiciles/places/place.py`](../../../classes/homeAutomation/domiciles/places/place.py) · Hérite de : `MainClass`
+
+```text
+class mother of all the places of a domicile (rooms, exteriors): it contains what they all have in common
+
+    the place does not know its devices: each device keeps the placeId of its place
+        (the link is written in only one place: the place and the device can not contradict each other)
+        the place can change its name without losing its devices, its placeId does not change
+
+    daughters:
+        Room: room of the domicile, with its floor
+        Exterior: place outside (garden, terrace...)
+
+    example of mod, a new sort of place:
+        class Boat(Place):
+            @property
+            def harbour(self):
+                return self.extraData.get("harbour", "")
+
+        domicile.add_place(Boat(placeName="voilier", extraData={"harbour": "Brest"}))
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `placeName: str = ''`
+- `placeType: str = ''`
+- `placeLength: float = None`
+- `placeWidth: float = None`
+- `placeHeight: float = None`
+- `placePlanFile: str = ''`
+- `placeModelFile: str = ''`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `placeId` | non | identifier of the place, it is its uuid: the devices keep it (str) |
+| `placeName` | oui | name of the place, chosen by the user, "" if it is unknown (str) |
+| `placeType` | oui | type of the place, one of ROOM\_TYPES, of EXTERIOR\_TYPES, or an other text, "" if it is unknown (str) |
+| `placeLength` | oui | length of the place in meters (float (None: unknown)) |
+| `placeWidth` | oui | width of the place in meters (float (None: unknown)) |
+| `placeHeight` | oui | height of the place in meters (float (None: unknown)) |
+| `placeSurface` | non | length x width, in square meters (float (None: a dimension is unknown)) |
+| `placeVolume` | non | length x width x height, in cubic meters (float (None: a dimension is unknown)) |
+| `placePlanFile` | oui | file of the plan of the place, for show it later in 2D, "" if there is none (str) |
+| `placeModelFile` | oui | file of the model of the place, for show it later in 3D, "" if there is none (str) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `convert_dimension` *(statique)*
+
+```python
+convert_dimension(dimension)
+```
+
+```text
+convert a conform dimension in float: 4 and 4.0 are the same dimension
+```
+
+Renvoie : float (None if the dimension is unknown)
+
+#### `have_type`
+
+```python
+have_type(placeType: str)
+```
+
+```text
+check if the place has a specific type
+
+    example:
+        place.have_type(ROOM_TYPE_KITCHEN)
+```
+
+Renvoie : bool
+
+**Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
+
+## DomicileManager
+
+Fichier : [`classes/homeAutomation/homeAutomationManagers/domicileManager.py`](../../../classes/homeAutomation/homeAutomationManagers/domicileManager.py) · Hérite de : `HomeAutomationManager`
+
+```text
+class which manages the domiciles and their places: creation, changes, save, events
+
+    it works on the computer which keeps the domiciles (homeAutomationSystem), which sends them to the other programs
+    the domiciles are written by an ElementStorage, given to open: another storage (database...) does not change this class
+    the devices are not kept here: a device only knows its domicileId and its placeId, see get_place
+
+    example:
+        manager = DomicileManager.create_computer_manager(EncryptedElementStorage.get_storage_path(DOMICILES_FOLDER_NAME, ""))
+        domicile = manager.create_domicile("Maison", "occupied")
+        manager.add_place(domicile.domicileId, Room(placeName="Salon", placeType="livingRoom"))
+        manager.set_domicile_status(domicile.domicileId, "holiday")   # event: DomicileStatusChanged
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `create_computer_manager` *(statique)*
+
+```python
+create_computer_manager(domicilesDirectory: str)
+```
+
+```text
+method used by the programs for manage the domiciles kept in a folder of this computer
+(if the domiciles can not be read, nothing is changed: see is_available)
+```
+
+Renvoie : DomicileManager
+
+#### `read_domiciles`
+
+```python
+read_domiciles()
+```
+
+```text
+read the domiciles and the uuid of the ones which are damaged
+```
+
+Renvoie : dict ({"domiciles": list(Domicile), "damagedUuids": list(str)}, None if they can not be read)
+
+#### `get_domiciles`
+
+```python
+get_domiciles()
+```
+
+```text
+get the domiciles, in the order of their creation
+(they are copies: use the methods of the manager, or update_domicile, for save a change)
+```
+
+Renvoie : list(Domicile) (None if they can not be read)
+
+#### `get_domicile`
+
+```python
+get_domicile(domicileId: str)
+```
+
+```text
+get a domicile from its domicileId
+```
+
+Renvoie : Domicile (a copy, None if it does not exist)
+
+#### `get_domiciles_by_name`
+
+```python
+get_domiciles_by_name(domicileName: str)
+```
+
+```text
+get the domiciles which have a name, capital letters or not
+```
+
+Renvoie : list(Domicile) (\[\] if there is none)
+
+#### `create_domicile`
+
+```python
+create_domicile(domicileName: str, domicileStatus: str = '', domicileFloorsCount: int = 0)
+```
+
+```text
+create and save a domicile without place
+```
+
+Renvoie : Domicile (a copy, None if a value is not conform or if it is not saved)
+
+#### `add_domicile`
+
+```python
+add_domicile(domicile: Domicile)
+```
+
+```text
+save a new domicile, with its places
+```
+
+Renvoie : bool (False if it is not conform, already saved, or if one of its places is in another domicile)
+
+#### `remove_domicile`
+
+```python
+remove_domicile(domicileId: str)
+```
+
+```text
+remove a domicile and its places
+(its devices are not changed: their manager must give them another domicile)
+```
+
+Renvoie : bool (False if it does not exist)
+
+#### `update_domicile`
+
+```python
+update_domicile(domicile: Domicile)
+```
+
+```text
+save a copy of a domicile given by the manager, after its modification
+(each difference with the saved domicile gives its event. A change made by another program since the reading is lost: for only one value, prefer the other methods)
+```
+
+Renvoie : bool (False if it does not exist or if it is not conform)
+
+#### `change_domicile`
+
+```python
+change_domicile(domicileId: str, method, failedOperation: str = 'failedUpdate', attributeName: str = '', newValue=None, place: Place = None)
+```
+
+```text
+read a domicile, change it, save it and signal what changed, without another change at the same time, even by another program
+(method: it receives the domicile and changes it, then returns True, or the domicile which replaces it, or False for refuse the change)
+(failedOperation: key of get_event_classes, attributeName, newValue and place: given to the event of the failure)
+
+    example:
+        manager.change_domicile(domicileId, lambda domicile: domicile.update({"tags": ["family"]}))
+```
+
+Renvoie : bool (True also if there is nothing to change)
+
+#### `rename_domicile`
+
+```python
+rename_domicile(domicileId: str, domicileName: str)
+```
+
+```text
+change the name of a domicile
+```
+
+Renvoie : bool (False if the domicile does not exist, or if a value is not conform)
+
+#### `set_domicile_status`
+
+```python
+set_domicile_status(domicileId: str, domicileStatus: str)
+```
+
+```text
+change the status of a domicile (see DOMICILE_STATUSES, an other text is accepted)
+```
+
+Renvoie : bool (False if the domicile does not exist, or if a value is not conform)
+
+#### `set_domicile_floors_count`
+
+```python
+set_domicile_floors_count(domicileId: str, domicileFloorsCount: int)
+```
+
+```text
+change the number of floors of a domicile, above the ground floor
+```
+
+Renvoie : bool (False if the domicile does not exist, or if a value is not conform)
+
+#### `set_domicile_dimensions`
+
+```python
+set_domicile_dimensions(domicileId: str, domicileLength: float = None, domicileWidth: float = None, domicileHeight: float = None)
+```
+
+```text
+change the three dimensions of a domicile, in meters (None: not known)
+```
+
+Renvoie : bool (False if the domicile does not exist, or if a value is not conform)
+
+#### `set_domicile_files`
+
+```python
+set_domicile_files(domicileId: str, domicilePlanFile: str = '', domicileModelFile: str = '')
+```
+
+```text
+change the files which show a domicile in 2D and in 3D ("": no file)
+```
+
+Renvoie : bool (False if the domicile does not exist, or if a value is not conform)
+
+#### `get_place`
+
+```python
+get_place(placeId: str)
+```
+
+```text
+get a place from its placeId, whatever its domicile
+
+    example, place of a device:
+        manager.get_place(device.homeAutomationDevicePlaceId)
+```
+
+Renvoie : Place (a copy, None if it does not exist)
+
+#### `get_place_domicile`
+
+```python
+get_place_domicile(placeId: str)
+```
+
+```text
+get the domicile which has a place
+```
+
+Renvoie : Domicile (a copy, None if no domicile has this place)
+
+#### `find_used_place`
+
+```python
+find_used_place(domicile: Domicile, otherDomiciles: list)
+```
+
+```text
+find a place of a domicile which is already in another one
+```
+
+Renvoie : Place (None if there is none)
+
+#### `add_place`
+
+```python
+add_place(domicileId: str, place: Place)
+```
+
+```text
+add a room or an exterior to a domicile
+```
+
+Renvoie : bool (False if the domicile does not exist, if the place is not conform or already in a domicile)
+
+#### `remove_place`
+
+```python
+remove_place(placeId: str)
+```
+
+```text
+remove a place from its domicile
+(its devices are not changed: their manager must give them another place)
+```
+
+Renvoie : bool (False if it does not exist)
+
+#### `update_place`
+
+```python
+update_place(place: Place)
+```
+
+```text
+save a copy of a place given by the manager, after its modification (name, type, dimensions, floor...)
+
+    example:
+        room = manager.get_place(placeId)
+        room.placeName = "Salon"
+        manager.update_place(room)
+```
+
+Renvoie : bool (False if it does not exist or if it is not conform)
+
+#### `get_place_operation`
+
+```python
+get_place_operation(operation: str, place: Place)
+```
+
+```text
+get the name of the operation of the class of a place: a room has its own events
+
+    example:
+        "placeRenamed", room -> "roomRenamed"
+```
+
+Renvoie : str
+
+#### `create_domicile_events`
+
+```python
+create_domicile_events(oldDomicile: Domicile, newDomicile: Domicile)
+```
+
+```text
+create the events of what changed in a domicile, used also by DomicileMonitor
+(oldDomicile: None for a new domicile, newDomicile: None for a removed domicile)
+```
+
+Renvoie : list(Event) (\[\] without change)
+
+#### `create_domicile_event`
+
+```python
+create_domicile_event(operation: str, domicile: Domicile = None, subEvent: str = '', place: Place = None, domicileId: str = '', attributeName: str = '', newValue=None, placeId: str = '')
+```
+
+```text
+create an event about a domicile
+(domicileId and placeId: used if the domicile or the place is not known, attributeName and newValue: value asked)
+```
+
+Renvoie : Event
+
+#### `create_place_event`
+
+```python
+create_place_event(operation: str, place: Place = None, subEvent: str = '')
+```
+
+```text
+create an event about a place, in the class of its category (room, exterior...)
+```
+
+Renvoie : Event
+
+#### `emit_domicile_event`
+
+```python
+emit_domicile_event(operation: str, domicile: Domicile = None, subEvent: str = '', place: Place = None, domicileId: str = '', attributeName: str = '', newValue=None, placeId: str = '')
+```
+
+```text
+create an event about a domicile and emit it (see create_domicile_event)
+```
+
+Renvoie : bool (False if on\_event failed)
+
+#### `emit_place_event`
+
+```python
+emit_place_event(operation: str, place: Place = None, subEvent: str = '')
+```
+
+```text
+create an event about a place and emit it
+```
+
+Renvoie : bool (False if on\_event failed)
+
+**Méthodes de ses mères réécrites par cette classe** : `get_event_classes`, `get_event_text`
+
+## DomicileTool
+
+Fichier : [`classes/tools/homeAutomationTools/domicileTool.py`](../../../classes/tools/homeAutomationTools/domicileTool.py) · Hérite de : `Tool`
+
+```text
+class contained all basic information/functinality of a domicile tool
+
+    (it answers to simple questions about the users: it keeps nothing, and it does not know the accounts, see UserManager)
+    (the fingerprints of the passwords are the work of PasswordTool)
+
+    example:
+        DomicileTool.get_system_user_name()                 # "senna"
+        DomicileTool.check_user_name_conformity("tetrew")   # True
+        DomicileTool.get_user_name_key("Tetrew") == DomicileTool.get_user_name_key("tetrew")   # True
+
+        token = DomicileTool.create_session_token()
+        fingerprint = DomicileTool.get_token_fingerprint(token)   # the only value to save
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_value_text` *(statique)*
+
+```python
+get_value_text(value)
+```
+
+```text
+get the text of a value written in an event
+
+    example:
+        4.5 -> "4.5"
+```
+
+Renvoie : str ("" for None: the value is not known)
+
+#### `get_domicile_class` *(statique)*
+
+```python
+get_domicile_class(className: str)
+```
+
+```text
+get a class of domicile from its name: Domicile, or one of its daughters written by a mod
+```
+
+Renvoie : class (None if the name is unknown)
+
+#### `get_element` *(statique)*
+
+```python
+get_element(domicile: Domicile, previousElement: dict = None)
+```
+
+```text
+get the element of a domicile, written by an ElementStorage
+(previousElement: element already saved, None for a new domicile. If the mod which wrote its class is disabled, the values of this mod are kept)
+```
+
+Renvoie : dict ({"uuid": str, "domicileClassesNames": list(str), "domicileData": dict}, None if the domicile is not conform)
+
+#### `build_domicile` *(statique)*
+
+```python
+build_domicile(element: dict)
+```
+
+```text
+build again a domicile from its element, it is not locked and its places neither
+(class of a mod which is disabled or which fails: the first of its mothers which works is used)
+```
+
+Renvoie : Domicile (None if the element is damaged)
+
+#### `compare_domiciles` *(statique)*
+
+```python
+compare_domiciles(oldDomicile: Domicile, newDomicile: Domicile)
+```
+
+```text
+get what changed between two states of the same domicile, its places included
+```
+
+Renvoie : list(dict) (\[\] without change, see get\_change)
+
+#### `compare_places` *(statique)*
+
+```python
+compare_places(oldPlace: Place, newPlace: Place)
+```
+
+```text
+get what changed between two states of the same place
+```
+
+Renvoie : list(dict) (\[\] without change, see get\_change)
+
+#### `compare_attributes` *(statique)*
+
+```python
+compare_attributes(oldData: dict, newData: dict, operations: dict, otherOperation: str, place: Place = None)
+```
+
+```text
+method used by compare_domiciles and compare_places for compare their data (given by to_dict)
+(operations: {name of the attribute: operation}, the other attributes are in only one change, without their values: they can be secret)
+```
+
+Renvoie : list(dict) (\[\] without change, see get\_change)
+
+#### `get_change` *(statique)*
+
+```python
+get_change(operation: str, attributeName: str, oldValue=None, newValue=None, place: Place = None)
+```
+
+```text
+describe a change
+```
+
+Renvoie : dict ({"operation": str, "attributeName": str, "oldValue": str, "newValue": str, "place": Place (None: change of the domicile)})
+
+## EncryptedElementStorage
+
+Fichier : [`classes/storages/encryptedElementStorage.py`](../../../classes/storages/encryptedElementStorage.py) · Hérite de : `ElementStorage`
+
+```text
+class which keeps elements (domiciles, devices...) in an encrypted file
+
+    the file is encrypted with its own key, written beside it: the secret key of the network can be changed without lose the elements
+    several programs of the same computer can use the same file: only one changes it at the same time
+
+    example:
+        storage = EncryptedElementStorage(storageName="domiciles", storagePath=EncryptedElementStorage.get_storage_path("domiciles", "domiciles.sen"))
+        storage.open()
+        storage.save_element({"uuid": "...", "name": "Maison"})
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `storagePath: str = ''`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `storagePath` | oui | path of the encrypted file, never written in an event (str) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_storage_path` *(statique)*
+
+```python
+get_storage_path(folderName: str, fileName: str)
+```
+
+```text
+get the path of a file of elements, in the folder .senna of the user
+
+    example:
+        "/home/tetrew/.senna/domiciles/domiciles.sen"
+```
+
+Renvoie : str
+
+#### `lock_file` *(statique)*
+
+```python
+lock_file(openedFile)
+```
+
+```text
+forbid a file to the other programs, until it is closed
+```
+
+Renvoie : bool (False if another program uses it)
+
+#### `open`
+
+```python
+open(secretKey: str = None)
+```
+
+```text
+give the key of the file, the first time the folder and the key are created
+(secretKey: None for the key written beside the file)
+```
+
+Renvoie : bool (False if the key is missing or if the file can not be read with it)
+
+#### `load_key`
+
+```python
+load_key()
+```
+
+```text
+read the key of the file, or create it if there is no file yet
+```
+
+Renvoie : str ("" if the key is missing)
+
+#### `try_read_data`
+
+```python
+try_read_data()
+```
+
+```text
+method used by read_data for read the file once
+```
+
+Renvoie : dict ({"elements": list(dict)}, None if they can not be read)
+
+#### `lock_storage`
+
+```python
+lock_storage()
+```
+
+```text
+wait the end of the change of another program, then forbid the others
+```
+
+Renvoie : file (None if another program is too long)
+
+**Méthodes de ses mères réécrites par cette classe** : `is_ready`, `read_data`, `write_data`, `change_data`, `update`, `to_dict`, `from_dict`
+
+## Exterior
+
+Fichier : [`classes/homeAutomation/domiciles/places/exteriors/exterior.py`](../../../classes/homeAutomation/domiciles/places/exteriors/exterior.py) · Hérite de : `Place`
+
+```text
+class which describes a place outside of the domicile (garden, terrace, driveway...): it is a place without floor
+
+    example:
+        garden = Exterior(placeName="jardin", placeType=EXTERIOR_TYPE_GARDEN, placeLength=20, placeWidth=10, readOnly=False)
+        domicile.add_place(garden)
+        print(garden.placeSurface) -> 200.0
+
+    example of mod, a garden which knows its plants:
+        class PlantedGarden(Exterior):
+            @property
+            def plants(self):
+                return self.extraData.get("plants", [])
+```
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `exteriorId` | non | identifier of the exterior, same value as placeId (str) |
+
+**Méthodes de ses mères réécrites par cette classe** : `to_dict`
+
+## HomeAutomationDeviceBooleanValue
+
+Fichier : [`classes/homeAutomation/homeAutomationDevices/homeAutomationDeviceValues/homeAutomationDeviceBooleanValue.py`](../../../classes/homeAutomation/homeAutomationDevices/homeAutomationDeviceValues/homeAutomationDeviceBooleanValue.py) · Hérite de : `HomeAutomationDeviceValue`
+
+```text
+class of a value of a device which is True or False: a light on or off, a child lock, an option...
+
+    example, the switch of a lamp:
+        switch = HomeAutomationDeviceBooleanValue(homeAutomationDeviceValueKey="switch", homeAutomationDeviceValueName="light", homeAutomationDeviceValueIsWritable=True, readOnly=False)
+
+        switch.request_on()
+        switch.is_on()              -> False, the lamp has not answered yet
+        switch.confirm_value(True)
+        switch.is_on()              -> True
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `is_on`
+
+```python
+is_on()
+```
+
+```text
+know if the last value given by the device is True
+```
+
+Renvoie : bool (False if the value is unknown)
+
+#### `request_on`
+
+```python
+request_on()
+```
+
+```text
+ask the value True
+```
+
+Renvoie : bool (False if the class is locked or if the value can not be changed)
+
+#### `request_off`
+
+```python
+request_off()
+```
+
+```text
+ask the value False
+```
+
+Renvoie : bool (False if the class is locked or if the value can not be changed)
+
+#### `request_toggle`
+
+```python
+request_toggle()
+```
+
+```text
+ask the opposite of the value: like the push button of a lamp
+(if a value is already asked, its opposite is asked: two quick presses bring back the lamp to its first state)
+```
+
+Renvoie : bool (False if the class is locked, if the value can not be changed or if it is unknown)
+
+## HomeAutomationDeviceChoiceValue
+
+Fichier : [`classes/homeAutomation/homeAutomationDevices/homeAutomationDeviceValues/homeAutomationDeviceChoiceValue.py`](../../../classes/homeAutomation/homeAutomationDevices/homeAutomationDeviceValues/homeAutomationDeviceChoiceValue.py) · Hérite de : `HomeAutomationDeviceValue`
+
+```text
+class of a value of a device which is chosen in a list: a mode of heating, a sound, an effect of light...
+    (the user sees the name of the choice, the device receives its value)
+
+    example, the mode of a heating:
+        mode = HomeAutomationDeviceChoiceValue(homeAutomationDeviceValueKey="mode", homeAutomationDeviceValueChoices=[{"value": 0, "name": "off"}, {"value": 1, "name": "comfort"}, {"value": 11, "name": "economy"}], homeAutomationDeviceValueIsWritable=True, readOnly=False)
+
+        mode.get_choices_names()            -> ["off", "comfort", "economy"]
+        mode.request_choice("economy")      -> True, the value 11 is asked
+        mode.request_choice("holiday")      -> False, there is no such choice
+        mode.confirm_value(11)
+        mode.get_confirmed_choice_name()    -> "economy"
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `request_choice`
+
+```python
+request_choice(choiceName: str)
+```
+
+```text
+ask a choice from its name
+```
+
+Renvoie : bool (False if the class is locked, if the value can not be changed or if there is no such choice)
+
+#### `get_choices_names`
+
+```python
+get_choices_names()
+```
+
+```text
+get the names of all the choices, for example for show them in a list
+```
+
+Renvoie : list(str) (\[\] if there are no choices)
+
+#### `get_confirmed_choice_name`
+
+```python
+get_confirmed_choice_name()
+```
+
+```text
+get the name of the last choice given by the device
+```
+
+Renvoie : str ("" if it is unknown or out of the choices)
+
+#### `get_requested_choice_name`
+
+```python
+get_requested_choice_name()
+```
+
+```text
+get the name of the choice asked
+```
+
+Renvoie : str ("" if nothing is asked)
+
+## HomeAutomationDeviceColorValue
+
+Fichier : [`classes/homeAutomation/homeAutomationDevices/homeAutomationDeviceValues/homeAutomationDeviceColorValue.py`](../../../classes/homeAutomation/homeAutomationDevices/homeAutomationDeviceValues/homeAutomationDeviceColorValue.py) · Hérite de : `HomeAutomationDeviceValue`
+
+```text
+class of a value of a device which is a color, written like in a web page: "#ff8800"
+    (two characters for the red, two for the green, two for the blue: from 00 to ff, capital letters or not)
+
+    example, the color of a lamp:
+        color = HomeAutomationDeviceColorValue(homeAutomationDeviceValueKey="color", homeAutomationDeviceValueIsWritable=True, readOnly=False)
+
+        color.request_color(255, 136, 0)    -> True, "#ff8800" is asked
+        color.request_value("#00ff00")      -> True
+        color.request_value("green")        -> False
+        color.confirm_value("#00ff00")
+        color.get_confirmed_color()         -> {"red": 0, "green": 255, "blue": 0}
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_text_from_color` *(statique)*
+
+```python
+get_text_from_color(red: int, green: int, blue: int)
+```
+
+```text
+get the text of a color from its red, its green and its blue (from 0 to 255)
+
+    example:
+        get_text_from_color(255, 136, 0) -> "#ff8800"
+```
+
+Renvoie : str ("" if a number is not conform)
+
+#### `get_color_from_text` *(statique)*
+
+```python
+get_color_from_text(text: str)
+```
+
+```text
+get the red, the green and the blue of a color from its text
+
+    example:
+        get_color_from_text("#ff8800") -> {"red": 255, "green": 136, "blue": 0}
+```
+
+Renvoie : dict ({} if the text is not conform)
+
+#### `request_color`
+
+```python
+request_color(red: int, green: int, blue: int)
+```
+
+```text
+ask a color from its red, its green and its blue (from 0 to 255)
+```
+
+Renvoie : bool (False if the class is locked, if the value can not be changed or if a number is not conform)
+
+#### `get_confirmed_color`
+
+```python
+get_confirmed_color()
+```
+
+```text
+get the red, the green and the blue of the last color given by the device
+```
+
+Renvoie : dict ({} if it is unknown)
+
+#### `get_requested_color`
+
+```python
+get_requested_color()
+```
+
+```text
+get the red, the green and the blue of the color asked
+```
+
+Renvoie : dict ({} if nothing is asked)
+
+**Méthodes de ses mères réécrites par cette classe** : `compare_values`
+
+## HomeAutomationDeviceManager
+
+Fichier : [`classes/homeAutomation/homeAutomationManagers/homeAutomationDeviceManager.py`](../../../classes/homeAutomation/homeAutomationManagers/homeAutomationDeviceManager.py) · Hérite de : `HomeAutomationManager`
+
+```text
+class which manages the devices of the domicile: list, storage, contents asked and confirmed
+
+    it never speaks to a device:
+        a program asks a content with request_value, the protocol of the device receives the event HomeAutomationDeviceValueRequested (or reads get_waiting_devices) and sends it
+        when the device answers, its protocol calls confirm_value, set_device_reachable or set_device_unreachable
+
+    each change of the list or of the informations of a device is saved immediately
+    the contents given by the devices change often: they are saved by save_device and save_devices, and with each other change
+    the contents asked are never saved: an old order must not open a door after a restart
+
+    only one manager uses a storage of devices: another program must ask this one
+
+    example:
+        storage = EncryptedElementStorage(storageName="homeAutomationDevices", storagePath=EncryptedElementStorage.get_storage_path("homeAutomationDevices", "devices.sen"))
+        storage.open()
+
+        manager = HomeAutomationDeviceManager(managerName="devices", logFilePath="logs/devices.log", readOnly=False)
+        manager.open(storage)
+
+        manager.add_device(lamp)
+        manager.request_value(lamp.uuid, "brightness", 50)      -> asked by the user
+        manager.confirm_value(lamp.uuid, "brightness", 50)      -> called by the protocol, the lamp has answered
+
+    security:
+        the address of a device and the contents of the secret values are never in the log, in an event or in an error
+        they are in the storage: it must be encrypted
+```
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `devicesCount` | non | number of devices of the manager (int) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `load_devices`
+
+```python
+load_devices()
+```
+
+```text
+read the devices of the storage, the ones of the manager are replaced
+    - a damaged device is signaled and not loaded, it stays in the storage
+    - the devices are not reachable and nothing is asked to them: an old order must not open a door after a restart
+```
+
+Renvoie : bool (False if the devices can not be read: the ones of the manager do not change)
+
+#### `get_device`
+
+```python
+get_device(deviceUuid: str)
+```
+
+```text
+get a device: it is the instance used by the manager, it shows the new values as soon as they are known
+(use the methods of the manager for change it: they create the events and save it)
+```
+
+Renvoie : HomeAutomationDevice (None if the device is unknown)
+
+#### `get_devices`
+
+```python
+get_devices()
+```
+
+```text
+get all the devices, in the order of the alphabet
+```
+
+Renvoie : list(HomeAutomationDevice)
+
+#### `find_devices`
+
+```python
+find_devices(filters: dict)
+```
+
+```text
+get the devices which have the awaited values, in the order of the alphabet
+
+    example, the lights of the kitchen:
+        manager.find_devices({"homeAutomationDeviceRole": HOME_AUTOMATION_ROLE_LIGHTING, "homeAutomationDevicePlaceId": kitchen.placeId})
+```
+
+Renvoie : list(HomeAutomationDevice) (\[\] if there is none, or if the filters are not conform)
+
+#### `get_waiting_devices`
+
+```python
+get_waiting_devices(protocolName: str = '')
+```
+
+```text
+method used by a protocol for get the devices which have something to receive, see get_waiting_values of the device
+(protocolName: "" for all the protocols)
+```
+
+Renvoie : list(HomeAutomationDevice)
+
+#### `add_device`
+
+```python
+add_device(device: HomeAutomationDevice)
+```
+
+```text
+add a device and save it: the manager uses this instance
+```
+
+Renvoie : bool (False if the device is locked or not conform, if it is already known, or if it can not be saved)
+
+#### `remove_device`
+
+```python
+remove_device(deviceUuid: str)
+```
+
+```text
+remove a device, from the storage too
+```
+
+Renvoie : bool (False if the device is unknown, or if the storage can not be written)
+
+#### `update_device`
+
+```python
+update_device(deviceUuid: str, updateData: dict)
+```
+
+```text
+change the informations of a device and save them, the device does not change if a value is bad
+
+    example:
+        manager.update_device(lamp.uuid, {"homeAutomationDeviceName": "big lamp", "homeAutomationDevicePlaceId": kitchen.placeId})
+```
+
+Renvoie : bool (False if the device is unknown, if a value is bad, or if the device can not be saved)
+
+#### `save_device`
+
+```python
+save_device(deviceUuid: str)
+```
+
+```text
+save a device with its last confirmed values
+(they are not saved at each change: the memory card of a Raspberry Pi would be used too quickly)
+```
+
+Renvoie : bool
+
+#### `save_devices`
+
+```python
+save_devices()
+```
+
+```text
+save all the devices with their last confirmed values, for example before the end of the program
+```
+
+Renvoie : bool (False if at least one device is not saved)
+
+#### `add_device_value`
+
+```python
+add_device_value(deviceUuid: str, value: HomeAutomationDeviceValue)
+```
+
+```text
+give a new value to a device and save it, for example when the protocol discovers what the device can do
+```
+
+Renvoie : bool (False if the device is unknown, if the value is not conform or if its key is already used)
+
+#### `remove_device_value`
+
+```python
+remove_device_value(deviceUuid: str, key: str)
+```
+
+```text
+remove a value of a device and save the device
+```
+
+Renvoie : bool (False if the device is unknown, or if it does not have the value)
+
+#### `request_value`
+
+```python
+request_value(deviceUuid: str, key: str, content)
+```
+
+```text
+ask a new content for a value of a device: on_event receives HomeAutomationDeviceValueRequested, and the protocol sends it
+(refused if the device does not answer: the order would be done later, when nobody waits for it anymore)
+
+    example:
+        manager.request_value(lamp.uuid, "brightness", 50)
+```
+
+Renvoie : bool (False if the device or the value is unknown, if the device does not answer or if it does not accept the content)
+
+#### `cancel_request`
+
+```python
+cancel_request(deviceUuid: str, key: str)
+```
+
+```text
+forget the content asked for a value of a device
+(if the protocol already sent it, the device can still do it)
+```
+
+Renvoie : bool (False if the device or the value is unknown, or if nothing is asked)
+
+#### `confirm_value`
+
+```python
+confirm_value(deviceUuid: str, key: str, content)
+```
+
+```text
+method used by the protocol for note the content given by a device: the device answers, it is reachable too
+    - the content is the one asked: HomeAutomationDeviceValueConfirmed
+    - the content is another one, somebody used the button of the device for example: HomeAutomationDeviceValueChanged
+    - the content is the same as before: no event
+```
+
+Renvoie : bool (False if the device or the value is unknown, or if the content does not have the awaited type)
+
+#### `set_device_reachable`
+
+```python
+set_device_reachable(deviceUuid: str)
+```
+
+```text
+method used by the protocol for note that a device gives a sign, now
+(the event HomeAutomationDeviceReachable is only created if the device did not answer before)
+```
+
+Renvoie : bool (False if the device is unknown or locked)
+
+#### `set_device_unreachable`
+
+```python
+set_device_unreachable(deviceUuid: str, reason: str = '')
+```
+
+```text
+method used by the protocol for note that a device does not answer anymore
+(reason: short text written in the event, never an address)
+```
+
+Renvoie : bool (False if the device is unknown or locked)
+
+#### `search_device`
+
+```python
+search_device(deviceUuid: str)
+```
+
+```text
+method used by the methods which change a device: a device not found is an event
+```
+
+Renvoie : HomeAutomationDevice (None if the manager is locked or if the device is unknown)
+
+#### `search_value`
+
+```python
+search_value(deviceUuid: str, key: str)
+```
+
+```text
+method used by the methods which change a value: a device or a value not found is an event
+```
+
+Renvoie : tuple (HomeAutomationDevice, HomeAutomationDeviceValue) (None in place of the one which is not found)
+
+#### `is_address_used`
+
+```python
+is_address_used(device: HomeAutomationDevice)
+```
+
+```text
+know if another device of the manager is the same real device
+```
+
+Renvoie : bool
+
+#### `save_record`
+
+```python
+save_record(device: HomeAutomationDevice)
+```
+
+```text
+write a device in the storage, without event
+```
+
+Renvoie : bool
+
+#### `emit_device_event`
+
+```python
+emit_device_event(operation: str, device: HomeAutomationDevice = None, subEvent: str = '', valueKey: str = '')
+```
+
+```text
+create an event about a device and emit it: it is written in the log and given to on_event
+    - device: None if the device is unknown
+    - valueKey: key of the value concerned, only for the events which contain it
+```
+
+Renvoie : bool (False if on\_event failed)
+
+#### `emit_value_event`
+
+```python
+emit_value_event(operation: str, device: HomeAutomationDevice, value: HomeAutomationDeviceValue, oldContent, newContent, subEvent: str = '')
+```
+
+```text
+create an event about a value of a device and emit it: it contains the old content and the new one, except if the value is secret
+```
+
+Renvoie : bool (False if on\_event failed)
+
+#### `emit_device_updated`
+
+```python
+emit_device_updated(device: HomeAutomationDevice, oldAttributes: dict, updateData: dict)
+```
+
+```text
+method used by update_device for create the event of the changed informations, with their old and new values in its extraData
+(the address and the other hidden informations of the device are never in the event)
+
+    example of extraData:
+        {"oldValues": {"homeAutomationDeviceName": "lamp"}, "newValues": {"homeAutomationDeviceName": "big lamp"}}
+```
+
+Renvoie : bool (False if on\_event failed)
+
+**Méthodes de ses mères réécrites par cette classe** : `open`, `get_event_classes`, `get_event_text`
+
+## HomeAutomationDeviceNumberValue
+
+Fichier : [`classes/homeAutomation/homeAutomationDevices/homeAutomationDeviceValues/homeAutomationDeviceNumberValue.py`](../../../classes/homeAutomation/homeAutomationDevices/homeAutomationDeviceValues/homeAutomationDeviceNumberValue.py) · Hérite de : `HomeAutomationDeviceValue`
+
+```text
+class of a value of a device which is a number: a brightness, a temperature, a delay...
+
+    example, the brightness of a lamp:
+        brightness = HomeAutomationDeviceNumberValue(homeAutomationDeviceValueKey="brightness", homeAutomationDeviceValueName="brightness", homeAutomationDeviceNumberValueUnit="%", homeAutomationDeviceNumberValueMinimum=0, homeAutomationDeviceNumberValueMaximum=99, homeAutomationDeviceValueIsWritable=True, readOnly=False)
+
+        brightness.request_value(50)        -> True
+        brightness.request_value(150)       -> False, the lamp does not accept it
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `homeAutomationDeviceNumberValueUnit: str = ''`
+- `homeAutomationDeviceNumberValueMinimum: float = None`
+- `homeAutomationDeviceNumberValueMaximum: float = None`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `homeAutomationDeviceNumberValueUnit` | oui | unit shown to the user (%, °C, s...), "" if there is none (str) |
+| `homeAutomationDeviceNumberValueMinimum` | oui | smallest number accepted by the device (int or float (None: no limit)) |
+| `homeAutomationDeviceNumberValueMaximum` | oui | biggest number accepted by the device (int or float (None: no limit)) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `set_limits`
+
+```python
+set_limits(minimum, maximum)
+```
+
+```text
+change the minimum and the maximum together (None: no limit)
+(one after the other, the new minimum could be refused because of the old maximum)
+```
+
+Renvoie : bool (False if the class is locked or if the limits are not conform)
+
+**Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
+
+## HomeAutomationDeviceTextValue
+
+Fichier : [`classes/homeAutomation/homeAutomationDevices/homeAutomationDeviceValues/homeAutomationDeviceTextValue.py`](../../../classes/homeAutomation/homeAutomationDevices/homeAutomationDeviceValues/homeAutomationDeviceTextValue.py) · Hérite de : `HomeAutomationDeviceValue`
+
+```text
+class of a value of a device which is a text: the message of a screen, the code of a door, a version...
+
+    example, the code of a door:
+        code = HomeAutomationDeviceTextValue(homeAutomationDeviceValueKey="code", homeAutomationDeviceTextValueMinimumLength=4, homeAutomationDeviceTextValueMaximumLength=10, homeAutomationDeviceValueIsWritable=True, homeAutomationDeviceValueIsSecret=True, readOnly=False)
+
+        code.request_value("4821")      -> True
+        code.request_value("12")        -> False, the text is too short
+        str(code)                       -> the code is hidden
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `homeAutomationDeviceTextValueMinimumLength: int = 0`
+- `homeAutomationDeviceTextValueMaximumLength: int = 1000`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `homeAutomationDeviceTextValueMinimumLength` | oui | minimum number of characters of the text (int) |
+| `homeAutomationDeviceTextValueMaximumLength` | oui | maximum number of characters of the text (int (1000 at the most)) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `set_limits`
+
+```python
+set_limits(minimum, maximum)
+```
+
+```text
+change the minimum and the maximum number of characters together
+(one after the other, the new minimum could be refused because of the old maximum)
+```
+
+Renvoie : bool (False if the class is locked or if the limits are not conform)
+
+**Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
+
+## HomeAutomationDeviceTool
+
+Fichier : [`classes/tools/homeAutomationTools/homeAutomationDeviceTool.py`](../../../classes/tools/homeAutomationTools/homeAutomationDeviceTool.py) · Hérite de : `Tool`
+
+```text
+class contained all basic information/functinality of a home automation device tool
+
+    (it answers to simple questions about the devices: it keeps nothing, and it does not know the devices of the domicile, see HomeAutomationDeviceManager)
+    (it is also useful to the programs which receive devices from another computer)
+
+    example:
+        record = HomeAutomationDeviceTool.get_device_record(lamp)       # dict to save, or to send
+        lamp = HomeAutomationDeviceTool.build_device(record)            # the same lamp, in its own class
+
+        HomeAutomationDeviceTool.find_devices(devices, {"homeAutomationDeviceRole": HOME_AUTOMATION_ROLE_LIGHTING, "homeAutomationDevicePlaceId": kitchen.placeId})
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `have_same_address` *(statique)*
+
+```python
+have_same_address(firstDevice: HomeAutomationDevice, secondDevice: HomeAutomationDevice)
+```
+
+```text
+know if two devices are the same real device: same program, same protocol and same address
+(two programs can both use the address 17 of their own computer)
+```
+
+Renvoie : bool (False if an address is unknown)
+
+#### `get_device_class` *(statique)*
+
+```python
+get_device_class(deviceClassName: str)
+```
+
+```text
+get a class of device from its name: HomeAutomationDevice, or one of its daughters
+(a daughter written by a mod is found as soon as the mod is loaded)
+```
+
+Renvoie : class (None if the name is unknown)
+
+#### `get_device_classes_names` *(statique)*
+
+```python
+get_device_classes_names(device: HomeAutomationDevice)
+```
+
+```text
+get the name of the class of a device, then the names of its mothers until HomeAutomationDevice
+(they are saved with the device: if the class of a mod is not found, the device is loaded with the first known mother)
+```
+
+Renvoie : list(str) (\[\] if it is not a device)
+
+#### `get_device_record` *(statique)*
+
+```python
+get_device_record(device: HomeAutomationDevice, lastRecord: dict = None)
+```
+
+```text
+get the dict to save for a device: its data and the names of its classes
+    - lastRecord: record from which the device was built. If its class was unknown (mod disabled), its name and its own informations are kept
+    - the contents asked are not in the record: an old order must not open a door after a restart
+    - the address and the secret contents are in the record: it must be saved in an encrypted file
+```
+
+Renvoie : dict ({} if the device is not conform)
+
+#### `build_device` *(statique)*
+
+```python
+build_device(record: dict)
+```
+
+```text
+build again a device from its record, with the first of its classes which is known
+    - the class of a mod which is disabled, or which fails, is replaced by its mother: a mod must not prevent the device from being loaded
+    - the device is not reachable: it did not answer since the record
+```
+
+Renvoie : HomeAutomationDevice (None if the record is damaged)
+
+#### `find_devices` *(statique)*
+
+```python
+find_devices(devices: list, filters: dict)
+```
+
+```text
+get the devices which have the awaited values
+(filters: {name of the attribute: awaited value}, the attributes of the daughters and of the mods can be used too)
+
+    example:
+        find_devices(devices, {"homeAutomationDeviceRole": "lighting", "homeAutomationDeviceIsReachable": True})
+```
+
+Renvoie : list(HomeAutomationDevice) (\[\] if there is none, or if the filters are not conform)
+
+#### `sort_devices` *(statique)*
+
+```python
+sort_devices(devices: list)
+```
+
+```text
+sort devices in the order of the alphabet, for show them
+(two devices can have the same name: their uuid is then used, the order never changes)
+```
+
+Renvoie : list(HomeAutomationDevice) (the values which are not a device are not kept)
+
+## Room
+
+Fichier : [`classes/homeAutomation/domiciles/places/rooms/room.py`](../../../classes/homeAutomation/domiciles/places/rooms/room.py) · Hérite de : `Place`
+
+```text
+class which describes a room of the domicile (kitchen, bedroom, garage...): it is a place with a floor
+
+    example:
+        kitchen = Room(placeName="cuisine", placeType=ROOM_TYPE_KITCHEN, roomFloor=0, placeLength=4, placeWidth=3.5, readOnly=False)
+        domicile.add_place(kitchen)
+        print(kitchen.placeSurface) -> 14.0
+
+    example of mod, a room which knows the color of its walls:
+        class PaintedRoom(Room):
+            @property
+            def color(self):
+                return self.extraData.get("color", "")
+
+        bedroom = PaintedRoom(placeName="chambre", extraData={"color": "blue"})
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `roomFloor: int = 0`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `roomId` | non | identifier of the room, same value as placeId (str) |
+| `roomFloor` | oui | floor of the room (int (0: ground floor, -1: basement, 1: first floor...)) |
+
+**Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`

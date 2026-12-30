@@ -1,10 +1,428 @@
-# Référence : Temps
+# Référence : Temps et tâches programmées
 
 > Page générée par [`docs/generateReference.py`](https://github.com/tetrew88/senna/blob/master/docs/generateReference.py) : ne pas la modifier à la main.
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`TimeTool`](#timetool)
+Classes de cette page : [`ProgrammedTask`](#programmedtask) · [`DailyProgrammedTask`](#dailyprogrammedtask) · [`IntervalProgrammedTask`](#intervalprogrammedtask) · [`ProgrammedTaskTool`](#programmedtasktool) · [`TimeTool`](#timetool)
+
+## ProgrammedTask
+
+Fichier : [`classes/programmedTasks/programmedTask.py`](../../../classes/programmedTasks/programmedTask.py) · Hérite de : `MainClass`
+
+```text
+class mother of all the programmed tasks: an action launched by itself at the right moment (close the shutters at 22:00, save the files every hour...)
+
+    the task knows what to launch (the name of an action) and when, but it launches nothing by itself:
+        the program which manages the tasks looks at is_due, calls start_execution, launches the action, then calls end_execution
+
+    daughters, one by way of planning:
+        DailyProgrammedTask: every day at the same hour
+        IntervalProgrammedTask: repeated regularly, for example every 10 minutes
+
+    a daughter only writes get_next_execution_datetime, all the rest is written here
+
+    example of mod, a new way of planning (the cron text is kept in extraData: no attribute to add):
+        class CronTask(ProgrammedTask):
+            def get_next_execution_datetime(self, afterDatetime):
+                return ProgrammedTaskTool.get_next_cron_datetime(self.extraData.get("cron", ""), afterDatetime)
+
+        task = CronTask(programmedTaskName="poubelles", programmedTaskAction="sendReminder", extraData={"cron": "0 19 * * tue"}, readOnly=False)
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `programmedTaskName: str = ''`
+- `programmedTaskAction: str = ''`
+- `programmedTaskActionParameters: dict = None`
+- `programmedTaskIsCaughtUp: bool = False`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `programmedTaskName` | oui | name of the task, chosen by the user, "" if it is unknown (str) |
+| `programmedTaskAction` | oui | name of the action to launch, the program gives the function which has this name: a function can not be saved, its name can (str) |
+| `programmedTaskActionParameters` | oui | values given to the action, only values which can be saved in json (dict) |
+| `programmedTaskIsCaughtUp` | oui | True: a missed execution (computer off) is done as soon as possible, False: it is forgotten (bool) |
+| `programmedTaskState` | non | state of the task (str: waiting, running, crashed, finished) |
+| `programmedTaskExecutionsCount` | non | number of executions started (int) |
+| `programmedTaskLastErrorName` | non | name of the class of the error of the last execution, "" if it has succeeded (str, example: "ZeroDivisionError") |
+| `programmedTaskLastExecutionDatetime` | non | datetime of the start of the last execution, in UTC (datetime (None: never executed)) |
+| `programmedTaskLastExecutionDatetimeIsoFormat` | non | iso text in UTC, used for save and transmit the datetime, "" if it is None (str) |
+| `strProgrammedTaskLastExecutionDatetime` | non | text in the local time of the computer, "" if it is None (str) |
+| `programmedTaskNextExecutionDatetime` | non | datetime of the next execution, in UTC (datetime (None: no more execution)) |
+| `programmedTaskNextExecutionDatetimeIsoFormat` | non | iso text in UTC, used for save and transmit the datetime, "" if it is None (str) |
+| `strProgrammedTaskNextExecutionDatetime` | non | text in the local time of the computer, "" if it is None (str) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_iso_format` *(statique)*
+
+```python
+get_iso_format(value: datetime)
+```
+
+```text
+get the iso text of an optional datetime
+```
+
+Renvoie : str ("" if there is no datetime)
+
+#### `get_current_datetime` *(statique)*
+
+```python
+get_current_datetime(value: datetime = None)
+```
+
+```text
+method used by the class for get in UTC the datetime given to its methods, or the current datetime if there is none
+```
+
+Renvoie : datetime
+
+#### `get_next_execution_datetime`
+
+```python
+get_next_execution_datetime(afterDatetime: datetime)
+```
+
+```text
+calculate the next execution, always after afterDatetime
+(written by each daughter: the mother has no planning, it is never executed)
+```
+
+Renvoie : datetime (None: no more execution)
+
+#### `is_missed`
+
+```python
+is_missed(currentDatetime: datetime = None)
+```
+
+```text
+know if the next execution is too late: the computer was off, or the program was stopped, at the planned hour
+(always False if programmedTaskIsCaughtUp is True: the execution is done late)
+(currentDatetime: None for the current datetime)
+```
+
+Renvoie : bool
+
+#### `is_due`
+
+```python
+is_due(currentDatetime: datetime = None)
+```
+
+```text
+know if the task must be executed now
+(currentDatetime: None for the current datetime)
+```
+
+Renvoie : bool
+
+#### `start_execution`
+
+```python
+start_execution(currentDatetime: datetime = None)
+```
+
+```text
+tell that the action is launched: the state becomes running, and the next execution is planned
+(it does not look at the planned hour: a user can also launch a task by hand)
+(currentDatetime: None for the current datetime)
+```
+
+Renvoie : bool (False if the task is locked, disabled, or already in progress)
+
+#### `end_execution`
+
+```python
+end_execution(errorName: str = '')
+```
+
+```text
+tell that the action is ended
+(errorName: name of the class of the error, "" if the action has succeeded, never the message of the error: it can contain a secret)
+```
+
+Renvoie : bool (False if the task is locked, not in progress, or if the name is not usable)
+
+#### `cancel_execution`
+
+```python
+cancel_execution()
+```
+
+```text
+forget an execution which will never end
+(example: a task saved during its action, then the computer was turned off: it is still running when it is loaded, without this method it would never be launched again)
+```
+
+Renvoie : bool (False if the task is locked or not in progress)
+
+#### `skip_execution`
+
+```python
+skip_execution(currentDatetime: datetime = None)
+```
+
+```text
+forget the planned execution and plan the next one (example: a missed execution)
+(currentDatetime: None for the current datetime)
+```
+
+Renvoie : bool (False if the task is locked, or if no execution is planned)
+
+#### `update_next_execution_datetime`
+
+```python
+update_next_execution_datetime(afterDatetime: datetime = None)
+```
+
+```text
+method used by the class for plan the next execution, after afterDatetime (None: the current datetime)
+(a planning which crashes, in a mod, must not stop the program: the task has only no more execution)
+```
+
+#### `restore_execution_informations`
+
+```python
+restore_execution_informations(data: dict)
+```
+
+```text
+restore the informations of the executions from a dict: a loaded task still knows its last and its next executions
+(the next execution is not calculated again: it is how the program knows that an execution was missed while it was stopped)
+```
+
+Renvoie : bool (an exception is raised if a data is bad)
+
+**Méthodes de ses mères réécrites par cette classe** : `update`, `restore_informations`, `to_dict`, `from_dict`
+
+## DailyProgrammedTask
+
+Fichier : [`classes/programmedTasks/dailyProgrammedTask.py`](../../../classes/programmedTasks/dailyProgrammedTask.py) · Hérite de : `ProgrammedTask`
+
+```text
+class which describes a task executed every day at the same hour (close the shutters at 22:00...)
+
+    the hour is the one of the clock of the house: 22:00 stays 22:00 in summer and in winter
+
+    example:
+        task = DailyProgrammedTask(dailyProgrammedTaskTime="22:00", programmedTaskName="volets du soir", programmedTaskAction="closeShutters", programmedTaskActionParameters={"floor": 0}, readOnly=False)
+        print(task.strProgrammedTaskNextExecutionDatetime) -> "30 décembre 2026, 22:00:00"
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `dailyProgrammedTaskTime: str = '00:00'`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `dailyProgrammedTaskTime` | oui | hour of the execution, in the local time of the computer (str, "00:00" to "23:59") |
+
+**Méthodes de ses mères réécrites par cette classe** : `get_next_execution_datetime`, `update`, `to_dict`, `from_dict`
+
+## IntervalProgrammedTask
+
+Fichier : [`classes/programmedTasks/intervalProgrammedTask.py`](../../../classes/programmedTasks/intervalProgrammedTask.py) · Hérite de : `ProgrammedTask`
+
+```text
+class which describes a task repeated regularly (read the temperature every 10 minutes...)
+
+    the executions are counted from intervalProgrammedTaskStartDatetime: a late execution or a restart of the program does not move the next ones
+        every 10 minutes from 14:00 -> 14:10, 14:20, 14:30...
+
+    example:
+        task = IntervalProgrammedTask(intervalProgrammedTaskSeconds=10 * SECONDS_PER_MINUTE, programmedTaskName="temperature", programmedTaskAction="readTemperature", readOnly=False)
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `intervalProgrammedTaskSeconds: int = 3600`
+- `intervalProgrammedTaskStartDatetime: datetime.datetime = None`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `intervalProgrammedTaskSeconds` | oui | number of seconds between two executions (int, 1 second to 10 years) |
+| `intervalProgrammedTaskStartDatetime` | oui | datetime from which the executions are counted, in UTC, it is the first execution if it is in the future (datetime) |
+| `intervalProgrammedTaskStartDatetimeIsoFormat` | non | iso text in UTC, used for save and transmit the datetime (str) |
+
+**Méthodes de ses mères réécrites par cette classe** : `get_next_execution_datetime`, `update`, `to_dict`, `from_dict`
+
+## ProgrammedTaskTool
+
+Fichier : [`classes/tools/programmedTaskTools/programmedTaskTool.py`](../../../classes/tools/programmedTaskTools/programmedTaskTool.py) · Hérite de : `Tool`
+
+```text
+class contained all basic information/functionality of a programmed task tool: it calculates when a task must be executed
+
+    the datetimes given are in UTC, like all the datetime of the core, but the hours of the tasks are local hours:
+        "every day at 22:00" stays at 22:00 on the clock of the house, in summer and in winter
+
+    cron text: 5 fields separated by a space, "minute hour day month weekDay"
+        *       all the values          "* * * * *"         every minute
+        5       one value               "0 22 * * *"        every day at 22:00
+        1-5     from a value to another "0 7 * * mon-fri"   from monday to friday at 7:00
+        1,15    list of values          "0 8 1,15 * *"      the 1 and the 15 of each month at 8:00
+        */10    one value out of 10     "*/10 * * * *"      every 10 minutes
+        if the day and the weekDay are both chosen, only one of the two is enough: "0 8 1 * mon" -> the 1 of the month, and all the mondays
+
+    change of hour:
+        an hour which does not exist (2:30, the day of the summer time) is executed 1 hour later: the execution is not lost
+        an hour which exists two times (2:30, the day of the winter time) is executed only the first time
+        a cron text for all the hours ("*/10 * * * *") follows the real time: nothing is moved, the two hours are executed
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `convert_wall_datetime_to_utc` *(statique)*
+
+```python
+convert_wall_datetime_to_utc(wallDatetime: datetime, timezoneName: str = '')
+```
+
+```text
+know the UTC datetime when the clock of the house shows a date and an hour
+(timezoneName: "Europe/Paris", "" for the timezone of the computer)
+(an hour which exists two times: the first one is given, the second one with fold=1 in wallDatetime)
+```
+
+Renvoie : datetime with the UTC timezone (None if a value is not usable)
+
+#### `convert_utc_to_wall_datetime` *(statique)*
+
+```python
+convert_utc_to_wall_datetime(utcDatetime: datetime, timezoneName: str = '')
+```
+
+```text
+know the date and the hour shown by the clock of the house at a UTC datetime
+(timezoneName: "Europe/Paris", "" for the timezone of the computer)
+```
+
+Renvoie : datetime without timezone (None if a value is not usable)
+
+#### `read_cron_field` *(statique)*
+
+```python
+read_cron_field(fieldText: str, minimum: int, maximum: int, names: dict = None)
+```
+
+```text
+read one field of a cron text
+
+    examples:
+        read_cron_field("*/15", 0, 59) -> [0, 15, 30, 45]
+        read_cron_field("1-3,8", 1, 31) -> [1, 2, 3, 8]
+        read_cron_field("mon,wed", 0, 7, CRON_WEEK_DAY_NAMES) -> [1, 3]
+```
+
+Renvoie : list(int) (sorted, \[\] if the field is not usable)
+
+#### `read_cron_number` *(statique)*
+
+```python
+read_cron_number(text: str, names: dict)
+```
+
+```text
+method used by read_cron_field for read a number or a name
+```
+
+Renvoie : int (an exception is raised if the text is not usable: read\_cron\_field refuses the field)
+
+#### `read_cron` *(statique)*
+
+```python
+read_cron(cronText: str)
+```
+
+```text
+read a cron text
+
+    example:
+        read_cron("0 22 * * *") -> {"minutes": [0], "hours": [22], "days": [1, 2...], "months": [1, 2...], "weekDays": [0, 1...], "daysAreFree": True, "weekDaysAreFree": True}
+
+    daysAreFree, weekDaysAreFree: the field begins with "*", the day is not chosen
+```
+
+Renvoie : dict ({} if the text is not usable)
+
+#### `is_cron_day` *(statique)*
+
+```python
+is_cron_day(day: datetime, cronValues: dict)
+```
+
+```text
+know if a day is chosen by a cron text (cronValues: dict given by read_cron)
+```
+
+Renvoie : bool
+
+#### `get_next_cron_datetime` *(statique)*
+
+```python
+get_next_cron_datetime(cronText: str, afterDatetime: datetime = None, timezoneName: str = '')
+```
+
+```text
+get the next execution of a cron text, always after afterDatetime (None: the current datetime)
+
+    example:
+        get_next_cron_datetime("0 22 * * *") -> today or tomorrow at 22:00, in UTC
+```
+
+Renvoie : datetime with the UTC timezone (None if a value is not usable, or if there is no next execution)
+
+#### `get_next_cron_datetime_of_day` *(statique)*
+
+```python
+get_next_cron_datetime_of_day(day: datetime, cronValues: dict, afterDatetime: datetime, afterWallDatetime: datetime, timezoneName: str = '')
+```
+
+```text
+method used by get_next_cron_datetime for search the first execution of a day after afterDatetime
+```
+
+Renvoie : datetime with the UTC timezone (None if there is no more execution this day)
+
+#### `get_next_daily_datetime` *(statique)*
+
+```python
+get_next_daily_datetime(dayTime: str, afterDatetime: datetime = None, timezoneName: str = '')
+```
+
+```text
+get the next execution of a task executed every day at the same hour, always after afterDatetime (None: the current datetime)
+
+    example:
+        get_next_daily_datetime("22:00") -> today or tomorrow at 22:00, in UTC
+```
+
+Renvoie : datetime with the UTC timezone (None if a value is not usable)
+
+#### `get_next_interval_datetime` *(statique)*
+
+```python
+get_next_interval_datetime(intervalSeconds: int, startDatetime: datetime, afterDatetime: datetime = None)
+```
+
+```text
+get the next execution of a task repeated regularly, always after afterDatetime (None: the current datetime)
+(the executions are counted from startDatetime: a late execution or a restart of the program does not move the next ones)
+
+    example:
+        get_next_interval_datetime(600, 14:00) at 14:25 -> 14:30
+```
+
+Renvoie : datetime with the UTC timezone (None if a value is not usable)
 
 ## TimeTool
 
