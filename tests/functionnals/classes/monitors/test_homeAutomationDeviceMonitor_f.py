@@ -47,8 +47,9 @@ class Test_homeAutomationDeviceMonitor_f(DevicesTests, unittest.TestCase):
 
         # nobody opens the door: it will not open tonight, when its relay comes back
         assert manager.request_value(self.relay.uuid, "open", True) == True
-        assert self.wait_until(lambda: self.relay.get_waiting_values() == []) == True
-        assert "HomeAutomationDeviceValueRequestCancelled" in self.get_events_names()
+        # the event is created just after the end of the request: it is waited too
+        assert self.wait_until(lambda: "HomeAutomationDeviceValueRequestCancelled" in [type(event).__name__ for event in self.receivedEvents.copy()]) == True
+        assert self.relay.get_waiting_values() == []
 
         assert manager.set_device_unreachable(self.lamp.uuid) == True
         assert self.wait_until(lambda: monitor.get_unreachable_devices() == [self.lamp]) == True
