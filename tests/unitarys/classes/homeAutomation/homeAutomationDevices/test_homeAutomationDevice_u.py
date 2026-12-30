@@ -28,6 +28,16 @@ class Test_homeAutomationDevice_u(CommonClassTests_u, unittest.TestCase):
                 reachability methods
                 reachability methods of a locked class
                 device never seen
+                properties of the values
+                values conformity
+                add, get and remove methods of the values
+                lists of values
+                request methods
+                values of a locked class
+                values and update
+                values built again
+                value whose class is unknown
+                falsified values
                 update
                 to_dict and from_dict
                 refusal of the mother
@@ -178,6 +188,181 @@ class Test_homeAutomationDevice_u(CommonClassTests_u, unittest.TestCase):
         with self.assertRaises(ValueError):
             HomeAutomationDevice.__init_from_dict__(device.to_dict() | {"homeAutomationDeviceLastSeenDatetimeIsoFormat": "bad"})
 
+    def create_values(self):
+        """
+            method used for create the values of a lamp
+        """
+        return [
+            HomeAutomationDeviceBooleanValue(homeAutomationDeviceValueKey="switch", homeAutomationDeviceValueConfirmed=False, homeAutomationDeviceValueIsWritable=True, readOnly=False),
+            HomeAutomationDeviceNumberValue(homeAutomationDeviceValueKey="brightness", homeAutomationDeviceNumberValueMinimum=0, homeAutomationDeviceNumberValueMaximum=99, homeAutomationDeviceValueIsWritable=True, readOnly=False),
+            HomeAutomationDeviceValue(homeAutomationDeviceValueKey="firmware", homeAutomationDeviceValueConfirmed="1.2", readOnly=False)
+        ]
+
+    def test_properties_of_the_values(self):
+        values = self.create_values()
+        assert HomeAutomationDevice().homeAutomationDeviceValues == []
+        assert HomeAutomationDevice(homeAutomationDeviceValues=values).homeAutomationDeviceValues == values
+
+        version = self.instance.instanceVersion
+        self.instance.homeAutomationDeviceValues = values
+        assert self.instance.instanceVersion == version + 1
+
+        # copies of the list, but the values are the ones of the device
+        values.clear()
+        self.instance.homeAutomationDeviceValues.clear()
+        assert len(self.instance.homeAutomationDeviceValues) == 3
+        self.instance.homeAutomationDeviceValues[1].request_value(50)
+        assert self.instance.get_value("brightness").homeAutomationDeviceValueRequested == 50
+
+        for badValues in (None, [1], [HomeAutomationDeviceValue()]):
+            with self.assertRaises(TypeError):
+                self.instance.homeAutomationDeviceValues = badValues
+        for badValues in ("bad", [1]):
+            with self.assertRaises(TypeError):
+                HomeAutomationDevice(homeAutomationDeviceValues=badValues)
+
+        self.instance.lock()
+        with self.assertRaises(PermissionError):
+            self.instance.homeAutomationDeviceValues = []
+
+    def test_values_conformity(self):
+        values = self.create_values()
+        assert HomeAutomationDevice.check_values_conformity([]) == True
+        assert HomeAutomationDevice.check_values_conformity(values) == True
+
+        brokenValue = HomeAutomationDeviceValue(homeAutomationDeviceValueKey="broken")
+        brokenValue._homeAutomationDeviceValueName = 1
+        for badValues in (None, (), values + values[:1], [brokenValue], [HomeAutomationDeviceValue()], [MainClass()]):
+            assert HomeAutomationDevice.check_values_conformity(badValues) == False
+
+        self.instance._homeAutomationDeviceValues = [brokenValue]
+        assert self.instance.check_homeAutomationDeviceValues_conformity() == False
+        assert self.instance.check_attributes_conformity() == False
+
+    def test_add_get_and_remove_methods_of_the_values(self):
+        values = self.create_values()
+
+        for value in values:
+            assert self.instance.add_value(value) == True
+            assert self.instance.add_value(value) == False
+        assert self.instance.homeAutomationDeviceValues == values
+        assert self.instance.add_value("bad") == False
+
+        assert self.instance.get_value("brightness") is values[1]
+        assert self.instance.have_value("brightness") == True
+        for key in ("unknown", "", None, []):
+            assert self.instance.get_value(key) is None
+            assert self.instance.have_value(key) == False
+            assert self.instance.remove_value(key) == False
+
+        assert self.instance.remove_value("brightness") == True
+        assert self.instance.homeAutomationDeviceValues == [values[0], values[2]]
+
+    def test_lists_of_values(self):
+        values = self.create_values()
+        self.instance.homeAutomationDeviceValues = values
+
+        assert self.instance.get_writable_values() == values[:2]
+        assert self.instance.get_waiting_values() == []
+        values[0].request_on()
+        assert self.instance.get_waiting_values() == [values[0]]
+
+    def test_request_methods(self):
+        self.instance.homeAutomationDeviceValues = self.create_values()
+        version = self.instance.instanceVersion
+
+        assert self.instance.request_value("brightness", 50) == True
+        assert self.instance.get_value("brightness").is_waiting() == True
+        assert self.instance.confirm_value("brightness", 50) == True
+        assert self.instance.get_value("brightness").is_waiting() == False
+        self.instance.request_value("brightness", 60)
+        assert self.instance.cancel_request("brightness") == True
+        assert self.instance.instanceVersion == version + 4
+
+        for key, content in (("brightness", 150), ("firmware", "2.0"), ("unknown", 1)):
+            assert self.instance.request_value(key, content) == False
+        for key, content in (("brightness", "bad"), ("unknown", 1)):
+            assert self.instance.confirm_value(key, content) == False
+        for key in ("brightness", "unknown"):
+            assert self.instance.cancel_request(key) == False
+        assert self.instance.instanceVersion == version + 4
+
+    def test_values_of_a_locked_class(self):
+        self.instance.homeAutomationDeviceValues = self.create_values()
+        self.instance.request_value("switch", True)
+        self.instance.lock()
+        data = self.instance.to_dict()
+
+        assert self.instance.request_value("brightness", 50) == False
+        assert self.instance.confirm_value("switch", True) == False
+        assert self.instance.cancel_request("switch") == False
+        assert self.instance.add_value(HomeAutomationDeviceValue(homeAutomationDeviceValueKey="new")) == False
+        assert self.instance.remove_value("switch") == False
+        # copies are given
+        assert self.instance.get_value("brightness").request_value(50) == True
+        assert self.instance.get_writable_values()[0].confirm_value(True) == True
+        assert self.instance.to_dict() == data
+
+    def test_values_and_update(self):
+        values = self.create_values()
+        assert self.instance.update({"homeAutomationDeviceValues": values}) == True
+        assert self.instance.homeAutomationDeviceValues == values
+        with self.assertRaises(TypeError):
+            self.instance.update({"homeAutomationDeviceValues": [1]})
+
+    def test_values_built_again(self):
+        self.instance.homeAutomationDeviceValues = self.create_values()
+        self.instance.request_value("brightness", 50)
+        data = self.instance.to_dict()
+        assert [value["valueClassesNames"][0] for value in data["homeAutomationDeviceValues"]] == ["HomeAutomationDeviceBooleanValue", "HomeAutomationDeviceNumberValue", "HomeAutomationDeviceValue"]
+
+        # init from dict, json and bytes: the same tests as a device without value
+        self.test__init_from_dict__()
+        self.test__init_from_json__()
+        self.test__init_from_bytes__()
+
+        device = HomeAutomationDevice(readOnly=False)
+        assert device.from_dict(data) == True
+        assert device.to_dict() == data
+        assert [type(value) for value in device.homeAutomationDeviceValues] == [HomeAutomationDeviceBooleanValue, HomeAutomationDeviceNumberValue, HomeAutomationDeviceValue]
+        assert device.get_value("brightness").homeAutomationDeviceValueRequested == 50
+
+    def test_value_whose_class_is_unknown(self):
+        assert HomeAutomationDevice.get_value_class("HomeAutomationDeviceNumberValue") is HomeAutomationDeviceNumberValue
+        for name in ("Unknown", "MainClass", "HomeAutomationDevice"):
+            assert HomeAutomationDevice.get_value_class(name) is None
+
+        self.instance.homeAutomationDeviceValues = self.create_values()
+        data = self.instance.to_dict()
+        names = ["ValueOfADisabledMod"] + data["homeAutomationDeviceValues"][0]["valueClassesNames"]
+        data["homeAutomationDeviceValues"][0]["valueClassesNames"] = names
+
+        # loaded with its mother, and saved with the names of its real classes
+        device = HomeAutomationDevice.__init_from_dict__(data)
+        assert type(device.get_value("switch")) is HomeAutomationDeviceBooleanValue
+        assert device.to_dict()["homeAutomationDeviceValues"][0]["valueClassesNames"] == names
+
+        # the class of a mod which fails is replaced by its mother
+        class FailingValue(HomeAutomationDeviceBooleanValue):
+            def __init__(self, **attributes):
+                raise RuntimeError("bad mod")
+
+        data["homeAutomationDeviceValues"][0]["valueClassesNames"] = ["FailingValue"] + names[1:]
+        assert type(HomeAutomationDevice.__init_from_dict__(data).get_value("switch")) is HomeAutomationDeviceBooleanValue
+
+    def test_falsified_values(self):
+        self.instance.homeAutomationDeviceValues = self.create_values()
+        data = self.instance.to_dict()
+        value = data["homeAutomationDeviceValues"][0]
+
+        for badValues, error in (("bad", TypeError), ([value, value], TypeError), ([value | {"valueClassesNames": "bad"}], TypeError), ([value | {"valueClassesNames": [1]}], TypeError),
+                                 ([value | {"valueClassesNames": ["MainClass"]}], ValueError), ([value | {"valueClassesNames": []}], ValueError), ([{}], KeyError),
+                                 ([value | {"valueData": value["valueData"] | {"homeAutomationDeviceValueConfirmed": 1}}], TypeError)):
+            with self.assertRaises(error):
+                HomeAutomationDevice.__init_from_dict__(data | {"homeAutomationDeviceValues": badValues})
+            assert self.instance.from_dict(data | {"homeAutomationDeviceValues": badValues}) == False
+            assert self.instance.to_dict() == data
+
     def test_update(self):
         values = {name: "newValue" for name in self.textsNames} | {"homeAutomationDeviceIsReachable": False, "homeAutomationDeviceLastSeenDatetime": None, "description": "updated"}
         assert self.instance.update(values | {"unknown": 1}) == True
@@ -225,6 +410,9 @@ class Test_homeAutomationDevice_u(CommonClassTests_u, unittest.TestCase):
         for name in self.textsNames + ["homeAutomationDeviceIsReachable"]:
             assert (f"{name}: {self.values[name]}" in text) == (name != "homeAutomationDeviceAddress"), name
         assert "homeAutomationDeviceLastSeenDatetimeIsoFormat: 2026-01-01T08:00:00+00:00" in text
+
+        self.instance.homeAutomationDeviceValues = self.create_values()
+        assert "homeAutomationDeviceValues: ['switch', 'brightness', 'firmware']" in str(self.instance)
 
         self.instance._homeAutomationDeviceName = 1
         assert str(self.instance) == NOT_CONFORM_TEXT

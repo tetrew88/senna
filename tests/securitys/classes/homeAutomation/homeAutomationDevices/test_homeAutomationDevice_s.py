@@ -16,6 +16,8 @@ class Test_homeAutomationDevice_s(unittest.TestCase):
                 a falsified data does not change the class
                 a falsified data does not create a device
                 a number is not taken for True or False
+                a secret value is never in the text of the device
+                a falsified data can not create an other class than a value
     """
 
     def setUp(self):
@@ -63,6 +65,21 @@ class Test_homeAutomationDevice_s(unittest.TestCase):
         for badData in ({"homeAutomationDeviceName": "a\nb"}, {"homeAutomationDevicePlaceId": 1}, {"homeAutomationDeviceIsReachable": None}):
             with self.assertRaises(TypeError):
                 HomeAutomationDevice.__init_from_dict__(data | badData)
+
+    def test_security_secret_value(self):
+        self.device.add_value(HomeAutomationDeviceValue(homeAutomationDeviceValueKey="code", homeAutomationDeviceValueConfirmed="4821", homeAutomationDeviceValueIsSecret=True))
+        assert "4821" not in str(self.device)
+        assert "4821" not in repr(self.device)
+
+    def test_security_class_of_a_value(self):
+        data = self.device.to_dict()
+
+        for name in ("HomeAutomationDevice", "MainClass", "os.system", "Exception"):
+            values = [{"valueClassesNames": [name], "valueData": data}]
+            with self.assertRaises(ValueError):
+                HomeAutomationDevice.__init_from_dict__(data | {"homeAutomationDeviceValues": values})
+            assert self.device.from_dict(data | {"homeAutomationDeviceValues": values}) == False
+        assert self.device.to_dict() == data
 
     def test_security_number_instead_of_bool(self):
         for value in (0, 1, "True", None):

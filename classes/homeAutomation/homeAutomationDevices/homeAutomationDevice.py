@@ -1,10 +1,13 @@
 """extra import"""
+import copy
 from datetime import datetime, timezone
 
 """core imports"""
 from globalValues import MAX_HOME_AUTOMATION_ADDRESS_LENGTH
-from globalValues import MAX_HOME_AUTOMATION_NAME_LENGTH
 from classes.mainClass import *
+from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.homeAutomationDeviceValue import HomeAutomationDeviceValue
+from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.homeAutomationDeviceBooleanValue import HomeAutomationDeviceBooleanValue
+from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.homeAutomationDeviceNumberValue import HomeAutomationDeviceNumberValue
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of home automation device"
@@ -23,6 +26,14 @@ class HomeAutomationDevice(MainClass):
 
                 if relay.is_usable() and relay.has_role(HOME_AUTOMATION_ROLE_DOOR_OPENING):
                     ...
+
+            example, a lamp whose brightness can be changed:
+                lamp = HomeAutomationDevice(homeAutomationDeviceName="ceiling", readOnly=False)
+                lamp.add_value(HomeAutomationDeviceNumberValue(homeAutomationDeviceValueKey="brightness", homeAutomationDeviceNumberValueMinimum=0, homeAutomationDeviceNumberValueMaximum=99, homeAutomationDeviceValueIsWritable=True, readOnly=False))
+
+                lamp.request_value("brightness", 50)    -> asked by the user
+                lamp.get_waiting_values()               -> read by the protocol, which sends them to the lamp
+                lamp.confirm_value("brightness", 50)    -> the lamp has answered
 
             example of mod, a pump which knows its flow:
                 class GardenPump(HomeAutomationDevice):
@@ -62,6 +73,7 @@ class HomeAutomationDevice(MainClass):
                 homeAutomationDeviceModel: str
                 homeAutomationDeviceIsReachable: bool
                 homeAutomationDeviceLastSeenDatetime: datetime
+                homeAutomationDeviceValues: list
 
             properties:
                 readOnly: allow to know if the class is locked, a locked class can not be modified (bool)
@@ -111,6 +123,9 @@ class HomeAutomationDevice(MainClass):
                         homeAutomationDeviceLastSeenDatetime: datetime of the last answer of the device, in UTC (datetime (None: never seen))
                         homeAutomationDeviceLastSeenDatetimeIsoFormat: iso text in UTC, used for save and transmit the datetime (str ("": never seen)) (readonly)
 
+                    values informations:
+                        homeAutomationDeviceValues: values of the device (brightness, color, internal settings...), in the order of their addition, the list is a copy: use add_value and remove_value for change it (list(HomeAutomationDeviceValue))
+
                 extra:
                     description: description of the element (str)
                     extraData: used for store extra data of the element, the keys must be str (dict)
@@ -131,6 +146,9 @@ class HomeAutomationDevice(MainClass):
                     check_name_conformity: method used for check if a value can be a name of the device: its role, its protocol, its model... (return: bool)
                     check_address_conformity: method used for check if a value can be the address of a device (return: bool)
                     convert_device_datetime: method used for convert a datetime of the device in UTC (return: datetime (None if the datetime is unknown))
+                    check_values_conformity: method used for check if a value is a list of conform HomeAutomationDeviceValue, with different keys (return: bool)
+                    get_value_class: method used for get a class of value from its name (return: class (None if the name is unknown))
+                    get_value_classes_names: method used for get the name of the class of a value, then the names of its mothers (return: list(str))
                     get_restored_attributes_names: method used for get the names of the attributes which are not given to the __init__ by __init_from_dict__ (return: list(str))
                     __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: HomeAutomationDevice)
                     __init_from_json__: method used for initialize the class from json value, written in MainClass (return: HomeAutomationDevice)
@@ -148,18 +166,40 @@ class HomeAutomationDevice(MainClass):
                     check_homeAutomationDeviceModel_conformity: method used for check the conformity of the homeAutomationDeviceModel attribute (return: bool)
                     check_homeAutomationDeviceIsReachable_conformity: method used for check the conformity of the homeAutomationDeviceIsReachable attribute (return: bool)
                     check_homeAutomationDeviceLastSeenDatetime_conformity: method used for check the conformity of the homeAutomationDeviceLastSeenDatetime attribute (return: bool)
+                    check_homeAutomationDeviceValues_conformity: method used for check the conformity of the homeAutomationDeviceValues attribute (return: bool)
                     check_attributes_conformity: method used for check the conformity of all attributes of the class (return: bool)
 
                 state methods:
                     is_usable: method used for know if an order can be sent to the device: it is active and it answers (return: bool)
                     has_role: method used for know if the device has a role (return: bool)
 
+                have methods:
+                    have_value: method used for check if the device has a value (return: bool)
+
+                get methods:
+                    get_value: method used for get a value from its key (return: HomeAutomationDeviceValue (None if the device does not have it))
+                    get_writable_values: method used for get the values that the user can change (return: list(HomeAutomationDeviceValue))
+                    get_waiting_values: method used for get the values asked and not yet confirmed by the device (return: list(HomeAutomationDeviceValue))
+
+                add methods:
+                    add_value: method used for add a value at the end of the values (return: bool)
+
+                remove methods:
+                    remove_value: method used for remove a value from its key (return: bool)
+
+                request methods:
+                    request_value: method used for ask a new content for a value of the device (return: bool)
+                    cancel_request: method used for forget the content asked for a value of the device (return: bool)
+                    confirm_value: method used for note the content of a value given by the device (return: bool)
+
                 reachability methods:
                     set_reachable: method used for note that the device answers, now (return: bool (False if the class is locked))
                     set_unreachable: method used for note that the device does not answer anymore (return: bool (False if the class is locked))
 
                 restore methods:
-                    restore_informations: method used for restore the saved datetime of the device, called by __init_from_dict__ (return: bool)
+                    restore_informations: method used for restore the saved datetime and the saved values of the device, called by __init_from_dict__ (return: bool)
+                    restore_values: method used for build again the values from their data (return: bool)
+                    restore_value: method used for build again one value, with the first of its classes which is known (return: HomeAutomationDeviceValue)
 
                 update methods:
                     update: method used for update the class from a dict: the keys are the names of the attributes, the unknown keys are ignored (return: bool)
@@ -174,9 +214,11 @@ class HomeAutomationDevice(MainClass):
             (a name can be used by two devices, for example in two places: only the uuid identifies a device)
             (the domicile and the place are found with their uuid: two domiciles can have the same id, and a place keeps its devices when its name changes)
             (a locked class does not change anymore: it does not follow the state of the device)
+            (a locked device gives copies of its values: a change of a copy has no effect on the device)
+            (a value has its own readOnly: a locked value can not be asked, even if the device is not locked)
     """
 
-    def __init__(self, homeAutomationDeviceName: str = "", homeAutomationDeviceRole: str = "", homeAutomationDeviceDomicileId: str = "", homeAutomationDevicePlaceId: str = "", homeAutomationDeviceProtocolName: str = "", homeAutomationDeviceAddress: str = "", homeAutomationDeviceEngineName: str = "", homeAutomationDeviceManufacturer: str = "", homeAutomationDeviceModel: str = "", homeAutomationDeviceIsReachable: bool = False, homeAutomationDeviceLastSeenDatetime: datetime = None, id: int = 0, readOnly: bool = True, classType: str = "HomeAutomationDevice", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "HomeAutomationDevice", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
+    def __init__(self, homeAutomationDeviceName: str = "", homeAutomationDeviceRole: str = "", homeAutomationDeviceDomicileId: str = "", homeAutomationDevicePlaceId: str = "", homeAutomationDeviceProtocolName: str = "", homeAutomationDeviceAddress: str = "", homeAutomationDeviceEngineName: str = "", homeAutomationDeviceManufacturer: str = "", homeAutomationDeviceModel: str = "", homeAutomationDeviceIsReachable: bool = False, homeAutomationDeviceLastSeenDatetime: datetime = None, homeAutomationDeviceValues: list = None, id: int = 0, readOnly: bool = True, classType: str = "HomeAutomationDevice", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "HomeAutomationDevice", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             MainClass.__init__(self,
                                id=id,
@@ -196,6 +238,18 @@ class HomeAutomationDevice(MainClass):
                                timeToLive=timeToLive,
                                priority=priority
                                )
+
+            if homeAutomationDeviceValues is None:
+                homeAutomationDeviceValues = []
+
+            if self.check_values_conformity(homeAutomationDeviceValues) == False:
+                raise TypeError("homeAutomationDeviceValues must be list of conform HomeAutomationDeviceValue with different keys")
+
+            # copy: the list given can be changed later without effect on the device
+            self._homeAutomationDeviceValues = homeAutomationDeviceValues.copy()
+
+            # classes not found when the device was loaded: {uuid of the value: names of the class and of its mothers}
+            self._unknownValuesClasses = {}
 
             if homeAutomationDeviceName == "" or self.check_name_conformity(homeAutomationDeviceName):
                 if homeAutomationDeviceRole == "" or self.check_name_conformity(homeAutomationDeviceRole):
@@ -249,19 +303,12 @@ class HomeAutomationDevice(MainClass):
     @staticmethod
     def check_name_conformity(name):
         """
-            method used for check if a value can be a name of the device (its role, its protocol, its model...): a text of 1 to 100 visible characters
-            (the names are written in the logs: a line break would allow to write a false line)
+            method used for check if a value can be a name of the device (its role, its protocol, its model...): same rule as the name of a value
 
                 return:
                     bool
         """
-        nameIsConform = False
-
-        if MainClass.check_attribute_type_conformity(name, str):
-            if 0 < len(name) <= MAX_HOME_AUTOMATION_NAME_LENGTH and name.isprintable() and name.strip() == name:
-                nameIsConform = True
-
-        return nameIsConform
+        return HomeAutomationDeviceValue.check_name_conformity(name)
 
     @staticmethod
     def check_address_conformity(address):
@@ -299,15 +346,83 @@ class HomeAutomationDevice(MainClass):
         return utcDatetime
 
     @staticmethod
-    def get_restored_attributes_names():
+    def check_values_conformity(values):
         """
-            method used for get the names of the attributes which are not given to the __init__ by __init_from_dict__
-            (a datetime can be unknown: its text is then empty, restore_informations reads it)
+            method used for check if a value is a list of conform HomeAutomationDeviceValue, each one with its own key
+
+                return:
+                    bool
+        """
+        valuesAreConform = False
+        keys = []
+
+        if MainClass.check_attribute_type_conformity(values, list):
+            valuesAreConform = True
+
+            # only one bad value is enough for refuse the list
+            for value in values:
+                if (MainClass.check_attribute_type_conformity(value, HomeAutomationDeviceValue)
+                        and value.check_conformity()
+                        and value.homeAutomationDeviceValueKey != ""
+                        and value.homeAutomationDeviceValueKey not in keys):
+                    keys.append(value.homeAutomationDeviceValueKey)
+                else:
+                    valuesAreConform = False
+                    break
+
+        return valuesAreConform
+
+    @staticmethod
+    def get_value_class(valueClassName: str):
+        """
+            method used for get a class of value from its name: HomeAutomationDeviceValue, or one of its daughters
+            (a daughter written by a mod is found as soon as the mod is loaded)
+
+                return:
+                    class (None if the name is unknown)
+        """
+        valueClass = None
+        classesToSearch = [HomeAutomationDeviceValue]
+
+        while classesToSearch != [] and valueClass is None:
+            currentClass = classesToSearch.pop(0)
+
+            if currentClass.__name__ == valueClassName:
+                valueClass = currentClass
+            else:
+                # __subclasses__: gives the direct daughters of a class, their own daughters are searched after
+                classesToSearch = classesToSearch + currentClass.__subclasses__()
+
+        return valueClass
+
+    @staticmethod
+    def get_value_classes_names(value: HomeAutomationDeviceValue):
+        """
+            method used for get the name of the class of a value, then the names of its mothers until HomeAutomationDeviceValue
+            (they are saved with the value: if the class of a mod is not found, the value is loaded with the first known mother)
 
                 return:
                     list(str)
         """
-        return ["homeAutomationDeviceLastSeenDatetime"]
+        classesNames = []
+
+        # __mro__: the class, then its mother, then the mother of its mother...
+        for currentClass in type(value).__mro__:
+            if issubclass(currentClass, HomeAutomationDeviceValue):
+                classesNames.append(currentClass.__name__)
+
+        return classesNames
+
+    @staticmethod
+    def get_restored_attributes_names():
+        """
+            method used for get the names of the attributes which are not given to the __init__ by __init_from_dict__
+            (a datetime can be unknown: its text is then empty, restore_informations reads it and builds again the values)
+
+                return:
+                    list(str)
+        """
+        return ["homeAutomationDeviceLastSeenDatetime", "homeAutomationDeviceValues"]
 
     ###Properties###
     @property
@@ -488,6 +603,26 @@ class HomeAutomationDevice(MainClass):
     def homeAutomationDeviceLastSeenDatetimeIsoFormat(self, value):
         raise PermissionError("readOnly attribute")
 
+    @property
+    def homeAutomationDeviceValues(self):
+        # locked device: copies of the values are given, their modification has no effect on the device
+        if self.readOnly:
+            return copy.deepcopy(self._homeAutomationDeviceValues)
+
+        # copy of the list only: the values are the ones of the device, they can be modified
+        return self._homeAutomationDeviceValues.copy()
+
+    @homeAutomationDeviceValues.setter
+    def homeAutomationDeviceValues(self, value):
+        if self.readOnly == False:
+            if self.check_values_conformity(value):
+                self._homeAutomationDeviceValues = value.copy()
+                self.update_update_informations()
+            else:
+                raise TypeError("homeAutomationDeviceValues must be list of conform HomeAutomationDeviceValue with different keys")
+        else:
+            raise PermissionError("readOnly class")
+
     ###methods###
     """check methods"""
     def check_homeAutomationDeviceName_conformity(self):
@@ -644,6 +779,20 @@ class HomeAutomationDevice(MainClass):
 
         return homeAutomationDeviceLastSeenDatetimeIsConform
 
+    def check_homeAutomationDeviceValues_conformity(self):
+        """
+            method used for check the homeAutomationDeviceValues attribute conformity
+
+                return:
+                    bool
+        """
+        homeAutomationDeviceValuesIsConform = False
+
+        if self.check_values_conformity(self._homeAutomationDeviceValues):
+            homeAutomationDeviceValuesIsConform = True
+
+        return homeAutomationDeviceValuesIsConform
+
     def check_attributes_conformity(self):
         """
             method used for check the conformity of all attributes of the class
@@ -659,7 +808,8 @@ class HomeAutomationDevice(MainClass):
                     and self.check_homeAutomationDeviceProtocolName_conformity() and self.check_homeAutomationDeviceAddress_conformity()
                     and self.check_homeAutomationDeviceEngineName_conformity() and self.check_homeAutomationDeviceManufacturer_conformity()
                     and self.check_homeAutomationDeviceModel_conformity() and self.check_homeAutomationDeviceIsReachable_conformity()
-                    and self.check_homeAutomationDeviceLastSeenDatetime_conformity()):
+                    and self.check_homeAutomationDeviceLastSeenDatetime_conformity()
+                    and self.check_homeAutomationDeviceValues_conformity()):
                 attributesAreConform = True
 
         return attributesAreConform
@@ -685,6 +835,172 @@ class HomeAutomationDevice(MainClass):
                     bool (False if the role of the device is unknown)
         """
         return self.homeAutomationDeviceRole != "" and self.homeAutomationDeviceRole == role
+
+    """have methods"""
+    def have_value(self, key: str):
+        """
+            method used for check if the device has a value
+
+                return:
+                    bool
+        """
+        haveValue = False
+
+        if self.get_value(key) is not None:
+            haveValue = True
+
+        return haveValue
+
+    """get methods"""
+    def get_value(self, key: str):
+        """
+            method used for get a value from its key
+            (the value is the one of the device and can be modified, except if the device is locked: it is then a copy)
+
+                example:
+                    device.get_value("brightness")
+
+                return:
+                    HomeAutomationDeviceValue (None if the device does not have it)
+        """
+        foundValue = None
+
+        for value in self.homeAutomationDeviceValues:
+            if value.homeAutomationDeviceValueKey == key:
+                foundValue = value
+                break
+
+        return foundValue
+
+    def get_writable_values(self):
+        """
+            method used for get the values that the user can change, for example for show them on a page of settings
+
+                return:
+                    list(HomeAutomationDeviceValue) ([] if there is none)
+        """
+        foundValues = []
+
+        for value in self.homeAutomationDeviceValues:
+            if value.homeAutomationDeviceValueIsWritable:
+                foundValues.append(value)
+
+        return foundValues
+
+    def get_waiting_values(self):
+        """
+            method used for get the values asked and not yet confirmed by the device: the protocol reads them for know what to send
+
+                return:
+                    list(HomeAutomationDeviceValue) ([] if there is none)
+        """
+        foundValues = []
+
+        for value in self.homeAutomationDeviceValues:
+            if value.is_waiting():
+                foundValues.append(value)
+
+        return foundValues
+
+    """add methods"""
+    def add_value(self, value: HomeAutomationDeviceValue):
+        """
+            method used for add a value at the end of the values
+
+                return:
+                    bool (False if the class is locked, if the value is not conform or has no key, or if its key is already used)
+        """
+        valueAdded = False
+
+        if self.readOnly == False:
+            if self.check_values_conformity(self._homeAutomationDeviceValues + [value]):
+                self._homeAutomationDeviceValues = self._homeAutomationDeviceValues + [value]
+                self.update_update_informations()
+                valueAdded = True
+
+        return valueAdded
+
+    """remove methods"""
+    def remove_value(self, key: str):
+        """
+            method used for remove a value from its key
+
+                return:
+                    bool (False if the class is locked or if the device does not have the value)
+        """
+        valueRemoved = False
+
+        if self.readOnly == False:
+            value = self.get_value(key)
+
+            if value is not None:
+                self._homeAutomationDeviceValues = [keptValue for keptValue in self._homeAutomationDeviceValues if keptValue is not value]
+                self.update_update_informations()
+                valueRemoved = True
+
+        return valueRemoved
+
+    """request methods"""
+    def request_value(self, key: str, content):
+        """
+            method used for ask a new content for a value of the device: it is waiting until the device confirms it
+            (the class does not send anything: the protocol of the device reads the waiting values)
+
+                example:
+                    device.request_value("brightness", 50)
+
+                return:
+                    bool (False if the device or the value is locked, if the device does not have the value or if it does not accept the content)
+        """
+        success = False
+
+        if self.readOnly == False:
+            value = self.get_value(key)
+
+            if value is not None:
+                if value.request_value(content):
+                    self.update_update_informations()
+                    success = True
+
+        return success
+
+    def cancel_request(self, key: str):
+        """
+            method used for forget the content asked for a value of the device
+
+                return:
+                    bool (False if the device or the value is locked, if the device does not have the value or if nothing is asked)
+        """
+        success = False
+
+        if self.readOnly == False:
+            value = self.get_value(key)
+
+            if value is not None:
+                if value.cancel_request():
+                    self.update_update_informations()
+                    success = True
+
+        return success
+
+    def confirm_value(self, key: str, content):
+        """
+            method used for note the content of a value given by the device
+
+                return:
+                    bool (False if the device or the value is locked, if the device does not have the value or if the content does not have the awaited type)
+        """
+        success = False
+
+        if self.readOnly == False:
+            value = self.get_value(key)
+
+            if value is not None:
+                if value.confirm_value(content):
+                    self.update_update_informations()
+                    success = True
+
+        return success
 
     """reachability methods"""
     def set_reachable(self):
@@ -721,7 +1037,7 @@ class HomeAutomationDevice(MainClass):
     """restore methods"""
     def restore_informations(self, data: dict):
         """
-            method used for restore the saved datetime of the device, called by __init_from_dict__ after the creation of the class
+            method used for restore the saved datetime and the saved values of the device, called by __init_from_dict__ after the creation of the class
 
                 return:
                     bool
@@ -737,7 +1053,69 @@ class HomeAutomationDevice(MainClass):
 
         self._homeAutomationDeviceLastSeenDatetime = lastSeenDatetime
 
+        return self.restore_values(data["homeAutomationDeviceValues"])
+
+    def restore_values(self, valuesData: list):
+        """
+            method used for build again the values from their data (given by to_dict), an exception is raised if a data is bad
+
+                return:
+                    bool
+        """
+        values = []
+        unknownValuesClasses = {}
+
+        if self.check_attribute_type_conformity(valuesData, list) == False:
+            raise TypeError("homeAutomationDeviceValues must be list")
+
+        for valueData in valuesData:
+            classesNames = valueData["valueClassesNames"]
+
+            if self.check_attribute_type_conformity(classesNames, list) == False or all(self.check_attribute_type_conformity(name, str) for name in classesNames) == False:
+                raise TypeError("valueClassesNames must be list of str")
+
+            value = self.restore_value(classesNames, valueData["valueData"])
+            values.append(value)
+
+            if type(value).__name__ != classesNames[0]:
+                unknownValuesClasses[value.uuid] = classesNames.copy()
+
+        if self.check_values_conformity(values) == False:
+            raise TypeError("homeAutomationDeviceValues must be list of conform HomeAutomationDeviceValue with different keys")
+
+        self._homeAutomationDeviceValues = values
+        self._unknownValuesClasses = unknownValuesClasses
+
         return True
+
+    def restore_value(self, valueClassesNames: list, valueData: dict):
+        """
+            method used for build again one value, with the first of its classes which is known
+            (the class of a mod which is disabled, or which fails, is replaced by its mother: a mod must not prevent the device from being loaded)
+
+                return:
+                    HomeAutomationDeviceValue (an exception is raised if a data of the value is bad, or if no class is known)
+        """
+        value = None
+
+        for valueClassName in valueClassesNames:
+            valueClass = self.get_value_class(valueClassName)
+
+            if valueClass is not None:
+                try:
+                    value = valueClass.__init_from_dict__(valueData)
+                except Exception as error:
+                    # a class of the core refuses only bad data: its mother must not hide the problem
+                    if valueClass in (HomeAutomationDeviceValue, HomeAutomationDeviceBooleanValue, HomeAutomationDeviceNumberValue):
+                        raise error
+
+            if value is not None:
+                break
+
+        if value is None:
+            raise ValueError("class of the value is unknown")
+
+        return value
 
     """update methods"""
     def update(self, updateData: dict):
@@ -796,6 +1174,10 @@ class HomeAutomationDevice(MainClass):
                         self.homeAutomationDeviceLastSeenDatetime = updateData[key]
                         success = True
 
+                    elif key == "homeAutomationDeviceValues":
+                        self.homeAutomationDeviceValues = updateData[key]
+                        success = True
+
                     else:
                         pass
 
@@ -815,11 +1197,24 @@ class HomeAutomationDevice(MainClass):
         """
         superData = False
         data = {}
+        homeAutomationDeviceValues = []
 
         if self.check_conformity():
             superData = MainClass.to_dict(self, excludeChecksum)
 
             if self.check_attribute_type_conformity(superData, dict):
+                for value in self._homeAutomationDeviceValues:
+                    classesNames = self.get_value_classes_names(value)
+
+                    # value of a mod loaded with a mother of its class: the names of its real classes are kept
+                    if value.uuid in self._unknownValuesClasses and classesNames[0] in self._unknownValuesClasses[value.uuid]:
+                        classesNames = self._unknownValuesClasses[value.uuid].copy()
+
+                    homeAutomationDeviceValues.append({
+                        'valueClassesNames': classesNames,
+                        'valueData': value.to_dict(excludeChecksum)
+                    })
+
                 data = {
                     'homeAutomationDeviceName': self.homeAutomationDeviceName,
                     'homeAutomationDeviceRole': self.homeAutomationDeviceRole,
@@ -831,7 +1226,8 @@ class HomeAutomationDevice(MainClass):
                     'homeAutomationDeviceManufacturer': self.homeAutomationDeviceManufacturer,
                     'homeAutomationDeviceModel': self.homeAutomationDeviceModel,
                     'homeAutomationDeviceIsReachable': self.homeAutomationDeviceIsReachable,
-                    'homeAutomationDeviceLastSeenDatetimeIsoFormat': self.homeAutomationDeviceLastSeenDatetimeIsoFormat
+                    'homeAutomationDeviceLastSeenDatetimeIsoFormat': self.homeAutomationDeviceLastSeenDatetimeIsoFormat,
+                    'homeAutomationDeviceValues': homeAutomationDeviceValues
                 }
 
                 # add the attributes of the mother
@@ -881,7 +1277,7 @@ class HomeAutomationDevice(MainClass):
     def __str__(self):
         """
             method used for get the text of the class
-            (the address is not written)
+            (the address is not written, only the keys of the values are written)
 
                 return:
                     str (NOT_CONFORM_TEXT if the class is not conform)
@@ -897,6 +1293,7 @@ class HomeAutomationDevice(MainClass):
                 homeAutomationDeviceManufacturer: {self.homeAutomationDeviceManufacturer}\n\
                 homeAutomationDeviceModel: {self.homeAutomationDeviceModel}\n\
                 homeAutomationDeviceIsReachable: {self.homeAutomationDeviceIsReachable}\n\
-                homeAutomationDeviceLastSeenDatetimeIsoFormat: {self.homeAutomationDeviceLastSeenDatetimeIsoFormat}\n")
+                homeAutomationDeviceLastSeenDatetimeIsoFormat: {self.homeAutomationDeviceLastSeenDatetimeIsoFormat}\n\
+                homeAutomationDeviceValues: {[value.homeAutomationDeviceValueKey for value in self._homeAutomationDeviceValues]}\n")
         else:
             return NOT_CONFORM_TEXT

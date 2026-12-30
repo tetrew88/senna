@@ -1,9 +1,15 @@
 """home automation values"""
-# maximum number of characters of the name of a device, of its role, of its protocol, of its program, of its manufacturer and of its model
+# maximum number of characters of the name of a device, of its role, of its protocol, of its program, of its manufacturer, of its model and of its values
 MAX_HOME_AUTOMATION_NAME_LENGTH = 100
 
 # maximum number of characters of the address of a device
 MAX_HOME_AUTOMATION_ADDRESS_LENGTH = 200
+
+# maximum number of characters of the key of a value of a device
+MAX_HOME_AUTOMATION_VALUE_KEY_LENGTH = 200
+
+# maximum number of characters of a value of a device, when it is a text
+MAX_HOME_AUTOMATION_VALUE_TEXT_LENGTH = 1000
 
 # roles proposed for a device: what it does in the domicile (any other text is accepted, a mod can use its own roles)
 HOME_AUTOMATION_ROLE_LIGHTING = "lighting"

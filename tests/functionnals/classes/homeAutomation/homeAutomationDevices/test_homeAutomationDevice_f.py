@@ -19,6 +19,15 @@ class GardenPump(HomeAutomationDevice):
         return self.extraData.get("flow", 0)
 
 
+class ColorValue(HomeAutomationDeviceValue):
+    """
+        example of mod: a color like "#ff8800"
+    """
+    @staticmethod
+    def check_value_type_conformity(value):
+        return type(value) is str and len(value) == 7 and value.startswith("#")
+
+
 class Test_homeAutomationDevice_f(unittest.TestCase):
     """
         functional testing class of the HomeAutomationDevice
@@ -29,7 +38,53 @@ class Test_homeAutomationDevice_f(unittest.TestCase):
                 3. A device is sent to an other program in a signed message
                 4. A program searches the relay which opens the door
                 5. A mod adds its own device, the registry builds it again with its class
+                6. The user changes the brightness of a lamp, the protocol sends the value and the lamp answers
+                7. A page shows all the values that the user can change, the settings apart
+                8. A device with a value of a mod is sent to an other program
     """
+
+    def create_lamp(self):
+        """
+            method used for create a lamp with its values
+        """
+        return HomeAutomationDevice(homeAutomationDeviceName="ceiling", homeAutomationDeviceValues=[
+            HomeAutomationDeviceBooleanValue(homeAutomationDeviceValueKey="switch", homeAutomationDeviceValueConfirmed=False, homeAutomationDeviceValueIsWritable=True, readOnly=False),
+            HomeAutomationDeviceNumberValue(homeAutomationDeviceValueKey="brightness", homeAutomationDeviceNumberValueUnit="%", homeAutomationDeviceNumberValueMinimum=0, homeAutomationDeviceNumberValueMaximum=99, homeAutomationDeviceValueIsWritable=True, readOnly=False),
+            HomeAutomationDeviceNumberValue(homeAutomationDeviceValueKey="fadeDuration", homeAutomationDeviceNumberValueUnit="s", homeAutomationDeviceValueIsWritable=True, homeAutomationDeviceValueIsAdvanced=True, readOnly=False),
+            HomeAutomationDeviceNumberValue(homeAutomationDeviceValueKey="power", homeAutomationDeviceNumberValueUnit="W", readOnly=False)
+        ], readOnly=False)
+
+    def test_functional_brightness_of_a_lamp(self):
+        lamp = self.create_lamp()
+        assert lamp.request_value("switch", True) == True
+        assert lamp.request_value("brightness", 50) == True
+
+        # the protocol reads what it must send, then the lamp answers
+        orders = {value.homeAutomationDeviceValueKey: value.homeAutomationDeviceValueRequested for value in lamp.get_waiting_values()}
+        assert orders == {"switch": True, "brightness": 50}
+        for key, content in orders.items():
+            assert lamp.confirm_value(key, content) == True
+
+        assert lamp.get_waiting_values() == []
+        assert lamp.get_value("switch").is_on() == True
+        assert lamp.get_value("brightness").homeAutomationDeviceValueConfirmed == 50
+
+    def test_functional_page_of_the_values(self):
+        writableValues = self.create_lamp().get_writable_values()
+        assert [value.homeAutomationDeviceValueKey for value in writableValues if value.homeAutomationDeviceValueIsAdvanced == False] == ["switch", "brightness"]
+        assert [value.homeAutomationDeviceValueKey for value in writableValues if value.homeAutomationDeviceValueIsAdvanced] == ["fadeDuration"]
+
+    def test_functional_value_of_a_mod(self):
+        lamp = self.create_lamp()
+        assert lamp.add_value(ColorValue(homeAutomationDeviceValueKey="color", homeAutomationDeviceValueIsWritable=True, readOnly=False)) == True
+        assert lamp.request_value("color", "red") == False
+        assert lamp.request_value("color", "#ff0000") == True
+
+        received = HomeAutomationDevice.__init_from_bytes__(lamp.to_bytes())
+        assert received == lamp
+        assert received.checksum == lamp.checksum
+        assert type(received.get_value("color")) is ColorValue
+        assert received.get_value("color").homeAutomationDeviceValueRequested == "#ff0000"
 
     def test_functional_life_of_a_device(self):
         device = HomeAutomationDevice(homeAutomationDeviceName="ceiling", homeAutomationDevicePlaceId="kitchen", homeAutomationDeviceProtocolName="simulated", readOnly=False)
