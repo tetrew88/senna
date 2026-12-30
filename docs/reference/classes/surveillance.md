@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`Monitor`](#monitor) · [`EventMonitor`](#eventmonitor) · [`ModMonitor`](#modmonitor) · [`NetworkMonitor`](#networkmonitor) · [`ProcessMonitor`](#processmonitor) · [`SystemMonitor`](#systemmonitor) · [`UserMonitor`](#usermonitor) · [`ApplicationMonitor`](#applicationmonitor)
+Classes de cette page : [`Monitor`](#monitor) · [`DomicileMonitor`](#domicilemonitor) · [`EventMonitor`](#eventmonitor) · [`HomeAutomationDeviceMonitor`](#homeautomationdevicemonitor) · [`ModMonitor`](#modmonitor) · [`NetworkMonitor`](#networkmonitor) · [`ProcessMonitor`](#processmonitor) · [`ProgrammedTaskMonitor`](#programmedtaskmonitor) · [`SystemMonitor`](#systemmonitor) · [`UserMonitor`](#usermonitor) · [`ApplicationMonitor`](#applicationmonitor)
 
 ## Monitor
 
@@ -218,6 +218,97 @@ get the log of the monitor, with its informations
 Renvoie : LogFile (None if the monitor has no log)
 
 **Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
+
+## DomicileMonitor
+
+Fichier : [`classes/monitors/domicileMonitor.py`](../../../classes/monitors/domicileMonitor.py) · Hérite de : `Monitor`
+
+```text
+class which watches the domiciles of a DomicileManager and signals their changes, even if another program made them
+(it only signals: it never changes a domicile)
+
+    example:
+        class MyMonitor(DomicileMonitor):
+            def on_event(self, event):
+                if isinstance(event, DomicileStatusChanged):
+                    print(event.targetDomicileName, event.domicileOldValue, event.domicileNewValue)
+
+        monitor = MyMonitor(monitorName="domiciles", readOnly=False)
+        monitor.set_domicile_manager(manager)
+        monitor.start()
+```
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `domicileManager` | non | manager of the watched domiciles, see set\_domicile\_manager (DomicileManager (None: nothing is watched)) |
+| `monitorDomicileCount` | non | number of domiciles, seen at the last check (int) |
+| `monitorPlaceCount` | non | number of places (rooms and exteriors) of these domiciles (int) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `set_domicile_manager`
+
+```python
+set_domicile_manager(domicileManager: DomicileManager)
+```
+
+```text
+give the manager of the domiciles to watch, the monitor only reads them
+```
+
+Renvoie : bool (False if the monitor is locked, or if the value is not a manager)
+
+#### `forget_checks`
+
+```python
+forget_checks()
+```
+
+```text
+forget the previous checks: the next one learns the domiciles again, without signal them
+```
+
+Renvoie : None
+
+#### `get_watched_domiciles`
+
+```python
+get_watched_domiciles()
+```
+
+```text
+get the domiciles seen at the last check
+```
+
+Renvoie : list(Domicile)
+
+#### `signal_domiciles_changes`
+
+```python
+signal_domiciles_changes(domiciles: list, damagedUuids: list)
+```
+
+```text
+method used by execute_check for signal the new domiciles, the changed ones and the removed ones
+```
+
+Renvoie : None
+
+#### `signal_damaged_domiciles`
+
+```python
+signal_damaged_domiciles(damagedUuids: list)
+```
+
+```text
+method used by execute_check for signal one time each domicile which can not be read any more
+```
+
+Renvoie : None
+
+**Méthodes de ses mères réécrites par cette classe** : `execute_check`, `get_event_classes`, `get_event_text`
 
 ## EventMonitor
 
@@ -544,6 +635,195 @@ start or end an alert and emit its event, nothing is done if the situation does 
 Renvoie : str (ALERT\_STARTED, ALERT\_ENDED or ALERT\_UNCHANGED)
 
 **Méthodes de ses mères réécrites par cette classe** : `execute_check`, `get_event_classes`, `get_event_text`, `get_event_log_level`, `update`, `to_dict`, `from_dict`
+
+## HomeAutomationDeviceMonitor
+
+Fichier : [`classes/monitors/homeAutomationDeviceMonitor.py`](../../../classes/monitors/homeAutomationDeviceMonitor.py) · Hérite de : `Monitor`
+
+```text
+class which watches the devices of a HomeAutomationDeviceManager and signals the ones which do not answer anymore and the contents asked which are never confirmed
+(it only signals: it never changes a device and never sends an order, the program decides)
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `deviceAnswerLimit: float = 60.0`
+- `deviceSilenceLimit: float = 86400.0`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `deviceAnswerLimit` | oui | duration given to a device for confirm a content asked, and for give its first answer after the start of the monitor, in seconds (float) |
+| `deviceSilenceLimit` | oui | duration without any sign of a device before the alert, in seconds (float) |
+| `deviceManager` | non | manager of the watched devices, see set\_device\_manager (HomeAutomationDeviceManager (None: nothing is watched)) |
+| `monitorDeviceCount` | non | number of devices, seen at the last check (int) |
+| `monitorReachableDeviceCount` | non | number of devices which answer, seen at the last check (int) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `set_device_manager`
+
+```python
+set_device_manager(deviceManager: HomeAutomationDeviceManager)
+```
+
+```text
+give the manager of the devices to watch, the monitor only reads them
+```
+
+Renvoie : bool (False if the monitor is locked, or if the value is not a manager)
+
+#### `forget_checks`
+
+```python
+forget_checks()
+```
+
+```text
+forget the previous checks: the next one learns the devices again
+```
+
+Renvoie : None
+
+#### `get_device_state`
+
+```python
+get_device_state(deviceUuid: str)
+```
+
+```text
+get the state of a device at the last check: "unknown" (it did not answer yet), "reachable" or "unreachable"
+```
+
+Renvoie : str ("" if the device is not watched)
+
+#### `get_unreachable_devices`
+
+```python
+get_unreachable_devices()
+```
+
+```text
+get the devices in alert at the last check
+```
+
+Renvoie : list(HomeAutomationDevice)
+
+#### `get_silence_limit`
+
+```python
+get_silence_limit(device: HomeAutomationDevice)
+```
+
+```text
+get the duration without sign allowed for a device, written again by a mod which knows its devices
+(a remote control sleeps between two presses: its silence is normal)
+```
+
+Renvoie : float (in seconds, math.inf: no limit)
+
+#### `get_answer_limit`
+
+```python
+get_answer_limit(device: HomeAutomationDevice, value: HomeAutomationDeviceValue)
+```
+
+```text
+get the duration given to a device for confirm a value, written again by a mod which knows its devices
+(example: a radiator with a battery only listens every 5 minutes)
+```
+
+Renvoie : float (in seconds)
+
+#### `check_devices`
+
+```python
+check_devices()
+```
+
+```text
+check all the devices of the manager
+(an error on a device does not prevent the check of the others)
+```
+
+Renvoie : bool (True if there is no alert)
+
+#### `check_device`
+
+```python
+check_device(device: HomeAutomationDevice)
+```
+
+```text
+check one device: its silence, then its waiting values
+```
+
+Renvoie : bool (True if there is no alert)
+
+#### `check_silence`
+
+```python
+check_silence(watched: dict)
+```
+
+```text
+method used by check_device for know if the device answers, and signal the change
+(the durations are measured by the monitor: a change of the hour of the computer gives no alert)
+```
+
+Renvoie : None
+
+#### `change_device_state`
+
+```python
+change_device_state(watched: dict, state: str, subEvent: str = '')
+```
+
+```text
+change the state of a device, before its event: on_event already sees the new state
+```
+
+Renvoie : None
+
+#### `check_requests`
+
+```python
+check_requests(watched: dict)
+```
+
+```text
+method used by check_device for signal the contents asked since too long
+```
+
+Renvoie : bool (True if no request is expired)
+
+#### `emit_device_event`
+
+```python
+emit_device_event(eventClass: type, device: HomeAutomationDevice, subEvent: str = '')
+```
+
+```text
+create an event about a device and emit it
+```
+
+Renvoie : bool
+
+#### `emit_request_expired`
+
+```python
+emit_request_expired(device: HomeAutomationDevice, value: HomeAutomationDeviceValue, content)
+```
+
+```text
+create the event of a request which is not confirmed, and emit it
+(the event contains the confirmed content and the asked one, except if the value is secret)
+```
+
+Renvoie : bool
+
+**Méthodes de ses mères réécrites par cette classe** : `run_checks`, `execute_check`, `get_event_classes`, `get_event_text`, `update`, `to_dict`, `from_dict`
 
 ## ModMonitor
 
@@ -1300,6 +1580,133 @@ create an event about a watched program and emit it
 Renvoie : bool
 
 **Méthodes de ses mères réécrites par cette classe** : `execute_check`, `get_event_classes`, `get_event_text`, `get_event_log_level`, `update`, `to_dict`, `from_dict`
+
+## ProgrammedTaskMonitor
+
+Fichier : [`classes/monitors/programmedTaskMonitor.py`](../../../classes/monitors/programmedTaskMonitor.py) · Hérite de : `Monitor`
+
+```text
+class which watches the tasks of a ProgrammedTaskManager and signals those which are blocked, late, or which crash each time
+(it only signals: it never launches, stops or changes a task, the program or the user decides)
+```
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `programmedTaskManager` | non | manager of the watched tasks, see set\_programmed\_task\_manager (ProgrammedTaskManager (None: nothing is watched)) |
+| `monitorProgrammedTaskCount` | non | number of watched tasks, seen at the last check (int) |
+| `monitorProblemCount` | non | number of tasks which have a problem, seen at the last check (int) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `set_programmed_task_manager`
+
+```python
+set_programmed_task_manager(programmedTaskManager: ProgrammedTaskManager)
+```
+
+```text
+give the manager of the tasks to watch, the monitor only reads them
+```
+
+Renvoie : bool (False if the monitor is locked, or if the value is not a manager)
+
+#### `forget_checks`
+
+```python
+forget_checks()
+```
+
+```text
+forget the previous checks: the problems are signaled again
+```
+
+Renvoie : None
+
+#### `get_problems`
+
+```python
+get_problems()
+```
+
+```text
+get the tasks which had a problem at the last check
+```
+
+Renvoie : dict ({name of the task: problem, see PROGRAMMED\_TASK\_PROBLEMS})
+
+#### `get_maximum_duration`
+
+```python
+get_maximum_duration(programmedTask: ProgrammedTask)
+```
+
+```text
+get the duration from which the action of a task is blocked: written again by a program which has long actions
+
+    example:
+        def get_maximum_duration(self, programmedTask):
+            duration = ProgrammedTaskMonitor.get_maximum_duration(self, programmedTask)
+
+            if programmedTask.programmedTaskAction == "saveMovies":
+                duration = 6 * 3600
+
+            return duration
+```
+
+Renvoie : int or float (in seconds)
+
+#### `get_problem`
+
+```python
+get_problem(name: str, programmedTask: ProgrammedTask)
+```
+
+```text
+method used by execute_check for get the problem of a task
+```
+
+Renvoie : str (see PROGRAMMED\_TASK\_PROBLEMS, "" if all is good)
+
+#### `is_late`
+
+```python
+is_late(name: str, programmedTask: ProgrammedTask)
+```
+
+```text
+method used by get_problem for know if a task is not launched since too long
+(the duration is counted since the monitor sees it: when the computer wakes up, the manager has the time to treat the missed executions)
+```
+
+Renvoie : bool
+
+#### `signal_problem`
+
+```python
+signal_problem(name: str, programmedTask: ProgrammedTask, problem: str)
+```
+
+```text
+method used by execute_check for signal the start of a problem
+```
+
+Renvoie : bool
+
+#### `emit_programmed_task_event`
+
+```python
+emit_programmed_task_event(eventClass, programmedTask: ProgrammedTask, subEvent: str = '', **values)
+```
+
+```text
+create an event about a task and emit it
+```
+
+Renvoie : bool
+
+**Méthodes de ses mères réécrites par cette classe** : `execute_check`, `get_event_classes`, `get_event_text`, `get_event_log_level`
 
 ## SystemMonitor
 

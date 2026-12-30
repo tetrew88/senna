@@ -23,3 +23,74 @@ HOME_AUTOMATION_ROLE_SOCKET = "socket"
 HOME_AUTOMATION_ROLE_ALARM = "alarm"
 HOME_AUTOMATION_ROLE_MEASURE = "measure"
 HOME_AUTOMATION_ROLES = [HOME_AUTOMATION_ROLE_LIGHTING, HOME_AUTOMATION_ROLE_DOOR_OPENING, HOME_AUTOMATION_ROLE_GATE_OPENING, HOME_AUTOMATION_ROLE_SHUTTER, HOME_AUTOMATION_ROLE_HEATING, HOME_AUTOMATION_ROLE_VENTILATION, HOME_AUTOMATION_ROLE_WATERING, HOME_AUTOMATION_ROLE_SOCKET, HOME_AUTOMATION_ROLE_ALARM, HOME_AUTOMATION_ROLE_MEASURE]
+
+# duration (in seconds) given to a device for confirm a content asked, and for give its first answer after the start of the monitor
+HOME_AUTOMATION_ANSWER_LIMIT = 60.0
+
+# duration (in seconds) without any sign of a device before the alert: a sensor with a battery can sleep for hours
+HOME_AUTOMATION_SILENCE_LIMIT = 86400.0
+
+# states of a device watched by a home automation device monitor
+HOME_AUTOMATION_DEVICE_UNKNOWN = "unknown"
+HOME_AUTOMATION_DEVICE_REACHABLE = "reachable"
+HOME_AUTOMATION_DEVICE_UNREACHABLE = "unreachable"
+
+# keys of the values that the classes of devices of the core give to their devices
+HOME_AUTOMATION_VALUE_ON = "on"
+HOME_AUTOMATION_VALUE_BRIGHTNESS = "brightness"
+HOME_AUTOMATION_VALUE_COLOR = "color"
+HOME_AUTOMATION_VALUE_DETECTED = "detected"
+HOME_AUTOMATION_VALUE_MEASURE = "measure"
+
+# limits of the brightness of a light, in %: the protocol converts them (0 to 99 for Z-Wave, 0 to 254 for Zigbee...)
+MIN_LIGHT_BRIGHTNESS = 0
+MAX_LIGHT_BRIGHTNESS = 100
+
+# types proposed for a sensor which only answers yes or no: what it detects (any other text is accepted)
+BINARY_SENSOR_MOTION = "motion"
+BINARY_SENSOR_PRESENCE = "presence"
+BINARY_SENSOR_DOOR = "door"
+BINARY_SENSOR_WINDOW = "window"
+BINARY_SENSOR_LEAK = "leak"
+BINARY_SENSOR_SMOKE = "smoke"
+BINARY_SENSOR_GAS = "gas"
+BINARY_SENSOR_VIBRATION = "vibration"
+BINARY_SENSOR_TYPES = [BINARY_SENSOR_MOTION, BINARY_SENSOR_PRESENCE, BINARY_SENSOR_DOOR, BINARY_SENSOR_WINDOW, BINARY_SENSOR_LEAK, BINARY_SENSOR_SMOKE, BINARY_SENSOR_GAS, BINARY_SENSOR_VIBRATION]
+
+# types proposed for a sensor which gives a number: what it measures (any other text is accepted)
+MEASURE_SENSOR_TEMPERATURE = "temperature"
+MEASURE_SENSOR_HUMIDITY = "humidity"
+MEASURE_SENSOR_LUMINOSITY = "luminosity"
+MEASURE_SENSOR_PRESSURE = "pressure"
+MEASURE_SENSOR_POWER = "power"
+MEASURE_SENSOR_ENERGY = "energy"
+MEASURE_SENSOR_AIR_QUALITY = "airQuality"
+
+# usual unit of each type of measure
+MEASURE_SENSOR_UNITS = {MEASURE_SENSOR_TEMPERATURE: "°C", MEASURE_SENSOR_HUMIDITY: "%", MEASURE_SENSOR_LUMINOSITY: "lx", MEASURE_SENSOR_PRESSURE: "hPa", MEASURE_SENSOR_POWER: "W", MEASURE_SENSOR_ENERGY: "kWh", MEASURE_SENSOR_AIR_QUALITY: "ppm"}
+MEASURE_SENSOR_TYPES = list(MEASURE_SENSOR_UNITS)
+
+# buttons of a remote control: key of their values (button1, button2...) and maximum number of buttons
+HOME_AUTOMATION_VALUE_BUTTON = "button"
+MAX_REMOTE_CONTROLLER_BUTTONS = 100
+
+# gestures on a button: a real remote control does not know all of them
+BUTTON_SHORT_PRESS = "shortPress"
+BUTTON_DOUBLE_PRESS = "doublePress"
+BUTTON_TRIPLE_PRESS = "triplePress"
+BUTTON_LONG_PRESS = "longPress"
+BUTTON_RELEASE = "release"
+BUTTON_SWIPE_UP = "swipeUp"
+BUTTON_SWIPE_DOWN = "swipeDown"
+
+# gestures and their names shown to the user, the release comes after a long press
+BUTTON_GESTURES_CHOICES = [
+    {"value": BUTTON_SHORT_PRESS, "name": "short press"},
+    {"value": BUTTON_DOUBLE_PRESS, "name": "double press"},
+    {"value": BUTTON_TRIPLE_PRESS, "name": "triple press"},
+    {"value": BUTTON_LONG_PRESS, "name": "long press"},
+    {"value": BUTTON_RELEASE, "name": "release"},
+    {"value": BUTTON_SWIPE_UP, "name": "swipe up"},
+    {"value": BUTTON_SWIPE_DOWN, "name": "swipe down"}
+]
+BUTTON_GESTURES = [choice["value"] for choice in BUTTON_GESTURES_CHOICES]

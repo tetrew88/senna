@@ -21,6 +21,7 @@ class Test_homeAutomationDevice_u(CommonClassTests_u, unittest.TestCase):
                 creation
                 creation with bad values
                 static methods
+                values of the class
                 properties
                 readOnly property
                 check methods
@@ -105,6 +106,22 @@ class Test_homeAutomationDevice_u(CommonClassTests_u, unittest.TestCase):
 
         with self.assertRaises(ValueError):
             HomeAutomationDevice.convert_device_datetime(datetime(1, 1, 1, tzinfo=timezone(timedelta(hours=2))))
+
+        for number in (0, 1, 2.5):
+            assert HomeAutomationDevice.check_positive_number_conformity(number) == True, number
+        for number in (-1, True, "1", None, float("nan"), float("inf")):
+            assert HomeAutomationDevice.check_positive_number_conformity(number) == False, number
+
+    def test_values_of_the_class(self):
+        # nothing by default: the daughters give their values and their events
+        assert (HomeAutomationDevice.create_basic_values(), self.instance.get_state_events("on", None, True), self.instance.is_momentary_value("on")) == ([], [], False)
+
+        first = HomeAutomationDeviceValue(homeAutomationDeviceValueKey="first")
+        other = HomeAutomationDeviceValue(homeAutomationDeviceValueKey="other")
+        values = [first]
+        assert HomeAutomationDevice.add_missing_values(values, [HomeAutomationDeviceValue(homeAutomationDeviceValueKey="first"), other]) == [first, other]
+        assert values == [first]
+        assert HomeAutomationDevice.add_missing_values("bad", [other]) == "bad"
 
     def test_properties(self):
         values = {name: "newValue" for name in self.textsNames} | {"homeAutomationDeviceIsReachable": False, "homeAutomationDeviceLastSeenDatetime": self.lastSeenDatetime + timedelta(hours=1)}
