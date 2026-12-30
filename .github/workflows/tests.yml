@@ -1,4 +1,5 @@
-# runs all the tests of senna on GitHub, on each system used by the core
+# runs all the tests of senna on GitHub at each push, on Linux, Windows and the same family of processor as the Raspberry Pi
+# macOS has its own file, testsMacos.yml
 name: Tests de senna
 
 on:
@@ -35,7 +36,6 @@ jobs:
           # same family of processor as the Raspberry Pi (64 bits)
           - {name: "Linux ARM (Raspberry Pi)", runner: "ubuntu-24.04-arm"}
           - {name: "Windows", runner: "windows-latest"}
-          - {name: "macOS", runner: "macos-latest"}
         part:
           # everything except the events: one test at a time, because these tests start programs and measure time
           - {name: "core", options: "tests --ignore=tests/unitarys/classes/events --ignore=tests/functionnals/classes/events --ignore=tests/securitys/classes/events"}
