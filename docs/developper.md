@@ -71,6 +71,17 @@ python -m pytest tests/unitarys/classes/monitors
 bash runTest.sh
 ```
 
+### Les tests sur GitHub
+
+GitHub lance aussi tous les tests, sans rien occuper sur ta machine. Les résultats sont dans l'[onglet Actions](https://github.com/tetrew88/senna/actions) du dépôt.
+
+| Fichier dans `.github/workflows` | Systèmes | Quand |
+| --- | --- | --- |
+| `tests.yml` | Linux, Linux ARM (la famille de processeur du Raspberry Pi) et Windows | à chaque push, sauf si seule la documentation a changé |
+| `testsMacos.yml` | macOS | chaque lundi, car GitHub manque souvent de machines macOS |
+
+Pour les lancer à la main : onglet **Actions**, choisir les tests à gauche, puis **Run workflow**.
+
 ## La documentation
 
 Les pages de `docs/` sont écrites à la main, sauf celles de `docs/reference/` : elles sont générées depuis les descripteurs du code. Après un changement dans une classe :
