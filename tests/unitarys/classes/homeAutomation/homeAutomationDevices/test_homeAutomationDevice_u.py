@@ -37,6 +37,7 @@ class Test_homeAutomationDevice_u(CommonClassTests_u, unittest.TestCase):
                 values of a locked class
                 values and update
                 values built again
+                choice, color and text built again
                 value whose class is unknown
                 falsified values
                 update
@@ -335,6 +336,22 @@ class Test_homeAutomationDevice_u(CommonClassTests_u, unittest.TestCase):
         assert device.to_dict() == data
         assert [type(value) for value in device.homeAutomationDeviceValues] == [HomeAutomationDeviceBooleanValue, HomeAutomationDeviceNumberValue, HomeAutomationDeviceValue]
         assert device.get_value("brightness").homeAutomationDeviceValueRequested == 50
+
+    def test_choice_color_and_text_built_again(self):
+        values = [
+            HomeAutomationDeviceChoiceValue(homeAutomationDeviceValueKey="effect", homeAutomationDeviceValueChoices=[{"value": 1, "name": "rainbow"}], readOnly=False),
+            HomeAutomationDeviceColorValue(homeAutomationDeviceValueKey="color", homeAutomationDeviceValueConfirmed="#ff8800", readOnly=False),
+            HomeAutomationDeviceTextValue(homeAutomationDeviceValueKey="message", homeAutomationDeviceTextValueMaximumLength=20, readOnly=False)
+        ]
+        rebuilt = HomeAutomationDevice.__init_from_json__(HomeAutomationDevice(homeAutomationDeviceValues=values).to_json())
+        assert rebuilt.homeAutomationDeviceValues == values
+        assert [type(value) for value in rebuilt.homeAutomationDeviceValues] == [HomeAutomationDeviceChoiceValue, HomeAutomationDeviceColorValue, HomeAutomationDeviceTextValue]
+
+        # bad data in a class of the core: its mother does not hide the problem
+        data = HomeAutomationDevice(homeAutomationDeviceValues=values).to_dict()
+        data["homeAutomationDeviceValues"][1]["valueData"]["homeAutomationDeviceValueConfirmed"] = "red"
+        with self.assertRaises(TypeError):
+            HomeAutomationDevice.__init_from_dict__(data)
 
     def test_value_whose_class_is_unknown(self):
         assert HomeAutomationDevice.get_value_class("HomeAutomationDeviceNumberValue") is HomeAutomationDeviceNumberValue

@@ -59,6 +59,12 @@ TEST_VALUES = {
     "targetUserName": ("testUser", "otherUser"),
     "targetUserCategory": ("SuperUser", "Invited"),
 
+    # target values: programmed task
+    "targetProgrammedTaskName": ("testTargetProgrammedTaskName", "otherTargetProgrammedTaskName"),
+    "targetProgrammedTaskAction": ("testTargetProgrammedTaskAction", "otherTargetProgrammedTaskAction"),
+    "targetProgrammedTaskState": ("running", "crashed"),
+    "targetProgrammedTaskNextExecutionDatetimeIsoFormat": ("2026-12-26T21:00:00+00:00", "2026-12-27T21:00:00+00:00"),
+
     # target values: config file
     "targetConfigIsValid": (True, False),
     "targetConfigFormat": ("testTargetConfigFormat", "otherTargetConfigFormat"),
@@ -115,6 +121,21 @@ TEST_VALUES = {
     "targetMessageContentName": ("testTargetMessageContentName", "otherTargetMessageContentName"),
     "targetHostName": ("testTargetHostName", "otherTargetHostName"),
     "targetHostState": ("testTargetHostState", "otherTargetHostState"),
+    "targetDomicileName": ("testTargetDomicileName", "otherTargetDomicileName"),
+    "targetDomicileStatus": ("occupied", "holiday"),
+    "domicileAction": ("testDomicileAction", "otherDomicileAction"),
+    "domicileAttributeName": ("domicileStatus", "domicileName"),
+    "domicileOldValue": ("testDomicileOldValue", "otherDomicileOldValue"),
+    "domicileNewValue": ("testDomicileNewValue", "otherDomicileNewValue"),
+    "domicilePlaceId": ("testDomicilePlaceId", "otherDomicilePlaceId"),
+    "domicilePlaceName": ("testDomicilePlaceName", "otherDomicilePlaceName"),
+    "domicilePlaceType": ("kitchen", "garden"),
+    "targetPlaceName": ("testTargetPlaceName", "otherTargetPlaceName"),
+    "targetPlaceType": ("bedroom", "garage"),
+    "placeAction": ("testPlaceAction", "otherPlaceAction"),
+    "placeAttributeName": ("placeType", "placeName"),
+    "placeOldValue": ("testPlaceOldValue", "otherPlaceOldValue"),
+    "placeNewValue": ("testPlaceNewValue", "otherPlaceNewValue"),
     "targetApplicationName": ("testTargetApplicationName", "otherTargetApplicationName"),
     "targetApplicationState": ("running", "crashed"),
     "targetModName": ("testTargetModName", "otherTargetModName"),
@@ -208,6 +229,13 @@ TEST_VALUES = {
     "folderPath": ("testFolderPath", "otherFolderPath"),
     "messageAction": ("testMessageAction", "otherMessageAction"),
     "monitorAction": ("testMonitorAction", "otherMonitorAction"),
+
+    # values of the programmed tasks
+    "programmedTaskOperation": ("testProgrammedTaskOperation", "otherProgrammedTaskOperation"),
+    "programmedTaskValue": ("testProgrammedTaskValue", "otherProgrammedTaskValue"),
+    "programmedTaskDuration": (2.5, 10.5),
+    "programmedTaskErrorName": ("testProgrammedTaskErrorName", "otherProgrammedTaskErrorName"),
+    "programmedTaskMissedDatetimeIsoFormat": ("2026-12-24T21:00:00+00:00", "2026-12-25T21:00:00+00:00"),
 
     # alert values: event monitor
     "alertName": ("testAlertName", "otherAlertName"),
