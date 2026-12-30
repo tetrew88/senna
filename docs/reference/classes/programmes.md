@@ -392,6 +392,20 @@ get the path of the python which executes senna
 
 Renvoie : str ("" if the path is unknown)
 
+#### `get_real_python_path` *(statique)*
+
+```python
+get_real_python_path(programPath: str)
+```
+
+```text
+method used by start_process for get the real python of a virtual environment of Windows
+    - the python.exe of a virtual environment only starts another python.exe, the real one: the program would have two processes
+    - when only the first one is stopped, the real one can continue alone: start_process starts it directly
+```
+
+Renvoie : str ("" if the program can be started directly: other program, other system, or no virtual environment)
+
 #### `get_script_interpreter` *(statique)*
 
 ```python
