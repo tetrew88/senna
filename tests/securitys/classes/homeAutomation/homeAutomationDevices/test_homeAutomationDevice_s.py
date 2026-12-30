@@ -19,10 +19,10 @@ class Test_homeAutomationDevice_s(unittest.TestCase):
     """
 
     def setUp(self):
-        self.device = HomeAutomationDevice(homeAutomationDeviceName="ceiling", homeAutomationDeviceRoomId="kitchen", homeAutomationDeviceProtocolName="zwave", homeAutomationDeviceAddress="192.0.2.7", readOnly=False)
+        self.device = HomeAutomationDevice(homeAutomationDeviceName="ceiling", homeAutomationDevicePlaceId="kitchen", homeAutomationDeviceProtocolName="zwave", homeAutomationDeviceAddress="192.0.2.7", readOnly=False)
 
     def test_security_name_on_several_lines(self):
-        for attribute in ("homeAutomationDeviceName", "homeAutomationDeviceRole", "homeAutomationDeviceDomicileId", "homeAutomationDeviceRoomId", "homeAutomationDeviceProtocolName", "homeAutomationDeviceAddress", "homeAutomationDeviceEngineName", "homeAutomationDeviceManufacturer", "homeAutomationDeviceModel"):
+        for attribute in ("homeAutomationDeviceName", "homeAutomationDeviceRole", "homeAutomationDeviceDomicileId", "homeAutomationDevicePlaceId", "homeAutomationDeviceProtocolName", "homeAutomationDeviceAddress", "homeAutomationDeviceEngineName", "homeAutomationDeviceManufacturer", "homeAutomationDeviceModel"):
             value = getattr(self.device, attribute)
 
             for name in ("lamp\nERROR false line", "lamp\r", "lamp\x1b[31m", "lamp\x00", "lamp\u2028false line"):
@@ -53,14 +53,14 @@ class Test_homeAutomationDevice_s(unittest.TestCase):
     def test_security_falsified_data(self):
         data = self.device.to_dict()
 
-        for badData in ({"homeAutomationDeviceRoomId": "a\nb"}, {"homeAutomationDeviceProtocolName": ["zwave"]}, {"homeAutomationDeviceIsReachable": "True"}):
+        for badData in ({"homeAutomationDevicePlaceId": "a\nb"}, {"homeAutomationDeviceProtocolName": ["zwave"]}, {"homeAutomationDeviceIsReachable": "True"}):
             assert self.device.from_dict(data | {"homeAutomationDeviceName": "garage"} | badData) == False
             assert self.device.to_dict() == data
 
     def test_security_creation_from_a_falsified_data(self):
         data = self.device.to_dict()
 
-        for badData in ({"homeAutomationDeviceName": "a\nb"}, {"homeAutomationDeviceRoomId": 1}, {"homeAutomationDeviceIsReachable": None}):
+        for badData in ({"homeAutomationDeviceName": "a\nb"}, {"homeAutomationDevicePlaceId": 1}, {"homeAutomationDeviceIsReachable": None}):
             with self.assertRaises(TypeError):
                 HomeAutomationDevice.__init_from_dict__(data | badData)
 

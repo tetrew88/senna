@@ -42,7 +42,7 @@ class Test_homeAutomationDevice_u(CommonClassTests_u, unittest.TestCase):
             "homeAutomationDeviceName": "relay of the entrance",
             "homeAutomationDeviceRole": HOME_AUTOMATION_ROLE_DOOR_OPENING,
             "homeAutomationDeviceDomicileId": "uuid of the domicile",
-            "homeAutomationDeviceRoomId": "uuid of the entrance",
+            "homeAutomationDevicePlaceId": "uuid of the entrance",
             "homeAutomationDeviceProtocolName": "gpio",
             "homeAutomationDeviceAddress": "17",
             "homeAutomationDeviceEngineName": "engine",

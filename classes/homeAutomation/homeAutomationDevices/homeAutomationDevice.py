@@ -54,7 +54,7 @@ class HomeAutomationDevice(MainClass):
                 homeAutomationDeviceName: str
                 homeAutomationDeviceRole: str
                 homeAutomationDeviceDomicileId: str
-                homeAutomationDeviceRoomId: str
+                homeAutomationDevicePlaceId: str
                 homeAutomationDeviceProtocolName: str
                 homeAutomationDeviceAddress: str
                 homeAutomationDeviceEngineName: str
@@ -95,7 +95,7 @@ class HomeAutomationDevice(MainClass):
                     homeAutomationDeviceName: name of the device, chosen by the user, "" if it is unknown (str)
                     homeAutomationDeviceRole: what the device does in the domicile, for example a relay which opens a door, "" if it is unknown (str (see HOME_AUTOMATION_ROLES in globalValues, any other text is accepted))
                     homeAutomationDeviceDomicileId: identifier of the domicile where the device is (its uuid, not its attribute id), "" if it is unknown (str)
-                    homeAutomationDeviceRoomId: identifier of the room where the device is (its uuid, not its attribute id), "" if it is unknown (str)
+                    homeAutomationDevicePlaceId: identifier of the place where the device is, a room or an exterior (its uuid, not its attribute id), "" if it is unknown (str)
 
                     connection informations:
                         homeAutomationDeviceProtocolName: name of the protocol used for speak to the device, "" if it is unknown (str)
@@ -140,7 +140,7 @@ class HomeAutomationDevice(MainClass):
                     check_homeAutomationDeviceName_conformity: method used for check the conformity of the homeAutomationDeviceName attribute (return: bool)
                     check_homeAutomationDeviceRole_conformity: method used for check the conformity of the homeAutomationDeviceRole attribute (return: bool)
                     check_homeAutomationDeviceDomicileId_conformity: method used for check the conformity of the homeAutomationDeviceDomicileId attribute (return: bool)
-                    check_homeAutomationDeviceRoomId_conformity: method used for check the conformity of the homeAutomationDeviceRoomId attribute (return: bool)
+                    check_homeAutomationDevicePlaceId_conformity: method used for check the conformity of the homeAutomationDevicePlaceId attribute (return: bool)
                     check_homeAutomationDeviceProtocolName_conformity: method used for check the conformity of the homeAutomationDeviceProtocolName attribute (return: bool)
                     check_homeAutomationDeviceAddress_conformity: method used for check the conformity of the homeAutomationDeviceAddress attribute (return: bool)
                     check_homeAutomationDeviceEngineName_conformity: method used for check the conformity of the homeAutomationDeviceEngineName attribute (return: bool)
@@ -171,12 +171,12 @@ class HomeAutomationDevice(MainClass):
                 base methods:
                     __str__: method used for get the text of the class (return: str (NOT_CONFORM_TEXT if the class is not conform))
 
-            (a name can be used by two devices, for example in two rooms: only the uuid identifies a device)
-            (the domicile and the room are found with their uuid: two domiciles can have the same id, and a room keeps its devices when its name changes)
+            (a name can be used by two devices, for example in two places: only the uuid identifies a device)
+            (the domicile and the place are found with their uuid: two domiciles can have the same id, and a place keeps its devices when its name changes)
             (a locked class does not change anymore: it does not follow the state of the device)
     """
 
-    def __init__(self, homeAutomationDeviceName: str = "", homeAutomationDeviceRole: str = "", homeAutomationDeviceDomicileId: str = "", homeAutomationDeviceRoomId: str = "", homeAutomationDeviceProtocolName: str = "", homeAutomationDeviceAddress: str = "", homeAutomationDeviceEngineName: str = "", homeAutomationDeviceManufacturer: str = "", homeAutomationDeviceModel: str = "", homeAutomationDeviceIsReachable: bool = False, homeAutomationDeviceLastSeenDatetime: datetime = None, id: int = 0, readOnly: bool = True, classType: str = "HomeAutomationDevice", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "HomeAutomationDevice", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
+    def __init__(self, homeAutomationDeviceName: str = "", homeAutomationDeviceRole: str = "", homeAutomationDeviceDomicileId: str = "", homeAutomationDevicePlaceId: str = "", homeAutomationDeviceProtocolName: str = "", homeAutomationDeviceAddress: str = "", homeAutomationDeviceEngineName: str = "", homeAutomationDeviceManufacturer: str = "", homeAutomationDeviceModel: str = "", homeAutomationDeviceIsReachable: bool = False, homeAutomationDeviceLastSeenDatetime: datetime = None, id: int = 0, readOnly: bool = True, classType: str = "HomeAutomationDevice", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "HomeAutomationDevice", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             MainClass.__init__(self,
                                id=id,
@@ -200,7 +200,7 @@ class HomeAutomationDevice(MainClass):
             if homeAutomationDeviceName == "" or self.check_name_conformity(homeAutomationDeviceName):
                 if homeAutomationDeviceRole == "" or self.check_name_conformity(homeAutomationDeviceRole):
                     if homeAutomationDeviceDomicileId == "" or self.check_name_conformity(homeAutomationDeviceDomicileId):
-                        if homeAutomationDeviceRoomId == "" or self.check_name_conformity(homeAutomationDeviceRoomId):
+                        if homeAutomationDevicePlaceId == "" or self.check_name_conformity(homeAutomationDevicePlaceId):
                             if homeAutomationDeviceProtocolName == "" or self.check_name_conformity(homeAutomationDeviceProtocolName):
                                 if homeAutomationDeviceAddress == "" or self.check_address_conformity(homeAutomationDeviceAddress):
                                     if homeAutomationDeviceEngineName == "" or self.check_name_conformity(homeAutomationDeviceEngineName):
@@ -211,7 +211,7 @@ class HomeAutomationDevice(MainClass):
                                                         self._homeAutomationDeviceName = homeAutomationDeviceName
                                                         self._homeAutomationDeviceRole = homeAutomationDeviceRole
                                                         self._homeAutomationDeviceDomicileId = homeAutomationDeviceDomicileId
-                                                        self._homeAutomationDeviceRoomId = homeAutomationDeviceRoomId
+                                                        self._homeAutomationDevicePlaceId = homeAutomationDevicePlaceId
                                                         self._homeAutomationDeviceProtocolName = homeAutomationDeviceProtocolName
                                                         self._homeAutomationDeviceAddress = homeAutomationDeviceAddress
                                                         self._homeAutomationDeviceEngineName = homeAutomationDeviceEngineName
@@ -234,7 +234,7 @@ class HomeAutomationDevice(MainClass):
                             else:
                                 raise TypeError("homeAutomationDeviceProtocolName must be a short text without invisible character")
                         else:
-                            raise TypeError("homeAutomationDeviceRoomId must be a short text without invisible character")
+                            raise TypeError("homeAutomationDevicePlaceId must be a short text without invisible character")
                     else:
                         raise TypeError("homeAutomationDeviceDomicileId must be a short text without invisible character")
                 else:
@@ -356,17 +356,17 @@ class HomeAutomationDevice(MainClass):
             raise PermissionError("readOnly class")
 
     @property
-    def homeAutomationDeviceRoomId(self):
-        return self._homeAutomationDeviceRoomId
+    def homeAutomationDevicePlaceId(self):
+        return self._homeAutomationDevicePlaceId
 
-    @homeAutomationDeviceRoomId.setter
-    def homeAutomationDeviceRoomId(self, value):
+    @homeAutomationDevicePlaceId.setter
+    def homeAutomationDevicePlaceId(self, value):
         if self.readOnly == False:
             if value == "" or self.check_name_conformity(value):
-                self._homeAutomationDeviceRoomId = value
+                self._homeAutomationDevicePlaceId = value
                 self.update_update_informations()
             else:
-                raise TypeError("homeAutomationDeviceRoomId must be a short text without invisible character")
+                raise TypeError("homeAutomationDevicePlaceId must be a short text without invisible character")
         else:
             raise PermissionError("readOnly class")
 
@@ -532,19 +532,19 @@ class HomeAutomationDevice(MainClass):
 
         return homeAutomationDeviceDomicileIdIsConform
 
-    def check_homeAutomationDeviceRoomId_conformity(self):
+    def check_homeAutomationDevicePlaceId_conformity(self):
         """
-            method used for check the homeAutomationDeviceRoomId attribute conformity
+            method used for check the homeAutomationDevicePlaceId attribute conformity
 
                 return:
                     bool
         """
-        homeAutomationDeviceRoomIdIsConform = False
+        homeAutomationDevicePlaceIdIsConform = False
 
-        if self.homeAutomationDeviceRoomId == "" or self.check_name_conformity(self.homeAutomationDeviceRoomId):
-            homeAutomationDeviceRoomIdIsConform = True
+        if self.homeAutomationDevicePlaceId == "" or self.check_name_conformity(self.homeAutomationDevicePlaceId):
+            homeAutomationDevicePlaceIdIsConform = True
 
-        return homeAutomationDeviceRoomIdIsConform
+        return homeAutomationDevicePlaceIdIsConform
 
     def check_homeAutomationDeviceProtocolName_conformity(self):
         """
@@ -655,7 +655,7 @@ class HomeAutomationDevice(MainClass):
 
         if MainClass.check_attributes_conformity(self):
             if (self.check_homeAutomationDeviceName_conformity() and self.check_homeAutomationDeviceRole_conformity()
-                    and self.check_homeAutomationDeviceDomicileId_conformity() and self.check_homeAutomationDeviceRoomId_conformity()
+                    and self.check_homeAutomationDeviceDomicileId_conformity() and self.check_homeAutomationDevicePlaceId_conformity()
                     and self.check_homeAutomationDeviceProtocolName_conformity() and self.check_homeAutomationDeviceAddress_conformity()
                     and self.check_homeAutomationDeviceEngineName_conformity() and self.check_homeAutomationDeviceManufacturer_conformity()
                     and self.check_homeAutomationDeviceModel_conformity() and self.check_homeAutomationDeviceIsReachable_conformity()
@@ -764,8 +764,8 @@ class HomeAutomationDevice(MainClass):
                         self.homeAutomationDeviceDomicileId = updateData[key]
                         success = True
 
-                    elif key == "homeAutomationDeviceRoomId":
-                        self.homeAutomationDeviceRoomId = updateData[key]
+                    elif key == "homeAutomationDevicePlaceId":
+                        self.homeAutomationDevicePlaceId = updateData[key]
                         success = True
 
                     elif key == "homeAutomationDeviceProtocolName":
@@ -824,7 +824,7 @@ class HomeAutomationDevice(MainClass):
                     'homeAutomationDeviceName': self.homeAutomationDeviceName,
                     'homeAutomationDeviceRole': self.homeAutomationDeviceRole,
                     'homeAutomationDeviceDomicileId': self.homeAutomationDeviceDomicileId,
-                    'homeAutomationDeviceRoomId': self.homeAutomationDeviceRoomId,
+                    'homeAutomationDevicePlaceId': self.homeAutomationDevicePlaceId,
                     'homeAutomationDeviceProtocolName': self.homeAutomationDeviceProtocolName,
                     'homeAutomationDeviceAddress': self.homeAutomationDeviceAddress,
                     'homeAutomationDeviceEngineName': self.homeAutomationDeviceEngineName,
@@ -857,7 +857,7 @@ class HomeAutomationDevice(MainClass):
                     self.homeAutomationDeviceName = data['homeAutomationDeviceName']
                     self.homeAutomationDeviceRole = data['homeAutomationDeviceRole']
                     self.homeAutomationDeviceDomicileId = data['homeAutomationDeviceDomicileId']
-                    self.homeAutomationDeviceRoomId = data['homeAutomationDeviceRoomId']
+                    self.homeAutomationDevicePlaceId = data['homeAutomationDevicePlaceId']
                     self.homeAutomationDeviceProtocolName = data['homeAutomationDeviceProtocolName']
                     self.homeAutomationDeviceAddress = data['homeAutomationDeviceAddress']
                     self.homeAutomationDeviceEngineName = data['homeAutomationDeviceEngineName']
@@ -891,7 +891,7 @@ class HomeAutomationDevice(MainClass):
                 homeAutomationDeviceName: {self.homeAutomationDeviceName}\n\
                 homeAutomationDeviceRole: {self.homeAutomationDeviceRole}\n\
                 homeAutomationDeviceDomicileId: {self.homeAutomationDeviceDomicileId}\n\
-                homeAutomationDeviceRoomId: {self.homeAutomationDeviceRoomId}\n\
+                homeAutomationDevicePlaceId: {self.homeAutomationDevicePlaceId}\n\
                 homeAutomationDeviceProtocolName: {self.homeAutomationDeviceProtocolName}\n\
                 homeAutomationDeviceEngineName: {self.homeAutomationDeviceEngineName}\n\
                 homeAutomationDeviceManufacturer: {self.homeAutomationDeviceManufacturer}\n\

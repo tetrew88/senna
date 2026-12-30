@@ -32,7 +32,7 @@ class Test_homeAutomationDevice_f(unittest.TestCase):
     """
 
     def test_functional_life_of_a_device(self):
-        device = HomeAutomationDevice(homeAutomationDeviceName="ceiling", homeAutomationDeviceRoomId="kitchen", homeAutomationDeviceProtocolName="simulated", readOnly=False)
+        device = HomeAutomationDevice(homeAutomationDeviceName="ceiling", homeAutomationDevicePlaceId="kitchen", homeAutomationDeviceProtocolName="simulated", readOnly=False)
         uuid = device.uuid
 
         # a new device has not been seen yet
@@ -47,7 +47,7 @@ class Test_homeAutomationDevice_f(unittest.TestCase):
         assert (device.uuid, device.homeAutomationDeviceName, device.homeAutomationDeviceProtocolName) == (uuid, "ceiling", "zwave")
 
     def test_functional_saved_device(self):
-        device = HomeAutomationDevice(homeAutomationDeviceName="plafond été", homeAutomationDeviceRoomId="cuisine", homeAutomationDeviceProtocolName="zwave", homeAutomationDeviceIsReachable=True)
+        device = HomeAutomationDevice(homeAutomationDeviceName="plafond été", homeAutomationDevicePlaceId="cuisine", homeAutomationDeviceProtocolName="zwave", homeAutomationDeviceIsReachable=True)
 
         with tempfile.TemporaryDirectory() as folder:
             filePath = os.path.join(folder, "device.json")
@@ -64,7 +64,7 @@ class Test_homeAutomationDevice_f(unittest.TestCase):
     def test_functional_device_sent_to_an_other_program(self):
         secretKey = Message.create_secret_key()
         registry = ClassRegistry()
-        device = HomeAutomationDevice(homeAutomationDeviceName="ceiling", homeAutomationDeviceRoomId="kitchen", homeAutomationDeviceProtocolName="zwave", homeAutomationDeviceIsReachable=True)
+        device = HomeAutomationDevice(homeAutomationDeviceName="ceiling", homeAutomationDevicePlaceId="kitchen", homeAutomationDeviceProtocolName="zwave", homeAutomationDeviceIsReachable=True)
 
         message = Message(messageSender="engine", messageRecipient="system", messageSubject="device", readOnly=False)
         assert message.set_content_from_instance(device, registry) == True
@@ -90,8 +90,8 @@ class Test_homeAutomationDevice_f(unittest.TestCase):
     def test_functional_device_of_a_mod(self):
         registry = ClassRegistry(readOnly=False)
         assert registry.register_class(GardenPump) == True
-        pump = GardenPump(homeAutomationDeviceName="pump", homeAutomationDeviceRoomId="garden", extraData={"flow": 12})
+        pump = GardenPump(homeAutomationDeviceName="pump", homeAutomationDevicePlaceId="garden", extraData={"flow": 12})
 
         rebuilt = registry.create_instance_from_dict(pump.to_dict(), registry.get_class_name(pump), HomeAutomationDevice)
         assert type(rebuilt) is GardenPump
-        assert (rebuilt.flow, rebuilt.homeAutomationDeviceRoomId) == (12, "garden")
+        assert (rebuilt.flow, rebuilt.homeAutomationDevicePlaceId) == (12, "garden")
