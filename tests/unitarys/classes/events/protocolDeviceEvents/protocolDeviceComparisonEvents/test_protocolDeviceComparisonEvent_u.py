@@ -1,0 +1,31 @@
+"""extra import"""
+import unittest
+
+"""core imports"""
+from classes.events.protocolDeviceEvents.protocolDeviceComparisonEvents.protocolDeviceComparisonEvent import *
+from tests.commons.commonOperationTests_u import *
+
+class Test_protocolDeviceComparisonEvent_u(CommonComparisonTests_u, unittest.TestCase):
+    """
+        testing class of the ProtocolDeviceComparisonEvent
+
+            heritage:
+                CommonComparisonTests_u
+    """
+
+    eventClass = ProtocolDeviceComparisonEvent
+    target = ProtocolDeviceTarget()
+    mothers = (ClassComparisonEvent, ProtocolDeviceEvent)
+    defaultValues = {
+        "comparedId": 0,
+        "comparedClassUuid": "",
+        "comparedClassName": "",
+        "comparedClassId": 0,
+        "comparedClassCode": 0,
+        "eventType": "protocolDeviceComparisonEvent",
+        "event": "protocol device comparison event",
+        "eventCode": 0,
+        "eventLevel": 0,
+        "description": "instance of protocol device comparison event",
+        "classDescription": "class contained all basic information/functinality of a protocol device comparison event"
+    }

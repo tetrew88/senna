@@ -54,6 +54,7 @@ class RemoteController(ButtonController):
                 homeAutomationDeviceIsReachable: bool
                 homeAutomationDeviceLastSeenDatetime: datetime
                 homeAutomationDeviceValues: list
+                homeAutomationDeviceProtocolDevice: ProtocolDevice
 
             properties:
                 readOnly: allow to know if the class is locked, a locked class can not be modified (bool)
@@ -106,6 +107,9 @@ class RemoteController(ButtonController):
                     values informations:
                         homeAutomationDeviceValues: values of the device (brightness, color, internal settings...), in the order of their addition, the list is a copy: use add_value and remove_value for change it (list(HomeAutomationDeviceValue))
 
+                    protocol informations:
+                        homeAutomationDeviceProtocolDevice: what is only useful to the protocol of the device: sleep, firmware, security... (ProtocolDevice, or a daughter like ZwaveDevice (None: nothing is known))
+
                 remote controller informations:
                     buttonsCount: number of buttons, counted in the values of the device (int) (readonly)
 
@@ -126,12 +130,13 @@ class RemoteController(ButtonController):
 
                 static methods:
                     check_buttons_count_conformity: method used for check if a value can be the number of buttons of a remote control (return: bool)
+                    get_restored_attributes_names: method used for get the names of the attributes which are not given to the __init__ when the class is built again: the buttons are in the saved values (return: list(str))
                     __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: RemoteController)
                     __init_from_json__: method used for initialize the class from json value, written in MainClass (return: RemoteController)
                     __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: RemoteController)
     """
 
-    def __init__(self, buttonsCount: int = 1, homeAutomationDeviceName: str = "", homeAutomationDeviceRole: str = "", homeAutomationDeviceDomicileId: str = "", homeAutomationDevicePlaceId: str = "", homeAutomationDeviceProtocolName: str = "", homeAutomationDeviceAddress: str = "", homeAutomationDeviceEngineName: str = "", homeAutomationDeviceManufacturer: str = "", homeAutomationDeviceModel: str = "", homeAutomationDeviceIsReachable: bool = False, homeAutomationDeviceLastSeenDatetime: datetime = None, homeAutomationDeviceValues: list = None, id: int = 0, readOnly: bool = True, classType: str = "RemoteController", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "RemoteController", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
+    def __init__(self, buttonsCount: int = 1, homeAutomationDeviceName: str = "", homeAutomationDeviceRole: str = "", homeAutomationDeviceDomicileId: str = "", homeAutomationDevicePlaceId: str = "", homeAutomationDeviceProtocolName: str = "", homeAutomationDeviceAddress: str = "", homeAutomationDeviceEngineName: str = "", homeAutomationDeviceManufacturer: str = "", homeAutomationDeviceModel: str = "", homeAutomationDeviceIsReachable: bool = False, homeAutomationDeviceLastSeenDatetime: datetime = None, homeAutomationDeviceValues: list = None, homeAutomationDeviceProtocolDevice: ProtocolDevice = None, id: int = 0, readOnly: bool = True, classType: str = "RemoteController", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "RemoteController", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             if self.check_buttons_count_conformity(buttonsCount) == False:
                 raise TypeError(f"buttonsCount must be an integer between 1 and {MAX_REMOTE_CONTROLLER_BUTTONS}")
@@ -156,6 +161,7 @@ class RemoteController(ButtonController):
                                       homeAutomationDeviceIsReachable=homeAutomationDeviceIsReachable,
                                       homeAutomationDeviceLastSeenDatetime=homeAutomationDeviceLastSeenDatetime,
                                       homeAutomationDeviceValues=homeAutomationDeviceValues,
+                                      homeAutomationDeviceProtocolDevice=homeAutomationDeviceProtocolDevice,
                                       id=id,
                                       readOnly=readOnly,
                                       classType=classType,

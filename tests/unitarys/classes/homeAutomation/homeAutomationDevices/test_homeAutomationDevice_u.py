@@ -22,6 +22,9 @@ class Test_homeAutomationDevice_u(CommonClassTests_u, unittest.TestCase):
                 creation with bad values
                 static methods
                 values of the class
+                ProtocolDevice
+                ProtocolDevice built again
+                ProtocolDevice of a mod
                 properties
                 readOnly property
                 check methods
@@ -122,6 +125,61 @@ class Test_homeAutomationDevice_u(CommonClassTests_u, unittest.TestCase):
         assert HomeAutomationDevice.add_missing_values(values, [HomeAutomationDeviceValue(homeAutomationDeviceValueKey="first"), other]) == [first, other]
         assert values == [first]
         assert HomeAutomationDevice.add_missing_values("bad", [other]) == "bad"
+
+    def test_protocol_device(self):
+        zwaveDevice = ZwaveDevice(readOnly=False)
+        device = HomeAutomationDevice(homeAutomationDeviceAddress="12", readOnly=False)
+        device.homeAutomationDeviceProtocolDevice = zwaveDevice
+        # the device takes the protocol of its ProtocolDevice
+        assert (device.homeAutomationDeviceProtocolName, device.homeAutomationDeviceProtocolDevice is zwaveDevice) == ("zwave", True)
+        assert "homeAutomationDeviceProtocolDevice: ZwaveDevice" in str(device)
+
+        # another protocol, an address refused by the protocol, a bad type
+        for values in [{"homeAutomationDeviceProtocolName": "gpio"}, {"homeAutomationDeviceAddress": "192.0.2.1"}]:
+            with self.assertRaises(TypeError):
+                HomeAutomationDevice(**values, homeAutomationDeviceProtocolDevice=zwaveDevice)
+        with self.assertRaises(TypeError):
+            device.homeAutomationDeviceProtocolDevice = "bad"
+        device.homeAutomationDeviceAddress = "5000"
+        assert device.check_homeAutomationDeviceProtocolDevice_conformity() == device.check_attributes_conformity() == False
+
+        # the device changes of protocol
+        assert device.update({"homeAutomationDeviceProtocolDevice": ProtocolDevice(protocolDeviceProtocolName="wifi"), "homeAutomationDeviceProtocolName": "wifi"}) == True
+        assert device.isConform == True
+        assert device.update({"homeAutomationDeviceProtocolDevice": None}) == True
+
+        device.lock()
+        with self.assertRaises(PermissionError):
+            device.homeAutomationDeviceProtocolDevice = None
+
+    def test_protocol_device_built_again(self):
+        data = HomeAutomationDevice(homeAutomationDeviceProtocolDevice=ZwaveDevice(zwaveEndpointsCount=2)).to_dict()
+        record = data["homeAutomationDeviceProtocolDevice"]
+        assert record["protocolDeviceClassesNames"] == ["ZwaveDevice", "ProtocolDevice"]
+
+        # a bad data is never hidden by the mother of the class
+        for badRecord in ["bad", {}, {**record, "protocolDeviceClassesNames": "ZwaveDevice"}, {**record, "protocolDeviceClassesNames": ["unknown"]}, {**record, "protocolDeviceData": {**record["protocolDeviceData"], "zwaveEndpointsCount": -1}}]:
+            with self.assertRaises((TypeError, KeyError, ValueError)):
+                HomeAutomationDevice.__init_from_dict__({**data, "homeAutomationDeviceProtocolDevice": badRecord})
+        with self.assertRaises(TypeError):
+            HomeAutomationDevice.__init_from_dict__({**data, "homeAutomationDeviceProtocolName": "gpio"})
+
+    def test_protocol_device_of_a_mod(self):
+        class BrokenProtocolDevice(ProtocolDevice):
+            def __init__(self, **values):
+                raise RuntimeError()
+
+        data = HomeAutomationDevice(homeAutomationDeviceProtocolDevice=ProtocolDevice(protocolDeviceProtocolName="radio")).to_dict()
+        record = data["homeAutomationDeviceProtocolDevice"]
+        record["protocolDeviceData"]["radioChannel"] = 4
+
+        # mod disabled, then mod which fails: the mother is used and nothing of the mod is lost
+        for className in ["RadioDevice", "BrokenProtocolDevice"]:
+            record["protocolDeviceClassesNames"] = [className, "ProtocolDevice"]
+            device = HomeAutomationDevice.__init_from_dict__(data)
+            assert type(device.homeAutomationDeviceProtocolDevice) is ProtocolDevice
+            savedRecord = device.to_dict()["homeAutomationDeviceProtocolDevice"]
+            assert (savedRecord["protocolDeviceClassesNames"], savedRecord["protocolDeviceData"]["radioChannel"]) == ([className, "ProtocolDevice"], 4)
 
     def test_properties(self):
         values = {name: "newValue" for name in self.textsNames} | {"homeAutomationDeviceIsReachable": False, "homeAutomationDeviceLastSeenDatetime": self.lastSeenDatetime + timedelta(hours=1)}

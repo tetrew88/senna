@@ -1,4 +1,5 @@
 """extra import"""
+import math
 import unittest
 from unittest import mock
 
@@ -8,6 +9,9 @@ from classes.events.monitorEvents.homeAutomationDeviceMonitorEvents.homeAutomati
 from classes.events.monitorEvents.homeAutomationDeviceMonitorEvents.homeAutomationDeviceMonitorOperationEvents.homeAutomationDeviceMonitorStopped import HomeAutomationDeviceMonitorStopped
 from classes.monitors import homeAutomationDeviceMonitor as monitorModule
 from globalValues import BUTTON_SHORT_PRESS
+from classes.homeAutomation.homeAutomationDevices.actuators.switches.relay import Relay
+from classes.homeAutomation.homeAutomationDevices.multiDevices.multiDevice import MultiDevice
+from classes.homeAutomation.protocolDevices.zwaveDevice import ZwaveDevice
 from classes.homeAutomation.homeAutomationDevices.sensors.buttonControllers.remoteController import RemoteController
 from classes.monitors.homeAutomationDeviceMonitor import *
 from tests.commons.commonClassTests_u import *
@@ -236,6 +240,39 @@ class Test_homeAutomationDeviceMonitor_u(DevicesTests, CommonClassTests_u, unitt
         # the protocol knows that the remote control is broken
         self.manager.set_device_unreachable(remote.uuid)
         assert self.check() == [(HomeAutomationDeviceUnreachable, "remote")]
+
+    def test_multi_device(self):
+        relays = [Relay(homeAutomationDeviceName=name, readOnly=False) for name in ["kitchen", "hall"]]
+        double = MultiDevice(multiDeviceParts=relays, homeAutomationDeviceName="double relay", readOnly=False)
+        assert self.manager.add_device(double) == self.manager.set_device_reachable(double.uuid) == True
+        self.check()
+
+        # two parts have a value with the same key: each request is followed separately
+        assert self.manager.request_value(relays[0].uuid, "on", True) == self.manager.request_value(relays[1].uuid, "on", True) == True
+        self.check()
+        assert self.manager.confirm_value(relays[0].uuid, "on", True) == True
+        assert self.check(31) == [(HomeAutomationDeviceValueRequestExpired, "hall")]
+        self.manager.cancel_request(relays[1].uuid, "on")
+
+        # only one real device: only one alert
+        self.manager.set_device_unreachable(double.uuid)
+        assert self.check() == [(HomeAutomationDeviceUnreachable, "double relay")]
+
+    def test_limits_of_the_protocol(self):
+        remote = MultiDevice(multiDeviceParts=[RemoteController()], readOnly=False)
+        assert self.monitor.get_silence_limit(remote) == math.inf
+        assert self.monitor.get_silence_limit(MultiDevice()) == 3600
+
+        relay = Relay(readOnly=False)
+        double = MultiDevice(multiDeviceParts=[relay], readOnly=False)
+        assert self.manager.add_device(double) == True
+        value = relay.get_value("on")
+
+        # always listens, wakes up regularly, only wakes up when it is used
+        for isListening, interval, silenceLimit, answerLimit in [(True, 0, 3600, 30), (False, 600, 3600, 630), (False, 86400, 172830, 86430), (False, 0, math.inf, math.inf)]:
+            double.homeAutomationDeviceProtocolDevice = ZwaveDevice(protocolDeviceIsListening=isListening, protocolDeviceWakeUpInterval=interval)
+            assert self.monitor.get_silence_limit(double) == silenceLimit
+            assert self.monitor.get_answer_limit(double, value) == self.monitor.get_answer_limit(relay, value) == answerLimit
 
     def test_limits_of_a_mod(self):
         class GardenMonitor(HomeAutomationDeviceMonitor):

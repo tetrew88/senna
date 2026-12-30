@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`Domicile`](#domicile) · [`ElementStorage`](#elementstorage) · [`HomeAutomationDevice`](#homeautomationdevice) · [`HomeAutomationDeviceValue`](#homeautomationdevicevalue) · [`HomeAutomationManager`](#homeautomationmanager) · [`Place`](#place) · [`Actuator`](#actuator) · [`DomicileManager`](#domicilemanager) · [`DomicileTool`](#domiciletool) · [`EncryptedElementStorage`](#encryptedelementstorage) · [`Exterior`](#exterior) · [`HomeAutomationDeviceBooleanValue`](#homeautomationdevicebooleanvalue) · [`HomeAutomationDeviceChoiceValue`](#homeautomationdevicechoicevalue) · [`HomeAutomationDeviceColorValue`](#homeautomationdevicecolorvalue) · [`HomeAutomationDeviceManager`](#homeautomationdevicemanager) · [`HomeAutomationDeviceNumberValue`](#homeautomationdevicenumbervalue) · [`HomeAutomationDeviceTextValue`](#homeautomationdevicetextvalue) · [`HomeAutomationDeviceTool`](#homeautomationdevicetool) · [`Room`](#room) · [`Sensor`](#sensor) · [`BinarySensor`](#binarysensor) · [`ButtonController`](#buttoncontroller) · [`MeasureSensor`](#measuresensor) · [`OnOffActuator`](#onoffactuator) · [`LightController`](#lightcontroller) · [`RemoteController`](#remotecontroller) · [`Switch`](#switch) · [`LedStrip`](#ledstrip) · [`LightBulb`](#lightbulb) · [`Relay`](#relay) · [`RgbLightController`](#rgblightcontroller) · [`RgbLedStrip`](#rgbledstrip) · [`RgbLightBulb`](#rgblightbulb)
+Classes de cette page : [`Domicile`](#domicile) · [`ElementStorage`](#elementstorage) · [`HomeAutomationDevice`](#homeautomationdevice) · [`HomeAutomationDeviceValue`](#homeautomationdevicevalue) · [`HomeAutomationManager`](#homeautomationmanager) · [`Place`](#place) · [`ProtocolDevice`](#protocoldevice) · [`Actuator`](#actuator) · [`DomicileManager`](#domicilemanager) · [`DomicileTool`](#domiciletool) · [`EncryptedElementStorage`](#encryptedelementstorage) · [`Exterior`](#exterior) · [`HomeAutomationDeviceBooleanValue`](#homeautomationdevicebooleanvalue) · [`HomeAutomationDeviceChoiceValue`](#homeautomationdevicechoicevalue) · [`HomeAutomationDeviceColorValue`](#homeautomationdevicecolorvalue) · [`HomeAutomationDeviceManager`](#homeautomationdevicemanager) · [`HomeAutomationDeviceNumberValue`](#homeautomationdevicenumbervalue) · [`HomeAutomationDeviceTextValue`](#homeautomationdevicetextvalue) · [`HomeAutomationDeviceTool`](#homeautomationdevicetool) · [`MultiDevice`](#multidevice) · [`Room`](#room) · [`Sensor`](#sensor) · [`ZwaveDevice`](#zwavedevice) · [`BinarySensor`](#binarysensor) · [`ButtonController`](#buttoncontroller) · [`MeasureSensor`](#measuresensor) · [`OnOffActuator`](#onoffactuator) · [`LightController`](#lightcontroller) · [`MultiSensor`](#multisensor) · [`RemoteController`](#remotecontroller) · [`Switch`](#switch) · [`LedStrip`](#ledstrip) · [`LightBulb`](#lightbulb) · [`Relay`](#relay) · [`RgbLightController`](#rgblightcontroller) · [`RgbLedStrip`](#rgbledstrip) · [`RgbLightBulb`](#rgblightbulb)
 
 ## Domicile
 
@@ -469,6 +469,7 @@ class mother of all the devices of the domicile (light, relay, socket...): it co
 - `homeAutomationDeviceIsReachable: bool = False`
 - `homeAutomationDeviceLastSeenDatetime: datetime.datetime = None`
 - `homeAutomationDeviceValues: list = None`
+- `homeAutomationDeviceProtocolDevice: classes.homeAutomation.protocolDevices.protocolDevice.ProtocolDevice = None`
 
 **Attributs ajoutés par cette classe**
 
@@ -487,6 +488,7 @@ class mother of all the devices of the domicile (light, relay, socket...): it co
 | `homeAutomationDeviceLastSeenDatetime` | oui | datetime of the last answer of the device, in UTC (datetime (None: never seen)) |
 | `homeAutomationDeviceLastSeenDatetimeIsoFormat` | non | iso text in UTC, used for save and transmit the datetime (str ("": never seen)) |
 | `homeAutomationDeviceValues` | oui | values of the device (brightness, color, internal settings...), in the order of their addition, the list is a copy: use add\_value and remove\_value for change it (list(HomeAutomationDeviceValue)) |
+| `homeAutomationDeviceProtocolDevice` | oui | what is only useful to the protocol of the device: sleep, firmware, security... (ProtocolDevice, or a daughter like ZwaveDevice (None: nothing is known)) |
 
 **Méthodes ajoutées par cette classe**
 
@@ -572,6 +574,19 @@ get the names of the attributes which are never written in an event
 ```
 
 Renvoie : list(str)
+
+#### `get_protocol_device_class` *(statique)*
+
+```python
+get_protocol_device_class(protocolDeviceClassName: str)
+```
+
+```text
+get a class of ProtocolDevice from its name: ProtocolDevice, or one of its daughters
+(a daughter written by a mod is found as soon as the mod is loaded)
+```
+
+Renvoie : class (None if the name is unknown)
 
 #### `is_usable`
 
@@ -779,6 +794,43 @@ note that the device does not answer anymore: the datetime of its last answer is
 ```
 
 Renvoie : bool (False if the class is locked)
+
+#### `link_protocol_device`
+
+```python
+link_protocol_device(protocolDevice: ProtocolDevice)
+```
+
+```text
+write the ProtocolDevice of the device: a device without protocol takes its protocol
+```
+
+Renvoie : None
+
+#### `get_protocol_device_record`
+
+```python
+get_protocol_device_record(excludeChecksum: bool = False)
+```
+
+```text
+method used by to_dict for get the ProtocolDevice and the names of its classes
+```
+
+Renvoie : dict (None if there is no ProtocolDevice)
+
+#### `restore_protocol_device`
+
+```python
+restore_protocol_device(record: dict)
+```
+
+```text
+build again the ProtocolDevice from its record, with the first of its classes which is known, an exception is raised if a data is bad
+(the class of a mod which is disabled, or which fails, is replaced by its mother: a mod must not prevent the device from being loaded)
+```
+
+Renvoie : bool
 
 #### `restore_values`
 
@@ -1171,6 +1223,80 @@ check if the place has a specific type
 
     example:
         place.have_type(ROOM_TYPE_KITCHEN)
+```
+
+Renvoie : bool
+
+**Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
+
+## ProtocolDevice
+
+Fichier : [`classes/homeAutomation/protocolDevices/protocolDevice.py`](../../../classes/homeAutomation/protocolDevices/protocolDevice.py) · Hérite de : `MainClass`
+
+```text
+class mother of the classes which describe how a protocol speaks to a device: sleep, firmware, security...
+    (it is not a device: the device says what it does, its ProtocolDevice only says what its protocol must know. A relay stays a Relay with Z-Wave, Bluetooth or wifi)
+    (the address stays in the device, and the keys of the network stay in the program which controls it: they are never here)
+    (there are no events for each protocol: the daughters use the ones of ProtocolDevice)
+
+    example:
+        class ZigbeeDevice(ProtocolDevice):    -> written by a mod
+            ...
+
+        lamp = LightBulb(homeAutomationDeviceProtocolDevice=ProtocolDevice(protocolDeviceProtocolName="wifi", readOnly=False), readOnly=False)
+        lamp.homeAutomationDeviceProtocolName   -> "wifi"
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `protocolDeviceProtocolName: str = ''`
+- `protocolDeviceFirmwareVersion: str = ''`
+- `protocolDeviceIsListening: bool = True`
+- `protocolDeviceWakeUpInterval: float = 0.0`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `protocolDeviceProtocolName` | oui | name of the protocol, the same as the one of the device, example: "zwave" (str) |
+| `protocolDeviceFirmwareVersion` | oui | version of the program of the device, given by its protocol, "" if it is unknown (str) |
+| `protocolDeviceIsListening` | oui | allow to know if the device always listens, False: it sleeps for save its battery, it only receives an order when it wakes up (bool) |
+| `protocolDeviceWakeUpInterval` | oui | duration in seconds between two wake ups of a device which sleeps, 0 if it is unknown or if it only wakes up when somebody uses it (float) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `is_secure`
+
+```python
+is_secure()
+```
+
+```text
+know if the messages of the device are protected, written again by the daughters
+```
+
+Renvoie : bool (False if it is unknown)
+
+#### `wakes_up_alone`
+
+```python
+wakes_up_alone()
+```
+
+```text
+know if the device sleeps and wakes up regularly, without the help of somebody
+```
+
+Renvoie : bool
+
+#### `only_wakes_up_when_used`
+
+```python
+only_wakes_up_when_used()
+```
+
+```text
+know if the device sleeps until somebody uses it, a remote control for example: its silence is normal
 ```
 
 Renvoie : bool
@@ -2076,6 +2202,9 @@ class which manages the devices of the domicile: list, storage, contents asked a
     the contents given by the devices change often: they are saved by save_device and save_devices, and with each other change
     the contents asked are never saved: an old order must not open a door after a restart
 
+    the parts of a MultiDevice are used like the other devices, with their own uuid: request_value, confirm_value, update_device...
+    (there is only one real device: if a part gives a sign, the whole device answers, and it is always saved entirely)
+
     only one manager uses a storage of devices: another program must ask this one
 
     example:
@@ -2123,11 +2252,23 @@ get_device(deviceUuid: str)
 ```
 
 ```text
-get a device: it is the instance used by the manager, it shows the new values as soon as they are known
+get a device, or a part of a MultiDevice: it is the instance used by the manager, it shows the new values as soon as they are known
 (use the methods of the manager for change it: they create the events and save it)
 ```
 
 Renvoie : HomeAutomationDevice (None if the device is unknown)
+
+#### `get_multi_device`
+
+```python
+get_multi_device(partUuid: str)
+```
+
+```text
+get the device which contains a part
+```
+
+Renvoie : MultiDevice (None if no device has this part)
 
 #### `get_devices`
 
@@ -2136,7 +2277,19 @@ get_devices()
 ```
 
 ```text
-get all the devices, in the order of the alphabet
+get all the devices, in the order of the alphabet: a MultiDevice is only one device, see get_devices_and_parts
+```
+
+Renvoie : list(HomeAutomationDevice)
+
+#### `get_devices_and_parts`
+
+```python
+get_devices_and_parts()
+```
+
+```text
+get all the devices and all the parts of the MultiDevice, in the order of the alphabet
 ```
 
 Renvoie : list(HomeAutomationDevice)
@@ -2148,7 +2301,7 @@ find_devices(filters: dict)
 ```
 
 ```text
-get the devices which have the awaited values, in the order of the alphabet
+get the devices and the parts which have the awaited values, in the order of the alphabet
 
     example, the lights of the kitchen:
         manager.find_devices({"homeAutomationDeviceRole": HOME_AUTOMATION_ROLE_LIGHTING, "homeAutomationDevicePlaceId": kitchen.placeId})
@@ -2163,7 +2316,7 @@ get_waiting_devices(protocolName: str = '')
 ```
 
 ```text
-method used by a protocol for get the devices which have something to receive, see get_waiting_values of the device
+method used by a protocol for get the devices and the parts which have something to receive, see get_waiting_values of the device
 (protocolName: "" for all the protocols)
 ```
 
@@ -2188,7 +2341,7 @@ remove_device(deviceUuid: str)
 ```
 
 ```text
-remove a device, from the storage too
+remove a device, from the storage too (a part is removed from its device, see remove_part)
 ```
 
 Renvoie : bool (False if the device is unknown, or if the storage can not be written)
@@ -2232,6 +2385,58 @@ save all the devices with their last confirmed values, for example before the en
 ```
 
 Renvoie : bool (False if at least one device is not saved)
+
+#### `add_part`
+
+```python
+add_part(deviceUuid: str, part: HomeAutomationDevice)
+```
+
+```text
+add a part to a MultiDevice and save it, for example when the protocol discovers what the device can do
+```
+
+Renvoie : bool (False if the device is unknown or is not a MultiDevice, or if the part is not accepted or already known)
+
+#### `remove_part`
+
+```python
+remove_part(deviceUuid: str, partUuid: str)
+```
+
+```text
+remove a part of a MultiDevice and save the device
+```
+
+Renvoie : bool (False if the device or the part is unknown, or if the device can not be saved)
+
+#### `set_protocol_device`
+
+```python
+set_protocol_device(deviceUuid: str, protocolDevice: ProtocolDevice)
+```
+
+```text
+method used by the protocol for give to a device what it knows about it (sleep, firmware, security...), and save it
+(None: the informations of the protocol are removed. A part has none of them: only the whole device speaks)
+```
+
+Renvoie : bool (False if the device is unknown or is a part, or if the ProtocolDevice is not the one of its protocol)
+
+#### `update_protocol_device`
+
+```python
+update_protocol_device(deviceUuid: str, updateData: dict)
+```
+
+```text
+method used by the protocol for change its informations about a device and save them, they do not change if a value is bad
+
+    example:
+        manager.update_protocol_device(lamp.uuid, {"protocolDeviceFirmwareVersion": "2.3"})
+```
+
+Renvoie : bool (False if the device is unknown or has no ProtocolDevice, if a value is bad, or if the device can not be saved)
 
 #### `add_device_value`
 
@@ -2311,6 +2516,7 @@ set_device_reachable(deviceUuid: str)
 ```text
 method used by the protocol for note that a device gives a sign, now
 (the event HomeAutomationDeviceReachable is only created if the device did not answer before)
+(if a part gives a sign, it is the whole device which answers)
 ```
 
 Renvoie : bool (False if the device is unknown or locked)
@@ -2324,6 +2530,7 @@ set_device_unreachable(deviceUuid: str, reason: str = '')
 ```text
 method used by the protocol for note that a device does not answer anymore
 (reason: short text written in the event, never an address)
+(if a part does not answer, it is the whole device which does not answer)
 ```
 
 Renvoie : bool (False if the device is unknown or locked)
@@ -2352,6 +2559,30 @@ method used by the methods which change a value: a device or a value not found i
 
 Renvoie : tuple (HomeAutomationDevice, HomeAutomationDeviceValue) (None in place of the one which is not found)
 
+#### `is_device_active`
+
+```python
+is_device_active(device: HomeAutomationDevice)
+```
+
+```text
+know if a device can receive orders: a part is disabled too if its device is disabled
+```
+
+Renvoie : bool
+
+#### `is_uuid_used`
+
+```python
+is_uuid_used(device: HomeAutomationDevice)
+```
+
+```text
+know if a device, or one of its parts, is already in the manager under another instance or in another device
+```
+
+Renvoie : bool
+
 #### `is_address_used`
 
 ```python
@@ -2364,6 +2595,30 @@ know if another device of the manager is the same real device
 
 Renvoie : bool
 
+#### `get_backups`
+
+```python
+get_backups(device: HomeAutomationDevice)
+```
+
+```text
+method used before a change for keep the informations of a device and of its parts
+```
+
+Renvoie : list(tuple (HomeAutomationDevice, dict)) (the device is the first one)
+
+#### `restore_backups`
+
+```python
+restore_backups(backups: list)
+```
+
+```text
+method used after a refused change for give back to a device and to its parts their informations, see get_backups
+```
+
+Renvoie : None
+
 #### `save_record`
 
 ```python
@@ -2371,10 +2626,25 @@ save_record(device: HomeAutomationDevice)
 ```
 
 ```text
-write a device in the storage, without event
+write a device in the storage, without event (a part: its whole device is written)
 ```
 
 Renvoie : bool
+
+#### `set_event_multi_device`
+
+```python
+set_event_multi_device(event: Event, device: HomeAutomationDevice)
+```
+
+```text
+write in the extraData of an event about a part the uuid and the name of its device
+
+    example of extraData:
+        {"multiDeviceUuid": "...", "multiDeviceName": "double relay"}
+```
+
+Renvoie : None
 
 #### `emit_device_event`
 
@@ -2386,6 +2656,21 @@ emit_device_event(operation: str, device: HomeAutomationDevice = None, subEvent:
 create an event about a device and emit it: it is written in the log and given to on_event
     - device: None if the device is unknown
     - valueKey: key of the value concerned, only for the events which contain it
+```
+
+Renvoie : bool (False if on\_event failed)
+
+#### `emit_protocol_event`
+
+```python
+emit_protocol_event(operation: str, device: HomeAutomationDevice, protocolDevice: ProtocolDevice = None, subEvent: str = '', attributeName: str = '', oldValue: str = '', newValue: str = '')
+```
+
+```text
+create an event about the ProtocolDevice of a device and emit it, its extraData contains the uuid and the name of the device
+
+    example of extraData:
+        {"homeAutomationDeviceUuid": "...", "homeAutomationDeviceName": "lamp"}
 ```
 
 Renvoie : bool (False if on\_event failed)
@@ -2583,13 +2868,13 @@ Renvoie : list(str) (\[\] if it is not a device)
 #### `get_device_record` *(statique)*
 
 ```python
-get_device_record(device: HomeAutomationDevice, lastRecord: dict = None)
+get_device_record(device: HomeAutomationDevice, lastRecord: dict = None, keepRequests: bool = False)
 ```
 
 ```text
 get the dict to save for a device: its data and the names of its classes
     - lastRecord: record from which the device was built. If its class was unknown (mod disabled), its name and its own informations are kept
-    - the contents asked are not in the record: an old order must not open a door after a restart
+    - the contents asked are not in the record: an old order must not open a door after a restart (keepRequests: only used for a copy of the device)
     - the address and the secret contents are in the record: it must be saved in an encrypted file
 ```
 
@@ -2608,6 +2893,18 @@ build again a device from its record, with the first of its classes which is kno
 ```
 
 Renvoie : HomeAutomationDevice (None if the record is damaged)
+
+#### `get_device_parts` *(statique)*
+
+```python
+get_device_parts(device: HomeAutomationDevice)
+```
+
+```text
+get the parts of a device
+```
+
+Renvoie : list(HomeAutomationDevice) (\[\] if it is not a MultiDevice)
 
 #### `find_devices` *(statique)*
 
@@ -2637,6 +2934,141 @@ sort devices in the order of the alphabet, for show them
 ```
 
 Renvoie : list(HomeAutomationDevice) (the values which are not a device are not kept)
+
+## MultiDevice
+
+Fichier : [`classes/homeAutomation/homeAutomationDevices/multiDevices/multiDevice.py`](../../../classes/homeAutomation/homeAutomationDevices/multiDevices/multiDevice.py) · Hérite de : `HomeAutomationDevice`
+
+```text
+class which describes a device which does several things: each thing is a part, and each part is a normal device (relay, light, sensor...)
+    (a double relay has two parts Relay, a plug which measures its consumption has a Switch and a MeasureSensor)
+    (each part has its own name, its own role and its own place: a double relay can control two rooms)
+    (there is only one real device: the parts follow its protocol, its program, its domicile and its reachability, see align_parts)
+    (the address of a part is only its number inside the device, for example the endpoint of a Z-Wave device)
+
+    example:
+        kitchenRelay = Relay(homeAutomationDeviceName="light of the kitchen", homeAutomationDeviceAddress="1", readOnly=False)
+        hallRelay = Relay(homeAutomationDeviceName="light of the hall", homeAutomationDeviceAddress="2", readOnly=False)
+        doubleRelay = MultiDevice(multiDeviceParts=[kitchenRelay, hallRelay], homeAutomationDeviceName="double relay", readOnly=False)
+
+        doubleRelay.get_part(hallRelay.uuid).turn_on()
+        doubleRelay.get_parts_by_class(Relay)   -> [kitchenRelay, hallRelay]
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `multiDeviceParts: list = None`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `multiDeviceParts` | oui | parts of the device, each one is a normal device: relay, light, sensor... (saved with the names of their classes) (list) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_part_classes` *(statique)*
+
+```python
+get_part_classes()
+```
+
+```text
+get the classes accepted for the parts, written again by the daughters
+```
+
+Renvoie : tuple (of classes)
+
+#### `align_parts`
+
+```python
+align_parts()
+```
+
+```text
+give to the parts the informations of the whole device: there is only one real device
+(called by the methods of the class. Call it after a direct change of one of these attributes: protocol, program, domicile, reachability)
+```
+
+Renvoie : None
+
+#### `have_part`
+
+```python
+have_part(partUuid: str)
+```
+
+```text
+check if the device has a part
+```
+
+Renvoie : bool
+
+#### `get_part`
+
+```python
+get_part(partUuid: str)
+```
+
+```text
+get a part from its uuid
+```
+
+Renvoie : HomeAutomationDevice (None if the part is unknown)
+
+#### `get_parts_by_class`
+
+```python
+get_parts_by_class(partClass: type)
+```
+
+```text
+get the parts of a class, the ones of its daughters too
+
+    example, all the lights of the device:
+        device.get_parts_by_class(LightController)
+```
+
+Renvoie : list(HomeAutomationDevice) (\[\] if there is none)
+
+#### `add_part`
+
+```python
+add_part(part: HomeAutomationDevice)
+```
+
+```text
+add a part to the device
+```
+
+Renvoie : bool (False if the class is locked, or if the part is not accepted or already there)
+
+#### `remove_part`
+
+```python
+remove_part(partUuid: str)
+```
+
+```text
+remove a part of the device
+```
+
+Renvoie : bool (False if the class is locked or if the part is unknown)
+
+#### `restore_parts`
+
+```python
+restore_parts(partsData: list)
+```
+
+```text
+build again the parts from their records (given by to_dict), an exception is raised if a record is bad
+(the class of a mod which is disabled is replaced by its mother, its informations are kept)
+```
+
+Renvoie : bool
+
+**Méthodes de ses mères réécrites par cette classe** : `get_hidden_attributes_names`, `get_restored_attributes_names`, `set_reachable`, `set_unreachable`, `restore_informations`, `update`, `to_dict`
 
 ## Room
 
@@ -2694,6 +3126,66 @@ know if the sensor gave a sign since a duration, in seconds: an old measure can 
 ```
 
 Renvoie : bool (False if the sensor was never seen)
+
+## ZwaveDevice
+
+Fichier : [`classes/homeAutomation/protocolDevices/zwaveDevice.py`](../../../classes/homeAutomation/protocolDevices/zwaveDevice.py) · Hérite de : `ProtocolDevice`
+
+```text
+class which describes what the Z-Wave protocol must know about a device
+    (the address of the device is its number in the Z-Wave network, its node id. For a MultiDevice, the address of each part is the number of its endpoint)
+
+    example:
+        remote = RemoteController(buttonsCount=4, homeAutomationDeviceAddress="12", homeAutomationDeviceProtocolDevice=ZwaveDevice(protocolDeviceIsListening=False), readOnly=False)
+        remote.homeAutomationDeviceProtocolName                                 -> "zwave"
+        remote.homeAutomationDeviceProtocolDevice.only_wakes_up_when_used()     -> True
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `zwaveManufacturerId: int = 0`
+- `zwaveProductType: int = 0`
+- `zwaveProductId: int = 0`
+- `zwaveEndpointsCount: int = 0`
+- `zwaveSecurityClass: str = ''`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `zwaveManufacturerId` | oui | number of the manufacturer, 0 if it is unknown (int) |
+| `zwaveProductType` | oui | number of the type of product chosen by the manufacturer, 0 if it is unknown (int) |
+| `zwaveProductId` | oui | number of the product chosen by the manufacturer, the three numbers find the real model in a database, 0 if it is unknown (int) |
+| `zwaveEndpointsCount` | oui | number of endpoints of the device: the things that it can do separately, 0 for a simple device (int) |
+| `zwaveSecurityClass` | oui | security of the messages, see ZWAVE\_SECURITY\_CLASSES in globalValues, "" if it is unknown (str) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_node_id` *(statique)*
+
+```python
+get_node_id(address: str)
+```
+
+```text
+get the number of a device in the Z-Wave network from its address
+```
+
+Renvoie : int (None if it is not a Z-Wave address)
+
+#### `is_long_range_address` *(statique)*
+
+```python
+is_long_range_address(address: str)
+```
+
+```text
+know if an address is the one of a Z-Wave Long Range device: it speaks directly to the stick, without the help of the other devices
+```
+
+Renvoie : bool
+
+**Méthodes de ses mères réécrites par cette classe** : `is_secure`, `update`, `to_dict`, `from_dict`
 
 ## BinarySensor
 
@@ -2972,6 +3464,63 @@ ask a brightness to the light, in % (0 to 100)
 Renvoie : bool (False if the light is locked, if it has no brightness or if the number is not conform)
 
 **Méthodes de ses mères réécrites par cette classe** : `create_basic_values`
+
+## MultiSensor
+
+Fichier : [`classes/homeAutomation/homeAutomationDevices/multiDevices/multiSensor.py`](../../../classes/homeAutomation/homeAutomationDevices/multiDevices/multiSensor.py) · Hérite de : `MultiDevice`, `Sensor`
+
+```text
+class which describes a device with several sensors: motion, temperature, humidity, luminosity...
+    (it is a MultiDevice and a Sensor at the same time: its parts are only sensors)
+
+    example:
+        motion = BinarySensor(binarySensorType=BINARY_SENSOR_MOTION, readOnly=False)
+        temperature = MeasureSensor(measureSensorType=MEASURE_SENSOR_TEMPERATURE, readOnly=False)
+        sensor = MultiSensor(multiDeviceParts=[motion, temperature], homeAutomationDeviceName="sensor of the living room", readOnly=False)
+
+        sensor.get_measure(MEASURE_SENSOR_TEMPERATURE)  -> 21.5
+        sensor.is_detected(BINARY_SENSOR_MOTION)        -> True
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_sensor`
+
+```python
+get_sensor(sensorType: str)
+```
+
+```text
+get the first part which detects or measures something
+```
+
+Renvoie : BinarySensor or MeasureSensor (None if the device does not have it)
+
+#### `get_measure`
+
+```python
+get_measure(measureSensorType: str)
+```
+
+```text
+get the last measure of a type given by the device
+```
+
+Renvoie : int or float (None if it is unknown)
+
+#### `is_detected`
+
+```python
+is_detected(binarySensorType: str)
+```
+
+```text
+know if the device detects something: motion, leak...
+```
+
+Renvoie : bool (False if the state is unknown)
+
+**Méthodes de ses mères réécrites par cette classe** : `get_part_classes`
 
 ## RemoteController
 

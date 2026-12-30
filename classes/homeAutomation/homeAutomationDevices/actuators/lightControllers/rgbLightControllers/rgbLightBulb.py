@@ -56,6 +56,7 @@ class RgbLightBulb(LightBulb, RgbLightController):
                 homeAutomationDeviceIsReachable: bool
                 homeAutomationDeviceLastSeenDatetime: datetime
                 homeAutomationDeviceValues: list
+                homeAutomationDeviceProtocolDevice: ProtocolDevice
 
                 lightBulbSocket: str
 
@@ -110,6 +111,9 @@ class RgbLightBulb(LightBulb, RgbLightController):
                     values informations:
                         homeAutomationDeviceValues: values of the device (brightness, color, internal settings...), in the order of their addition, the list is a copy: use add_value and remove_value for change it (list(HomeAutomationDeviceValue))
 
+                    protocol informations:
+                        homeAutomationDeviceProtocolDevice: what is only useful to the protocol of the device: sleep, firmware, security... (ProtocolDevice, or a daughter like ZwaveDevice (None: nothing is known))
+
                 rgb light bulb informations:
                     lightBulbSocket: socket of the bulb, example: "E27", "GU10", "" if it is unknown (str)
 
@@ -134,7 +138,7 @@ class RgbLightBulb(LightBulb, RgbLightController):
                     __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: RgbLightBulb)
     """
 
-    def __init__(self, lightBulbSocket: str = "", homeAutomationDeviceName: str = "", homeAutomationDeviceRole: str = HOME_AUTOMATION_ROLE_LIGHTING, homeAutomationDeviceDomicileId: str = "", homeAutomationDevicePlaceId: str = "", homeAutomationDeviceProtocolName: str = "", homeAutomationDeviceAddress: str = "", homeAutomationDeviceEngineName: str = "", homeAutomationDeviceManufacturer: str = "", homeAutomationDeviceModel: str = "", homeAutomationDeviceIsReachable: bool = False, homeAutomationDeviceLastSeenDatetime: datetime = None, homeAutomationDeviceValues: list = None, id: int = 0, readOnly: bool = True, classType: str = "RgbLightBulb", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "RgbLightBulb", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
+    def __init__(self, lightBulbSocket: str = "", homeAutomationDeviceName: str = "", homeAutomationDeviceRole: str = HOME_AUTOMATION_ROLE_LIGHTING, homeAutomationDeviceDomicileId: str = "", homeAutomationDevicePlaceId: str = "", homeAutomationDeviceProtocolName: str = "", homeAutomationDeviceAddress: str = "", homeAutomationDeviceEngineName: str = "", homeAutomationDeviceManufacturer: str = "", homeAutomationDeviceModel: str = "", homeAutomationDeviceIsReachable: bool = False, homeAutomationDeviceLastSeenDatetime: datetime = None, homeAutomationDeviceValues: list = None, homeAutomationDeviceProtocolDevice: ProtocolDevice = None, id: int = 0, readOnly: bool = True, classType: str = "RgbLightBulb", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "RgbLightBulb", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             LightBulb.__init__(self,
                                lightBulbSocket=lightBulbSocket,
@@ -150,6 +154,7 @@ class RgbLightBulb(LightBulb, RgbLightController):
                                homeAutomationDeviceIsReachable=homeAutomationDeviceIsReachable,
                                homeAutomationDeviceLastSeenDatetime=homeAutomationDeviceLastSeenDatetime,
                                homeAutomationDeviceValues=homeAutomationDeviceValues,
+                               homeAutomationDeviceProtocolDevice=homeAutomationDeviceProtocolDevice,
                                id=id,
                                readOnly=readOnly,
                                classType=classType,

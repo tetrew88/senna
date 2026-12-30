@@ -11,6 +11,8 @@ from classes.homeAutomation.homeAutomationDevices.actuators.lightControllers.rgb
 from classes.homeAutomation.homeAutomationDevices.actuators.onOffActuator import OnOffActuator
 from classes.homeAutomation.homeAutomationDevices.actuators.switches.relay import Relay
 from classes.homeAutomation.homeAutomationDevices.actuators.switches.switch import Switch
+from classes.homeAutomation.homeAutomationDevices.multiDevices.multiDevice import MultiDevice
+from classes.homeAutomation.homeAutomationDevices.multiDevices.multiSensor import MultiSensor
 from classes.homeAutomation.homeAutomationDevices.sensors.binarySensor import BinarySensor
 from classes.homeAutomation.homeAutomationDevices.sensors.buttonControllers.buttonController import ButtonController
 from classes.homeAutomation.homeAutomationDevices.sensors.buttonControllers.remoteController import RemoteController
@@ -120,6 +122,7 @@ class HomeAutomationDeviceTool(Tool):
                     get_device_classes_names: method used for get the name of the class of a device, then the names of its mothers until HomeAutomationDevice (return: list(str) ([] if it is not a device))
                     get_device_record: method used for get the dict to save for a device: its data and the names of its classes (return: dict ({} if the device is not conform))
                     build_device: method used for build again a device from its record, with the first of its classes which is known (return: HomeAutomationDevice (None if the record is damaged))
+                    get_device_parts: method used for get the parts of a device (return: list(HomeAutomationDevice) ([] if it is not a MultiDevice))
                     find_devices: method used for get the devices which have the awaited values (return: list(HomeAutomationDevice) ([] if there is none, or if the filters are not conform))
                     sort_devices: method used for sort devices in the order of the alphabet, for show them (return: list(HomeAutomationDevice))
                     __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: HomeAutomationDeviceTool)
@@ -237,11 +240,11 @@ class HomeAutomationDeviceTool(Tool):
 
     """record methods"""
     @staticmethod
-    def get_device_record(device: HomeAutomationDevice, lastRecord: dict = None):
+    def get_device_record(device: HomeAutomationDevice, lastRecord: dict = None, keepRequests: bool = False):
         """
             method used for get the dict to save for a device: its data and the names of its classes
                 - lastRecord: record from which the device was built. If its class was unknown (mod disabled), its name and its own informations are kept
-                - the contents asked are not in the record: an old order must not open a door after a restart
+                - the contents asked are not in the record: an old order must not open a door after a restart (keepRequests: only used for a copy of the device)
                 - the address and the secret contents are in the record: it must be saved in an encrypted file
 
                 return:
@@ -256,8 +259,13 @@ class HomeAutomationDeviceTool(Tool):
                 deviceData = device.to_dict()
 
                 if deviceData != {}:
-                    for savedValue in deviceData["homeAutomationDeviceValues"]:
-                        savedValue["valueData"]["homeAutomationDeviceValueRequested"] = None
+                    if keepRequests == False:
+                        # the parts of a MultiDevice have their own values
+                        savedDevices = [deviceData] + [partRecord["deviceData"] for partRecord in deviceData.get("multiDeviceParts", [])]
+
+                        for savedDevice in savedDevices:
+                            for savedValue in savedDevice["homeAutomationDeviceValues"]:
+                                savedValue["valueData"]["homeAutomationDeviceValueRequested"] = None
 
                     # device of a mod loaded with a mother of its class: nothing of the mod is lost
                     if lastRecord is not None and classesNames[0] in lastRecord["deviceClassesNames"][1:]:
@@ -307,6 +315,22 @@ class HomeAutomationDeviceTool(Tool):
             device = None
 
         return device
+
+    """parts methods"""
+    @staticmethod
+    def get_device_parts(device: HomeAutomationDevice):
+        """
+            method used for get the parts of a device
+
+                return:
+                    list(HomeAutomationDevice) ([] if it is not a MultiDevice)
+        """
+        parts = []
+
+        if HomeAutomationDeviceTool.check_attribute_type_conformity(device, MultiDevice):
+            parts = device.multiDeviceParts
+
+        return parts
 
     """list methods"""
     @staticmethod

@@ -1,7 +1,9 @@
 """core imports"""
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDevice import HomeAutomationDevice
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.homeAutomationDeviceValue import HomeAutomationDeviceValue
+from classes.homeAutomation.homeAutomationDevices.multiDevices.multiDevice import MultiDevice
 from classes.homeAutomation.homeAutomationManagers.homeAutomationManager import *
+from classes.homeAutomation.protocolDevices.protocolDevice import ProtocolDevice
 from classes.storages.elementStorage import ElementStorage
 from classes.tools.homeAutomationTools.homeAutomationDeviceTool import HomeAutomationDeviceTool
 
@@ -20,6 +22,9 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
             each change of the list or of the informations of a device is saved immediately
             the contents given by the devices change often: they are saved by save_device and save_devices, and with each other change
             the contents asked are never saved: an old order must not open a door after a restart
+
+            the parts of a MultiDevice are used like the other devices, with their own uuid: request_value, confirm_value, update_device...
+            (there is only one real device: if a part gives a sign, the whole device answers, and it is always saved entirely)
 
             only one manager uses a storage of devices: another program must ask this one
 
@@ -125,7 +130,9 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
 
                 get methods:
                     get_device: method used for get a device: it is the instance used by the manager, it shows the new values as soon as they are known (return: HomeAutomationDevice (None if the device is unknown))
+                    get_multi_device: method used for get the device which contains a part (return: MultiDevice (None if no device has this part))
                     get_devices: method used for get all the devices, in the order of the alphabet (return: list(HomeAutomationDevice))
+                    get_devices_and_parts: method used for get all the devices and all the parts of the MultiDevice, in the order of the alphabet (return: list(HomeAutomationDevice))
                     find_devices: method used for get the devices which have the awaited values, in the order of the alphabet (return: list(HomeAutomationDevice) ([] if there is none, or if the filters are not conform))
                     get_waiting_devices: method used by a protocol for get the devices which have something to receive, see get_waiting_values of the device (return: list(HomeAutomationDevice))
 
@@ -135,6 +142,14 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
                     update_device: method used for change the informations of a device and save them, the device does not change if a value is bad (return: bool (False if the device is unknown, if a value is bad, or if the device can not be saved))
                     save_device: method used for save a device with its last confirmed values (return: bool)
                     save_devices: method used for save all the devices with their last confirmed values, for example before the end of the program (return: bool (False if at least one device is not saved))
+
+                parts methods:
+                    add_part: method used for add a part to a MultiDevice and save it (return: bool (False if the device is unknown or is not a MultiDevice, or if the part is not accepted or already known))
+                    remove_part: method used for remove a part of a MultiDevice and save the device (return: bool (False if the device or the part is unknown, or if the device can not be saved))
+
+                protocol methods:
+                    set_protocol_device: method used by the protocol for give to a device what it knows about it, and save it (return: bool (False if the device is unknown or is a part, or if the ProtocolDevice is not the one of its protocol))
+                    update_protocol_device: method used by the protocol for change its informations about a device and save them (return: bool (False if the device is unknown or has no ProtocolDevice, if a value is bad, or if the device can not be saved))
 
                 values methods:
                     add_device_value: method used for give a new value to a device and save it, for example when the protocol discovers what the device can do (return: bool (False if the device is unknown, if the value is not conform or if its key is already used))
@@ -150,7 +165,13 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
                 search methods:
                     search_device: method used by the methods which change a device: a device not found is an event (return: HomeAutomationDevice (None if the manager is locked or if the device is unknown))
                     search_value: method used by the methods which change a value: a device or a value not found is an event (return: tuple (HomeAutomationDevice, HomeAutomationDeviceValue) (None in place of the one which is not found))
+                    is_device_active: method used for know if a device can receive orders: a part is disabled too if its device is disabled (return: bool)
+                    is_uuid_used: method used for know if a device, or one of its parts, is already in the manager (return: bool)
                     is_address_used: method used for know if another device of the manager is the same real device (return: bool)
+
+                backup methods:
+                    get_backups: method used before a change for keep the informations of a device and of its parts (return: list(tuple (HomeAutomationDevice, dict)))
+                    restore_backups: method used after a refused change for give back to a device and to its parts their informations (return: None)
 
                 storage methods:
                     save_record: method used for write a device in the storage, without event (return: bool)
@@ -158,7 +179,9 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
                 event methods:
                     get_event_classes: method used for get the classes of the events and of the errors created by the manager (return: dict ({operation: class}))
                     get_event_text: method used for get the text of an event written in the log, with the name of the device and the key of the value (return: str)
+                    set_event_multi_device: method used for write in the extraData of an event about a part the uuid and the name of its device (return: None)
                     emit_device_event: method used for create an event about a device and emit it: it is written in the log and given to on_event (return: bool (False if on_event failed))
+                    emit_protocol_event: method used for create an event about the ProtocolDevice of a device and emit it (return: bool (False if on_event failed))
                     emit_value_event: method used for create an event about a value of a device and emit it: it contains the old content and the new one, except if the value is secret (return: bool (False if on_event failed))
                     emit_state_events: method used for create the events which describe the change of a content: light turned on, motion detected... (return: bool (False if an event can not be created, or if on_event failed))
                     emit_device_updated: method used by update_device for create the event of the changed informations, with their old and new values in its extraData (return: bool (False if on_event failed))
@@ -261,7 +284,7 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
     """get methods"""
     def get_device(self, deviceUuid: str):
         """
-            method used for get a device: it is the instance used by the manager, it shows the new values as soon as they are known
+            method used for get a device, or a part of a MultiDevice: it is the instance used by the manager, it shows the new values as soon as they are known
             (use the methods of the manager for change it: they create the events and save it)
 
                 return:
@@ -272,11 +295,34 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
         if self.check_attribute_type_conformity(deviceUuid, str):
             device = self._devices.get(deviceUuid)
 
+            if device is None:
+                multiDevice = self.get_multi_device(deviceUuid)
+
+                if multiDevice is not None:
+                    device = multiDevice.get_part(deviceUuid)
+
         return device
+
+    def get_multi_device(self, partUuid: str):
+        """
+            method used for get the device which contains a part
+
+                return:
+                    MultiDevice (None if no device has this part)
+        """
+        multiDevice = None
+
+        # copy: another thread can add a device at the same time
+        for device in list(self._devices.copy().values()):
+            if isinstance(device, MultiDevice) and device.have_part(partUuid):
+                multiDevice = device
+                break
+
+        return multiDevice
 
     def get_devices(self):
         """
-            method used for get all the devices, in the order of the alphabet
+            method used for get all the devices, in the order of the alphabet: a MultiDevice is only one device, see get_devices_and_parts
 
                 return:
                     list(HomeAutomationDevice)
@@ -284,9 +330,23 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
         # copy: another thread can add a device at the same time
         return HomeAutomationDeviceTool.sort_devices(list(self._devices.copy().values()))
 
+    def get_devices_and_parts(self):
+        """
+            method used for get all the devices and all the parts of the MultiDevice, in the order of the alphabet
+
+                return:
+                    list(HomeAutomationDevice)
+        """
+        devices = []
+
+        for device in self.get_devices():
+            devices = devices + [device] + HomeAutomationDeviceTool.get_device_parts(device)
+
+        return HomeAutomationDeviceTool.sort_devices(devices)
+
     def find_devices(self, filters: dict):
         """
-            method used for get the devices which have the awaited values, in the order of the alphabet
+            method used for get the devices and the parts which have the awaited values, in the order of the alphabet
 
                 example, the lights of the kitchen:
                     manager.find_devices({"homeAutomationDeviceRole": HOME_AUTOMATION_ROLE_LIGHTING, "homeAutomationDevicePlaceId": kitchen.placeId})
@@ -294,17 +354,17 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
                 return:
                     list(HomeAutomationDevice) ([] if there is none, or if the filters are not conform)
         """
-        return HomeAutomationDeviceTool.find_devices(self.get_devices(), filters)
+        return HomeAutomationDeviceTool.find_devices(self.get_devices_and_parts(), filters)
 
     def get_waiting_devices(self, protocolName: str = ""):
         """
-            method used by a protocol for get the devices which have something to receive, see get_waiting_values of the device
+            method used by a protocol for get the devices and the parts which have something to receive, see get_waiting_values of the device
             (protocolName: "" for all the protocols)
 
                 return:
                     list(HomeAutomationDevice)
         """
-        waitingDevices = [device for device in self.get_devices() if device.get_waiting_values() != []]
+        waitingDevices = [device for device in self.get_devices_and_parts() if device.get_waiting_values() != []]
 
         if protocolName != "":
             waitingDevices = HomeAutomationDeviceTool.find_devices(waitingDevices, {"homeAutomationDeviceProtocolName": protocolName})
@@ -327,7 +387,7 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
                     self.emit_device_event("failedRegister", None, "device not conform")
                 elif device.readOnly:
                     self.emit_device_event("failedRegister", device, "device locked")
-                elif device.uuid in self._devices:
+                elif device.uuid in self._devices or self.is_uuid_used(device):
                     self.emit_device_event("alreadyExists", device)
                 elif self.is_address_used(device):
                     self.emit_device_event("alreadyExists", device, "another device has the same address")
@@ -342,7 +402,7 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
 
     def remove_device(self, deviceUuid: str):
         """
-            method used for remove a device, from the storage too
+            method used for remove a device, from the storage too (a part is removed from its device, see remove_part)
 
                 return:
                     bool (False if the device is unknown, or if the storage can not be written)
@@ -352,7 +412,10 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
         with self._managerLock:
             device = self.search_device(deviceUuid)
 
-            if device is not None:
+            if device is not None and deviceUuid not in self._devices:
+                success = self.remove_part(self.get_multi_device(deviceUuid).uuid, deviceUuid)
+
+            elif device is not None:
                 if self.managerIsOpen and self._elementStorage.remove_element(deviceUuid):
                     del self._devices[deviceUuid]
                     self._deviceRecords.pop(deviceUuid, None)
@@ -379,14 +442,25 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
             device = self.search_device(deviceUuid)
 
             if device is not None:
-                # if a data is bad, the device takes back these values
-                backup = device.__dict__.copy()
+                # a part: its device is the one which is checked and saved
+                wholeDevice = self.get_multi_device(deviceUuid) or device
+
+                # if a data is bad, the device and its parts take back these values
+                backups = self.get_backups(device)
                 failure = ""
 
                 try:
-                    if device.update(updateData) == False or device.check_conformity() == False:
+                    isUpdated = device.update(updateData)
+
+                    # a part can not have another protocol or another state than its device
+                    if wholeDevice is not device:
+                        wholeDevice.align_parts()
+
+                    if isUpdated == False or device.check_conformity() == False:
                         failure = "value not conform"
-                    elif self.is_address_used(device):
+                    elif self.is_uuid_used(wholeDevice):
+                        failure = "part already known"
+                    elif self.is_address_used(wholeDevice):
                         failure = "another device has the same address"
                     elif self.save_record(device) == False:
                         failure = "device not saved"
@@ -396,10 +470,9 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
 
                 if failure == "":
                     success = True
-                    self.emit_device_updated(device, backup, updateData)
+                    self.emit_device_updated(device, backups[0][1], updateData)
                 else:
-                    device.__dict__.clear()
-                    device.__dict__.update(backup)
+                    self.restore_backups(backups)
                     self.emit_device_event("failedUpdate", device, failure)
 
         return success
@@ -435,6 +508,179 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
                     bool (False if at least one device is not saved)
         """
         return all([self.save_device(device.uuid) for device in self.get_devices()])
+
+    """parts methods"""
+    def add_part(self, deviceUuid: str, part: HomeAutomationDevice):
+        """
+            method used for add a part to a MultiDevice and save it, for example when the protocol discovers what the device can do
+
+                return:
+                    bool (False if the device is unknown or is not a MultiDevice, or if the part is not accepted or already known)
+        """
+        success = False
+
+        with self._managerLock:
+            device = self.search_device(deviceUuid)
+
+            if device is not None:
+                failure = ""
+
+                if isinstance(device, MultiDevice) == False:
+                    failure = "not a multi device"
+                elif self.check_attribute_type_conformity(part, HomeAutomationDevice) == False:
+                    failure = "part not conform"
+                elif part.uuid in self._devices or self.is_uuid_used(part):
+                    failure = "part already known"
+                elif device.add_part(part) == False:
+                    failure = "part not accepted, or device locked"
+                elif self.save_record(device) == False:
+                    device.remove_part(part.uuid)
+                    failure = "device not saved"
+
+                if failure == "":
+                    success = True
+                    self.emit_device_event("partAdded", device, part.homeAutomationDeviceName)
+                else:
+                    self.emit_device_event("failedAddPart", device, failure)
+
+        return success
+
+    def remove_part(self, deviceUuid: str, partUuid: str):
+        """
+            method used for remove a part of a MultiDevice and save the device
+
+                return:
+                    bool (False if the device or the part is unknown, or if the device can not be saved)
+        """
+        success = False
+
+        with self._managerLock:
+            device = self.search_device(deviceUuid)
+
+            if device is not None:
+                failure = ""
+                parts = HomeAutomationDeviceTool.get_device_parts(device)
+                partsNames = [part.homeAutomationDeviceName for part in parts if part.uuid == partUuid]
+
+                if partsNames == []:
+                    failure = "part unknown"
+                elif device.remove_part(partUuid) == False:
+                    failure = "device locked"
+                elif self.save_record(device) == False:
+                    device.multiDeviceParts = parts
+                    failure = "device not saved"
+
+                if failure == "":
+                    success = True
+                    self.emit_device_event("partRemoved", device, partsNames[0])
+                else:
+                    self.emit_device_event("failedRemovePart", device, failure)
+
+        return success
+
+    """protocol methods"""
+    def set_protocol_device(self, deviceUuid: str, protocolDevice: ProtocolDevice):
+        """
+            method used by the protocol for give to a device what it knows about it (sleep, firmware, security...), and save it
+            (None: the informations of the protocol are removed. A part has none of them: only the whole device speaks)
+
+                return:
+                    bool (False if the device is unknown or is a part, or if the ProtocolDevice is not the one of its protocol)
+        """
+        success = False
+
+        with self._managerLock:
+            device = self.search_device(deviceUuid)
+
+            if device is not None:
+                oldProtocolDevice = device.homeAutomationDeviceProtocolDevice
+                backups = self.get_backups(device)
+                failure = ""
+
+                if deviceUuid not in self._devices:
+                    failure = "part of a device"
+                else:
+                    try:
+                        device.homeAutomationDeviceProtocolDevice = protocolDevice
+
+                        # the device can take the protocol of its ProtocolDevice: its parts too
+                        if isinstance(device, MultiDevice):
+                            device.align_parts()
+
+                        if self.save_record(device) == False:
+                            failure = "device not saved"
+                    except Exception as error:
+                        failure = type(error).__name__
+
+                if failure == "":
+                    success = True
+
+                    if oldProtocolDevice is not None and oldProtocolDevice is not protocolDevice:
+                        self.emit_protocol_event("protocolDeviceUnlinked", device, oldProtocolDevice)
+                    if protocolDevice is not None:
+                        self.emit_protocol_event("protocolDeviceLinked", device, protocolDevice)
+                else:
+                    self.restore_backups(backups)
+
+                    if protocolDevice is None:
+                        self.emit_protocol_event("failedUnlinkProtocolDevice", device, oldProtocolDevice, failure)
+                    else:
+                        self.emit_protocol_event("failedLinkProtocolDevice", device, protocolDevice, failure)
+
+        return success
+
+    def update_protocol_device(self, deviceUuid: str, updateData: dict):
+        """
+            method used by the protocol for change its informations about a device and save them, they do not change if a value is bad
+
+                example:
+                    manager.update_protocol_device(lamp.uuid, {"protocolDeviceFirmwareVersion": "2.3"})
+
+                return:
+                    bool (False if the device is unknown or has no ProtocolDevice, if a value is bad, or if the device can not be saved)
+        """
+        success = False
+
+        with self._managerLock:
+            device = self.search_device(deviceUuid)
+
+            if device is not None:
+                protocolDevice = device.homeAutomationDeviceProtocolDevice
+
+                if protocolDevice is None:
+                    self.emit_protocol_event("protocolDeviceNotFound", device)
+                elif device.readOnly:
+                    # a locked device only gives a copy of its ProtocolDevice
+                    self.emit_protocol_event("failedChangeProtocolDeviceInformation", device, protocolDevice, "device locked")
+                else:
+                    backup = protocolDevice.__dict__.copy()
+                    failure = ""
+
+                    try:
+                        if protocolDevice.update(updateData) == False or device.check_conformity() == False:
+                            failure = "value not conform"
+                        elif self.save_record(device) == False:
+                            failure = "device not saved"
+                    except Exception as error:
+                        # the text of the error is not given: it can contain a private value
+                        failure = type(error).__name__
+
+                    if failure == "":
+                        success = True
+
+                        for name in updateData.keys():
+                            oldValue = backup.get(f"_{name}")
+                            newValue = protocolDevice.__dict__.get(f"_{name}")
+
+                            # only the simple values: a list or a dict can contain a private information
+                            if self.check_attribute_type_conformity(newValue, (bool, int, float, str)) and oldValue != newValue:
+                                self.emit_protocol_event("protocolDeviceInformationChanged", device, protocolDevice, "", name, str(oldValue), str(newValue))
+                    else:
+                        protocolDevice.__dict__.clear()
+                        protocolDevice.__dict__.update(backup)
+                        self.emit_protocol_event("failedChangeProtocolDeviceInformation", device, protocolDevice, failure)
+
+        return success
 
     """values methods"""
     def add_device_value(self, deviceUuid: str, value: HomeAutomationDeviceValue):
@@ -515,7 +761,7 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
             if value is not None:
                 if device.homeAutomationDeviceIsReachable == False:
                     self.emit_device_event("notReachable", device, valueKey=key)
-                elif device.isActive == False:
+                elif self.is_device_active(device) == False:
                     self.emit_value_event("failedRequest", device, value, value.homeAutomationDeviceValueConfirmed, None, "device disabled")
                 elif value.homeAutomationDeviceValueIsWritable == False:
                     self.emit_value_event("notWritable", device, value, value.homeAutomationDeviceValueConfirmed, None)
@@ -593,6 +839,7 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
         """
             method used by the protocol for note that a device gives a sign, now
             (the event HomeAutomationDeviceReachable is only created if the device did not answer before)
+            (if a part gives a sign, it is the whole device which answers)
 
                 return:
                     bool (False if the device is unknown or locked)
@@ -601,6 +848,10 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
 
         with self._managerLock:
             device = self.search_device(deviceUuid)
+
+            # a part: its device
+            if device is not None and deviceUuid not in self._devices:
+                device = self.get_multi_device(deviceUuid)
 
             if device is not None:
                 wasReachable = device.homeAutomationDeviceIsReachable
@@ -615,6 +866,7 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
         """
             method used by the protocol for note that a device does not answer anymore
             (reason: short text written in the event, never an address)
+            (if a part does not answer, it is the whole device which does not answer)
 
                 return:
                     bool (False if the device is unknown or locked)
@@ -623,6 +875,10 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
 
         with self._managerLock:
             device = self.search_device(deviceUuid)
+
+            # a part: its device
+            if device is not None and deviceUuid not in self._devices:
+                device = self.get_multi_device(deviceUuid)
 
             if device is not None:
                 wasReachable = device.homeAutomationDeviceIsReachable
@@ -675,6 +931,37 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
 
         return device, value
 
+    def is_device_active(self, device: HomeAutomationDevice):
+        """
+            method used for know if a device can receive orders: a part is disabled too if its device is disabled
+
+                return:
+                    bool
+        """
+        multiDevice = self.get_multi_device(device.uuid)
+
+        return device.isActive and (multiDevice is None or multiDevice.isActive)
+
+    def is_uuid_used(self, device: HomeAutomationDevice):
+        """
+            method used for know if a device, or one of its parts, is already in the manager under another instance or in another device
+
+                return:
+                    bool
+        """
+        uuids = [device.uuid] + [part.uuid for part in HomeAutomationDeviceTool.get_device_parts(device)]
+        uuidIsUsed = len(uuids) != len(set(uuids))
+
+        for knownDevice in self.get_devices():
+            # the device itself and its own parts are normal, when it is already in the manager
+            if knownDevice is not device:
+                knownUuids = [knownDevice.uuid] + [part.uuid for part in HomeAutomationDeviceTool.get_device_parts(knownDevice)]
+
+                if any(uuid in knownUuids for uuid in uuids):
+                    uuidIsUsed = True
+
+        return uuidIsUsed
+
     def is_address_used(self, device: HomeAutomationDevice):
         """
             method used for know if another device of the manager is the same real device
@@ -684,10 +971,31 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
         """
         return any(knownDevice.uuid != device.uuid and HomeAutomationDeviceTool.have_same_address(knownDevice, device) for knownDevice in self.get_devices())
 
+    """backup methods"""
+    def get_backups(self, device: HomeAutomationDevice):
+        """
+            method used before a change for keep the informations of a device and of its parts
+
+                return:
+                    list(tuple (HomeAutomationDevice, dict)) (the device is the first one)
+        """
+        return [(changed, changed.__dict__.copy()) for changed in [device] + HomeAutomationDeviceTool.get_device_parts(device)]
+
+    def restore_backups(self, backups: list):
+        """
+            method used after a refused change for give back to a device and to its parts their informations, see get_backups
+
+                return:
+                    None
+        """
+        for changed, backup in backups:
+            changed.__dict__.clear()
+            changed.__dict__.update(backup)
+
     """storage methods"""
     def save_record(self, device: HomeAutomationDevice):
         """
-            method used for write a device in the storage, without event
+            method used for write a device in the storage, without event (a part: its whole device is written)
 
                 return:
                     bool
@@ -695,6 +1003,7 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
         success = False
 
         if self.managerIsOpen:
+            device = self.get_multi_device(device.uuid) or device
             record = HomeAutomationDeviceTool.get_device_record(device, self._deviceRecords.get(device.uuid))
 
             if record != {} and self._elementStorage.save_element(record):
@@ -719,7 +1028,9 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
         from classes.events.homeAutomationDeviceEvents.homeAutomationDeviceStateEvents.homeAutomationDeviceReachable import HomeAutomationDeviceReachable
         from classes.events.homeAutomationDeviceEvents.homeAutomationDeviceStateEvents.homeAutomationDeviceUnreachable import HomeAutomationDeviceUnreachable
         from classes.events.homeAutomationDeviceEvents.homeAutomationDeviceOperationEvents.homeAutomationDeviceValueAdded import HomeAutomationDeviceValueAdded
+        from classes.events.homeAutomationDeviceEvents.homeAutomationDeviceOperationEvents.homeAutomationDevicePartAdded import HomeAutomationDevicePartAdded
         from classes.events.homeAutomationDeviceEvents.homeAutomationDeviceOperationEvents.homeAutomationDeviceValueRemoved import HomeAutomationDeviceValueRemoved
+        from classes.events.homeAutomationDeviceEvents.homeAutomationDeviceOperationEvents.homeAutomationDevicePartRemoved import HomeAutomationDevicePartRemoved
         from classes.events.homeAutomationDeviceEvents.homeAutomationDeviceOperationEvents.homeAutomationDeviceButtonPressed import HomeAutomationDeviceButtonPressed
         from classes.events.homeAutomationDeviceEvents.homeAutomationDeviceOperationEvents.homeAutomationDeviceTurnedOn import HomeAutomationDeviceTurnedOn
         from classes.events.homeAutomationDeviceEvents.homeAutomationDeviceOperationEvents.homeAutomationDeviceTurnedOff import HomeAutomationDeviceTurnedOff
@@ -729,12 +1040,21 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
         from classes.events.homeAutomationDeviceValueEvents.homeAutomationDeviceValueOperationEvents.homeAutomationDeviceValueRequestCancelled import HomeAutomationDeviceValueRequestCancelled
         from classes.events.homeAutomationDeviceValueEvents.homeAutomationDeviceValueOperationEvents.homeAutomationDeviceValueConfirmed import HomeAutomationDeviceValueConfirmed
         from classes.events.homeAutomationDeviceValueEvents.homeAutomationDeviceValueOperationEvents.homeAutomationDeviceValueChanged import HomeAutomationDeviceValueChanged
+        from classes.events.protocolDeviceEvents.protocolDeviceOperationEvents.protocolDeviceLinked import ProtocolDeviceLinked
+        from classes.events.protocolDeviceEvents.protocolDeviceOperationEvents.protocolDeviceUnlinked import ProtocolDeviceUnlinked
+        from classes.events.protocolDeviceEvents.protocolDeviceOperationEvents.protocolDeviceInformationChanged import ProtocolDeviceInformationChanged
+        from classes.events.errors.protocolDeviceErrors.protocolDeviceOperationErrors.failedLinkProtocolDevice import FailedLinkProtocolDevice
+        from classes.events.errors.protocolDeviceErrors.protocolDeviceOperationErrors.failedUnlinkProtocolDevice import FailedUnlinkProtocolDevice
+        from classes.events.errors.protocolDeviceErrors.protocolDeviceOperationErrors.failedChangeProtocolDeviceInformation import FailedChangeProtocolDeviceInformation
+        from classes.events.errors.protocolDeviceErrors.protocolDeviceOperationErrors.protocolDeviceNotFound import ProtocolDeviceNotFound
         from classes.events.errors.homeAutomationDeviceErrors.homeAutomationDeviceOperationErrors.homeAutomationDeviceAlreadyExists import HomeAutomationDeviceAlreadyExists
         from classes.events.errors.homeAutomationDeviceErrors.homeAutomationDeviceOperationErrors.homeAutomationDeviceNotFound import HomeAutomationDeviceNotFound
         from classes.events.errors.homeAutomationDeviceErrors.homeAutomationDeviceOperationErrors.homeAutomationDeviceNotReachable import HomeAutomationDeviceNotReachable
         from classes.events.errors.homeAutomationDeviceErrors.homeAutomationDeviceOperationErrors.homeAutomationDeviceValueNotFound import HomeAutomationDeviceValueNotFound
         from classes.events.errors.homeAutomationDeviceErrors.homeAutomationDeviceOperationErrors.failedAddHomeAutomationDeviceValue import FailedAddHomeAutomationDeviceValue
+        from classes.events.errors.homeAutomationDeviceErrors.homeAutomationDeviceOperationErrors.failedAddHomeAutomationDevicePart import FailedAddHomeAutomationDevicePart
         from classes.events.errors.homeAutomationDeviceErrors.homeAutomationDeviceOperationErrors.failedRemoveHomeAutomationDeviceValue import FailedRemoveHomeAutomationDeviceValue
+        from classes.events.errors.homeAutomationDeviceErrors.homeAutomationDeviceOperationErrors.failedRemoveHomeAutomationDevicePart import FailedRemoveHomeAutomationDevicePart
         from classes.events.errors.homeAutomationDeviceErrors.homeAutomationDeviceLifeCycleErrors.failedUpdateHomeAutomationDevice import FailedUpdateHomeAutomationDevice
         from classes.events.errors.homeAutomationDeviceErrors.homeAutomationDeviceStorageErrors.failedLoadHomeAutomationDevice import FailedLoadHomeAutomationDevice
         from classes.events.errors.homeAutomationDeviceErrors.homeAutomationDeviceStorageErrors.failedSaveHomeAutomationDevice import FailedSaveHomeAutomationDevice
@@ -755,6 +1075,8 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
             "unreachable": HomeAutomationDeviceUnreachable,
             "valueAdded": HomeAutomationDeviceValueAdded,
             "valueRemoved": HomeAutomationDeviceValueRemoved,
+            "partAdded": HomeAutomationDevicePartAdded,
+            "partRemoved": HomeAutomationDevicePartRemoved,
             "buttonPressed": HomeAutomationDeviceButtonPressed,
             "turnedOn": HomeAutomationDeviceTurnedOn,
             "turnedOff": HomeAutomationDeviceTurnedOff,
@@ -770,6 +1092,8 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
             "valueNotFound": HomeAutomationDeviceValueNotFound,
             "failedAddValue": FailedAddHomeAutomationDeviceValue,
             "failedRemoveValue": FailedRemoveHomeAutomationDeviceValue,
+            "failedAddPart": FailedAddHomeAutomationDevicePart,
+            "failedRemovePart": FailedRemoveHomeAutomationDevicePart,
             "failedUpdate": FailedUpdateHomeAutomationDevice,
             "failedLoad": FailedLoadHomeAutomationDevice,
             "failedSave": FailedSaveHomeAutomationDevice,
@@ -778,7 +1102,14 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
             "notWritable": HomeAutomationDeviceValueNotWritable,
             "requestNotConform": HomeAutomationDeviceValueRequestNotConform,
             "failedRequest": FailedRequestHomeAutomationDeviceValue,
-            "failedConfirm": FailedConfirmHomeAutomationDeviceValue
+            "failedConfirm": FailedConfirmHomeAutomationDeviceValue,
+            "protocolDeviceLinked": ProtocolDeviceLinked,
+            "protocolDeviceUnlinked": ProtocolDeviceUnlinked,
+            "protocolDeviceInformationChanged": ProtocolDeviceInformationChanged,
+            "failedLinkProtocolDevice": FailedLinkProtocolDevice,
+            "failedUnlinkProtocolDevice": FailedUnlinkProtocolDevice,
+            "failedChangeProtocolDeviceInformation": FailedChangeProtocolDeviceInformation,
+            "protocolDeviceNotFound": ProtocolDeviceNotFound
         }
 
     def get_event_text(self, event: Event):
@@ -790,7 +1121,8 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
                     str
         """
         text = HomeAutomationManager.get_event_text(self, event)
-        name = getattr(event, "targetHomeAutomationDeviceName", "")
+        # an event about a ProtocolDevice has the name of its device in its extraData
+        name = getattr(event, "targetHomeAutomationDeviceName", "") or event.extraData.get("homeAutomationDeviceName", "")
         # the two families of events do not give the same name to the key
         key = getattr(event, "targetHomeAutomationDeviceValueKey", "") or getattr(event, "homeAutomationDeviceValueKey", "")
 
@@ -805,6 +1137,21 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
 
         return text
 
+    def set_event_multi_device(self, event: Event, device: HomeAutomationDevice):
+        """
+            method used for write in the extraData of an event about a part the uuid and the name of its device
+
+                example of extraData:
+                    {"multiDeviceUuid": "...", "multiDeviceName": "double relay"}
+
+                return:
+                    None
+        """
+        multiDevice = self.get_multi_device(device.uuid)
+
+        if multiDevice is not None:
+            event.extraData = {**event.extraData, "multiDeviceUuid": multiDevice.uuid, "multiDeviceName": multiDevice.homeAutomationDeviceName}
+
     def emit_device_event(self, operation: str, device: HomeAutomationDevice = None, subEvent: str = "", valueKey: str = ""):
         """
             method used for create an event about a device and emit it: it is written in the log and given to on_event
@@ -818,9 +1165,28 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
 
         if device is not None:
             event.set_target_from_instance(device)
+            self.set_event_multi_device(event, device)
 
         if valueKey != "":
             event.homeAutomationDeviceValueKey = valueKey
+
+        return self.emit_event(event)
+
+    def emit_protocol_event(self, operation: str, device: HomeAutomationDevice, protocolDevice: ProtocolDevice = None, subEvent: str = "", attributeName: str = "", oldValue: str = "", newValue: str = ""):
+        """
+            method used for create an event about the ProtocolDevice of a device and emit it, its extraData contains the uuid and the name of the device
+
+                example of extraData:
+                    {"homeAutomationDeviceUuid": "...", "homeAutomationDeviceName": "lamp"}
+
+                return:
+                    bool (False if on_event failed)
+        """
+        extraData = {"homeAutomationDeviceUuid": device.uuid, "homeAutomationDeviceName": device.homeAutomationDeviceName}
+        event = self.get_event_classes()[operation](subEvent=subEvent, protocolDeviceAttributeName=attributeName, protocolDeviceOldValue=oldValue, protocolDeviceNewValue=newValue, extraData=extraData, sourceName=self.sourceName, readOnly=False)
+
+        # a bad ProtocolDevice refused by a device is not the target: only its device is known
+        event.set_target_from_instance(protocolDevice)
 
         return self.emit_event(event)
 
@@ -839,6 +1205,7 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
 
         event.set_change(value, oldContent, newContent)
         event.set_device(device)
+        self.set_event_multi_device(event, device)
 
         return self.emit_event(event)
 
@@ -896,6 +1263,7 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
 
         event = self.get_event_classes()["updated"](extraData=changes, sourceName=self.sourceName, readOnly=False)
         event.set_target_from_instance(device)
+        self.set_event_multi_device(event, device)
 
         return self.emit_event(event)
 

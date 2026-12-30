@@ -142,6 +142,17 @@ class Test_homeAutomationDeviceTool_u(DevicesTests, CommonClassTests_u, unittest
         for badRecord in [None, {}, {**record, "uuid": "other"}, {**record, "deviceClassesNames": ["Unknown"]}, {**record, "deviceClassesNames": None}, {**record, "deviceData": {}}, {**record, "deviceData": None}]:
             assert HomeAutomationDeviceTool.build_device(badRecord) is None
 
+    def test_parts(self):
+        relay = Relay(readOnly=False)
+        device = MultiDevice(multiDeviceParts=[relay])
+        assert HomeAutomationDeviceTool.get_device_parts(relay) == HomeAutomationDeviceTool.get_device_parts(None) == []
+        assert HomeAutomationDeviceTool.get_device_parts(MultiDevice(multiDeviceParts=[relay], readOnly=False)) == [relay]
+
+        # an old order must not open a door after a restart, even for a part
+        relay.turn_on()
+        assert HomeAutomationDeviceTool.build_device(HomeAutomationDeviceTool.get_device_record(device)).get_part(relay.uuid).has_waiting_order() == False
+        assert HomeAutomationDeviceTool.build_device(HomeAutomationDeviceTool.get_device_record(device, keepRequests=True)).get_part(relay.uuid).has_waiting_order() == True
+
     def test_find_devices(self):
         lamp, relay = self.create_lamp(), self.create_relay()
         devices = [lamp, relay, None]

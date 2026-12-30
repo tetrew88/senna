@@ -13,6 +13,7 @@ from classes.homeAutomation.homeAutomationDevices.homeAutomationDevice import Ho
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.homeAutomationDeviceValue import HomeAutomationDeviceValue
 from classes.homeAutomation.homeAutomationDevices.sensors.buttonControllers.buttonController import ButtonController
 from classes.homeAutomation.homeAutomationManagers.homeAutomationDeviceManager import HomeAutomationDeviceManager
+from classes.tools.homeAutomationTools.homeAutomationDeviceTool import HomeAutomationDeviceTool
 from classes.events.homeAutomationDeviceEvents.homeAutomationDeviceEvent import HomeAutomationDeviceEvent
 from classes.events.homeAutomationDeviceEvents.homeAutomationDeviceStateEvents.homeAutomationDeviceReachable import HomeAutomationDeviceReachable
 from classes.events.homeAutomationDeviceEvents.homeAutomationDeviceStateEvents.homeAutomationDeviceUnreachable import HomeAutomationDeviceUnreachable
@@ -398,27 +399,51 @@ class HomeAutomationDeviceMonitor(Monitor):
     def get_silence_limit(self, device: HomeAutomationDevice):
         """
             method used for get the duration without sign allowed for a device, written again by a mod which knows its devices
-            (a remote control sleeps between two presses: its silence is normal)
+            (a device which sleeps between two uses, a remote control for example: its silence is normal)
 
                 return:
                     float (in seconds, math.inf: no limit)
         """
         silenceLimit = self.deviceSilenceLimit
+        parts = HomeAutomationDeviceTool.get_device_parts(device)
 
-        if isinstance(device, ButtonController):
+        # a device which only has buttons sleeps too
+        if isinstance(device, ButtonController) or (parts != [] and all(isinstance(part, ButtonController) for part in parts)):
             silenceLimit = math.inf
+
+        protocolDevice = device.homeAutomationDeviceProtocolDevice
+
+        if protocolDevice is not None:
+            if protocolDevice.only_wakes_up_when_used():
+                silenceLimit = math.inf
+
+            # two wake ups missed: the device has a problem
+            elif protocolDevice.wakes_up_alone():
+                silenceLimit = max(silenceLimit, 2 * protocolDevice.protocolDeviceWakeUpInterval + self.deviceAnswerLimit)
 
         return silenceLimit
 
     def get_answer_limit(self, device: HomeAutomationDevice, value: HomeAutomationDeviceValue):
         """
             method used for get the duration given to a device for confirm a value, written again by a mod which knows its devices
-            (example: a radiator with a battery only listens every 5 minutes)
+            (example: a radiator with a battery only listens every 5 minutes, its protocol gives this duration)
 
                 return:
-                    float (in seconds)
+                    float (in seconds, math.inf: no limit)
         """
-        return self.deviceAnswerLimit
+        answerLimit = self.deviceAnswerLimit
+
+        # a part has no ProtocolDevice: the one of its device is used
+        wholeDevice = self.deviceManager.get_multi_device(device.uuid) or device
+        protocolDevice = wholeDevice.homeAutomationDeviceProtocolDevice
+
+        if protocolDevice is not None:
+            if protocolDevice.only_wakes_up_when_used():
+                answerLimit = math.inf
+            elif protocolDevice.wakes_up_alone():
+                answerLimit = protocolDevice.protocolDeviceWakeUpInterval + self.deviceAnswerLimit
+
+        return answerLimit
 
     """device check methods"""
     def run_checks(self, stopRequest: threading.Event):
@@ -563,11 +588,18 @@ class HomeAutomationDeviceMonitor(Monitor):
         """
         success = True
         device = watched["device"]
-        waitingValues = device.get_waiting_values()
         requests = {}
 
-        for value in waitingValues:
-            key = value.homeAutomationDeviceValueKey
+        # the values of the parts of a MultiDevice are asked too: only its silence is common
+        waitingValues = []
+
+        for waitingDevice in [device] + HomeAutomationDeviceTool.get_device_parts(device):
+            for value in waitingDevice.get_waiting_values():
+                waitingValues.append((waitingDevice, value))
+
+        for waitingDevice, value in waitingValues:
+            # two parts can have a value with the same key
+            key = (waitingDevice.uuid, value.homeAutomationDeviceValueKey)
             content = value.homeAutomationDeviceValueRequested
             request = watched["requests"].get(key)
 
@@ -580,15 +612,15 @@ class HomeAutomationDeviceMonitor(Monitor):
         # the requests which are not waiting anymore are forgotten
         watched["requests"] = requests
 
-        for value in waitingValues:
-            request = requests[value.homeAutomationDeviceValueKey]
+        for waitingDevice, value in waitingValues:
+            request = requests[(waitingDevice.uuid, value.homeAutomationDeviceValueKey)]
 
-            if time.monotonic() - request["startTime"] > self.get_answer_limit(device, value):
+            if time.monotonic() - request["startTime"] > self.get_answer_limit(waitingDevice, value):
                 success = False
 
                 if request["isSignaled"] == False:
                     request["isSignaled"] = True
-                    self.emit_request_expired(device, value, request["content"])
+                    self.emit_request_expired(waitingDevice, value, request["content"])
 
         return success
 

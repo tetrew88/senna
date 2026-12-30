@@ -52,6 +52,7 @@ class Relay(Switch):
                 homeAutomationDeviceIsReachable: bool
                 homeAutomationDeviceLastSeenDatetime: datetime
                 homeAutomationDeviceValues: list
+                homeAutomationDeviceProtocolDevice: ProtocolDevice
 
                 relayPulseDuration: float
 
@@ -106,6 +107,9 @@ class Relay(Switch):
                     values informations:
                         homeAutomationDeviceValues: values of the device (brightness, color, internal settings...), in the order of their addition, the list is a copy: use add_value and remove_value for change it (list(HomeAutomationDeviceValue))
 
+                    protocol informations:
+                        homeAutomationDeviceProtocolDevice: what is only useful to the protocol of the device: sleep, firmware, security... (ProtocolDevice, or a daughter like ZwaveDevice (None: nothing is known))
+
                 relay informations:
                     relayPulseDuration: duration in seconds after which the relay must be turned off, 0 if it stays on (float)
 
@@ -147,7 +151,7 @@ class Relay(Switch):
                     __str__: method used for get the text of the class (return: str (NOT_CONFORM_TEXT if the class is not conform))
     """
 
-    def __init__(self, relayPulseDuration: float = 0.0, homeAutomationDeviceName: str = "", homeAutomationDeviceRole: str = "", homeAutomationDeviceDomicileId: str = "", homeAutomationDevicePlaceId: str = "", homeAutomationDeviceProtocolName: str = "", homeAutomationDeviceAddress: str = "", homeAutomationDeviceEngineName: str = "", homeAutomationDeviceManufacturer: str = "", homeAutomationDeviceModel: str = "", homeAutomationDeviceIsReachable: bool = False, homeAutomationDeviceLastSeenDatetime: datetime = None, homeAutomationDeviceValues: list = None, id: int = 0, readOnly: bool = True, classType: str = "Relay", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "Relay", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
+    def __init__(self, relayPulseDuration: float = 0.0, homeAutomationDeviceName: str = "", homeAutomationDeviceRole: str = "", homeAutomationDeviceDomicileId: str = "", homeAutomationDevicePlaceId: str = "", homeAutomationDeviceProtocolName: str = "", homeAutomationDeviceAddress: str = "", homeAutomationDeviceEngineName: str = "", homeAutomationDeviceManufacturer: str = "", homeAutomationDeviceModel: str = "", homeAutomationDeviceIsReachable: bool = False, homeAutomationDeviceLastSeenDatetime: datetime = None, homeAutomationDeviceValues: list = None, homeAutomationDeviceProtocolDevice: ProtocolDevice = None, id: int = 0, readOnly: bool = True, classType: str = "Relay", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "Relay", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             Switch.__init__(self,
                             homeAutomationDeviceName=homeAutomationDeviceName,
@@ -162,6 +166,7 @@ class Relay(Switch):
                             homeAutomationDeviceIsReachable=homeAutomationDeviceIsReachable,
                             homeAutomationDeviceLastSeenDatetime=homeAutomationDeviceLastSeenDatetime,
                             homeAutomationDeviceValues=homeAutomationDeviceValues,
+                            homeAutomationDeviceProtocolDevice=homeAutomationDeviceProtocolDevice,
                             id=id,
                             readOnly=readOnly,
                             classType=classType,

@@ -31,6 +31,8 @@ from classes.messages.message import Message
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDevice import HomeAutomationDevice
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.homeAutomationDeviceNumberValue import HomeAutomationDeviceNumberValue
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.homeAutomationDeviceValue import HomeAutomationDeviceValue
+from classes.homeAutomation.protocolDevices.protocolDevice import ProtocolDevice
+from classes.homeAutomation.protocolDevices.zwaveDevice import ZwaveDevice
 from classes.mods.mod import Mod
 from classes.mods.modManager import ModManager
 from classes.monitors.applicationMonitor import ApplicationMonitor
@@ -2151,6 +2153,41 @@ class HomeAutomationDeviceTarget(MainClassTarget):
     def get_secret_sources(self, directory: str):
         value = HomeAutomationDeviceValue(homeAutomationDeviceValueKey="code", homeAutomationDeviceValueConfirmed="valeur-secrete", homeAutomationDeviceValueIsSecret=True)
         yield HomeAutomationDevice(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, homeAutomationDeviceAddress="198.51.100.7", homeAutomationDeviceValues=[value])
+
+
+"""protocol device"""
+class ProtocolDeviceTarget(MainClassTarget):
+    """
+        target: what a protocol must know about a device, mother of ZwaveDevice
+    """
+    targetClass = ProtocolDevice
+    setTargetMethods = ["set_target_from_instance", "set_target_from_protocolDevice"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetProtocolDeviceProtocolName": "protocolDeviceProtocolName",
+        "targetProtocolDeviceFirmwareVersion": "protocolDeviceFirmwareVersion"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetProtocolDeviceProtocolName": "",
+        "targetProtocolDeviceFirmwareVersion": ""
+    }
+    corruptedAttributes = ["_id", "_protocolDeviceProtocolName", "_protocolDeviceWakeUpInterval"]
+
+    def build_source(self):
+        return ProtocolDevice(**SOURCE_VALUES, protocolDeviceProtocolName="wifi", protocolDeviceFirmwareVersion="1.4")
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), HomeAutomationDevice(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        # the ProtocolDevice is read from its device, after a save and a load
+        device = HomeAutomationDevice(homeAutomationDeviceAddress="12", homeAutomationDeviceProtocolDevice=ZwaveDevice(protocolDeviceFirmwareVersion="2.3"))
+        loadedDevice = HomeAutomationDevice.__init_from_bytes__(device.to_bytes())
+        yield "ProtocolDevice of a loaded device", loadedDevice.homeAutomationDeviceProtocolDevice, {"targetProtocolDeviceProtocolName": "zwave", "targetProtocolDeviceFirmwareVersion": "2.3"}
+
+    def get_secret_sources(self, directory: str):
+        yield ProtocolDevice(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"})
 
 
 """home automation device value"""

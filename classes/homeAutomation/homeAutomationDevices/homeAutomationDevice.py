@@ -12,6 +12,8 @@ from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.hom
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.homeAutomationDeviceChoiceValue import HomeAutomationDeviceChoiceValue
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.homeAutomationDeviceColorValue import HomeAutomationDeviceColorValue
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.homeAutomationDeviceTextValue import HomeAutomationDeviceTextValue
+from classes.homeAutomation.protocolDevices.protocolDevice import ProtocolDevice
+from classes.homeAutomation.protocolDevices.zwaveDevice import ZwaveDevice
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of home automation device"
@@ -19,6 +21,9 @@ BASIC_CLASS_DESCRIPTION = "class mother of all the devices of the domicile"
 
 # classes of values written in the core (the other ones come from the mods)
 CORE_VALUES_CLASSES = (HomeAutomationDeviceValue, HomeAutomationDeviceBooleanValue, HomeAutomationDeviceNumberValue, HomeAutomationDeviceChoiceValue, HomeAutomationDeviceColorValue, HomeAutomationDeviceTextValue)
+
+# classes which describe how a protocol speaks to a device, written in the core (the other ones come from the mods)
+CORE_PROTOCOL_DEVICES_CLASSES = (ProtocolDevice, ZwaveDevice)
 
 class HomeAutomationDevice(MainClass):
     """
@@ -81,6 +86,7 @@ class HomeAutomationDevice(MainClass):
                 homeAutomationDeviceIsReachable: bool
                 homeAutomationDeviceLastSeenDatetime: datetime
                 homeAutomationDeviceValues: list
+                homeAutomationDeviceProtocolDevice: ProtocolDevice
 
             properties:
                 readOnly: allow to know if the class is locked, a locked class can not be modified (bool)
@@ -133,6 +139,9 @@ class HomeAutomationDevice(MainClass):
                     values informations:
                         homeAutomationDeviceValues: values of the device (brightness, color, internal settings...), in the order of their addition, the list is a copy: use add_value and remove_value for change it (list(HomeAutomationDeviceValue))
 
+                    protocol informations:
+                        homeAutomationDeviceProtocolDevice: what is only useful to the protocol of the device: sleep, firmware, security... (ProtocolDevice, or a daughter like ZwaveDevice (None: nothing is known))
+
                 extra:
                     description: description of the element (str)
                     extraData: used for store extra data of the element, the keys must be str (dict)
@@ -158,6 +167,7 @@ class HomeAutomationDevice(MainClass):
                     create_basic_values: method used for create the values that all the devices of the class have, written again by the daughters (return: list(HomeAutomationDeviceValue))
                     add_missing_values: method used for complete a list of values with the basic ones that it does not have (return: list(HomeAutomationDeviceValue))
                     get_value_class: method used for get a class of value from its name (return: class (None if the name is unknown))
+                    get_protocol_device_class: method used for get a class of ProtocolDevice from its name (return: class (None if the name is unknown))
                     get_value_classes_names: method used for get the name of the class of a value, then the names of its mothers (return: list(str))
                     get_hidden_attributes_names: method used for get the names of the attributes which are never written in an event (return: list(str))
                     get_restored_attributes_names: method used for get the names of the attributes which are not given to the __init__ by __init_from_dict__ (return: list(str))
@@ -178,6 +188,8 @@ class HomeAutomationDevice(MainClass):
                     check_homeAutomationDeviceIsReachable_conformity: method used for check the conformity of the homeAutomationDeviceIsReachable attribute (return: bool)
                     check_homeAutomationDeviceLastSeenDatetime_conformity: method used for check the conformity of the homeAutomationDeviceLastSeenDatetime attribute (return: bool)
                     check_homeAutomationDeviceValues_conformity: method used for check the conformity of the homeAutomationDeviceValues attribute (return: bool)
+                    check_homeAutomationDeviceProtocolDevice_conformity: method used for check the conformity of the homeAutomationDeviceProtocolDevice attribute (return: bool)
+                    check_protocol_device_conformity: method used for check if a ProtocolDevice can describe this device: same protocol, and an address that the protocol accepts (return: bool)
                     check_attributes_conformity: method used for check the conformity of all attributes of the class (return: bool)
 
                 state methods:
@@ -210,8 +222,13 @@ class HomeAutomationDevice(MainClass):
                     set_reachable: method used for note that the device answers, now (return: bool (False if the class is locked))
                     set_unreachable: method used for note that the device does not answer anymore (return: bool (False if the class is locked))
 
+                protocol methods:
+                    link_protocol_device: method used for write the ProtocolDevice of the device: a device without protocol takes its protocol (return: None)
+                    get_protocol_device_record: method used by to_dict for get the ProtocolDevice and the names of its classes (return: dict (None if there is no ProtocolDevice))
+
                 restore methods:
                     restore_informations: method used for restore the saved datetime and the saved values of the device, called by __init_from_dict__ (return: bool)
+                    restore_protocol_device: method used for build again the ProtocolDevice from its record (return: bool)
                     restore_values: method used for build again the values from their data (return: bool)
                     restore_value: method used for build again one value, with the first of its classes which is known (return: HomeAutomationDeviceValue)
 
@@ -232,7 +249,7 @@ class HomeAutomationDevice(MainClass):
             (a value has its own readOnly: a locked value can not be asked, even if the device is not locked)
     """
 
-    def __init__(self, homeAutomationDeviceName: str = "", homeAutomationDeviceRole: str = "", homeAutomationDeviceDomicileId: str = "", homeAutomationDevicePlaceId: str = "", homeAutomationDeviceProtocolName: str = "", homeAutomationDeviceAddress: str = "", homeAutomationDeviceEngineName: str = "", homeAutomationDeviceManufacturer: str = "", homeAutomationDeviceModel: str = "", homeAutomationDeviceIsReachable: bool = False, homeAutomationDeviceLastSeenDatetime: datetime = None, homeAutomationDeviceValues: list = None, id: int = 0, readOnly: bool = True, classType: str = "HomeAutomationDevice", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "HomeAutomationDevice", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
+    def __init__(self, homeAutomationDeviceName: str = "", homeAutomationDeviceRole: str = "", homeAutomationDeviceDomicileId: str = "", homeAutomationDevicePlaceId: str = "", homeAutomationDeviceProtocolName: str = "", homeAutomationDeviceAddress: str = "", homeAutomationDeviceEngineName: str = "", homeAutomationDeviceManufacturer: str = "", homeAutomationDeviceModel: str = "", homeAutomationDeviceIsReachable: bool = False, homeAutomationDeviceLastSeenDatetime: datetime = None, homeAutomationDeviceValues: list = None, homeAutomationDeviceProtocolDevice: ProtocolDevice = None, id: int = 0, readOnly: bool = True, classType: str = "HomeAutomationDevice", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "HomeAutomationDevice", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             MainClass.__init__(self,
                                id=id,
@@ -312,6 +329,15 @@ class HomeAutomationDevice(MainClass):
                     raise TypeError("homeAutomationDeviceRole must be a short text without invisible character")
             else:
                 raise TypeError("homeAutomationDeviceName must be a short text without invisible character")
+
+            # last attribute: it must agree with the protocol and with the address of the device
+            self._homeAutomationDeviceProtocolDevice = None
+            self._unknownProtocolDeviceRecord = {}
+
+            if self.check_protocol_device_conformity(homeAutomationDeviceProtocolDevice):
+                self.link_protocol_device(homeAutomationDeviceProtocolDevice)
+            else:
+                raise TypeError("homeAutomationDeviceProtocolDevice must be None or a conform ProtocolDevice of the protocol of the device")
 
         except Exception as error:
             raise error
@@ -493,7 +519,30 @@ class HomeAutomationDevice(MainClass):
                 return:
                     list(str)
         """
-        return ["homeAutomationDeviceLastSeenDatetime", "homeAutomationDeviceValues"]
+        return ["homeAutomationDeviceLastSeenDatetime", "homeAutomationDeviceValues", "homeAutomationDeviceProtocolDevice"]
+
+    @staticmethod
+    def get_protocol_device_class(protocolDeviceClassName: str):
+        """
+            method used for get a class of ProtocolDevice from its name: ProtocolDevice, or one of its daughters
+            (a daughter written by a mod is found as soon as the mod is loaded)
+
+                return:
+                    class (None if the name is unknown)
+        """
+        protocolDeviceClass = None
+        classesToSearch = [ProtocolDevice]
+
+        while classesToSearch != [] and protocolDeviceClass is None:
+            currentClass = classesToSearch.pop(0)
+
+            if currentClass.__name__ == protocolDeviceClassName:
+                protocolDeviceClass = currentClass
+            else:
+                # __subclasses__: gives the direct daughters of a class, their own daughters are searched after
+                classesToSearch = classesToSearch + currentClass.__subclasses__()
+
+        return protocolDeviceClass
 
     ###Properties###
     @property
@@ -694,6 +743,25 @@ class HomeAutomationDevice(MainClass):
         else:
             raise PermissionError("readOnly class")
 
+    @property
+    def homeAutomationDeviceProtocolDevice(self):
+        # locked device: a copy is given, its modification has no effect on the device
+        if self.readOnly:
+            return copy.deepcopy(self._homeAutomationDeviceProtocolDevice)
+
+        return self._homeAutomationDeviceProtocolDevice
+
+    @homeAutomationDeviceProtocolDevice.setter
+    def homeAutomationDeviceProtocolDevice(self, value):
+        if self.readOnly == False:
+            if self.check_protocol_device_conformity(value):
+                self.link_protocol_device(value)
+                self.update_update_informations()
+            else:
+                raise TypeError("homeAutomationDeviceProtocolDevice must be None or a conform ProtocolDevice of the protocol of the device")
+        else:
+            raise PermissionError("readOnly class")
+
     ###methods###
     """check methods"""
     def check_homeAutomationDeviceName_conformity(self):
@@ -864,6 +932,35 @@ class HomeAutomationDevice(MainClass):
 
         return homeAutomationDeviceValuesIsConform
 
+    def check_homeAutomationDeviceProtocolDevice_conformity(self):
+        """
+            method used for check the homeAutomationDeviceProtocolDevice attribute conformity
+
+                return:
+                    bool
+        """
+        return self.check_protocol_device_conformity(self._homeAutomationDeviceProtocolDevice)
+
+    def check_protocol_device_conformity(self, protocolDevice):
+        """
+            method used for check if a ProtocolDevice can describe this device: same protocol, and an address that the protocol accepts
+            (a device whose protocol or address is not known yet accepts all of them)
+
+                return:
+                    bool (True for None: nothing is known)
+        """
+        isConform = False
+
+        if protocolDevice is None:
+            isConform = True
+
+        elif self.check_attribute_type_conformity(protocolDevice, ProtocolDevice) and protocolDevice.check_conformity():
+            if self._homeAutomationDeviceProtocolName in ["", protocolDevice.protocolDeviceProtocolName]:
+                if self._homeAutomationDeviceAddress == "" or protocolDevice.check_device_address_conformity(self._homeAutomationDeviceAddress):
+                    isConform = True
+
+        return isConform
+
     def check_attributes_conformity(self):
         """
             method used for check the conformity of all attributes of the class
@@ -880,7 +977,8 @@ class HomeAutomationDevice(MainClass):
                     and self.check_homeAutomationDeviceEngineName_conformity() and self.check_homeAutomationDeviceManufacturer_conformity()
                     and self.check_homeAutomationDeviceModel_conformity() and self.check_homeAutomationDeviceIsReachable_conformity()
                     and self.check_homeAutomationDeviceLastSeenDatetime_conformity()
-                    and self.check_homeAutomationDeviceValues_conformity()):
+                    and self.check_homeAutomationDeviceValues_conformity()
+                    and self.check_homeAutomationDeviceProtocolDevice_conformity()):
                 attributesAreConform = True
 
         return attributesAreConform
@@ -1144,6 +1242,46 @@ class HomeAutomationDevice(MainClass):
 
         return success
 
+    """protocol methods"""
+    def link_protocol_device(self, protocolDevice: ProtocolDevice):
+        """
+            method used for write the ProtocolDevice of the device: a device without protocol takes its protocol
+
+                return:
+                    None
+        """
+        self._homeAutomationDeviceProtocolDevice = protocolDevice
+        self._unknownProtocolDeviceRecord = {}
+
+        if protocolDevice is not None and self._homeAutomationDeviceProtocolName == "":
+            self._homeAutomationDeviceProtocolName = protocolDevice.protocolDeviceProtocolName
+
+    def get_protocol_device_record(self, excludeChecksum: bool = False):
+        """
+            method used by to_dict for get the ProtocolDevice and the names of its classes
+
+                return:
+                    dict (None if there is no ProtocolDevice)
+        """
+        record = None
+        protocolDevice = self._homeAutomationDeviceProtocolDevice
+
+        if protocolDevice is not None:
+            classesNames = [currentClass.__name__ for currentClass in type(protocolDevice).__mro__ if issubclass(currentClass, ProtocolDevice)]
+            protocolDeviceData = protocolDevice.to_dict(excludeChecksum)
+
+            # class of a mod loaded with a mother of its class: nothing of the mod is lost
+            if classesNames[0] in self._unknownProtocolDeviceRecord.get("protocolDeviceClassesNames", []):
+                classesNames = self._unknownProtocolDeviceRecord["protocolDeviceClassesNames"].copy()
+                protocolDeviceData = {**self._unknownProtocolDeviceRecord["protocolDeviceData"], **protocolDeviceData}
+
+            record = {
+                "protocolDeviceClassesNames": classesNames,
+                "protocolDeviceData": protocolDeviceData
+            }
+
+        return record
+
     """restore methods"""
     def restore_informations(self, data: dict):
         """
@@ -1163,7 +1301,53 @@ class HomeAutomationDevice(MainClass):
 
         self._homeAutomationDeviceLastSeenDatetime = lastSeenDatetime
 
-        return self.restore_values(data["homeAutomationDeviceValues"])
+        self.restore_values(data["homeAutomationDeviceValues"])
+
+        return self.restore_protocol_device(data["homeAutomationDeviceProtocolDevice"])
+
+    def restore_protocol_device(self, record: dict):
+        """
+            method used for build again the ProtocolDevice from its record, with the first of its classes which is known, an exception is raised if a data is bad
+            (the class of a mod which is disabled, or which fails, is replaced by its mother: a mod must not prevent the device from being loaded)
+
+                return:
+                    bool
+        """
+        protocolDevice = None
+        classesNames = []
+
+        if record is not None:
+            classesNames = record["protocolDeviceClassesNames"]
+
+            if self.check_attribute_type_conformity(classesNames, list) == False:
+                raise TypeError("protocolDeviceClassesNames must be list of str")
+
+            for className in classesNames:
+                protocolDeviceClass = self.get_protocol_device_class(className)
+
+                if protocolDeviceClass is not None:
+                    try:
+                        protocolDevice = protocolDeviceClass.__init_from_dict__(record["protocolDeviceData"])
+                    except Exception as error:
+                        # a class of the core refuses only bad data: its mother must not hide the problem
+                        if protocolDeviceClass in CORE_PROTOCOL_DEVICES_CLASSES:
+                            raise error
+
+                if protocolDevice is not None:
+                    break
+
+            if protocolDevice is None:
+                raise ValueError("class of the ProtocolDevice is unknown")
+
+        if self.check_protocol_device_conformity(protocolDevice) == False:
+            raise TypeError("homeAutomationDeviceProtocolDevice must be None or a conform ProtocolDevice of the protocol of the device")
+
+        self.link_protocol_device(protocolDevice)
+
+        if protocolDevice is not None and type(protocolDevice).__name__ != classesNames[0]:
+            self._unknownProtocolDeviceRecord = copy.deepcopy(record)
+
+        return True
 
     def restore_values(self, valuesData: list):
         """
@@ -1291,6 +1475,11 @@ class HomeAutomationDevice(MainClass):
                     else:
                         pass
 
+                # after the other ones: it must agree with the new protocol and the new address
+                if "homeAutomationDeviceProtocolDevice" in updateData:
+                    self.homeAutomationDeviceProtocolDevice = updateData["homeAutomationDeviceProtocolDevice"]
+                    success = True
+
                 # the mother updates its own attributes
                 if MainClass.update(self, updateData):
                     success = True
@@ -1337,7 +1526,8 @@ class HomeAutomationDevice(MainClass):
                     'homeAutomationDeviceModel': self.homeAutomationDeviceModel,
                     'homeAutomationDeviceIsReachable': self.homeAutomationDeviceIsReachable,
                     'homeAutomationDeviceLastSeenDatetimeIsoFormat': self.homeAutomationDeviceLastSeenDatetimeIsoFormat,
-                    'homeAutomationDeviceValues': homeAutomationDeviceValues
+                    'homeAutomationDeviceValues': homeAutomationDeviceValues,
+                    'homeAutomationDeviceProtocolDevice': self.get_protocol_device_record(excludeChecksum)
                 }
 
                 # add the attributes of the mother
@@ -1404,6 +1594,7 @@ class HomeAutomationDevice(MainClass):
                 homeAutomationDeviceModel: {self.homeAutomationDeviceModel}\n\
                 homeAutomationDeviceIsReachable: {self.homeAutomationDeviceIsReachable}\n\
                 homeAutomationDeviceLastSeenDatetimeIsoFormat: {self.homeAutomationDeviceLastSeenDatetimeIsoFormat}\n\
-                homeAutomationDeviceValues: {[value.homeAutomationDeviceValueKey for value in self._homeAutomationDeviceValues]}\n")
+                homeAutomationDeviceValues: {[value.homeAutomationDeviceValueKey for value in self._homeAutomationDeviceValues]}\n\
+                homeAutomationDeviceProtocolDevice: {type(self._homeAutomationDeviceProtocolDevice).__name__}\n")
         else:
             return NOT_CONFORM_TEXT

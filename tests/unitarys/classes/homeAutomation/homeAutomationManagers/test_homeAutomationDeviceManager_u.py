@@ -6,6 +6,9 @@ from unittest import mock
 from globalValues import BUTTON_SHORT_PRESS
 from classes.homeAutomation.homeAutomationDevices.actuators.lightControllers.lightBulb import LightBulb
 from classes.homeAutomation.homeAutomationDevices.sensors.buttonControllers.remoteController import RemoteController
+from classes.homeAutomation.homeAutomationDevices.actuators.switches.relay import Relay
+from classes.homeAutomation.homeAutomationDevices.multiDevices.multiDevice import MultiDevice
+from classes.homeAutomation.protocolDevices.zwaveDevice import ZwaveDevice
 from classes.homeAutomation.homeAutomationManagers.homeAutomationDeviceManager import *
 from tests.commons.commonClassTests_u import *
 from tests.commons.testHelpers.testDevices import *
@@ -303,6 +306,149 @@ class Test_homeAutomationDeviceManager_u(DevicesTests, CommonClassTests_u, unitt
         with mock.patch.object(self.lamp, "get_state_events", return_value=["turnedOn"]), mock.patch.object(self.manager, "emit_event", return_value=False):
             assert self.manager.emit_state_events(self.lamp, self.lamp.get_value("brightness"), None) == False
             assert self.manager.confirm_value(self.lamp.uuid, "brightness", 5) == True
+
+    def create_double_relay(self):
+        """
+            method used for add to the manager a device with two relays
+        """
+        self.kitchen = Relay(homeAutomationDeviceName="kitchen", readOnly=False)
+        self.hall = Relay(homeAutomationDeviceName="hall", readOnly=False)
+        self.double = MultiDevice(multiDeviceParts=[self.kitchen, self.hall], homeAutomationDeviceName="double relay", homeAutomationDevicePlaceId="cupboard", homeAutomationDeviceProtocolName="zwave", homeAutomationDeviceAddress="12", readOnly=False)
+        assert self.manager.add_device(self.double) == self.manager.set_device_reachable(self.hall.uuid) == True
+        self.get_events_names()
+
+    def test_search_parts(self):
+        self.create_double_relay()
+        assert (self.manager.get_device(self.hall.uuid) is self.hall, self.manager.get_multi_device(self.hall.uuid) is self.double) == (True, True)
+        assert (self.manager.get_multi_device(self.double.uuid), self.manager.get_multi_device("unknown")) == (None, None)
+        # only one real device
+        assert self.manager.devicesCount == len(self.manager.get_devices()) == 3
+        assert self.manager.get_devices_and_parts() == [self.relay, self.double, self.hall, self.kitchen, self.lamp]
+        assert self.manager.find_devices({"homeAutomationDeviceProtocolName": "zwave", "homeAutomationDevicePlaceId": "cupboard"}) == [self.double, self.hall, self.kitchen]
+
+    def test_values_of_a_part(self):
+        self.create_double_relay()
+        assert self.manager.request_value(self.hall.uuid, "on", True) == True
+        assert self.manager.get_waiting_devices("zwave") == [self.hall]
+        event = self.receivedEvents[-1]
+        assert (event.targetHomeAutomationDeviceUuid, event.extraData) == (self.hall.uuid, {"multiDeviceUuid": self.double.uuid, "multiDeviceName": "double relay"})
+
+        # a part gives a sign: the whole device answers, with only one event
+        assert self.manager.set_device_unreachable(self.double.uuid) == True
+        assert self.kitchen.homeAutomationDeviceIsReachable == False
+        assert self.manager.confirm_value(self.hall.uuid, "on", True) == True
+        assert self.double.homeAutomationDeviceIsReachable == self.kitchen.homeAutomationDeviceIsReachable == True
+        assert self.get_events_names() == ["HomeAutomationDeviceValueRequested", "HomeAutomationDeviceUnreachable", "HomeAutomationDeviceReachable", "HomeAutomationDeviceValueConfirmed", "HomeAutomationDeviceTurnedOn"]
+        assert self.manager.set_device_unreachable(self.hall.uuid) == True
+        assert self.double.homeAutomationDeviceIsReachable == False
+
+        # the device is disabled: its parts too
+        self.manager.set_device_reachable(self.double.uuid)
+        assert self.manager.update_device(self.double.uuid, {"isActive": False}) == True
+        self.get_events_names()
+        assert self.manager.request_value(self.hall.uuid, "on", False) == False
+        assert self.get_events_names() == ["FailedRequestHomeAutomationDeviceValue"]
+
+    def test_update_a_part(self):
+        self.create_double_relay()
+        assert self.manager.update_device(self.hall.uuid, {"homeAutomationDeviceName": "stairs", "homeAutomationDeviceProtocolName": "gpio"}) == True
+        # the protocol is the one of the real device
+        assert (self.hall.homeAutomationDeviceName, self.hall.homeAutomationDeviceProtocolName) == ("stairs", "zwave")
+        assert self.receivedEvents[-1].extraData["multiDeviceName"] == "double relay"
+        assert self.get_events_names() == ["HomeAutomationDeviceUpdated"]
+
+        # refused change: the parts take back their informations too
+        with mock.patch.object(self.manager, "save_record", return_value=False):
+            assert self.manager.update_device(self.double.uuid, {"homeAutomationDevicePlaceId": "garage"}) == False
+        assert self.double.homeAutomationDevicePlaceId == self.hall.homeAutomationDevicePlaceId == "cupboard"
+
+        assert self.manager.update_device(self.double.uuid, {"multiDeviceParts": [self.hall, self.lamp]}) == False
+        assert self.receivedEvents[-1].subEvent == "part already known"
+        assert self.double.multiDeviceParts == [self.kitchen, self.hall]
+
+    def test_add_and_remove_part(self):
+        self.create_double_relay()
+        bulb = LightBulb(homeAutomationDeviceName="bulb", readOnly=False)
+        assert self.manager.add_part(self.double.uuid, bulb) == True
+        assert (self.receivedEvents[-1].subEvent, bulb.homeAutomationDeviceProtocolName) == ("bulb", "zwave")
+        assert self.manager.remove_part(self.double.uuid, bulb.uuid) == True
+        assert self.receivedEvents[-1].subEvent == "bulb"
+        # a part is removed from its device, the device stays
+        assert self.manager.remove_device(self.kitchen.uuid) == True
+        assert (self.double.multiDeviceParts, self.manager.devicesCount) == ([self.hall], 3)
+        assert self.get_events_names() == ["HomeAutomationDevicePartAdded", "HomeAutomationDevicePartRemoved", "HomeAutomationDevicePartRemoved"]
+
+    def test_add_and_remove_part_refused(self):
+        self.create_double_relay()
+        for deviceUuid, part, failure in [(self.lamp.uuid, Relay(), "not a multi device"), (self.double.uuid, "bad", "part not conform"), (self.double.uuid, self.lamp, "part already known"), (self.double.uuid, self.hall, "part already known"), (self.double.uuid, MultiDevice(), "part not accepted, or device locked")]:
+            assert self.manager.add_part(deviceUuid, part) == False
+            assert self.receivedEvents[-1].subEvent == failure
+        for deviceUuid, partUuid in [(self.lamp.uuid, "unknown"), (self.double.uuid, "unknown"), (self.double.uuid, self.double.uuid)]:
+            assert self.manager.remove_part(deviceUuid, partUuid) == False
+            assert self.receivedEvents[-1].subEvent == "part unknown"
+
+        with mock.patch.object(self.manager, "save_record", return_value=False):
+            assert self.manager.add_part(self.double.uuid, Relay()) == self.manager.remove_part(self.double.uuid, self.hall.uuid) == False
+        assert self.double.multiDeviceParts == [self.kitchen, self.hall]
+        self.double.lock()
+        assert self.manager.remove_part(self.double.uuid, self.hall.uuid) == False
+        assert self.receivedEvents[-1].subEvent == "device locked"
+        assert set(self.get_events_names()) == {"FailedAddHomeAutomationDevicePart", "FailedRemoveHomeAutomationDevicePart"}
+
+        assert self.manager.add_part("unknown", Relay()) == self.manager.remove_part("unknown", "unknown") == False
+        assert self.get_events_names() == ["HomeAutomationDeviceNotFound"] * 2
+
+        # a known device can not come back inside another one
+        assert self.manager.add_device(MultiDevice(multiDeviceParts=[self.hall], readOnly=False)) == self.manager.add_device(self.hall) == False
+        assert self.get_events_names() == ["HomeAutomationDeviceAlreadyExists"] * 2
+
+    def test_set_protocol_device(self):
+        zwaveDevice = ZwaveDevice(readOnly=False)
+        double = MultiDevice(multiDeviceParts=[Relay()], homeAutomationDeviceName="double relay", readOnly=False)
+        assert self.manager.add_device(double) == True
+        assert self.manager.set_protocol_device(double.uuid, zwaveDevice) == True
+        # the device and its parts take the protocol
+        assert double.homeAutomationDeviceProtocolName == double.multiDeviceParts[0].homeAutomationDeviceProtocolName == "zwave"
+        event = self.receivedEvents[-1]
+        assert (event.targetProtocolDeviceProtocolName, event.extraData) == ("zwave", {"homeAutomationDeviceUuid": double.uuid, "homeAutomationDeviceName": "double relay"})
+        assert self.manager.get_event_text(event) == "protocol device linked: double relay"
+
+        assert self.manager.set_protocol_device(double.uuid, ZwaveDevice()) == self.manager.set_protocol_device(double.uuid, None) == True
+        assert double.homeAutomationDeviceProtocolDevice is None
+        assert self.get_events_names() == ["HomeAutomationDeviceRegistered", "ProtocolDeviceLinked", "ProtocolDeviceUnlinked", "ProtocolDeviceLinked", "ProtocolDeviceUnlinked"]
+
+        part = double.multiDeviceParts[0]
+        for deviceUuid, protocolDevice, failure in [(part.uuid, ZwaveDevice(), "part of a device"), (self.relay.uuid, ZwaveDevice(), "TypeError"), (self.relay.uuid, "bad", "TypeError")]:
+            assert self.manager.set_protocol_device(deviceUuid, protocolDevice) == False
+            assert self.receivedEvents[-1].subEvent == failure
+        with mock.patch.object(self.manager, "save_record", return_value=False):
+            assert self.manager.set_protocol_device(double.uuid, ZwaveDevice()) == self.manager.set_protocol_device(double.uuid, None) == False
+        assert double.homeAutomationDeviceProtocolDevice is None
+        assert self.get_events_names() == ["FailedLinkProtocolDevice"] * 4 + ["FailedUnlinkProtocolDevice"]
+        assert self.manager.set_protocol_device("unknown", None) == False
+
+    def test_update_protocol_device(self):
+        zwaveDevice = ZwaveDevice(readOnly=False)
+        assert self.manager.update_protocol_device(self.relay.uuid, {}) == self.manager.update_protocol_device("unknown", {}) == False
+        assert self.get_events_names() == ["ProtocolDeviceNotFound", "HomeAutomationDeviceNotFound"]
+
+        device = Relay(homeAutomationDeviceName="hall", homeAutomationDeviceProtocolDevice=zwaveDevice, readOnly=False)
+        assert self.manager.add_device(device) == True
+        self.get_events_names()
+        # one event for each information which really changes, never for a free content
+        assert self.manager.update_protocol_device(device.uuid, {"protocolDeviceIsListening": False, "protocolDeviceWakeUpInterval": 3600, "zwaveEndpointsCount": 0, "extraData": {"note": "secret"}}) == True
+        assert [(event.protocolDeviceAttributeName, event.protocolDeviceOldValue, event.protocolDeviceNewValue) for event in self.receivedEvents] == [("protocolDeviceIsListening", "True", "False"), ("protocolDeviceWakeUpInterval", "0.0", "3600.0")]
+        self.get_events_names()
+
+        for updateData, failure in [({"protocolDeviceIsListening": True, "zwaveEndpointsCount": -1}, "TypeError"), ({}, "value not conform")]:
+            assert self.manager.update_protocol_device(device.uuid, updateData) == False
+            assert (self.receivedEvents[-1].subEvent, zwaveDevice.protocolDeviceIsListening) == (failure, False)
+        with mock.patch.object(self.manager, "save_record", return_value=False):
+            assert self.manager.update_protocol_device(device.uuid, {"protocolDeviceIsListening": True}) == False
+        device.lock()
+        assert self.manager.update_protocol_device(device.uuid, {"protocolDeviceIsListening": True}) == False
+        assert (self.receivedEvents[-1].subEvent, zwaveDevice.protocolDeviceIsListening) == ("device locked", False)
+        assert self.get_events_names() == ["FailedChangeProtocolDeviceInformation"] * 4
 
     def test_reachability(self):
         assert self.manager.set_device_reachable(self.lamp.uuid) == True

@@ -44,6 +44,7 @@ class Sensor(HomeAutomationDevice):
                 homeAutomationDeviceIsReachable: bool
                 homeAutomationDeviceLastSeenDatetime: datetime
                 homeAutomationDeviceValues: list
+                homeAutomationDeviceProtocolDevice: ProtocolDevice
 
             properties:
                 readOnly: allow to know if the class is locked, a locked class can not be modified (bool)
@@ -96,6 +97,9 @@ class Sensor(HomeAutomationDevice):
                     values informations:
                         homeAutomationDeviceValues: values of the device (brightness, color, internal settings...), in the order of their addition, the list is a copy: use add_value and remove_value for change it (list(HomeAutomationDeviceValue))
 
+                    protocol informations:
+                        homeAutomationDeviceProtocolDevice: what is only useful to the protocol of the device: sleep, firmware, security... (ProtocolDevice, or a daughter like ZwaveDevice (None: nothing is known))
+
                 extra:
                     description: description of the element (str)
                     extraData: used for store extra data of the element, the keys must be str (dict)
@@ -120,7 +124,7 @@ class Sensor(HomeAutomationDevice):
                     is_recent: method used for know if the sensor gave a sign since a duration, in seconds: an old measure can be false (return: bool (False if the sensor was never seen))
     """
 
-    def __init__(self, homeAutomationDeviceName: str = "", homeAutomationDeviceRole: str = "", homeAutomationDeviceDomicileId: str = "", homeAutomationDevicePlaceId: str = "", homeAutomationDeviceProtocolName: str = "", homeAutomationDeviceAddress: str = "", homeAutomationDeviceEngineName: str = "", homeAutomationDeviceManufacturer: str = "", homeAutomationDeviceModel: str = "", homeAutomationDeviceIsReachable: bool = False, homeAutomationDeviceLastSeenDatetime: datetime = None, homeAutomationDeviceValues: list = None, id: int = 0, readOnly: bool = True, classType: str = "Sensor", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "Sensor", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
+    def __init__(self, homeAutomationDeviceName: str = "", homeAutomationDeviceRole: str = "", homeAutomationDeviceDomicileId: str = "", homeAutomationDevicePlaceId: str = "", homeAutomationDeviceProtocolName: str = "", homeAutomationDeviceAddress: str = "", homeAutomationDeviceEngineName: str = "", homeAutomationDeviceManufacturer: str = "", homeAutomationDeviceModel: str = "", homeAutomationDeviceIsReachable: bool = False, homeAutomationDeviceLastSeenDatetime: datetime = None, homeAutomationDeviceValues: list = None, homeAutomationDeviceProtocolDevice: ProtocolDevice = None, id: int = 0, readOnly: bool = True, classType: str = "Sensor", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "Sensor", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             HomeAutomationDevice.__init__(self,
                                           homeAutomationDeviceName=homeAutomationDeviceName,
@@ -135,6 +139,7 @@ class Sensor(HomeAutomationDevice):
                                           homeAutomationDeviceIsReachable=homeAutomationDeviceIsReachable,
                                           homeAutomationDeviceLastSeenDatetime=homeAutomationDeviceLastSeenDatetime,
                                           homeAutomationDeviceValues=homeAutomationDeviceValues,
+                                          homeAutomationDeviceProtocolDevice=homeAutomationDeviceProtocolDevice,
                                           id=id,
                                           readOnly=readOnly,
                                           classType=classType,

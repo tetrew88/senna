@@ -94,3 +94,23 @@ BUTTON_GESTURES_CHOICES = [
     {"value": BUTTON_SWIPE_DOWN, "name": "swipe down"}
 ]
 BUTTON_GESTURES = [choice["value"] for choice in BUTTON_GESTURES_CHOICES]
+
+# names of the protocols written in the core (a mod can add its own ones: any other text is accepted)
+HOME_AUTOMATION_PROTOCOL_ZWAVE = "zwave"
+
+# Z-Wave: numbers of the devices of a network (the ones between the two ranges are reserved, the second range is Z-Wave Long Range)
+MAX_ZWAVE_NODE_ID = 232
+MIN_ZWAVE_LONG_RANGE_NODE_ID = 256
+MAX_ZWAVE_LONG_RANGE_NODE_ID = 4000
+
+# Z-Wave: maximum number of endpoints of a device, and maximum value of the numbers of its manufacturer and of its model
+MAX_ZWAVE_ENDPOINTS = 127
+MAX_ZWAVE_IDENTIFIER = 65535
+
+# Z-Wave: security of the messages of a device, "" if it is unknown. Never the keys: they stay in the program which controls the network
+ZWAVE_SECURITY_NONE = "none"
+ZWAVE_SECURITY_S0 = "s0"
+ZWAVE_SECURITY_S2_UNAUTHENTICATED = "s2Unauthenticated"
+ZWAVE_SECURITY_S2_AUTHENTICATED = "s2Authenticated"
+ZWAVE_SECURITY_S2_ACCESS_CONTROL = "s2AccessControl"
+ZWAVE_SECURITY_CLASSES = [ZWAVE_SECURITY_NONE, ZWAVE_SECURITY_S0, ZWAVE_SECURITY_S2_UNAUTHENTICATED, ZWAVE_SECURITY_S2_AUTHENTICATED, ZWAVE_SECURITY_S2_ACCESS_CONTROL]

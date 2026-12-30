@@ -718,7 +718,7 @@ get_silence_limit(device: HomeAutomationDevice)
 
 ```text
 get the duration without sign allowed for a device, written again by a mod which knows its devices
-(a remote control sleeps between two presses: its silence is normal)
+(a device which sleeps between two uses, a remote control for example: its silence is normal)
 ```
 
 Renvoie : float (in seconds, math.inf: no limit)
@@ -731,10 +731,10 @@ get_answer_limit(device: HomeAutomationDevice, value: HomeAutomationDeviceValue)
 
 ```text
 get the duration given to a device for confirm a value, written again by a mod which knows its devices
-(example: a radiator with a battery only listens every 5 minutes)
+(example: a radiator with a battery only listens every 5 minutes, its protocol gives this duration)
 ```
 
-Renvoie : float (in seconds)
+Renvoie : float (in seconds, math.inf: no limit)
 
 #### `check_devices`
 

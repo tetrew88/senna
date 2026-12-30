@@ -56,6 +56,7 @@ class RgbLedStrip(LedStrip, RgbLightController):
                 homeAutomationDeviceIsReachable: bool
                 homeAutomationDeviceLastSeenDatetime: datetime
                 homeAutomationDeviceValues: list
+                homeAutomationDeviceProtocolDevice: ProtocolDevice
 
                 ledStripLength: float
                 ledStripLedCount: int
@@ -111,6 +112,9 @@ class RgbLedStrip(LedStrip, RgbLightController):
                     values informations:
                         homeAutomationDeviceValues: values of the device (brightness, color, internal settings...), in the order of their addition, the list is a copy: use add_value and remove_value for change it (list(HomeAutomationDeviceValue))
 
+                    protocol informations:
+                        homeAutomationDeviceProtocolDevice: what is only useful to the protocol of the device: sleep, firmware, security... (ProtocolDevice, or a daughter like ZwaveDevice (None: nothing is known))
+
                 rgb led strip informations:
                     ledStripLength: length of the strip in meters, 0 if it is unknown (float)
                     ledStripLedCount: number of leds of the strip, 0 if it is unknown (int)
@@ -136,7 +140,7 @@ class RgbLedStrip(LedStrip, RgbLightController):
                     __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: RgbLedStrip)
     """
 
-    def __init__(self, ledStripLength: float = 0.0, ledStripLedCount: int = 0, homeAutomationDeviceName: str = "", homeAutomationDeviceRole: str = HOME_AUTOMATION_ROLE_LIGHTING, homeAutomationDeviceDomicileId: str = "", homeAutomationDevicePlaceId: str = "", homeAutomationDeviceProtocolName: str = "", homeAutomationDeviceAddress: str = "", homeAutomationDeviceEngineName: str = "", homeAutomationDeviceManufacturer: str = "", homeAutomationDeviceModel: str = "", homeAutomationDeviceIsReachable: bool = False, homeAutomationDeviceLastSeenDatetime: datetime = None, homeAutomationDeviceValues: list = None, id: int = 0, readOnly: bool = True, classType: str = "RgbLedStrip", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "RgbLedStrip", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
+    def __init__(self, ledStripLength: float = 0.0, ledStripLedCount: int = 0, homeAutomationDeviceName: str = "", homeAutomationDeviceRole: str = HOME_AUTOMATION_ROLE_LIGHTING, homeAutomationDeviceDomicileId: str = "", homeAutomationDevicePlaceId: str = "", homeAutomationDeviceProtocolName: str = "", homeAutomationDeviceAddress: str = "", homeAutomationDeviceEngineName: str = "", homeAutomationDeviceManufacturer: str = "", homeAutomationDeviceModel: str = "", homeAutomationDeviceIsReachable: bool = False, homeAutomationDeviceLastSeenDatetime: datetime = None, homeAutomationDeviceValues: list = None, homeAutomationDeviceProtocolDevice: ProtocolDevice = None, id: int = 0, readOnly: bool = True, classType: str = "RgbLedStrip", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "RgbLedStrip", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             LedStrip.__init__(self,
                               ledStripLength=ledStripLength,
@@ -153,6 +157,7 @@ class RgbLedStrip(LedStrip, RgbLightController):
                               homeAutomationDeviceIsReachable=homeAutomationDeviceIsReachable,
                               homeAutomationDeviceLastSeenDatetime=homeAutomationDeviceLastSeenDatetime,
                               homeAutomationDeviceValues=homeAutomationDeviceValues,
+                              homeAutomationDeviceProtocolDevice=homeAutomationDeviceProtocolDevice,
                               id=id,
                               readOnly=readOnly,
                               classType=classType,
