@@ -1,0 +1,19 @@
+"""home automation values"""
+# maximum number of characters of the name of a device, of its role, of its protocol, of its program, of its manufacturer and of its model
+MAX_HOME_AUTOMATION_NAME_LENGTH = 100
+
+# maximum number of characters of the address of a device
+MAX_HOME_AUTOMATION_ADDRESS_LENGTH = 200
+
+# roles proposed for a device: what it does in the house (any other text is accepted, a mod can use its own roles)
+HOME_AUTOMATION_ROLE_LIGHTING = "lighting"
+HOME_AUTOMATION_ROLE_DOOR_OPENING = "doorOpening"
+HOME_AUTOMATION_ROLE_GATE_OPENING = "gateOpening"
+HOME_AUTOMATION_ROLE_SHUTTER = "shutter"
+HOME_AUTOMATION_ROLE_HEATING = "heating"
+HOME_AUTOMATION_ROLE_VENTILATION = "ventilation"
+HOME_AUTOMATION_ROLE_WATERING = "watering"
+HOME_AUTOMATION_ROLE_SOCKET = "socket"
+HOME_AUTOMATION_ROLE_ALARM = "alarm"
+HOME_AUTOMATION_ROLE_MEASURE = "measure"
+HOME_AUTOMATION_ROLES = [HOME_AUTOMATION_ROLE_LIGHTING, HOME_AUTOMATION_ROLE_DOOR_OPENING, HOME_AUTOMATION_ROLE_GATE_OPENING, HOME_AUTOMATION_ROLE_SHUTTER, HOME_AUTOMATION_ROLE_HEATING, HOME_AUTOMATION_ROLE_VENTILATION, HOME_AUTOMATION_ROLE_WATERING, HOME_AUTOMATION_ROLE_SOCKET, HOME_AUTOMATION_ROLE_ALARM, HOME_AUTOMATION_ROLE_MEASURE]
