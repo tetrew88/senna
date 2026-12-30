@@ -1,4 +1,5 @@
 """extra import"""
+import math
 import time
 
 """core imports"""
@@ -10,6 +11,7 @@ from globalValues import HOME_AUTOMATION_SILENCE_LIMIT
 from classes.monitors.monitor import *
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDevice import HomeAutomationDevice
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.homeAutomationDeviceValue import HomeAutomationDeviceValue
+from classes.homeAutomation.homeAutomationDevices.sensors.buttonControllers.buttonController import ButtonController
 from classes.homeAutomation.homeAutomationManagers.homeAutomationDeviceManager import HomeAutomationDeviceManager
 from classes.events.homeAutomationDeviceEvents.homeAutomationDeviceEvent import HomeAutomationDeviceEvent
 from classes.events.homeAutomationDeviceEvents.homeAutomationDeviceStateEvents.homeAutomationDeviceReachable import HomeAutomationDeviceReachable
@@ -140,6 +142,7 @@ class HomeAutomationDeviceMonitor(Monitor):
 
             limits:
                 - the first answer of a device is normal: it is not signaled
+                - a remote control which was not used is not signaled: it only speaks when somebody presses it
                 - a disabled device (isActive: False) is not watched
                 - a request is counted from the check which sees it: the alert can be late by one interval
                 - the on_event of the manager must not call the monitor: each one could wait for the other without end
@@ -395,11 +398,17 @@ class HomeAutomationDeviceMonitor(Monitor):
     def get_silence_limit(self, device: HomeAutomationDevice):
         """
             method used for get the duration without sign allowed for a device, written again by a mod which knows its devices
+            (a remote control sleeps between two presses: its silence is normal)
 
                 return:
-                    float (in seconds)
+                    float (in seconds, math.inf: no limit)
         """
-        return self.deviceSilenceLimit
+        silenceLimit = self.deviceSilenceLimit
+
+        if isinstance(device, ButtonController):
+            silenceLimit = math.inf
+
+        return silenceLimit
 
     def get_answer_limit(self, device: HomeAutomationDevice, value: HomeAutomationDeviceValue):
         """
@@ -524,7 +533,8 @@ class HomeAutomationDeviceMonitor(Monitor):
                 self.change_device_state(watched, HOME_AUTOMATION_DEVICE_REACHABLE)
 
         # just after the start of the program, the devices did not have the time to answer
-        elif watched["state"] != HOME_AUTOMATION_DEVICE_UNKNOWN or silence > self.deviceAnswerLimit:
+        # (a device without limit of silence, a remote control for example, can stay unknown until its first sign)
+        elif watched["state"] != HOME_AUTOMATION_DEVICE_UNKNOWN or (silence > self.deviceAnswerLimit and self.get_silence_limit(device) != math.inf):
             self.change_device_state(watched, HOME_AUTOMATION_DEVICE_UNREACHABLE)
 
     def change_device_state(self, watched: dict, state: str, subEvent: str = ""):

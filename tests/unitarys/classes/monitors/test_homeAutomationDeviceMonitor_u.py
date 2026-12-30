@@ -7,6 +7,8 @@ from classes.events.errors.monitorErrors.homeAutomationDeviceMonitorErrors.homeA
 from classes.events.monitorEvents.homeAutomationDeviceMonitorEvents.homeAutomationDeviceMonitorOperationEvents.homeAutomationDeviceMonitorStarted import HomeAutomationDeviceMonitorStarted
 from classes.events.monitorEvents.homeAutomationDeviceMonitorEvents.homeAutomationDeviceMonitorOperationEvents.homeAutomationDeviceMonitorStopped import HomeAutomationDeviceMonitorStopped
 from classes.monitors import homeAutomationDeviceMonitor as monitorModule
+from globalValues import BUTTON_SHORT_PRESS
+from classes.homeAutomation.homeAutomationDevices.sensors.buttonControllers.remoteController import RemoteController
 from classes.monitors.homeAutomationDeviceMonitor import *
 from tests.commons.commonClassTests_u import *
 from tests.commons.testHelpers.testDevices import *
@@ -216,6 +218,24 @@ class Test_homeAutomationDeviceMonitor_u(DevicesTests, CommonClassTests_u, unitt
         assert self.check() == []
         assert self.monitor.check() == True
         assert (self.monitor.monitorDeviceCount, self.monitor.get_device_state(self.lamp.uuid)) == (0, "")
+
+    def test_silent_remote_control(self):
+        remote = RemoteController(homeAutomationDeviceName="remote", readOnly=False)
+        assert self.manager.add_device(remote) == True
+        self.check()
+        # never seen since the start: only the others are signaled
+        for uuid in [self.lamp.uuid, self.relay.uuid]:
+            self.manager.set_device_reachable(uuid)
+        assert self.check(31) == []
+        assert self.monitor.get_device_state(remote.uuid) == HOME_AUTOMATION_DEVICE_UNKNOWN
+
+        assert self.manager.confirm_value(remote.uuid, "button1", BUTTON_SHORT_PRESS) == True
+        assert "remote" not in [name for eventClass, name in self.check(10 ** 7)]
+        assert self.monitor.get_device_state(remote.uuid) == HOME_AUTOMATION_DEVICE_REACHABLE
+
+        # the protocol knows that the remote control is broken
+        self.manager.set_device_unreachable(remote.uuid)
+        assert self.check() == [(HomeAutomationDeviceUnreachable, "remote")]
 
     def test_limits_of_a_mod(self):
         class GardenMonitor(HomeAutomationDeviceMonitor):

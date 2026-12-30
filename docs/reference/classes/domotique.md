@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`Domicile`](#domicile) · [`ElementStorage`](#elementstorage) · [`HomeAutomationDevice`](#homeautomationdevice) · [`HomeAutomationDeviceValue`](#homeautomationdevicevalue) · [`HomeAutomationManager`](#homeautomationmanager) · [`Place`](#place) · [`DomicileManager`](#domicilemanager) · [`DomicileTool`](#domiciletool) · [`EncryptedElementStorage`](#encryptedelementstorage) · [`Exterior`](#exterior) · [`HomeAutomationDeviceBooleanValue`](#homeautomationdevicebooleanvalue) · [`HomeAutomationDeviceChoiceValue`](#homeautomationdevicechoicevalue) · [`HomeAutomationDeviceColorValue`](#homeautomationdevicecolorvalue) · [`HomeAutomationDeviceManager`](#homeautomationdevicemanager) · [`HomeAutomationDeviceNumberValue`](#homeautomationdevicenumbervalue) · [`HomeAutomationDeviceTextValue`](#homeautomationdevicetextvalue) · [`HomeAutomationDeviceTool`](#homeautomationdevicetool) · [`Room`](#room)
+Classes de cette page : [`Domicile`](#domicile) · [`ElementStorage`](#elementstorage) · [`HomeAutomationDevice`](#homeautomationdevice) · [`HomeAutomationDeviceValue`](#homeautomationdevicevalue) · [`HomeAutomationManager`](#homeautomationmanager) · [`Place`](#place) · [`Actuator`](#actuator) · [`DomicileManager`](#domicilemanager) · [`DomicileTool`](#domiciletool) · [`EncryptedElementStorage`](#encryptedelementstorage) · [`Exterior`](#exterior) · [`HomeAutomationDeviceBooleanValue`](#homeautomationdevicebooleanvalue) · [`HomeAutomationDeviceChoiceValue`](#homeautomationdevicechoicevalue) · [`HomeAutomationDeviceColorValue`](#homeautomationdevicecolorvalue) · [`HomeAutomationDeviceManager`](#homeautomationdevicemanager) · [`HomeAutomationDeviceNumberValue`](#homeautomationdevicenumbervalue) · [`HomeAutomationDeviceTextValue`](#homeautomationdevicetextvalue) · [`HomeAutomationDeviceTool`](#homeautomationdevicetool) · [`Room`](#room) · [`Sensor`](#sensor) · [`BinarySensor`](#binarysensor) · [`ButtonController`](#buttoncontroller) · [`MeasureSensor`](#measuresensor) · [`OnOffActuator`](#onoffactuator) · [`LightController`](#lightcontroller) · [`RemoteController`](#remotecontroller) · [`Switch`](#switch) · [`LedStrip`](#ledstrip) · [`LightBulb`](#lightbulb) · [`Relay`](#relay) · [`RgbLightController`](#rgblightcontroller) · [`RgbLedStrip`](#rgbledstrip) · [`RgbLightBulb`](#rgblightbulb)
 
 ## Domicile
 
@@ -502,6 +502,38 @@ convert a datetime of the device in UTC, a datetime without timezone is in the l
 
 Renvoie : datetime (None if the datetime is unknown)
 
+#### `create_basic_values` *(statique)*
+
+```python
+create_basic_values()
+```
+
+```text
+create the values that all the devices of the class have, written again by the daughters
+(a value that a real device does not have can be removed with remove_value)
+
+    example of mod:
+        class GardenPump(OnOffActuator):
+            @staticmethod
+            def create_basic_values():
+                return OnOffActuator.create_basic_values() + [HomeAutomationDeviceNumberValue(homeAutomationDeviceValueKey="flow", readOnly=False)]
+```
+
+Renvoie : list(HomeAutomationDeviceValue)
+
+#### `add_missing_values` *(statique)*
+
+```python
+add_missing_values(values: list, basicValues: list)
+```
+
+```text
+complete a list of values: a basic value is only added if the list does not have its key yet
+(the lists given are not modified)
+```
+
+Renvoie : list(HomeAutomationDeviceValue) (the first list as it is if it is not conform)
+
 #### `get_value_class` *(statique)*
 
 ```python
@@ -567,6 +599,31 @@ know if the device has a role
 ```
 
 Renvoie : bool (False if the role of the device is unknown)
+
+#### `get_state_events`
+
+```python
+get_state_events(key: str, oldContent, newContent)
+```
+
+```text
+method used by HomeAutomationDeviceManager when a content changes, for know which other events describe the change (light turned on, motion detected...)
+```
+
+Renvoie : list(str) (keys of get\_event\_classes of HomeAutomationDeviceManager, \[\] for only have the event of the value)
+
+#### `is_momentary_value`
+
+```python
+is_momentary_value(key: str)
+```
+
+```text
+method used by HomeAutomationDeviceManager for know if a value is an action and not a state, a button pressed for example
+(two identical actions are two events: the same button pressed twice)
+```
+
+Renvoie : bool
 
 #### `have_value`
 
@@ -1119,6 +1176,42 @@ check if the place has a specific type
 Renvoie : bool
 
 **Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
+
+## Actuator
+
+Fichier : [`classes/homeAutomation/homeAutomationDevices/actuators/actuator.py`](../../../classes/homeAutomation/homeAutomationDevices/actuators/actuator.py) · Hérite de : `HomeAutomationDevice`
+
+```text
+class mother of all the devices which act: switches, relays, lights...
+    (a real device can do several things thanks to its values: its class says its main work)
+    (with a HomeAutomationDeviceManager, ask the contents with its request_value: it checks that the device answers, and it creates the events)
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `has_waiting_order`
+
+```python
+has_waiting_order()
+```
+
+```text
+know if an order is asked and not yet confirmed by the device
+```
+
+Renvoie : bool
+
+#### `cancel_orders`
+
+```python
+cancel_orders()
+```
+
+```text
+forget all the orders which are not confirmed yet
+```
+
+Renvoie : bool (True if at least one order is forgotten)
 
 ## DomicileManager
 
@@ -2203,7 +2296,8 @@ confirm_value(deviceUuid: str, key: str, content)
 method used by the protocol for note the content given by a device: the device answers, it is reachable too
     - the content is the one asked: HomeAutomationDeviceValueConfirmed
     - the content is another one, somebody used the button of the device for example: HomeAutomationDeviceValueChanged
-    - the content is the same as before: no event
+    - the content is the same as before: no event, except if it is an action (button pressed twice)
+    - the class of the device can add an event which says more, see get_state_events: HomeAutomationDeviceTurnedOn, HomeAutomationDeviceDetectionStarted...
 ```
 
 Renvoie : bool (False if the device or the value is unknown, or if the content does not have the awaited type)
@@ -2307,6 +2401,19 @@ create an event about a value of a device and emit it: it contains the old conte
 ```
 
 Renvoie : bool (False if on\_event failed)
+
+#### `emit_state_events`
+
+```python
+emit_state_events(device: HomeAutomationDevice, value: HomeAutomationDeviceValue, oldContent)
+```
+
+```text
+create the events which describe the change of a content, asked to the class of the device: light turned on, motion detected, button pressed...
+(an error in the class of a mod, or an unknown name of event, does not stop the manager)
+```
+
+Renvoie : bool (False if an event can not be created, or if on\_event failed)
 
 #### `emit_device_updated`
 
@@ -2564,3 +2671,497 @@ class which describes a room of the domicile (kitchen, bedroom, garage...): it i
 | `roomFloor` | oui | floor of the room (int (0: ground floor, -1: basement, 1: first floor...)) |
 
 **Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
+
+## Sensor
+
+Fichier : [`classes/homeAutomation/homeAutomationDevices/sensors/sensor.py`](../../../classes/homeAutomation/homeAutomationDevices/sensors/sensor.py) · Hérite de : `HomeAutomationDevice`
+
+```text
+class mother of all the devices which inform: motion, open door, temperature...
+    (nothing is asked to a sensor: its values are only read)
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `is_recent`
+
+```python
+is_recent(duration: float)
+```
+
+```text
+know if the sensor gave a sign since a duration, in seconds: an old measure can be false
+```
+
+Renvoie : bool (False if the sensor was never seen)
+
+## BinarySensor
+
+Fichier : [`classes/homeAutomation/homeAutomationDevices/sensors/binarySensor.py`](../../../classes/homeAutomation/homeAutomationDevices/sensors/binarySensor.py) · Hérite de : `Sensor`
+
+```text
+class which describes a sensor which only answers yes or no: motion, open door, leak, smoke...
+
+    example:
+        sensor = BinarySensor(binarySensorType=BINARY_SENSOR_DOOR, homeAutomationDeviceName="entrance", readOnly=False)
+        sensor.confirm_value("detected", True)  -> the door is open
+        sensor.is_detected()                    -> True
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `binarySensorType: str = ''`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `binarySensorType` | oui | what the sensor detects, see BINARY\_SENSOR\_TYPES in globalValues (any other text is accepted), "" if it is unknown (str) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `is_detected`
+
+```python
+is_detected()
+```
+
+```text
+know if the sensor detects something: motion, open door, leak...
+```
+
+Renvoie : bool (False if the state is unknown)
+
+**Méthodes de ses mères réécrites par cette classe** : `create_basic_values`, `get_state_events`, `update`, `to_dict`, `from_dict`
+
+## ButtonController
+
+Fichier : [`classes/homeAutomation/homeAutomationDevices/sensors/buttonControllers/buttonController.py`](../../../classes/homeAutomation/homeAutomationDevices/sensors/buttonControllers/buttonController.py) · Hérite de : `Sensor`
+
+```text
+class which describes a button which gives orders to the house, it controls nothing by itself: wall button, doorbell...
+    (a gesture is an action and not a state: two identical presses give two events HomeAutomationDeviceButtonPressed)
+
+    example:
+        button = ButtonController(homeAutomationDeviceName="bedside button", readOnly=False)
+        button.confirm_value("button1", BUTTON_LONG_PRESS)
+        button.get_last_gesture()               -> "longPress"
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_button_key` *(statique)*
+
+```python
+get_button_key(buttonNumber: int)
+```
+
+```text
+get the key of the value of a button
+```
+
+Renvoie : str (example: "button1", the first button is the number 1)
+
+#### `create_button_value` *(statique)*
+
+```python
+create_button_value(buttonNumber: int)
+```
+
+```text
+create the value of a button, it contains its last gesture
+```
+
+Renvoie : HomeAutomationDeviceChoiceValue
+
+#### `get_buttons_keys`
+
+```python
+get_buttons_keys()
+```
+
+```text
+get the keys of the values of the buttons
+```
+
+Renvoie : list(str) (example: \["button1", "button2"\])
+
+#### `get_last_gesture`
+
+```python
+get_last_gesture(buttonNumber: int = 1)
+```
+
+```text
+get the last gesture on a button
+```
+
+Renvoie : str (see BUTTON\_GESTURES in globalValues, None if the button is unknown or was never pressed)
+
+**Méthodes de ses mères réécrites par cette classe** : `create_basic_values`, `is_momentary_value`, `get_state_events`
+
+## MeasureSensor
+
+Fichier : [`classes/homeAutomation/homeAutomationDevices/sensors/measureSensor.py`](../../../classes/homeAutomation/homeAutomationDevices/sensors/measureSensor.py) · Hérite de : `Sensor`
+
+```text
+class which describes a sensor which gives a number: temperature, humidity, luminosity, consumption...
+    (a real sensor often gives several measures: add the other ones with add_value)
+
+    example:
+        sensor = MeasureSensor(measureSensorType=MEASURE_SENSOR_TEMPERATURE, homeAutomationDeviceName="bedroom", readOnly=False)
+        sensor.confirm_value("measure", 21.5)
+        sensor.get_measure(), sensor.get_unit() -> 21.5, "°C"
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `measureSensorType: str = ''`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `measureSensorType` | oui | what the sensor measures, see MEASURE\_SENSOR\_TYPES in globalValues (any other text is accepted), "" if it is unknown (str) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_basic_value`
+
+```python
+get_basic_value()
+```
+
+```text
+get the value which contains the measure
+```
+
+Renvoie : HomeAutomationDeviceNumberValue (None if the sensor does not have it, or if it is not a number)
+
+#### `get_measure`
+
+```python
+get_measure()
+```
+
+```text
+get the last measure given by the sensor
+```
+
+Renvoie : int or float (None if it is unknown)
+
+#### `get_unit`
+
+```python
+get_unit()
+```
+
+```text
+get the unit of the measure
+```
+
+Renvoie : str ("" if it is unknown)
+
+**Méthodes de ses mères réécrites par cette classe** : `create_basic_values`, `update`, `to_dict`, `from_dict`
+
+## OnOffActuator
+
+Fichier : [`classes/homeAutomation/homeAutomationDevices/actuators/onOffActuator.py`](../../../classes/homeAutomation/homeAutomationDevices/actuators/onOffActuator.py) · Hérite de : `Actuator`
+
+```text
+class mother of all the devices which can be turned on and turned off: switches, lights...
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `is_on`
+
+```python
+is_on()
+```
+
+```text
+know if the device is on, it is the last state given by the device
+```
+
+Renvoie : bool (False if the state is unknown)
+
+#### `turn_on`
+
+```python
+turn_on()
+```
+
+```text
+ask to the device to turn on
+```
+
+Renvoie : bool (False if the device is locked)
+
+#### `turn_off`
+
+```python
+turn_off()
+```
+
+```text
+ask to the device to turn off
+```
+
+Renvoie : bool (False if the device is locked)
+
+#### `toggle`
+
+```python
+toggle()
+```
+
+```text
+ask the opposite state: a device which is on is turned off, the others are turned on
+```
+
+Renvoie : bool (False if the device is locked)
+
+**Méthodes de ses mères réécrites par cette classe** : `create_basic_values`, `get_state_events`
+
+## LightController
+
+Fichier : [`classes/homeAutomation/homeAutomationDevices/actuators/lightControllers/lightController.py`](../../../classes/homeAutomation/homeAutomationDevices/actuators/lightControllers/lightController.py) · Hérite de : `OnOffActuator`
+
+```text
+class mother of all the lights: they are turned on, turned off, and their brightness can be changed
+    (a light without brightness: remove its value with remove_value(HOME_AUTOMATION_VALUE_BRIGHTNESS))
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `has_brightness`
+
+```python
+has_brightness()
+```
+
+```text
+know if the brightness of the light can be changed
+```
+
+Renvoie : bool
+
+#### `get_brightness`
+
+```python
+get_brightness()
+```
+
+```text
+get the last brightness given by the light, in %
+```
+
+Renvoie : int or float (None if it is unknown)
+
+#### `set_brightness`
+
+```python
+set_brightness(brightness: float)
+```
+
+```text
+ask a brightness to the light, in % (0 to 100)
+```
+
+Renvoie : bool (False if the light is locked, if it has no brightness or if the number is not conform)
+
+**Méthodes de ses mères réécrites par cette classe** : `create_basic_values`
+
+## RemoteController
+
+Fichier : [`classes/homeAutomation/homeAutomationDevices/sensors/buttonControllers/remoteController.py`](../../../classes/homeAutomation/homeAutomationDevices/sensors/buttonControllers/remoteController.py) · Hérite de : `ButtonController`
+
+```text
+class which describes a remote control: several buttons, each one with its own gestures
+
+    example:
+        remote = RemoteController(buttonsCount=4, homeAutomationDeviceName="living room remote", readOnly=False)
+        remote.confirm_value("button3", BUTTON_SWIPE_UP)
+        remote.get_last_gesture(3)              -> "swipeUp"
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `buttonsCount: int = 1`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `buttonsCount` | non | number of buttons, counted in the values of the device (int) |
+
+**Méthodes de ses mères réécrites par cette classe** : `get_restored_attributes_names`
+
+## Switch
+
+Fichier : [`classes/homeAutomation/homeAutomationDevices/actuators/switches/switch.py`](../../../classes/homeAutomation/homeAutomationDevices/actuators/switches/switch.py) · Hérite de : `OnOffActuator`
+
+```text
+class which describes a switch: it turns on and turns off what is connected to it
+
+    example:
+        switch = Switch(homeAutomationDeviceName="fan", readOnly=False)
+        switch.turn_on()                        -> asked by the user
+        switch.confirm_value("on", True)        -> the switch has answered
+        switch.is_on()                          -> True
+```
+
+## LedStrip
+
+Fichier : [`classes/homeAutomation/homeAutomationDevices/actuators/lightControllers/ledStrip.py`](../../../classes/homeAutomation/homeAutomationDevices/actuators/lightControllers/ledStrip.py) · Hérite de : `LightController`
+
+```text
+class which describes a led strip
+
+    example:
+        strip = LedStrip(homeAutomationDeviceName="kitchen worktop", ledStripLength=2.5, ledStripLedCount=150, readOnly=False)
+        strip.turn_on()
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `ledStripLength: float = 0.0`
+- `ledStripLedCount: int = 0`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `ledStripLength` | oui | length of the strip in meters, 0 if it is unknown (float) |
+| `ledStripLedCount` | oui | number of leds of the strip, 0 if it is unknown (int) |
+
+**Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
+
+## LightBulb
+
+Fichier : [`classes/homeAutomation/homeAutomationDevices/actuators/lightControllers/lightBulb.py`](../../../classes/homeAutomation/homeAutomationDevices/actuators/lightControllers/lightBulb.py) · Hérite de : `LightController`
+
+```text
+class which describes a light bulb, or a spot
+
+    example:
+        bulb = LightBulb(homeAutomationDeviceName="bedside lamp", lightBulbSocket="E27", readOnly=False)
+        bulb.set_brightness(30)
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `lightBulbSocket: str = ''`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `lightBulbSocket` | oui | socket of the bulb, example: "E27", "GU10", "" if it is unknown (str) |
+
+**Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
+
+## Relay
+
+Fichier : [`classes/homeAutomation/homeAutomationDevices/actuators/switches/relay.py`](../../../classes/homeAutomation/homeAutomationDevices/actuators/switches/relay.py) · Hérite de : `Switch`
+
+```text
+class which describes a relay: a switch which can close only for a short time (door, gate...)
+    (the class counts nothing: the program which controls the relay turns it off at the end of the pulse)
+
+    example:
+        relay = Relay(relayPulseDuration=1, homeAutomationDeviceRole=HOME_AUTOMATION_ROLE_DOOR_OPENING, readOnly=False)
+        relay.has_pulse()                       -> True: the relay must be turned off after 1 second
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `relayPulseDuration: float = 0.0`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `relayPulseDuration` | oui | duration in seconds after which the relay must be turned off, 0 if it stays on (float) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `has_pulse`
+
+```python
+has_pulse()
+```
+
+```text
+know if the relay must be turned off just after it was turned on
+```
+
+Renvoie : bool
+
+**Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
+
+## RgbLightController
+
+Fichier : [`classes/homeAutomation/homeAutomationDevices/actuators/lightControllers/rgbLightControllers/rgbLightController.py`](../../../classes/homeAutomation/homeAutomationDevices/actuators/lightControllers/rgbLightControllers/rgbLightController.py) · Hérite de : `LightController`
+
+```text
+class mother of all the lights whose color can be changed
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_color`
+
+```python
+get_color()
+```
+
+```text
+get the last color given by the light
+```
+
+Renvoie : str (example: "#ff8800", None if it is unknown)
+
+#### `set_color`
+
+```python
+set_color(color: str)
+```
+
+```text
+ask a color to the light
+
+    example:
+        light.set_color("#ff8800")
+```
+
+Renvoie : bool (False if the light is locked or if the color is not conform)
+
+**Méthodes de ses mères réécrites par cette classe** : `create_basic_values`
+
+## RgbLedStrip
+
+Fichier : [`classes/homeAutomation/homeAutomationDevices/actuators/lightControllers/rgbLightControllers/rgbLedStrip.py`](../../../classes/homeAutomation/homeAutomationDevices/actuators/lightControllers/rgbLightControllers/rgbLedStrip.py) · Hérite de : `LedStrip`, `RgbLightController`
+
+```text
+class which describes a led strip whose color can be changed, the same for the whole strip
+    (it is a LedStrip and a RgbLightController at the same time: it has the length of the first one and the color of the second one)
+
+    example:
+        strip = RgbLedStrip(homeAutomationDeviceName="television", ledStripLength=2, readOnly=False)
+        strip.set_color("#0000ff")
+```
+
+## RgbLightBulb
+
+Fichier : [`classes/homeAutomation/homeAutomationDevices/actuators/lightControllers/rgbLightControllers/rgbLightBulb.py`](../../../classes/homeAutomation/homeAutomationDevices/actuators/lightControllers/rgbLightControllers/rgbLightBulb.py) · Hérite de : `LightBulb`, `RgbLightController`
+
+```text
+class which describes a light bulb whose color can be changed
+    (it is a LightBulb and a RgbLightController at the same time: it has the socket of the first one and the color of the second one)
+
+    example:
+        bulb = RgbLightBulb(homeAutomationDeviceName="living room", lightBulbSocket="E27", readOnly=False)
+        bulb.set_color("#ff8800")
+```

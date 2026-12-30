@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`Monitor`](#monitor) · [`DomicileMonitor`](#domicilemonitor) · [`EventMonitor`](#eventmonitor) · [`HomeAutomationDeviceMonitor`](#homeautomationdevicemonitor) · [`ModMonitor`](#modmonitor) · [`NetworkMonitor`](#networkmonitor) · [`ProcessMonitor`](#processmonitor) · [`SystemMonitor`](#systemmonitor) · [`UserMonitor`](#usermonitor) · [`ApplicationMonitor`](#applicationmonitor)
+Classes de cette page : [`Monitor`](#monitor) · [`DomicileMonitor`](#domicilemonitor) · [`EventMonitor`](#eventmonitor) · [`HomeAutomationDeviceMonitor`](#homeautomationdevicemonitor) · [`ModMonitor`](#modmonitor) · [`NetworkMonitor`](#networkmonitor) · [`ProcessMonitor`](#processmonitor) · [`ProgrammedTaskMonitor`](#programmedtaskmonitor) · [`SystemMonitor`](#systemmonitor) · [`UserMonitor`](#usermonitor) · [`ApplicationMonitor`](#applicationmonitor)
 
 ## Monitor
 
@@ -718,9 +718,10 @@ get_silence_limit(device: HomeAutomationDevice)
 
 ```text
 get the duration without sign allowed for a device, written again by a mod which knows its devices
+(a remote control sleeps between two presses: its silence is normal)
 ```
 
-Renvoie : float (in seconds)
+Renvoie : float (in seconds, math.inf: no limit)
 
 #### `get_answer_limit`
 
@@ -1579,6 +1580,133 @@ create an event about a watched program and emit it
 Renvoie : bool
 
 **Méthodes de ses mères réécrites par cette classe** : `execute_check`, `get_event_classes`, `get_event_text`, `get_event_log_level`, `update`, `to_dict`, `from_dict`
+
+## ProgrammedTaskMonitor
+
+Fichier : [`classes/monitors/programmedTaskMonitor.py`](../../../classes/monitors/programmedTaskMonitor.py) · Hérite de : `Monitor`
+
+```text
+class which watches the tasks of a ProgrammedTaskManager and signals those which are blocked, late, or which crash each time
+(it only signals: it never launches, stops or changes a task, the program or the user decides)
+```
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `programmedTaskManager` | non | manager of the watched tasks, see set\_programmed\_task\_manager (ProgrammedTaskManager (None: nothing is watched)) |
+| `monitorProgrammedTaskCount` | non | number of watched tasks, seen at the last check (int) |
+| `monitorProblemCount` | non | number of tasks which have a problem, seen at the last check (int) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `set_programmed_task_manager`
+
+```python
+set_programmed_task_manager(programmedTaskManager: ProgrammedTaskManager)
+```
+
+```text
+give the manager of the tasks to watch, the monitor only reads them
+```
+
+Renvoie : bool (False if the monitor is locked, or if the value is not a manager)
+
+#### `forget_checks`
+
+```python
+forget_checks()
+```
+
+```text
+forget the previous checks: the problems are signaled again
+```
+
+Renvoie : None
+
+#### `get_problems`
+
+```python
+get_problems()
+```
+
+```text
+get the tasks which had a problem at the last check
+```
+
+Renvoie : dict ({name of the task: problem, see PROGRAMMED\_TASK\_PROBLEMS})
+
+#### `get_maximum_duration`
+
+```python
+get_maximum_duration(programmedTask: ProgrammedTask)
+```
+
+```text
+get the duration from which the action of a task is blocked: written again by a program which has long actions
+
+    example:
+        def get_maximum_duration(self, programmedTask):
+            duration = ProgrammedTaskMonitor.get_maximum_duration(self, programmedTask)
+
+            if programmedTask.programmedTaskAction == "saveMovies":
+                duration = 6 * 3600
+
+            return duration
+```
+
+Renvoie : int or float (in seconds)
+
+#### `get_problem`
+
+```python
+get_problem(name: str, programmedTask: ProgrammedTask)
+```
+
+```text
+method used by execute_check for get the problem of a task
+```
+
+Renvoie : str (see PROGRAMMED\_TASK\_PROBLEMS, "" if all is good)
+
+#### `is_late`
+
+```python
+is_late(name: str, programmedTask: ProgrammedTask)
+```
+
+```text
+method used by get_problem for know if a task is not launched since too long
+(the duration is counted since the monitor sees it: when the computer wakes up, the manager has the time to treat the missed executions)
+```
+
+Renvoie : bool
+
+#### `signal_problem`
+
+```python
+signal_problem(name: str, programmedTask: ProgrammedTask, problem: str)
+```
+
+```text
+method used by execute_check for signal the start of a problem
+```
+
+Renvoie : bool
+
+#### `emit_programmed_task_event`
+
+```python
+emit_programmed_task_event(eventClass, programmedTask: ProgrammedTask, subEvent: str = '', **values)
+```
+
+```text
+create an event about a task and emit it
+```
+
+Renvoie : bool
+
+**Méthodes de ses mères réécrites par cette classe** : `execute_check`, `get_event_classes`, `get_event_text`, `get_event_log_level`
 
 ## SystemMonitor
 

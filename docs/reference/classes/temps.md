@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`ProgrammedTask`](#programmedtask) · [`DailyProgrammedTask`](#dailyprogrammedtask) · [`IntervalProgrammedTask`](#intervalprogrammedtask) · [`ProgrammedTaskTool`](#programmedtasktool) · [`TimeTool`](#timetool)
+Classes de cette page : [`ProgrammedTask`](#programmedtask) · [`ProgrammedTaskManager`](#programmedtaskmanager) · [`DailyProgrammedTask`](#dailyprogrammedtask) · [`IntervalProgrammedTask`](#intervalprogrammedtask) · [`ProgrammedTaskTool`](#programmedtasktool) · [`TimeTool`](#timetool)
 
 ## ProgrammedTask
 
@@ -199,6 +199,557 @@ restore the informations of the executions from a dict: a loaded task still know
 Renvoie : bool (an exception is raised if a data is bad)
 
 **Méthodes de ses mères réécrites par cette classe** : `update`, `restore_informations`, `to_dict`, `from_dict`
+
+## ProgrammedTaskManager
+
+Fichier : [`classes/programmedTasks/programmedTaskManager.py`](../../../classes/programmedTasks/programmedTaskManager.py) · Hérite de : `MainClass`
+
+```text
+class which keeps the programmed tasks of a program and launches them at the right moment:
+
+    example of use in a program of senna:
+        def close_shutters(room):
+            print("the shutters are closed:", room)
+
+        class MyProgrammedTaskManager(ProgrammedTaskManager):
+            def on_event(self, event):
+                # a task is executed, missed, crashed...: warn the user
+                print(self.get_event_text(event))
+
+        manager = MyProgrammedTaskManager(programmedTasksFilePath="tasks.json", readOnly=False)
+
+        # at each start of the program: a function can not be saved, only its name
+        manager.add_action("closeShutters", close_shutters)
+
+        # the tasks of the last time come back, a new one is added only the first time
+        manager.load_programmed_tasks()
+
+        if manager.get_programmed_task("shutters") is None:
+            manager.add_programmed_task(DailyProgrammedTask(dailyProgrammedTaskTime="22:00", programmedTaskName="shutters", programmedTaskAction="closeShutters", programmedTaskActionParameters={"room": "kitchen"}, readOnly=False))
+
+        manager.start()
+
+        # end of the program
+        manager.stop()
+
+    rules:
+        - each action is executed in the background: a long action never delays the other tasks
+        - an action which raises an error never stops the program: the task is crashed, its next execution is still planned
+        - a task is never launched two times at the same moment: if its action is too long, the execution planned during it waits its end, or is missed
+        - a missed execution (computer off) is forgotten or done late, see programmedTaskIsCaughtUp in ProgrammedTask
+        - a task whose class is unknown (its mod is disabled) stays in the file: it comes back when load_programmed_tasks is called after the return of the mod
+
+    limits:
+        - an action works in the program: python can not stop it by force, use an Application for a risky action
+        - the actions in progress are interrupted if the program ends: stop waits for them only a few seconds
+        - change a task with update_programmed_task: a direct change is saved only with the next execution
+        - two managers must never use the same file
+        - a locked manager can not be started, stopped or modified, but if it is started its tasks continue
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `programmedTaskManagerName: str = ''`
+- `programmedTasksFilePath: str = ''`
+- `logFilePath: str = ''`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `programmedTaskManagerName` | oui | name of the manager, written in its log (str) |
+| `programmedTasksFilePath` | oui | path of the json file where the tasks are saved (str ("": the tasks are lost at the end of the program)) |
+| `logFilePath` | oui | path of the log of the manager (str ("": no log)) |
+| `classRegistry` | non | registry used for build again the saved tasks, see set\_class\_registry (ClassRegistry) |
+| `actionsNames` | non | names of the known actions, in alphabetical order (list(str)) |
+| `programmedTasksNames` | non | names of the tasks, in alphabetical order (list(str)) |
+| `programmedTasksCount` | non | number of tasks (int) |
+| `runningProgrammedTasksCount` | non | number of tasks whose action is in progress (int) |
+| `programmedTaskManagerIsRunning` | non | allow to know if the manager works in the background (bool) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `set_class_registry`
+
+```python
+set_class_registry(classRegistry: ClassRegistry)
+```
+
+```text
+give the registry of the program, it knows the classes of the mods: to do before load_programmed_tasks
+(example: programmedTaskManager.set_class_registry(modManager.classRegistry))
+```
+
+Renvoie : bool (False if the manager is locked or if the value is not a registry)
+
+#### `add_action`
+
+```python
+add_action(name: str, function, replaceAction: bool = False)
+```
+
+```text
+give the function executed by the tasks which have this action: to do at each start of the program, a function can not be saved
+(function: it receives the parameters of the task: {"room": "kitchen"} -> function(room="kitchen"))
+(replaceAction: True for replace the function of an action already known)
+```
+
+Renvoie : bool (False if the manager is locked, if the name is not conform or already used, or if function is not a function)
+
+#### `remove_action`
+
+```python
+remove_action(name: str)
+```
+
+```text
+forget the function of an action, example: its mod is disabled
+(the tasks which use it stay in the manager, but they are not launched anymore)
+```
+
+Renvoie : bool (False if the manager is locked or if the action is unknown)
+
+#### `add_programmed_task`
+
+```python
+add_programmed_task(programmedTask: ProgrammedTask)
+```
+
+```text
+add a task to the manager and save it
+```
+
+Renvoie : bool (False if the task is refused: an event tells why)
+
+#### `get_register_error`
+
+```python
+get_register_error(programmedTask: ProgrammedTask)
+```
+
+```text
+know why a task can not be added, for tell it to the user
+```
+
+Renvoie : str ("" if the task can be added)
+
+#### `remove_programmed_task`
+
+```python
+remove_programmed_task(name: str)
+```
+
+```text
+remove a task from the manager and from its file
+(an action in progress continues until its end)
+```
+
+Renvoie : bool (False if the manager is locked or if the task is unknown: an event tells it)
+
+#### `update_programmed_task`
+
+```python
+update_programmed_task(name: str, updateData: dict)
+```
+
+```text
+change a task and save it: new hour, new parameters, isActive for stop or start it again...
+(example: manager.update_programmed_task("shutters", {"dailyProgrammedTaskTime": "21:30"}))
+(the name of a task can not be changed: remove the task and add another one)
+```
+
+Renvoie : bool (False if the manager is locked, if the task is unknown or if a value is bad: the task does not change)
+
+#### `get_programmed_task`
+
+```python
+get_programmed_task(name: str)
+```
+
+```text
+get a task: its state, its next execution, its last error...
+```
+
+Renvoie : ProgrammedTask (None if the task is unknown)
+
+#### `get_crashes_count`
+
+```python
+get_crashes_count(name: str)
+```
+
+```text
+get the number of crashes of a task since its last success, or since the start of the program
+```
+
+Renvoie : int (0 if the task is unknown)
+
+#### `get_execution_duration`
+
+```python
+get_execution_duration(name: str)
+```
+
+```text
+get the duration since the start of the action of a task
+```
+
+Renvoie : float (in seconds, 0.0 if the action is not in progress)
+
+#### `load_programmed_tasks`
+
+```python
+load_programmed_tasks()
+```
+
+```text
+load the tasks saved in programmedTasksFilePath, a task already in the manager does not change
+(called by start if it was not done, and to call again when a mod which has its own tasks is enabled)
+```
+
+Renvoie : bool (False if the manager is locked, if it has no file, or if the file can not be read)
+
+#### `read_programmed_tasks_file`
+
+```python
+read_programmed_tasks_file()
+```
+
+```text
+method used by load_programmed_tasks for read the file
+```
+
+Renvoie : list (\[\] if the file does not exist yet, None if it can not be read)
+
+#### `load_programmed_task`
+
+```python
+load_programmed_task(savedTask: dict)
+```
+
+```text
+method used by load_programmed_tasks for build again one task and add it
+(a task which can not be built is kept: it is written again in the file)
+```
+
+Renvoie : list of tuple (events to emit: name of the operation, task, reason, values)
+
+#### `save_programmed_tasks`
+
+```python
+save_programmed_tasks()
+```
+
+```text
+save the tasks in programmedTasksFilePath, called by the manager after each change
+(if the file is not loaded yet, nothing is written: the save is done after load_programmed_tasks)
+```
+
+Renvoie : bool (False if the manager has no file, or if the file can not be written)
+
+#### `get_tasks_to_save`
+
+```python
+get_tasks_to_save()
+```
+
+```text
+method used by save_programmed_tasks for get the content of the file
+```
+
+Renvoie : list of dict (\[{"class": name of the class, "data": to\_dict of the task}\])
+
+#### `save_executions`
+
+```python
+save_executions()
+```
+
+```text
+method used by the manager for save the last executions, at most one time by minute
+(a power cut can only lose the state of the last minute: the tasks done late are saved immediately, see launch_programmed_task)
+```
+
+Renvoie : bool (True if the file was written)
+
+#### `start`
+
+```python
+start()
+```
+
+```text
+start the manager in the background: it launches the tasks at their hour
+(the manager ends with the program)
+```
+
+Renvoie : bool (False if the manager is locked, already started, or if the computer refuses to start it)
+
+#### `stop`
+
+```python
+stop(timeout: float = 0)
+```
+
+```text
+stop the manager: no more task is launched, then the actions in progress have some seconds for end
+(timeout: maximum duration in seconds given to the actions in progress)
+```
+
+Renvoie : bool (True if the manager is stopped and if no action is in progress, False if it is locked, not started, or if an action is too long)
+
+#### `wait_executions`
+
+```python
+wait_executions(timeout: float)
+```
+
+```text
+method used by stop for wait for the end of the actions in progress
+(an action which stops itself the manager is not waited: it would wait for itself)
+```
+
+Renvoie : bool (True if no other action is in progress)
+
+#### `run_checks`
+
+```python
+run_checks(stopRequest: Event)
+```
+
+```text
+method executed in the background by start: it looks at the tasks each second until the stop
+```
+
+Renvoie : None
+
+#### `check`
+
+```python
+check(currentDatetime: datetime = None)
+```
+
+```text
+look one time at all the tasks and launch those whose hour has come, the manager does not need to be started
+(currentDatetime: None for the current datetime)
+```
+
+Renvoie : list(str) (names of the launched tasks)
+
+#### `check_clock`
+
+```python
+check_clock(currentDatetime: datetime)
+```
+
+```text
+method used by check for plan again the tasks if the clock of the computer went back
+(example: a computer which was wrongly in 2030 takes back the good hour, without this method its tasks would wait until 2030)
+```
+
+Renvoie : bool (True if the tasks are planned again)
+
+#### `check_programmed_task`
+
+```python
+check_programmed_task(name: str, currentDatetime: datetime)
+```
+
+```text
+method used by check for look at one task: a missed execution is forgotten, and a task whose hour has come is launched
+(an error in the class of a mod never stops the other tasks)
+```
+
+Renvoie : bool (True if the task is launched)
+
+#### `run_programmed_task`
+
+```python
+run_programmed_task(name: str)
+```
+
+```text
+launch a task immediately, asked by the user: its planned hour does not count
+```
+
+Renvoie : bool (False if the manager is locked, if the task or its action is unknown, if it is disabled or already in progress: an event tells why)
+
+#### `miss_programmed_task`
+
+```python
+miss_programmed_task(name: str, currentDatetime: datetime)
+```
+
+```text
+method used by check_programmed_task for forget an execution which was not done at its hour, and plan the next one
+```
+
+Renvoie : bool (False if the task is locked or was removed)
+
+#### `launch_programmed_task`
+
+```python
+launch_programmed_task(name: str, currentDatetime: datetime)
+```
+
+```text
+execute the action of a task in the background
+```
+
+Renvoie : bool (False if the action is not launched: an event tells why)
+
+#### `execute_action`
+
+```python
+execute_action(name: str, programmedTask: ProgrammedTask, function, startTime: float)
+```
+
+```text
+method executed in the background by launch_programmed_task: it calls the function of the action, an error never leaves the method
+```
+
+Renvoie : None
+
+#### `end_programmed_task`
+
+```python
+end_programmed_task(name: str, programmedTask: ProgrammedTask, errorName: str = '')
+```
+
+```text
+method used by the manager for write the end of an action in its task
+```
+
+Renvoie : None
+
+#### `on_event`
+
+```python
+on_event(event: Event)
+```
+
+```text
+method called for each event and each error of the tasks and of the manager: written again for react to them (warn the user...)
+(the events of an action come from the thread of this action)
+```
+
+Renvoie : None
+
+#### `get_event_classes`
+
+```python
+get_event_classes()
+```
+
+```text
+get the classes of the events of the manager
+(imported here and not at the beginning of the file: these events import the class ProgrammedTaskManager)
+```
+
+Renvoie : dict ({name of the operation: class of the event})
+
+#### `get_event_text`
+
+```python
+get_event_text(event: Event)
+```
+
+```text
+get the text of an event written in the log, with the name of the task
+```
+
+Renvoie : str
+
+#### `get_event_log_level`
+
+```python
+get_event_log_level(event: Event)
+```
+
+```text
+get the level of an event in the log
+```
+
+Renvoie : str (see LOG\_LEVELS)
+
+#### `emit_event`
+
+```python
+emit_event(event: Event)
+```
+
+```text
+write an event in the log, then give it to on_event
+(an error in on_event never stops the manager: it is only written in the log)
+```
+
+Renvoie : bool (False if on\_event failed)
+
+#### `emit_manager_event`
+
+```python
+emit_manager_event(operation: str, subEvent: str = '')
+```
+
+```text
+create an event about the manager and emit it
+(operation: key of get_event_classes, example: "started")
+```
+
+Renvoie : bool
+
+#### `emit_programmed_task_event`
+
+```python
+emit_programmed_task_event(operation: str, programmedTask: ProgrammedTask, subEvent: str = '', **values)
+```
+
+```text
+create an event about a task and emit it
+(operation: key of get_event_classes, example: "executed")
+(programmedTask: None if the task is unknown)
+```
+
+Renvoie : bool
+
+#### `emit_not_found_event`
+
+```python
+emit_not_found_event(name: str)
+```
+
+```text
+signal that a task asked by the user is unknown
+```
+
+Renvoie : bool
+
+#### `emit_failed_start_event`
+
+```python
+emit_failed_start_event(operation: str, name: str, programmedTask: ProgrammedTask, subEvent: str = '')
+```
+
+```text
+signal that a task can not be launched, only one time until its next success: the manager tries again each second
+```
+
+Renvoie : bool (False if the failure is already signaled)
+
+#### `write_log`
+
+```python
+write_log(message: str, level: str = 'INFO')
+```
+
+```text
+write a message in the log of the manager
+(the folder of the log is created if it does not exist, and a log too big becomes an archive)
+```
+
+Renvoie : bool (False if the manager has no log, or if the log can not be written)
+
+**Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
 
 ## DailyProgrammedTask
 

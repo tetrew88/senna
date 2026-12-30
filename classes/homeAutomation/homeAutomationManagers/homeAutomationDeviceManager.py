@@ -160,6 +160,7 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
                     get_event_text: method used for get the text of an event written in the log, with the name of the device and the key of the value (return: str)
                     emit_device_event: method used for create an event about a device and emit it: it is written in the log and given to on_event (return: bool (False if on_event failed))
                     emit_value_event: method used for create an event about a value of a device and emit it: it contains the old content and the new one, except if the value is secret (return: bool (False if on_event failed))
+                    emit_state_events: method used for create the events which describe the change of a content: light turned on, motion detected... (return: bool (False if an event can not be created, or if on_event failed))
                     emit_device_updated: method used by update_device for create the event of the changed informations, with their old and new values in its extraData (return: bool (False if on_event failed))
 
                 base methods:
@@ -555,7 +556,8 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
             method used by the protocol for note the content given by a device: the device answers, it is reachable too
                 - the content is the one asked: HomeAutomationDeviceValueConfirmed
                 - the content is another one, somebody used the button of the device for example: HomeAutomationDeviceValueChanged
-                - the content is the same as before: no event
+                - the content is the same as before: no event, except if it is an action (button pressed twice)
+                - the class of the device can add an event which says more, see get_state_events: HomeAutomationDeviceTurnedOn, HomeAutomationDeviceDetectionStarted...
 
                 return:
                     bool (False if the device or the value is unknown, or if the content does not have the awaited type)
@@ -577,6 +579,10 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
                         self.emit_value_event("confirmed", device, value, oldContent, value.homeAutomationDeviceValueConfirmed)
                     elif oldContent is None or value.compare_values(oldContent, value.homeAutomationDeviceValueConfirmed) == False:
                         self.emit_value_event("changed", device, value, oldContent, value.homeAutomationDeviceValueConfirmed)
+
+                    # a secret content is never told, not even by the name of an event
+                    if value.homeAutomationDeviceValueIsSecret == False:
+                        self.emit_state_events(device, value, oldContent)
                 else:
                     self.emit_value_event("failedConfirm", device, value, oldContent, None, "content not conform, or value locked")
 
@@ -714,6 +720,11 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
         from classes.events.homeAutomationDeviceEvents.homeAutomationDeviceStateEvents.homeAutomationDeviceUnreachable import HomeAutomationDeviceUnreachable
         from classes.events.homeAutomationDeviceEvents.homeAutomationDeviceOperationEvents.homeAutomationDeviceValueAdded import HomeAutomationDeviceValueAdded
         from classes.events.homeAutomationDeviceEvents.homeAutomationDeviceOperationEvents.homeAutomationDeviceValueRemoved import HomeAutomationDeviceValueRemoved
+        from classes.events.homeAutomationDeviceEvents.homeAutomationDeviceOperationEvents.homeAutomationDeviceButtonPressed import HomeAutomationDeviceButtonPressed
+        from classes.events.homeAutomationDeviceEvents.homeAutomationDeviceOperationEvents.homeAutomationDeviceTurnedOn import HomeAutomationDeviceTurnedOn
+        from classes.events.homeAutomationDeviceEvents.homeAutomationDeviceOperationEvents.homeAutomationDeviceTurnedOff import HomeAutomationDeviceTurnedOff
+        from classes.events.homeAutomationDeviceEvents.homeAutomationDeviceOperationEvents.homeAutomationDeviceDetectionStarted import HomeAutomationDeviceDetectionStarted
+        from classes.events.homeAutomationDeviceEvents.homeAutomationDeviceOperationEvents.homeAutomationDeviceDetectionEnded import HomeAutomationDeviceDetectionEnded
         from classes.events.homeAutomationDeviceValueEvents.homeAutomationDeviceValueOperationEvents.homeAutomationDeviceValueRequested import HomeAutomationDeviceValueRequested
         from classes.events.homeAutomationDeviceValueEvents.homeAutomationDeviceValueOperationEvents.homeAutomationDeviceValueRequestCancelled import HomeAutomationDeviceValueRequestCancelled
         from classes.events.homeAutomationDeviceValueEvents.homeAutomationDeviceValueOperationEvents.homeAutomationDeviceValueConfirmed import HomeAutomationDeviceValueConfirmed
@@ -744,6 +755,11 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
             "unreachable": HomeAutomationDeviceUnreachable,
             "valueAdded": HomeAutomationDeviceValueAdded,
             "valueRemoved": HomeAutomationDeviceValueRemoved,
+            "buttonPressed": HomeAutomationDeviceButtonPressed,
+            "turnedOn": HomeAutomationDeviceTurnedOn,
+            "turnedOff": HomeAutomationDeviceTurnedOff,
+            "detectionStarted": HomeAutomationDeviceDetectionStarted,
+            "detectionEnded": HomeAutomationDeviceDetectionEnded,
             "requested": HomeAutomationDeviceValueRequested,
             "requestCancelled": HomeAutomationDeviceValueRequestCancelled,
             "confirmed": HomeAutomationDeviceValueConfirmed,
@@ -825,6 +841,36 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
         event.set_device(device)
 
         return self.emit_event(event)
+
+    def emit_state_events(self, device: HomeAutomationDevice, value: HomeAutomationDeviceValue, oldContent):
+        """
+            method used for create the events which describe the change of a content, asked to the class of the device: light turned on, motion detected, button pressed...
+            (an error in the class of a mod, or an unknown name of event, does not stop the manager)
+
+                return:
+                    bool (False if an event can not be created, or if on_event failed)
+        """
+        success = True
+        key = value.homeAutomationDeviceValueKey
+        newContent = value.homeAutomationDeviceValueConfirmed
+        subEvent = ""
+
+        # a text says what was done, example: the gesture on a button
+        if self.check_attribute_type_conformity(newContent, str):
+            subEvent = newContent
+
+        try:
+            isChanged = oldContent is None or value.compare_values(oldContent, newContent) == False
+
+            if isChanged or device.is_momentary_value(key):
+                for operation in device.get_state_events(key, oldContent, newContent):
+                    if self.emit_device_event(operation, device, subEvent=subEvent, valueKey=key) == False:
+                        success = False
+
+        except Exception as error:
+            success = False
+
+        return success
 
     def emit_device_updated(self, device: HomeAutomationDevice, oldAttributes: dict, updateData: dict):
         """

@@ -3,6 +3,9 @@ import unittest
 from unittest import mock
 
 """core imports"""
+from globalValues import BUTTON_SHORT_PRESS
+from classes.homeAutomation.homeAutomationDevices.actuators.lightControllers.lightBulb import LightBulb
+from classes.homeAutomation.homeAutomationDevices.sensors.buttonControllers.remoteController import RemoteController
 from classes.homeAutomation.homeAutomationManagers.homeAutomationDeviceManager import *
 from tests.commons.commonClassTests_u import *
 from tests.commons.testHelpers.testDevices import *
@@ -260,6 +263,46 @@ class Test_homeAutomationDeviceManager_u(DevicesTests, CommonClassTests_u, unitt
         self.manager.set_device_unreachable(lamp)
         assert self.manager.confirm_value(lamp, "brightness", 50) == True
         assert self.get_events_names() == ["HomeAutomationDeviceUnreachable", "HomeAutomationDeviceReachable"]
+
+    def test_state_events(self):
+        bulb = LightBulb(homeAutomationDeviceName="bulb", readOnly=False)
+        remote = RemoteController(buttonsCount=2, homeAutomationDeviceName="remote", readOnly=False)
+        for device in [bulb, remote]:
+            assert self.manager.add_device(device) == self.manager.set_device_reachable(device.uuid) == True
+        self.get_events_names()
+
+        # the state is asked, then confirmed: the event of the value, and the one which says more
+        assert self.manager.request_value(bulb.uuid, "on", True) == self.manager.confirm_value(bulb.uuid, "on", True) == True
+        assert self.receivedEvents[-1].homeAutomationDeviceValueKey == "on"
+        assert self.get_events_names() == ["HomeAutomationDeviceValueRequested", "HomeAutomationDeviceValueConfirmed", "HomeAutomationDeviceTurnedOn"]
+        assert self.manager.confirm_value(bulb.uuid, "on", True) == True
+        assert self.get_events_names() == []
+        assert self.manager.confirm_value(bulb.uuid, "on", False) == self.manager.confirm_value(bulb.uuid, "brightness", 20) == True
+        assert self.get_events_names() == ["HomeAutomationDeviceValueChanged", "HomeAutomationDeviceTurnedOff", "HomeAutomationDeviceValueChanged"]
+
+        # the same button pressed twice: two events, the value only changed one time
+        for gestureNumber in range(2):
+            assert self.manager.confirm_value(remote.uuid, "button2", BUTTON_SHORT_PRESS) == True
+            assert (self.receivedEvents[-1].homeAutomationDeviceValueKey, self.receivedEvents[-1].subEvent) == ("button2", BUTTON_SHORT_PRESS)
+        assert self.get_events_names() == ["HomeAutomationDeviceValueChanged", "HomeAutomationDeviceButtonPressed", "HomeAutomationDeviceButtonPressed"]
+
+    def test_secret_state_has_no_state_event(self):
+        bulb = LightBulb(readOnly=False)
+        bulb.get_value("on").homeAutomationDeviceValueIsSecret = True
+        assert self.manager.add_device(bulb) == self.manager.set_device_reachable(bulb.uuid) == True
+        self.get_events_names()
+        assert self.manager.confirm_value(bulb.uuid, "on", True) == True
+        assert self.get_events_names() == ["HomeAutomationDeviceValueChanged"]
+
+    def test_state_events_failures(self):
+        # an error of a mod, or an unknown name of event, does not stop the manager
+        for badResult in [{"side_effect": RuntimeError()}, {"return_value": ["unknownEvent"]}, {"return_value": None}]:
+            with mock.patch.object(self.lamp, "get_state_events", **badResult):
+                assert self.manager.emit_state_events(self.lamp, self.lamp.get_value("brightness"), None) == False
+
+        with mock.patch.object(self.lamp, "get_state_events", return_value=["turnedOn"]), mock.patch.object(self.manager, "emit_event", return_value=False):
+            assert self.manager.emit_state_events(self.lamp, self.lamp.get_value("brightness"), None) == False
+            assert self.manager.confirm_value(self.lamp.uuid, "brightness", 5) == True
 
     def test_reachability(self):
         assert self.manager.set_device_reachable(self.lamp.uuid) == True

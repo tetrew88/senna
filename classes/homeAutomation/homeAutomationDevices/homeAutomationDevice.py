@@ -1,5 +1,6 @@
 """extra import"""
 import copy
+import math
 from datetime import datetime, timezone
 
 """core imports"""
@@ -153,6 +154,9 @@ class HomeAutomationDevice(MainClass):
                     check_address_conformity: method used for check if a value can be the address of a device (return: bool)
                     convert_device_datetime: method used for convert a datetime of the device in UTC (return: datetime (None if the datetime is unknown))
                     check_values_conformity: method used for check if a value is a list of conform HomeAutomationDeviceValue, with different keys (return: bool)
+                    check_positive_number_conformity: method used for check if a value can be a size or a duration of the device (return: bool)
+                    create_basic_values: method used for create the values that all the devices of the class have, written again by the daughters (return: list(HomeAutomationDeviceValue))
+                    add_missing_values: method used for complete a list of values with the basic ones that it does not have (return: list(HomeAutomationDeviceValue))
                     get_value_class: method used for get a class of value from its name (return: class (None if the name is unknown))
                     get_value_classes_names: method used for get the name of the class of a value, then the names of its mothers (return: list(str))
                     get_hidden_attributes_names: method used for get the names of the attributes which are never written in an event (return: list(str))
@@ -179,6 +183,8 @@ class HomeAutomationDevice(MainClass):
                 state methods:
                     is_usable: method used for know if an order can be sent to the device: it is active and it answers (return: bool)
                     has_role: method used for know if the device has a role (return: bool)
+                    get_state_events: method used by HomeAutomationDeviceManager for know which other events describe the change of a content (return: list(str))
+                    is_momentary_value: method used by HomeAutomationDeviceManager for know if a value is an action and not a state, a button pressed for example (return: bool)
 
                 have methods:
                     have_value: method used for check if the device has a value (return: bool)
@@ -249,6 +255,9 @@ class HomeAutomationDevice(MainClass):
 
             if homeAutomationDeviceValues is None:
                 homeAutomationDeviceValues = []
+
+            # values of the class (none for this mother): the ones given in the list are kept
+            homeAutomationDeviceValues = self.add_missing_values(homeAutomationDeviceValues, self.create_basic_values())
 
             if self.check_values_conformity(homeAutomationDeviceValues) == False:
                 raise TypeError("homeAutomationDeviceValues must be list of conform HomeAutomationDeviceValue with different keys")
@@ -379,6 +388,49 @@ class HomeAutomationDevice(MainClass):
                     break
 
         return valuesAreConform
+
+    @staticmethod
+    def check_positive_number_conformity(value):
+        """
+            method used for check if a value can be a size or a duration of the device: a number, 0 if it is unknown or not used
+            (True and False are refused: python takes them for 1 and 0)
+
+                return:
+                    bool
+        """
+        return type(value) in (int, float) and math.isfinite(value) and value >= 0
+
+    @staticmethod
+    def create_basic_values():
+        """
+            method used for create the values that all the devices of the class have, written again by the daughters
+            (a value that a real device does not have can be removed with remove_value)
+
+                example of mod:
+                    class GardenPump(OnOffActuator):
+                        @staticmethod
+                        def create_basic_values():
+                            return OnOffActuator.create_basic_values() + [HomeAutomationDeviceNumberValue(homeAutomationDeviceValueKey="flow", readOnly=False)]
+
+                return:
+                    list(HomeAutomationDeviceValue)
+        """
+        return []
+
+    @staticmethod
+    def add_missing_values(values: list, basicValues: list):
+        """
+            method used for complete a list of values: a basic value is only added if the list does not have its key yet
+            (the lists given are not modified)
+
+                return:
+                    list(HomeAutomationDeviceValue) (the first list as it is if it is not conform)
+        """
+        if HomeAutomationDevice.check_values_conformity(values):
+            givenKeys = [value.homeAutomationDeviceValueKey for value in values]
+            values = values + [value for value in basicValues if value.homeAutomationDeviceValueKey not in givenKeys]
+
+        return values
 
     @staticmethod
     def get_value_class(valueClassName: str):
@@ -854,6 +906,25 @@ class HomeAutomationDevice(MainClass):
                     bool (False if the role of the device is unknown)
         """
         return self.homeAutomationDeviceRole != "" and self.homeAutomationDeviceRole == role
+
+    def get_state_events(self, key: str, oldContent, newContent):
+        """
+            method used by HomeAutomationDeviceManager when a content changes, for know which other events describe the change (light turned on, motion detected...)
+
+                return:
+                    list(str) (keys of get_event_classes of HomeAutomationDeviceManager, [] for only have the event of the value)
+        """
+        return []
+
+    def is_momentary_value(self, key: str):
+        """
+            method used by HomeAutomationDeviceManager for know if a value is an action and not a state, a button pressed for example
+            (two identical actions are two events: the same button pressed twice)
+
+                return:
+                    bool
+        """
+        return False
 
     """have methods"""
     def have_value(self, key: str):

@@ -86,26 +86,46 @@ Attributs ajoutés par `ProgrammedTaskTimeToLiveUpdated` :
 | Classe | Mère | Texte (`event`) | Code | Niveau |
 | --- | --- | --- | --- | --- |
 | [`ProgrammedTaskOperationEvent`](../../../classes/events/programmedTaskEvents/programmedTaskOperationEvents/programmedTaskOperationEvent.py) | `ProgrammedTaskEvent` | programmed task operation event |  | 0 |
+| [`ProgrammedTaskBlocked`](../../../classes/events/programmedTaskEvents/programmedTaskOperationEvents/programmedTaskBlocked.py) | `ProgrammedTaskOperationEvent` | programmed task blocked |  | 0 |
 | [`ProgrammedTaskCrashed`](../../../classes/events/programmedTaskEvents/programmedTaskOperationEvents/programmedTaskCrashed.py) | `ProgrammedTaskOperationEvent` | programmed task crashed |  | 0 |
+| [`ProgrammedTaskCrashedRepeatedly`](../../../classes/events/programmedTaskEvents/programmedTaskOperationEvents/programmedTaskCrashedRepeatedly.py) | `ProgrammedTaskOperationEvent` | programmed task crashed repeatedly |  | 0 |
 | [`ProgrammedTaskExecuted`](../../../classes/events/programmedTaskEvents/programmedTaskOperationEvents/programmedTaskExecuted.py) | `ProgrammedTaskOperationEvent` | programmed task executed |  | 0 |
+| [`ProgrammedTaskLate`](../../../classes/events/programmedTaskEvents/programmedTaskOperationEvents/programmedTaskLate.py) | `ProgrammedTaskOperationEvent` | programmed task late |  | 0 |
 | [`ProgrammedTaskMissed`](../../../classes/events/programmedTaskEvents/programmedTaskOperationEvents/programmedTaskMissed.py) | `ProgrammedTaskOperationEvent` | programmed task missed |  | 0 |
+| [`ProgrammedTaskRecovered`](../../../classes/events/programmedTaskEvents/programmedTaskOperationEvents/programmedTaskRecovered.py) | `ProgrammedTaskOperationEvent` | programmed task recovered |  | 0 |
 | [`ProgrammedTaskStarted`](../../../classes/events/programmedTaskEvents/programmedTaskOperationEvents/programmedTaskStarted.py) | `ProgrammedTaskOperationEvent` | programmed task started |  | 0 |
 
 Attributs ajoutés par `ProgrammedTaskOperationEvent` :
 
-- `programmedTaskOperation` : operation performed on the task (str: start, end, skip, search)
+- `programmedTaskOperation` : operation performed on the task (str: start, end, skip, search, watch)
+
+Attributs ajoutés par `ProgrammedTaskBlocked` :
+
+- `programmedTaskDuration` : duration since the start of the action, which is still in progress, in seconds (float)
 
 Attributs ajoutés par `ProgrammedTaskCrashed` :
 
 - `programmedTaskErrorName` : name of the class of the error, never its message: it can contain a secret (str, example: "ZeroDivisionError")
 
+Attributs ajoutés par `ProgrammedTaskCrashedRepeatedly` :
+
+- `programmedTaskCrashesCount` : number of executions which have crashed, one after the other (int)
+
 Attributs ajoutés par `ProgrammedTaskExecuted` :
 
 - `programmedTaskDuration` : duration of the action, in seconds (float)
 
+Attributs ajoutés par `ProgrammedTaskLate` :
+
+- `programmedTaskDelay` : duration since the planned hour of the execution, in seconds (float)
+
 Attributs ajoutés par `ProgrammedTaskMissed` :
 
 - `programmedTaskMissedDatetimeIsoFormat` : datetime of the execution which was not done, iso text in UTC (str)
+
+Attributs ajoutés par `ProgrammedTaskRecovered` :
+
+- `programmedTaskProblem` : problem which is ended, see PROGRAMMED\_TASK\_PROBLEMS (str: blocked, late, crashed)
 
 ### programmedTaskSerializationEvents
 

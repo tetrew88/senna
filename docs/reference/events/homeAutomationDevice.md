@@ -89,6 +89,11 @@ Attributs ajoutés par `HomeAutomationDeviceTimeToLiveUpdated` :
 | Classe | Mère | Texte (`event`) | Code | Niveau |
 | --- | --- | --- | --- | --- |
 | [`HomeAutomationDeviceOperationEvent`](../../../classes/events/homeAutomationDeviceEvents/homeAutomationDeviceOperationEvents/homeAutomationDeviceOperationEvent.py) | `HomeAutomationDeviceEvent` | home automation device operation event |  | 0 |
+| [`HomeAutomationDeviceButtonPressed`](../../../classes/events/homeAutomationDeviceEvents/homeAutomationDeviceOperationEvents/homeAutomationDeviceButtonPressed.py) | `HomeAutomationDeviceOperationEvent` | home automation device button pressed |  | 0 |
+| [`HomeAutomationDeviceDetectionEnded`](../../../classes/events/homeAutomationDeviceEvents/homeAutomationDeviceOperationEvents/homeAutomationDeviceDetectionEnded.py) | `HomeAutomationDeviceOperationEvent` | home automation device detection ended |  | 0 |
+| [`HomeAutomationDeviceDetectionStarted`](../../../classes/events/homeAutomationDeviceEvents/homeAutomationDeviceOperationEvents/homeAutomationDeviceDetectionStarted.py) | `HomeAutomationDeviceOperationEvent` | home automation device detection started |  | 0 |
+| [`HomeAutomationDeviceTurnedOff`](../../../classes/events/homeAutomationDeviceEvents/homeAutomationDeviceOperationEvents/homeAutomationDeviceTurnedOff.py) | `HomeAutomationDeviceOperationEvent` | home automation device turned off |  | 0 |
+| [`HomeAutomationDeviceTurnedOn`](../../../classes/events/homeAutomationDeviceEvents/homeAutomationDeviceOperationEvents/homeAutomationDeviceTurnedOn.py) | `HomeAutomationDeviceOperationEvent` | home automation device turned on |  | 0 |
 | [`HomeAutomationDeviceValueAdded`](../../../classes/events/homeAutomationDeviceEvents/homeAutomationDeviceOperationEvents/homeAutomationDeviceValueAdded.py) | `HomeAutomationDeviceOperationEvent` | home automation device value added |  | 0 |
 | [`HomeAutomationDeviceValueRemoved`](../../../classes/events/homeAutomationDeviceEvents/homeAutomationDeviceOperationEvents/homeAutomationDeviceValueRemoved.py) | `HomeAutomationDeviceOperationEvent` | home automation device value removed |  | 0 |
 

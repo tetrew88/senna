@@ -1,5 +1,21 @@
 """core imports"""
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDevice import HomeAutomationDevice
+# devices of the core: a saved device is only found again if its class is imported
+from classes.homeAutomation.homeAutomationDevices.actuators.actuator import Actuator
+from classes.homeAutomation.homeAutomationDevices.actuators.lightControllers.ledStrip import LedStrip
+from classes.homeAutomation.homeAutomationDevices.actuators.lightControllers.lightBulb import LightBulb
+from classes.homeAutomation.homeAutomationDevices.actuators.lightControllers.lightController import LightController
+from classes.homeAutomation.homeAutomationDevices.actuators.lightControllers.rgbLightControllers.rgbLedStrip import RgbLedStrip
+from classes.homeAutomation.homeAutomationDevices.actuators.lightControllers.rgbLightControllers.rgbLightBulb import RgbLightBulb
+from classes.homeAutomation.homeAutomationDevices.actuators.lightControllers.rgbLightControllers.rgbLightController import RgbLightController
+from classes.homeAutomation.homeAutomationDevices.actuators.onOffActuator import OnOffActuator
+from classes.homeAutomation.homeAutomationDevices.actuators.switches.relay import Relay
+from classes.homeAutomation.homeAutomationDevices.actuators.switches.switch import Switch
+from classes.homeAutomation.homeAutomationDevices.sensors.binarySensor import BinarySensor
+from classes.homeAutomation.homeAutomationDevices.sensors.buttonControllers.buttonController import ButtonController
+from classes.homeAutomation.homeAutomationDevices.sensors.buttonControllers.remoteController import RemoteController
+from classes.homeAutomation.homeAutomationDevices.sensors.measureSensor import MeasureSensor
+from classes.homeAutomation.homeAutomationDevices.sensors.sensor import Sensor
 from classes.tools.tool import *
 
 """basic values"""
