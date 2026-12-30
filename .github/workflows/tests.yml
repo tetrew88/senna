@@ -65,4 +65,10 @@ jobs:
           sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libdbus-1-3 libfontconfig1
 
       - name: Run the tests
+        # temporary folder with a full path: the one of GitHub is a shortened path on Windows (RUNNER~1) and a link on macOS,
+        # and the tests compare it with the real path given by senna
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+          TMPDIR: ${{ runner.temp }}
         run: python -m pytest -q --disable-warnings -ra ${{ matrix.part.options }}
