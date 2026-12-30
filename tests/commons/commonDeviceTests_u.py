@@ -1,3 +1,6 @@
+"""extra import"""
+from unittest import mock
+
 """core imports"""
 from globalValues import NOT_CONFORM_TEXT
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDevice import HomeAutomationDevice
@@ -25,6 +28,7 @@ class CommonDeviceTests_u(CommonClassTests_u):
                 check methods
                 update
                 to_dict and from_dict
+                refusal of the mother
                 __str__
                 values given and removed values
                 device found again by the tool
@@ -131,6 +135,11 @@ class CommonDeviceTests_u(CommonClassTests_u):
             assert device.from_dict(badData) == False
             assert device.to_dict() == savedData
         assert self.coreClass().from_dict(data) == False
+
+    def test_device_refusal_of_the_mother(self):
+        # the mother gives no data: nothing is saved, an incomplete device would lose its informations
+        with mock.patch.object(self.coreClass.__mro__[1], "to_dict", return_value=False):
+            assert not self.coreClass().to_dict()
 
     def test_device_str(self):
         text = str(self.instance)
