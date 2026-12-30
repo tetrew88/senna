@@ -41,7 +41,7 @@ class Test_homeAutomationDevice_u(CommonClassTests_u, unittest.TestCase):
         self.values = {
             "homeAutomationDeviceName": "relay of the entrance",
             "homeAutomationDeviceRole": HOME_AUTOMATION_ROLE_DOOR_OPENING,
-            "homeAutomationDeviceHouseId": "uuid of the house",
+            "homeAutomationDeviceDomicileId": "uuid of the domicile",
             "homeAutomationDeviceRoomId": "uuid of the entrance",
             "homeAutomationDeviceProtocolName": "gpio",
             "homeAutomationDeviceAddress": "17",

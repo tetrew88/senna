@@ -22,7 +22,7 @@ class Test_homeAutomationDevice_s(unittest.TestCase):
         self.device = HomeAutomationDevice(homeAutomationDeviceName="ceiling", homeAutomationDeviceRoomId="kitchen", homeAutomationDeviceProtocolName="zwave", homeAutomationDeviceAddress="192.0.2.7", readOnly=False)
 
     def test_security_name_on_several_lines(self):
-        for attribute in ("homeAutomationDeviceName", "homeAutomationDeviceRole", "homeAutomationDeviceHouseId", "homeAutomationDeviceRoomId", "homeAutomationDeviceProtocolName", "homeAutomationDeviceAddress", "homeAutomationDeviceEngineName", "homeAutomationDeviceManufacturer", "homeAutomationDeviceModel"):
+        for attribute in ("homeAutomationDeviceName", "homeAutomationDeviceRole", "homeAutomationDeviceDomicileId", "homeAutomationDeviceRoomId", "homeAutomationDeviceProtocolName", "homeAutomationDeviceAddress", "homeAutomationDeviceEngineName", "homeAutomationDeviceManufacturer", "homeAutomationDeviceModel"):
             value = getattr(self.device, attribute)
 
             for name in ("lamp\nERROR false line", "lamp\r", "lamp\x1b[31m", "lamp\x00", "lamp\u2028false line"):
