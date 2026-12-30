@@ -8,7 +8,7 @@ from unittest import mock
 """core imports"""
 from classes.tools.applicationTools.applicationTool import *
 from tests.commons.commonClassTests_u import *
-from tests.commons.testApplications import *
+from tests.commons.testHelpers.testApplications import *
 
 class Test_applicationTool_u(CommonClassTests_u, ApplicationTests, unittest.TestCase):
     """

@@ -6,7 +6,7 @@ import unittest
 
 """core imports"""
 from tests.commons.commonClassTests_u import CommonClassTests_u
-from tests.commons.testWebs import *
+from tests.commons.testHelpers.testWebs import *
 
 SIZE = {"kind": "size", "width": 400, "height": 600, "pixelRatio": 1.0}
 

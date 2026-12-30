@@ -3,7 +3,7 @@ import unittest
 
 """core imports"""
 from classes.users.userConsole import *
-from tests.commons.testUsers import *
+from tests.commons.testHelpers.testUsers import *
 
 class Test_userConsole_s(UsersTests, unittest.TestCase):
     """

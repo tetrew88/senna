@@ -21,7 +21,10 @@ APPLICATION_LOG_FILE_NAME = "application.log"
 APPLICATION_RUNNING_FILE_NAME = "application.running.json"
 APPLICATION_STOP_FILE_NAME = "application.stop.json"
 
-# program of senna which starts the applications, next to the folder globalValues
+# folder of the programs started by senna itself, next to the folder globalValues (the programs started by the user are at the root of senna)
+LAUNCHERS_FOLDER_NAME = "launchers"
+
+# program of the folder launchers which starts the applications
 APPLICATION_LAUNCHER_FILE_NAME = "applicationLauncher.py"
 
 # folder of senna in the folder of the user, and file which keeps the applications authorized by the user

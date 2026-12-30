@@ -9,7 +9,7 @@ from freezegun import freeze_time
 """core imports"""
 from classes.tools.networkTools.networkDiscoveryTool import *
 from tests.commons.commonClassTests_u import *
-from tests.commons.testDiscoveries import *
+from tests.commons.testHelpers.testDiscoveries import *
 
 LINUX_TEXT = """IP address       HW type     Flags       HW address            Mask     Device
 192.0.2.1        0x1         0x2         A4:2B:B0:01:02:03     *        eth0

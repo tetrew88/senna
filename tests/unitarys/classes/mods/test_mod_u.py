@@ -7,7 +7,7 @@ from unittest import mock
 from classes.events.event import Event
 from classes.mods.mod import *
 from tests.commons.commonClassTests_u import *
-from tests.commons.testMods import *
+from tests.commons.testHelpers.testMods import *
 
 class Test_mod_u(CommonClassTests_u, ModTests, unittest.TestCase):
     """

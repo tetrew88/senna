@@ -2,7 +2,7 @@
 import unittest
 
 """core imports"""
-from tests.commons.testHome import *
+from tests.commons.testHelpers.testHome import *
 
 @unittest.skipIf(QT_IS_INSTALLED == False, QT_MISSING_TEXT)
 class Test_homeApplicationVisitor_u(HomeTests, unittest.TestCase):

@@ -8,7 +8,7 @@ from unittest import mock
 """core imports"""
 from classes.monitors.systemMonitor import *
 from classes.tools.processTools.processTool import ProcessTool
-from tests.commons.testSystems import *
+from tests.commons.testHelpers.testSystems import *
 
 class Test_systemMonitor_s(unittest.TestCase):
     """

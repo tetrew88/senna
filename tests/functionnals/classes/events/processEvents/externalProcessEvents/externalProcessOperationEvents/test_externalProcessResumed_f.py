@@ -5,7 +5,7 @@ import unittest
 from globalValues import SUSPENDED_PROCESS_STATUS
 from classes.events.processEvents.externalProcessEvents.externalProcessOperationEvents.externalProcessResumed import *
 from tests.commons.commonTargetEventTests_f import *
-from tests.commons.testPrograms import WAITING_COMMAND, start_external_program
+from tests.commons.testHelpers.testPrograms import WAITING_COMMAND, start_external_program
 
 class Test_externalProcessResumed_f(CommonTargetEventTests_f, unittest.TestCase):
     """

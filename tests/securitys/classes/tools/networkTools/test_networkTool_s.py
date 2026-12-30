@@ -9,7 +9,7 @@ from unittest import mock
 from classes.tools.networkTools import networkTool as networkToolModule
 from classes.tools.networkTools.networkTool import *
 from tests.commons.commonToolTests_s import *
-from tests.commons.testConnections import *
+from tests.commons.testHelpers.testConnections import *
 
 class Test_networkTool_s(ConnectionTests, CommonToolTests_s, unittest.TestCase):
     """

@@ -3,7 +3,7 @@ from classes.monitors.monitor import *
 from classes.tools.passwordTools.passwordTool import PasswordTool
 from classes.tools.userTools.userTool import UserTool
 from classes.users.user import User
-from classes.users.userManager import UserManager
+from classes.users.userIdentifiers.userManager import UserManager
 from classes.events.userEvents.userEvent import UserEvent
 from classes.events.userEvents.userOperationEvents.userCategoryChanged import UserCategoryChanged
 from classes.events.userEvents.userOperationEvents.userLoggedIn import UserLoggedIn

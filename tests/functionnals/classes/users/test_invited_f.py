@@ -3,7 +3,7 @@ import unittest
 
 """core imports"""
 from classes.users.invited import *
-from tests.commons.testUsers import *
+from tests.commons.testHelpers.testUsers import *
 
 class Test_invited_f(UsersTests, unittest.TestCase):
     """

@@ -9,7 +9,7 @@ from unittest import mock
 
 """core imports"""
 from globalValues import TOUCH_TAP
-from tests.commons.testGraphics import *
+from tests.commons.testHelpers.testGraphics import *
 from tests.commons.commonClassTests_u import *
 
 @unittest.skipIf(QT_IS_INSTALLED == False, QT_MISSING_TEXT)

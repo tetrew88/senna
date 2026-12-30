@@ -3,7 +3,7 @@ import unittest
 
 """core imports"""
 from tests.commons.commonToolTests_s import *
-from tests.commons.testWebs import *
+from tests.commons.testHelpers.testWebs import *
 
 class Test_webTool_s(CommonToolTests_s, unittest.TestCase):
     """

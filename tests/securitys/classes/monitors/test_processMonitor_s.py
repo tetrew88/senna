@@ -6,7 +6,7 @@ import unittest
 
 """core imports"""
 from classes.monitors.processMonitor import *
-from tests.commons.testPrograms import *
+from tests.commons.testHelpers.testPrograms import *
 
 class Test_processMonitor_s(unittest.TestCase):
     """

@@ -8,7 +8,7 @@ import unittest
 from classes.events.networkClientEvents.networkClientOperationEvents.networkClientConnected import NetworkClientConnected
 from classes.events.networkClientEvents.networkClientOperationEvents.networkClientDisconnected import NetworkClientDisconnected
 from classes.events.networkServerEvents.networkServerOperationEvents.networkServerClientConnected import NetworkServerClientConnected
-from tests.commons.testClients import *
+from tests.commons.testHelpers.testClients import *
 
 class HomeServer(RecordingServer):
     """

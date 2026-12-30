@@ -292,7 +292,10 @@ APPLICATION_LOG_FILE_NAME = "application.log"
 APPLICATION_RUNNING_FILE_NAME = "application.running.json"
 APPLICATION_STOP_FILE_NAME = "application.stop.json"
 
-# program of senna which starts the applications, next to the folder globalValues
+# folder of the programs started by senna itself, next to the folder globalValues (the programs started by the user are at the root of senna)
+LAUNCHERS_FOLDER_NAME = "launchers"
+
+# program of the folder launchers which starts the applications
 APPLICATION_LAUNCHER_FILE_NAME = "applicationLauncher.py"
 
 # folder of senna in the folder of the user, and file which keeps the applications authorized by the user
@@ -979,7 +982,7 @@ WEB_CERTIFICATE_FILE_NAME = "webCertificate.pem"
 # only the user can read these files (windows: the folder of the user already protects them)
 WEB_FILE_PERMISSIONS = 0o600
 
-# programs next to the classes folder: the one of the user, and the one which shows an application to a visitor
+# program of the folder launchers which shows an application to a visitor
 WEB_WINDOW_LAUNCHER_FILE_NAME = "webWindowLauncher.py"
 
 # value given to webWindowLauncher.py in place of the checksum of an application: it shows the home page of senna

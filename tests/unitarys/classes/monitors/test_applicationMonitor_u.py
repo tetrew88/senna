@@ -10,8 +10,8 @@ from classes.events.monitorEvents.processMonitorEvents.applicationMonitorEvents.
 from classes.events.monitorEvents.processMonitorEvents.applicationMonitorEvents.applicationMonitorOperationEvents.applicationMonitorStopped import ApplicationMonitorStopped
 from classes.monitors.applicationMonitor import *
 from tests.commons.commonClassTests_u import *
-from tests.commons.testApplications import *
-from tests.commons.testPrograms import *
+from tests.commons.testHelpers.testApplications import *
+from tests.commons.testHelpers.testPrograms import *
 
 class Test_applicationMonitor_u(ApplicationTests, CommonClassTests_u, unittest.TestCase):
     """

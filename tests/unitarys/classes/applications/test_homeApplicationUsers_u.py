@@ -3,8 +3,8 @@ import unittest
 from unittest import mock
 
 """core imports"""
-from tests.commons.testHome import *
-from classes.users.userClient import UserClient
+from tests.commons.testHelpers.testHome import *
+from classes.users.userIdentifiers.userClient import UserClient
 from classes.users.userSession import UserSession
 
 class Test_homeApplicationUsers_u(HomeUsersTests, unittest.TestCase):

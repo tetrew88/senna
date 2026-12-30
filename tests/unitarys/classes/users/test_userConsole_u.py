@@ -6,7 +6,7 @@ import unittest
 from classes.users import userConsole as consoleModule
 from classes.users.userConsole import *
 from tests.commons.commonClassTests_u import *
-from tests.commons.testUsers import *
+from tests.commons.testHelpers.testUsers import *
 
 class Test_userConsole_u(UsersTests, CommonClassTests_u, unittest.TestCase):
     """

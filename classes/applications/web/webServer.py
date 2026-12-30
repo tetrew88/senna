@@ -35,7 +35,7 @@ from classes.mainClass import *
 from classes.tools.applicationTools.applicationTool import ApplicationTool
 from classes.tools.networkTools.networkTool import NetworkTool
 from classes.tools.webTools.webTool import WebTool
-from classes.users.userIdentifier import UserIdentifier
+from classes.users.userIdentifiers.userIdentifier import UserIdentifier
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of web server"

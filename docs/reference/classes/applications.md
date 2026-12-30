@@ -1516,7 +1516,7 @@ get_launcher_path()
 ```
 
 ```text
-get the path of the program which executes the applications: it is next to the classes folder
+get the path of the program which executes the applications: it is in the folder launchers, next to the classes folder
 ```
 
 Renvoie : str

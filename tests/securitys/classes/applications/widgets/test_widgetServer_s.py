@@ -4,7 +4,7 @@ import unittest
 from multiprocessing.connection import Client
 
 """core imports"""
-from tests.commons.testWidgets import *
+from tests.commons.testHelpers.testWidgets import *
 
 class Test_widgetServer_s(WidgetTests, unittest.TestCase):
     """

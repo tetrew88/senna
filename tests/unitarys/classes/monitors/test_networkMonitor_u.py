@@ -9,8 +9,8 @@ from classes.events.monitorEvents.networkMonitorEvents.networkMonitorOperationEv
 from classes.monitors import networkMonitor as networkMonitorModule
 from classes.monitors.networkMonitor import *
 from tests.commons.commonClassTests_u import *
-from tests.commons.testHosts import *
-from tests.commons.testDiscoveries import *
+from tests.commons.testHelpers.testHosts import *
+from tests.commons.testHelpers.testDiscoveries import *
 
 DURATION_NAMES = ["hostTimeout", "hostSlowLimit", "hostSlowNormalLimit"]
 SETTING_NAMES = ["hostFailureLimit", *DURATION_NAMES]

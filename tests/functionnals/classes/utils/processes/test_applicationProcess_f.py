@@ -5,7 +5,7 @@ import unittest
 """core imports"""
 from classes.events.processEvents.sennaProcessEvents.sennaProcessOperationEvents.sennaProcessStarted import SennaProcessStarted
 from classes.utils.processes.applicationProcess import *
-from tests.commons.testApplications import *
+from tests.commons.testHelpers.testApplications import *
 
 class Test_applicationProcess_f(ApplicationTests, unittest.TestCase):
     """

@@ -8,7 +8,7 @@ from unittest import mock
 """core imports"""
 from classes.tools.modTools.modTool import *
 from tests.commons.commonClassTests_u import *
-from tests.commons.testMods import *
+from tests.commons.testHelpers.testMods import *
 
 class Test_modTool_u(CommonClassTests_u, ModTests, unittest.TestCase):
     """

@@ -20,6 +20,7 @@ from globalValues import APPLICATION_STOP_FILE_NAME
 from globalValues import BASIC_APPLICATION_START_FILE
 from globalValues import BASIC_APPLICATION_VERSION
 from globalValues import BASIC_LOG_LEVEL
+from globalValues import LAUNCHERS_FOLDER_NAME
 from globalValues import MAX_APPLICATION_DESCRIPTION_LENGTH
 from globalValues import MAX_APPLICATION_SHEET_SIZE
 from globalValues import MAX_APPLICATION_TEXT_LENGTH
@@ -575,13 +576,13 @@ class ApplicationTool(Tool):
     @staticmethod
     def get_launcher_path():
         """
-            method used for get the path of the program which executes the applications: it is next to the classes folder
+            method used for get the path of the program which executes the applications: it is in the folder launchers, next to the classes folder
 
                 return:
                     str
         """
         # this file is in classes/tools/applicationTools
-        return str(Path(__file__).resolve().parents[3] / APPLICATION_LAUNCHER_FILE_NAME)
+        return str(Path(__file__).resolve().parents[3] / LAUNCHERS_FOLDER_NAME / APPLICATION_LAUNCHER_FILE_NAME)
 
     @staticmethod
     def get_authorizations_path():

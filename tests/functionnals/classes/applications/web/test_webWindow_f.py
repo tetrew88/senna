@@ -2,7 +2,7 @@
 import unittest
 
 """core imports"""
-from tests.commons.testWebs import *
+from tests.commons.testHelpers.testWebs import *
 
 LONG_CODE = """
 from classes.applications.graphicApplication import GraphicApplication

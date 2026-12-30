@@ -5,7 +5,7 @@ import unittest
 
 """core imports"""
 from classes.monitors.applicationMonitor import *
-from tests.commons.testApplications import *
+from tests.commons.testHelpers.testApplications import *
 
 # application which would leave a trace if its code was executed
 TRACE_CODE = """

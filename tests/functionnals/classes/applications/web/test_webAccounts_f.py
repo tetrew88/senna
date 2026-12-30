@@ -4,7 +4,7 @@ import sys
 import unittest
 
 """core imports"""
-from tests.commons.testWebs import *
+from tests.commons.testHelpers.testWebs import *
 
 @unittest.skipIf(WEB_IS_TESTABLE == False, WEB_MISSING_TEXT)
 class Test_webAccounts_f(WebTests, unittest.TestCase):
@@ -41,7 +41,7 @@ class Test_webAccounts_f(WebTests, unittest.TestCase):
         manager = self.create_accounts()
         code = """
 from classes.applications.graphicApplication import GraphicApplication
-from classes.users.userManager import UserManager
+from classes.users.userIdentifiers.userManager import UserManager
 
 class TestedApplication(GraphicApplication):
     def create_user_identifier(self):

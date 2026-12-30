@@ -4,7 +4,7 @@ import unittest
 
 """core imports"""
 from classes.monitors.applicationMonitor import *
-from tests.commons.testApplications import *
+from tests.commons.testHelpers.testApplications import *
 
 class Test_applicationMonitor_f(ApplicationTests, unittest.TestCase):
     """

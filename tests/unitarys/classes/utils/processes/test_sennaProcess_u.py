@@ -5,7 +5,7 @@ from unittest import mock
 """core imports"""
 from classes.utils.processes.sennaProcess import *
 from tests.commons.commonClassTests_u import *
-from tests.commons.testPrograms import *
+from tests.commons.testHelpers.testPrograms import *
 
 class Test_sennaProcess_u(CommonClassTests_u, unittest.TestCase):
     """

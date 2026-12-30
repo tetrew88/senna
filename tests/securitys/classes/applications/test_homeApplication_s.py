@@ -2,7 +2,7 @@
 import unittest
 
 """core imports"""
-from tests.commons.testHome import *
+from tests.commons.testHelpers.testHome import *
 
 class Test_homeApplication_s(HomeTests, unittest.TestCase):
     """

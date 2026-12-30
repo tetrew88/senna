@@ -8,7 +8,7 @@ from classes.users.invited import Invited
 from classes.users.superUser import SuperUser
 from classes.users.user import *
 from tests.commons.commonClassTests_u import *
-from tests.commons.testUsers import *
+from tests.commons.testHelpers.testUsers import *
 
 class Test_user_u(UsersTests, CommonClassTests_u, unittest.TestCase):
     """

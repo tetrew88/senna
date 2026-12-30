@@ -2,7 +2,7 @@
 import unittest
 
 """core imports"""
-from tests.commons.testWebs import *
+from tests.commons.testHelpers.testWebs import *
 
 @unittest.skipIf(WEB_IS_TESTABLE == False, WEB_MISSING_TEXT)
 class Test_webApplication_s(WebTests, unittest.TestCase):

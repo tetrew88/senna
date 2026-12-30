@@ -6,7 +6,7 @@ from classes.events.errors.serverClientErrors.serverClientOperationErrors.server
 from classes.events.networkServerEvents.networkServerOperationEvents.networkServerClientDisconnected import NetworkServerClientDisconnected
 from classes.events.serverClientEvents.serverClientOperationEvents.serverClientConnected import ServerClientConnected
 from classes.networks.serverClient import *
-from tests.commons.testClients import *
+from tests.commons.testHelpers.testClients import *
 
 class RoomClient(ServerClient):
     """

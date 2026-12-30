@@ -1,7 +1,7 @@
 """core imports"""
 from classes.events.classEvents.classEvent import ClassEvent
 from tests.commons.commonEventTests_u import *
-from tests.commons.testTargets import *
+from tests.commons.testHelpers.testTargets import *
 
 class CommonTargetEventTests_u(CommonEventTests_u):
     """

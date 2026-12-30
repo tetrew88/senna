@@ -6,7 +6,7 @@ from classes.users.admin import Admin
 from classes.users.invited import Invited
 from classes.users.superUser import SuperUser
 from classes.users.user import *
-from tests.commons.testUsers import *
+from tests.commons.testHelpers.testUsers import *
 
 class Test_user_f(UsersTests, unittest.TestCase):
     """

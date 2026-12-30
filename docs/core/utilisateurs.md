@@ -71,8 +71,8 @@ Les deux ont les mêmes méthodes : `login`, `check_session`, `logout`, `change_
 ## Avec le UserManager
 
 ```python
-from classes.users.encryptedUserStorage import EncryptedUserStorage
-from classes.users.userManager import UserManager
+from classes.users.userStorages.encryptedUserStorage import EncryptedUserStorage
+from classes.users.userIdentifiers.userManager import UserManager
 
 storage = EncryptedUserStorage(storagePath="essai/users.sen", readOnly=False)
 manager = UserManager(readOnly=False)

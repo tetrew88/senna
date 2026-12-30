@@ -8,7 +8,7 @@ Classes de cette page : [`Host`](#host) · [`Message`](#message) · [`NetworkCli
 
 ## Host
 
-Fichier : [`classes/networks/host.py`](../../../classes/networks/host.py) · Hérite de : `MainClass`
+Fichier : [`classes/networks/hosts/host.py`](../../../classes/networks/hosts/host.py) · Hérite de : `MainClass`
 
 ```text
 class which keeps the informations of a computer watched by a network monitor:
@@ -1547,7 +1547,7 @@ Renvoie : bool (False if the class is locked)
 
 ## ExternalHost
 
-Fichier : [`classes/networks/externalHost.py`](../../../classes/networks/externalHost.py) · Hérite de : `Host`
+Fichier : [`classes/networks/hosts/externalHost.py`](../../../classes/networks/hosts/externalHost.py) · Hérite de : `Host`
 
 ```text
 class which keeps the informations of a computer which does not use senna, found on the network:
@@ -1857,7 +1857,7 @@ Renvoie : bytes (shorter than asked if the timeout is reached or if the connecti
 
 ## SennaHost
 
-Fichier : [`classes/networks/sennaHost.py`](../../../classes/networks/sennaHost.py) · Hérite de : `Host`
+Fichier : [`classes/networks/hosts/sennaHost.py`](../../../classes/networks/hosts/sennaHost.py) · Hérite de : `Host`
 
 ```text
 class which keeps the informations of a program which uses senna, found on the network:

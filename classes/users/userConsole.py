@@ -6,8 +6,8 @@ from globalValues import MIN_PASSWORD_LENGTH
 from globalValues import USER_CONSOLE_TEXTS
 from classes.tools.passwordTools.passwordTool import PasswordTool
 from classes.tools.userTools.userTool import UserTool
-from classes.users.encryptedUserStorage import EncryptedUserStorage
-from classes.users.userManager import UserManager
+from classes.users.userStorages.encryptedUserStorage import EncryptedUserStorage
+from classes.users.userIdentifiers.userManager import UserManager
 from classes.mainClass import *
 
 """basic values"""

@@ -6,8 +6,8 @@ import unittest
 
 """core imports"""
 from classes.monitors.networkMonitor import *
-from tests.commons.testConnections import *
-from tests.commons.testHosts import *
+from tests.commons.testHelpers.testConnections import *
+from tests.commons.testHelpers.testHosts import *
 
 class Test_networkMonitor_f(ConnectionTests, unittest.TestCase):
     """

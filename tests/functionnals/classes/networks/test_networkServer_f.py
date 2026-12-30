@@ -6,7 +6,7 @@ import unittest
 
 """core imports"""
 from classes.events.networkServerEvents.networkServerOperationEvents.networkServerClientDisconnected import NetworkServerClientDisconnected
-from tests.commons.testClients import *
+from tests.commons.testHelpers.testClients import *
 
 class HomeServer(RecordingServer):
     """

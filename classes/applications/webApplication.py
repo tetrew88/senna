@@ -28,7 +28,7 @@ from classes.tools.folderTools.folderTool import FolderTool
 from classes.tools.networkTools.networkTool import NetworkTool
 from classes.tools.processTools.processTool import ProcessTool
 from classes.tools.webTools.webTool import WebTool
-from classes.users.userManager import UserManager
+from classes.users.userIdentifiers.userManager import UserManager
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of web application"

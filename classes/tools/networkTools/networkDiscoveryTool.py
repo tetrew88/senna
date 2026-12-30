@@ -31,8 +31,8 @@ from globalValues import NETWORK_SEARCH_DELAY
 from globalValues import NETWORK_SEARCH_GROUP_SIZE
 from globalValues import NETWORK_SEARCH_PAUSE
 from globalValues import NETWORK_SEARCH_PORT
-from classes.networks.externalHost import ExternalHost
-from classes.networks.sennaHost import SennaHost
+from classes.networks.hosts.externalHost import ExternalHost
+from classes.networks.hosts.sennaHost import SennaHost
 from classes.tools.encryptionTools.encryptionTool import EncryptionTool
 from classes.tools.networkTools.networkTool import *
 

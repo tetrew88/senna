@@ -3,7 +3,7 @@ import unittest
 
 """core imports"""
 from classes.applications.widgets.widgetLink import *
-from tests.commons.testWidgets import *
+from tests.commons.testHelpers.testWidgets import *
 
 class Test_widgetLink_u(CommonLinkTests_u, unittest.TestCase):
     """

@@ -14,7 +14,7 @@ from classes.events.errors.networkClientErrors.networkClientOperationErrors.fail
 from classes.events.networkClientEvents.networkClientComparisonEvents.networkClientDiffChecked import NetworkClientDiffChecked
 from classes.events.networkClientEvents.networkClientOperationEvents.networkClientConnected import NetworkClientConnected
 from classes.events.networkClientEvents.networkClientOperationEvents.networkClientDisconnected import NetworkClientDisconnected
-from tests.commons.testClients import *
+from tests.commons.testHelpers.testClients import *
 
 class Test_networkClient_s(NetworkClientTests, unittest.TestCase):
     """

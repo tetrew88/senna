@@ -6,7 +6,7 @@ import unittest
 """core imports"""
 from classes.monitors.userMonitor import *
 from classes.tools.fileTools.logFileTools.logFileTool import LogFileTool
-from tests.commons.testUsers import *
+from tests.commons.testHelpers.testUsers import *
 
 class Test_userMonitor_f(UsersTests, unittest.TestCase):
     """

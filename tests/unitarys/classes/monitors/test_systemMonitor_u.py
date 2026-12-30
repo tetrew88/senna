@@ -8,7 +8,7 @@ from classes.events.monitorEvents.systemMonitorEvents.systemMonitorOperationEven
 from classes.events.monitorEvents.systemMonitorEvents.systemMonitorOperationEvents.systemMonitorStopped import SystemMonitorStopped
 from classes.monitors.systemMonitor import *
 from tests.commons.commonClassTests_u import *
-from tests.commons.testSystems import *
+from tests.commons.testHelpers.testSystems import *
 
 PERCENTAGE_NAMES = ["processorUsageLimit", "processorUsageNormalLimit", "ramUsageLimit", "ramUsageNormalLimit", "ramFullLimit",
                     "stockageUsageLimit", "stockageUsageNormalLimit", "stockageFullLimit"]

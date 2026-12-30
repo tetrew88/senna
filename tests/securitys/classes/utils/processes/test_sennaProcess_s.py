@@ -4,7 +4,7 @@ import unittest
 
 """core imports"""
 from classes.utils.processes.sennaProcess import *
-from tests.commons.testPrograms import *
+from tests.commons.testHelpers.testPrograms import *
 
 class Test_sennaProcess_s(unittest.TestCase):
     """

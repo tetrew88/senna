@@ -59,7 +59,7 @@ Chaque classe a trois fichiers de tests, rangés comme elle :
 | `tests/functionnals` | `_f.py` | des situations réelles, du début à la fin |
 | `tests/securitys` | `_s.py` | les mauvaises valeurs, le verrou, les secrets |
 
-Les tests communs à plusieurs classes sont dans `tests/commons` : une nouvelle classe les reprend au lieu de les recopier. Le but est de couvrir 100 % des lignes.
+Les tests communs à plusieurs classes sont dans `tests/commons` : une nouvelle classe les reprend au lieu de les recopier. Les outils des tests (dossiers temporaires, faux réseau, exemples...) sont dans `tests/commons/testHelpers`. Le but est de couvrir 100 % des lignes.
 
 ```bash
 pip install pytest coverage freezegun

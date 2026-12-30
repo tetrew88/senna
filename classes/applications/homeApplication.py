@@ -68,7 +68,7 @@ from classes.tools.secretKeyTools.secretKeyTool import SecretKeyTool
 from classes.tools.timeTools.timeTool import TimeTool
 from classes.tools.userTools.userTool import UserTool
 from classes.users.user import User
-from classes.users.userManager import UserManager
+from classes.users.userIdentifiers.userManager import UserManager
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of home application"

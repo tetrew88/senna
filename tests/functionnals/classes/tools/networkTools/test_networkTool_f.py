@@ -6,7 +6,7 @@ import unittest
 from classes.events.errors.toolErrors.networkToolErrors.networkToolError import *
 from classes.tools.networkTools.networkTool import *
 from tests.commons.commonToolTests_f import *
-from tests.commons.testConnections import *
+from tests.commons.testHelpers.testConnections import *
 
 class Test_networkTool_f(ConnectionTests, CommonToolTests_f, unittest.TestCase):
     """

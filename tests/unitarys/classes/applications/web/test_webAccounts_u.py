@@ -5,8 +5,8 @@ import unittest
 import urllib.request
 
 """core imports"""
-from tests.commons.testWebs import *
-from classes.users.userClient import UserClient
+from tests.commons.testHelpers.testWebs import *
+from classes.users.userIdentifiers.userClient import UserClient
 
 @unittest.skipIf(WEB_IS_TESTABLE == False, WEB_MISSING_TEXT)
 class Test_webAccounts_u(WebTests, unittest.TestCase):

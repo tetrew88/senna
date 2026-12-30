@@ -4,7 +4,7 @@ import unittest
 
 """core imports"""
 from classes.tools.applicationTools.applicationTool import *
-from tests.commons.testApplications import *
+from tests.commons.testHelpers.testApplications import *
 
 class Test_applicationTool_f(ApplicationTests, unittest.TestCase):
     """

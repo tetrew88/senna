@@ -7,7 +7,7 @@ from classes.events.errors.messageErrors.messageOperationErrors.failedReceiveMes
 from classes.events.serverClientEvents.serverClientComparisonEvents.serverClientDiffChecked import ServerClientDiffChecked
 from classes.events.serverClientEvents.serverClientOperationEvents.serverClientConnected import ServerClientConnected
 from classes.networks.serverClient import *
-from tests.commons.testClients import *
+from tests.commons.testHelpers.testClients import *
 
 class Test_serverClient_s(NetworkServerTests, unittest.TestCase):
     """

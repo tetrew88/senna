@@ -4,10 +4,10 @@ from unittest import mock
 
 """core imports"""
 from classes.applications.graphicApplication import *
-from classes.users.userManager import UserManager
-from classes.users.userStorage import UserStorage
+from classes.users.userIdentifiers.userManager import UserManager
+from classes.users.userStorages.userStorage import UserStorage
 from tests.commons.commonClassTests_u import *
-from tests.commons.testGraphicApplications import *
+from tests.commons.testHelpers.testGraphicApplications import *
 
 class Test_graphicApplication_u(GraphicApplicationTests, CommonClassTests_u, unittest.TestCase):
     """

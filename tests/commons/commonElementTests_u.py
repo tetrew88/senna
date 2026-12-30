@@ -1,6 +1,6 @@
 """extra import"""
 from tests.commons.commonClassTests_u import CommonClassTests_u
-from tests.commons.testGraphics import *
+from tests.commons.testHelpers.testGraphics import *
 
 """core imports"""
 from globalValues import *

@@ -6,7 +6,7 @@ import unittest
 from classes.events.event import Event
 from classes.events.modEvents.modOperationEvents.modEnabled import ModEnabled
 from classes.mods.mod import *
-from tests.commons.testMods import *
+from tests.commons.testHelpers.testMods import *
 
 class Test_mod_f(ModTests, unittest.TestCase):
     """

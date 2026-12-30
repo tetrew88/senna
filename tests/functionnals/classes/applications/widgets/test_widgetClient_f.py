@@ -2,7 +2,7 @@
 import unittest
 
 """core imports"""
-from tests.commons.testWidgets import *
+from tests.commons.testHelpers.testWidgets import *
 
 WIDGET_CODE = """
 from classes.applications.application import Application

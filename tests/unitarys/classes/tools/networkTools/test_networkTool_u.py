@@ -11,7 +11,7 @@ from freezegun import freeze_time
 from classes.tools.networkTools import networkTool as networkToolModule
 from classes.tools.networkTools.networkTool import *
 from tests.commons.commonClassTests_u import *
-from tests.commons.testConnections import *
+from tests.commons.testHelpers.testConnections import *
 
 class Test_networkTool_u(ConnectionTests, CommonClassTests_u, unittest.TestCase):
     """

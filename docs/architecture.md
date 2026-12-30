@@ -100,11 +100,12 @@ Chaque branche a son propre dessin dans sa page.
 ```text
 senna/
 ├── globalValues/              valeurs partagées (durées, limites, ports...), un fichier par thème
-├── applicationLauncher.py     programme qui exécute une application
 ├── userLauncher.py            gère les comptes dans un terminal
 ├── homeLauncher.py            ouvre l'accueil : applis, widgets, mods, réglages
 ├── webLauncher.py             montre l'accueil et les applis dans un navigateur
-├── webWindowLauncher.py       lancé par senna : la fenêtre d'un visiteur
+├── launchers/                 programmes lancés par senna lui-même, jamais par toi
+│   ├── applicationLauncher.py exécute une application
+│   └── webWindowLauncher.py   la fenêtre d'un visiteur dans le navigateur
 ├── runTest.sh                 lance les tests et mesure leur couverture
 ├── classes/
 │   ├── mainClass.py           la mère de toutes les classes
@@ -113,11 +114,11 @@ senna/
 │   ├── messages/              Message
 │   ├── mods/                  Mod, ModManager
 │   ├── monitors/              les moniteurs
-│   ├── networks/              serveur, client, machines du réseau
+│   ├── networks/              serveur, client, et les machines du réseau dans hosts/
 │   ├── registries/            ClassRegistry
 │   ├── systems/               l'ordinateur et ses composants
 │   ├── tools/                 tous les outils
-│   ├── users/                 les comptes des utilisateurs
+│   ├── users/                 les comptes, leur rangement (userStorages/) et la connexion (userIdentifiers/)
 │   └── utils/                 fichiers, dossiers, programmes, clé secrète
 ├── tests/                     trois fichiers de tests par classe
 └── docs/                      cette documentation

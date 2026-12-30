@@ -7,7 +7,7 @@ import unittest
 from classes.applications.application import *
 from classes.events.applicationEvents.applicationOperationEvents.applicationStarted import ApplicationStarted
 from classes.monitors.processMonitor import ProcessMonitor
-from tests.commons.testApplications import *
+from tests.commons.testHelpers.testApplications import *
 
 class Test_application_s(ApplicationTests, unittest.TestCase):
     """

@@ -4,7 +4,7 @@ import unittest
 
 """core imports"""
 from classes.tools.modTools.modTool import *
-from tests.commons.testMods import *
+from tests.commons.testHelpers.testMods import *
 
 class Test_modTool_f(ModTests, unittest.TestCase):
     """

@@ -5,7 +5,7 @@ from unittest import mock
 
 """core imports"""
 from tests.commons.commonClassTests_u import CommonClassTests_u
-from tests.commons.testHome import *
+from tests.commons.testHelpers.testHome import *
 
 class Test_homeApplication_u(HomeTests, CommonClassTests_u, unittest.TestCase):
     """

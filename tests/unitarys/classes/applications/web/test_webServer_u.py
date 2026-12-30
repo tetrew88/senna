@@ -4,7 +4,7 @@ import unittest
 
 """core imports"""
 from tests.commons.commonClassTests_u import CommonClassTests_u
-from tests.commons.testWebs import *
+from tests.commons.testHelpers.testWebs import *
 
 @unittest.skipIf(WEB_IS_TESTABLE == False, WEB_MISSING_TEXT)
 class Test_webServer_u(WebTests, CommonClassTests_u, unittest.TestCase):

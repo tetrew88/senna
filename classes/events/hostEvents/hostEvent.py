@@ -4,7 +4,7 @@ from datetime import datetime
 
 """core imports"""
 from classes.events.classEvents.classEvent import *
-from classes.networks.host import *
+from classes.networks.hosts.host import *
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of host event"

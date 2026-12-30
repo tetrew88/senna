@@ -2,7 +2,7 @@
 import unittest
 
 """core imports"""
-from tests.commons.testGraphicApplications import *
+from tests.commons.testHelpers.testGraphicApplications import *
 
 class Test_graphicApplication_s(GraphicApplicationTests, unittest.TestCase):
     """

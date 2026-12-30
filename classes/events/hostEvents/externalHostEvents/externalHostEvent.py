@@ -2,7 +2,7 @@
 
 """core imports"""
 from classes.events.hostEvents.hostEvent import *
-from classes.networks.externalHost import *
+from classes.networks.hosts.externalHost import *
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of external host event"

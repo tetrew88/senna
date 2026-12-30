@@ -3,7 +3,7 @@ import unittest
 
 """core imports"""
 from classes.utils.processes.mainProcess import *
-from tests.commons.testPrograms import *
+from tests.commons.testHelpers.testPrograms import *
 
 class Test_mainProcess_f(unittest.TestCase):
     """

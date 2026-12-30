@@ -6,7 +6,7 @@ import unittest
 """core imports"""
 from classes.events.event import Event
 from classes.mods.modManager import *
-from tests.commons.testMods import *
+from tests.commons.testHelpers.testMods import *
 
 class Test_modManager_f(ModTests, unittest.TestCase):
     """
@@ -62,7 +62,7 @@ class Test_modManager_f(ModTests, unittest.TestCase):
         assert receiver.classRegistry.create_instance_from_dict(json.loads(event.to_json()), name, Event) is None
 
     def test_scenario_replaced_class(self):
-        code = "from classes.mods.mod import Mod\nfrom classes.networks.host import Host as SennaHost\nclass Host(SennaHost):\n    color = 'blue'\nclass TestedMod(Mod):\n    def on_enable(self):\n        self.register_class(Host, replaceClass=True)\n"
+        code = "from classes.mods.mod import Mod\nfrom classes.networks.hosts.host import Host as SennaHost\nclass Host(SennaHost):\n    color = 'blue'\nclass TestedMod(Mod):\n    def on_enable(self):\n        self.register_class(Host, replaceClass=True)\n"
         self.create_folder("blueHost", code)
         registry = ClassRegistry(readOnly=False)
         coreClass = registry.get_class("Host")

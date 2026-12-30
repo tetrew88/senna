@@ -24,7 +24,7 @@ flowchart LR
         app --> process
     end
     subgraph p2["Programme de l'application"]
-        launcher["applicationLauncher.py"]
+        launcher["launchers/applicationLauncher.py"]
         user["La classe de l'utilisateur<br/>on_start, on_stop"]
         launcher --> user
     end

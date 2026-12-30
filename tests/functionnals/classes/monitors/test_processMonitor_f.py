@@ -7,13 +7,13 @@ import unittest
 
 """core imports"""
 from classes.monitors.processMonitor import *
-from tests.commons.testPrograms import *
+from tests.commons.testHelpers.testPrograms import *
 
 # senna in another program: it watches a program, then it ends without stopping it
 OTHER_SENNA = """
 import sys
 from classes.monitors.processMonitor import *
-from tests.commons.testPrograms import WAITING_COMMAND
+from tests.commons.testHelpers.testPrograms import WAITING_COMMAND
 
 monitor = ProcessMonitor(monitorInterval=0.05, readOnly=False)
 process = Process(processCommand=[*WAITING_COMMAND, "other-senna"], processDirectory=sys.argv[1], readOnly=False)

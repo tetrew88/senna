@@ -23,10 +23,10 @@ from classes.events.networkClientEvents.networkClientOperationEvents.networkClie
 from classes.events.networkClientEvents.networkClientOperationEvents.networkClientStarted import NetworkClientStarted
 from classes.events.networkClientEvents.networkClientOperationEvents.networkClientStopped import NetworkClientStopped
 from classes.networks import networkClient as networkClientModule
-from classes.networks.sennaHost import SennaHost
+from classes.networks.hosts.sennaHost import SennaHost
 from tests.commons.commonClassTests_u import *
-from tests.commons.testClients import *
-from tests.commons.testDiscoveries import *
+from tests.commons.testHelpers.testClients import *
+from tests.commons.testHelpers.testDiscoveries import *
 
 class Test_networkClient_u(DiscoveryTests, NetworkClientTests, CommonClassTests_u, unittest.TestCase):
     """

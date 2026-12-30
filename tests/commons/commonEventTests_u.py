@@ -8,7 +8,7 @@ from unittest import mock
 """core imports"""
 from classes.events.event import *
 from classes.events.errors.error import Error
-from tests.commons.testValues import *
+from tests.commons.testHelpers.testValues import *
 
 class CommonEventTests_u:
     """

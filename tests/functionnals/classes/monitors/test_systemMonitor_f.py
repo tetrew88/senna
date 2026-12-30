@@ -6,7 +6,7 @@ import unittest
 
 """core imports"""
 from classes.monitors.systemMonitor import *
-from tests.commons.testSystems import *
+from tests.commons.testHelpers.testSystems import *
 
 class Test_systemMonitor_f(unittest.TestCase):
     """

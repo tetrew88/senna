@@ -4,7 +4,7 @@ import unittest
 """core imports"""
 from classes.events.errors.processErrors.sennaProcessErrors.sennaProcessOperationErrors.sennaProcessTimeout import *
 from tests.commons.commonTargetEventTests_f import *
-from tests.commons.testPrograms import WAITING_COMMAND
+from tests.commons.testHelpers.testPrograms import WAITING_COMMAND
 
 class Test_sennaProcessTimeout_f(CommonTargetEventTests_f, unittest.TestCase):
     """

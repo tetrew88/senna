@@ -4,7 +4,7 @@ import unittest
 """core imports"""
 from classes.users.admin import *
 from tests.commons.commonClassTests_u import *
-from tests.commons.testUsers import *
+from tests.commons.testHelpers.testUsers import *
 
 class Test_admin_u(UsersTests, CommonClassTests_u, unittest.TestCase):
     """

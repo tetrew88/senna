@@ -9,7 +9,7 @@ from classes.events.applicationEvents.applicationOperationEvents.applicationCras
 from classes.events.event import Event
 from classes.monitors.processMonitor import ProcessMonitor
 from classes.registries.classRegistry import ClassRegistry
-from tests.commons.testApplications import *
+from tests.commons.testHelpers.testApplications import *
 
 class Test_application_f(ApplicationTests, unittest.TestCase):
     """

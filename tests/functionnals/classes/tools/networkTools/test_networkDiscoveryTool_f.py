@@ -6,8 +6,8 @@ from classes.monitors import networkMonitor as networkMonitorModule
 from classes.monitors.networkMonitor import NetworkMonitor
 from classes.tools.networkTools.networkDiscoveryTool import *
 from tests.commons.commonToolTests_f import *
-from tests.commons.testClients import *
-from tests.commons.testDiscoveries import *
+from tests.commons.testHelpers.testClients import *
+from tests.commons.testHelpers.testDiscoveries import *
 
 class Test_networkDiscoveryTool_f(DiscoveryTests, NetworkClientTests, CommonToolTests_f, unittest.TestCase):
     """

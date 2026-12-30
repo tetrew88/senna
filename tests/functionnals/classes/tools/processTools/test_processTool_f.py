@@ -6,7 +6,7 @@ from pathlib import Path
 
 """core imports"""
 from classes.tools.processTools.processTool import *
-from tests.commons.testPrograms import *
+from tests.commons.testHelpers.testPrograms import *
 
 class Test_processTool_f(unittest.TestCase):
     """

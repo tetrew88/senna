@@ -5,7 +5,7 @@ from unittest import mock
 """core imports"""
 from classes.utils.processes.applicationProcess import *
 from tests.commons.commonClassTests_u import *
-from tests.commons.testApplications import *
+from tests.commons.testHelpers.testApplications import *
 
 class Test_applicationProcess_u(CommonClassTests_u, ApplicationTests, unittest.TestCase):
     """

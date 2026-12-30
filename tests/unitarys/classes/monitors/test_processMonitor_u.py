@@ -10,7 +10,7 @@ from classes.events.monitorEvents.processMonitorEvents.processMonitorOperationEv
 from classes.events.monitorEvents.processMonitorEvents.processMonitorOperationEvents.processMonitorStopped import ProcessMonitorStopped
 from classes.monitors.processMonitor import *
 from tests.commons.commonClassTests_u import *
-from tests.commons.testPrograms import *
+from tests.commons.testHelpers.testPrograms import *
 
 # program which ends immediately without error
 ENDING_COMMAND = [ProcessTool.get_python_path(), "-c", "pass"]

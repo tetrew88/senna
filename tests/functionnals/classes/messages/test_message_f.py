@@ -7,7 +7,7 @@ from classes.events.errors.messageErrors.messageOperationErrors.invalidMessageSi
 from classes.events.event import Event
 from classes.messages.message import *
 from classes.tools.networkTools.networkTool import NetworkTool
-from tests.commons.testConnections import *
+from tests.commons.testHelpers.testConnections import *
 
 class Test_message_f(ConnectionTests, unittest.TestCase):
     """

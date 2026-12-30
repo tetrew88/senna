@@ -6,7 +6,7 @@ import unittest
 
 """core imports"""
 from tests.commons.commonClassTests_u import CommonClassTests_u
-from tests.commons.testWebs import *
+from tests.commons.testHelpers.testWebs import *
 
 class Test_webTool_u(ApplicationTests, CommonClassTests_u, unittest.TestCase):
     """

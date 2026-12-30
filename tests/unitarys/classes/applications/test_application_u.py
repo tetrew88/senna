@@ -11,7 +11,7 @@ from unittest import mock
 from classes.applications.application import *
 from classes.monitors.processMonitor import ProcessMonitor
 from tests.commons.commonClassTests_u import *
-from tests.commons.testApplications import *
+from tests.commons.testHelpers.testApplications import *
 
 class Test_application_u(CommonClassTests_u, ApplicationTests, unittest.TestCase):
     """

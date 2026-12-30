@@ -2,7 +2,7 @@
 
 """core imports"""
 from classes.events.hostEvents.hostEvent import *
-from classes.networks.sennaHost import *
+from classes.networks.hosts.sennaHost import *
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of senna host event"

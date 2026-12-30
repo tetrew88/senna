@@ -11,7 +11,7 @@ from classes.events.monitorEvents.userMonitorEvents.userMonitorOperationEvents.u
 from classes.events.monitorEvents.userMonitorEvents.userMonitorOperationEvents.userMonitorStopped import UserMonitorStopped
 from classes.monitors.userMonitor import *
 from tests.commons.commonClassTests_u import *
-from tests.commons.testUsers import *
+from tests.commons.testHelpers.testUsers import *
 
 class Test_userMonitor_u(UsersTests, CommonClassTests_u, unittest.TestCase):
     """

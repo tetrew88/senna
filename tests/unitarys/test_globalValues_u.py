@@ -149,6 +149,7 @@ class Test_globalValues_u(unittest.TestCase):
         assert globalValues.MAX_APPLICATION_TEXT_LENGTH == 100
         assert globalValues.MAX_APPLICATION_DESCRIPTION_LENGTH == 1000
         assert globalValues.APPLICATION_DATA_FOLDER_NAME == "data"
+        assert globalValues.LAUNCHERS_FOLDER_NAME == "launchers"
         assert globalValues.APPLICATION_LAUNCHER_FILE_NAME == "applicationLauncher.py"
         assert globalValues.SENNA_USER_FOLDER_NAME == ".senna"
         assert globalValues.APPLICATION_STOP_CHECK_INTERVAL == 0.5

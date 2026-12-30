@@ -5,7 +5,7 @@ import unittest
 from globalValues import SUSPENDED_PROCESS_STATUS
 from classes.events.processEvents.sennaProcessEvents.sennaProcessOperationEvents.sennaProcessSuspended import *
 from tests.commons.commonTargetEventTests_f import *
-from tests.commons.testPrograms import WAITING_COMMAND
+from tests.commons.testHelpers.testPrograms import WAITING_COMMAND
 
 class Test_sennaProcessSuspended_f(CommonTargetEventTests_f, unittest.TestCase):
     """

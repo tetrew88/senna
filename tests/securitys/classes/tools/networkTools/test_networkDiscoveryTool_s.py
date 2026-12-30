@@ -7,7 +7,7 @@ from freezegun import freeze_time
 """core imports"""
 from classes.tools.networkTools.networkDiscoveryTool import *
 from tests.commons.commonToolTests_s import *
-from tests.commons.testDiscoveries import *
+from tests.commons.testHelpers.testDiscoveries import *
 
 class Test_networkDiscoveryTool_s(DiscoveryTests, CommonToolTests_s, unittest.TestCase):
     """

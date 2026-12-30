@@ -6,7 +6,7 @@ import unittest
 """core imports"""
 from classes.events.errors.error import Error
 from classes.monitors.modMonitor import *
-from tests.commons.testMods import *
+from tests.commons.testHelpers.testMods import *
 
 # mod which would leave a trace if its code was executed
 TRACE_CODE = """

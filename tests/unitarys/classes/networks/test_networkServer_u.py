@@ -26,8 +26,8 @@ from classes.events.networkServerEvents.networkServerOperationEvents.networkServ
 from classes.events.networkServerEvents.networkServerOperationEvents.networkServerStarted import NetworkServerStarted
 from classes.events.networkServerEvents.networkServerOperationEvents.networkServerStopped import NetworkServerStopped
 from tests.commons.commonClassTests_u import *
-from tests.commons.testClients import *
-from tests.commons.testDiscoveries import *
+from tests.commons.testHelpers.testClients import *
+from tests.commons.testHelpers.testDiscoveries import *
 
 class Test_networkServer_u(DiscoveryTests, NetworkServerTests, CommonClassTests_u, unittest.TestCase):
     """

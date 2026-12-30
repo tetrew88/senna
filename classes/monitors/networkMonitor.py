@@ -21,9 +21,9 @@ from globalValues import EXTERNAL_HOST_LOST_DELAY
 from globalValues import EXTERNAL_HOST_SEARCH_INTERVAL
 from globalValues import NETWORK_SERVER_LISTEN_INTERVAL
 from classes.monitors.monitor import *
-from classes.networks.externalHost import ExternalHost
-from classes.networks.host import Host
-from classes.networks.sennaHost import SennaHost
+from classes.networks.hosts.externalHost import ExternalHost
+from classes.networks.hosts.host import Host
+from classes.networks.hosts.sennaHost import SennaHost
 from classes.tools.encryptionTools.encryptionTool import EncryptionTool
 from classes.tools.networkTools.networkDiscoveryTool import NetworkDiscoveryTool
 from classes.tools.networkTools.networkTool import NetworkTool

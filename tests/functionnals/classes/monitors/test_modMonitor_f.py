@@ -6,7 +6,7 @@ import unittest
 """core imports"""
 from classes.monitors.modMonitor import *
 from classes.tools.fileTools.logFileTools.logFileTool import LogFileTool
-from tests.commons.testMods import *
+from tests.commons.testHelpers.testMods import *
 
 class Test_modMonitor_f(ModTests, unittest.TestCase):
     """

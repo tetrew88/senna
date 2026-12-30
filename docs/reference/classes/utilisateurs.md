@@ -229,7 +229,7 @@ Renvoie : None
 
 ## UserIdentifier
 
-Fichier : [`classes/users/userIdentifier.py`](../../../classes/users/userIdentifier.py) · Hérite de : `MainClass`
+Fichier : [`classes/users/userIdentifiers/userIdentifier.py`](../../../classes/users/userIdentifiers/userIdentifier.py) · Hérite de : `MainClass`
 
 ```text
 mother of the classes which login the users: the interfaces only know these methods
@@ -495,7 +495,7 @@ Renvoie : bool (False if the session is expired)
 
 ## UserStorage
 
-Fichier : [`classes/users/userStorage.py`](../../../classes/users/userStorage.py) · Hérite de : `MainClass`
+Fichier : [`classes/users/userStorages/userStorage.py`](../../../classes/users/userStorages/userStorage.py) · Hérite de : `MainClass`
 
 ```text
 class which keeps the accounts and the sessions, in the memory of the program
@@ -721,7 +721,7 @@ Renvoie : bool
 
 ## EncryptedUserStorage
 
-Fichier : [`classes/users/encryptedUserStorage.py`](../../../classes/users/encryptedUserStorage.py) · Hérite de : `UserStorage`
+Fichier : [`classes/users/userStorages/encryptedUserStorage.py`](../../../classes/users/userStorages/encryptedUserStorage.py) · Hérite de : `UserStorage`
 
 ```text
 class which keeps the accounts and the sessions in an encrypted file
@@ -945,7 +945,7 @@ class which describes the account of a person who lives in the house
 
 ## UserClient
 
-Fichier : [`classes/users/userClient.py`](../../../classes/users/userClient.py) · Hérite de : `UserIdentifier`
+Fichier : [`classes/users/userIdentifiers/userClient.py`](../../../classes/users/userIdentifiers/userClient.py) · Hérite de : `UserIdentifier`
 
 ```text
 class which asks to homeAutomationSystem to login the users, by the network
@@ -1019,7 +1019,7 @@ Renvoie : UserSession (False if the answer does not contain a session)
 
 ## UserManager
 
-Fichier : [`classes/users/userManager.py`](../../../classes/users/userManager.py) · Hérite de : `UserIdentifier`
+Fichier : [`classes/users/userIdentifiers/userManager.py`](../../../classes/users/userIdentifiers/userManager.py) · Hérite de : `UserIdentifier`
 
 ```text
 class which manages the accounts: creation, login, sessions, categories

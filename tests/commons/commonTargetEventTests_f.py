@@ -3,7 +3,7 @@ import tempfile
 
 """core imports"""
 from tests.commons.commonEventTests_f import *
-from tests.commons.testTargets import *
+from tests.commons.testHelpers.testTargets import *
 
 class CommonTargetEventTests_f(CommonEventTests_f):
     """

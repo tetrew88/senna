@@ -15,7 +15,7 @@ from freezegun import freeze_time
 """core imports"""
 from classes.tools.processTools import processTool as processToolModule
 from classes.tools.processTools.processTool import *
-from tests.commons.testPrograms import *
+from tests.commons.testHelpers.testPrograms import *
 from tests.commons.commonClassTests_u import *
 
 class Test_processTool_u(CommonClassTests_u, unittest.TestCase):

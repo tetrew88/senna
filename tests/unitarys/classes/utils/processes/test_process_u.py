@@ -7,7 +7,7 @@ from unittest import mock
 
 """core imports"""
 from classes.utils.processes.process import *
-from tests.commons.testPrograms import *
+from tests.commons.testHelpers.testPrograms import *
 
 READONLY_ATTRIBUTES = ["processIdentity", "processName", "processStatus", "processUser", "processProgramPath", "processIsRunning", "processIsProtected", "processMemoryUsage",
                  "processProcessorUsage", "processParentPid", "processChildrenPids", "processExitCode", "processStartDatetime", "processStartDatetimeIsoFormat"]

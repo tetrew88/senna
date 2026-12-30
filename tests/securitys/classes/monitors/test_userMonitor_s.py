@@ -6,7 +6,7 @@ import unittest
 """core imports"""
 from classes.events.errors.error import Error
 from classes.monitors.userMonitor import *
-from tests.commons.testUsers import *
+from tests.commons.testHelpers.testUsers import *
 
 class Test_userMonitor_s(UsersTests, unittest.TestCase):
     """

@@ -13,7 +13,7 @@ from classes.events.errors.messageErrors.messageOperationErrors.messageRefused i
 from classes.events.errors.messageErrors.messageOperationErrors.messageTooOld import MessageTooOld
 from classes.events.networkServerEvents.networkServerComparisonEvents.networkServerDiffChecked import NetworkServerDiffChecked
 from classes.events.networkServerEvents.networkServerOperationEvents.networkServerClientDisconnected import NetworkServerClientDisconnected
-from tests.commons.testClients import *
+from tests.commons.testHelpers.testClients import *
 
 class Test_networkServer_s(NetworkServerTests, unittest.TestCase):
     """

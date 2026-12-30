@@ -4,7 +4,7 @@ import unittest
 """core imports"""
 from classes.events.processEvents.processOperationEvents.processKilled import *
 from tests.commons.commonTargetEventTests_f import *
-from tests.commons.testPrograms import WAITING_COMMAND
+from tests.commons.testHelpers.testPrograms import WAITING_COMMAND
 
 class Test_processKilled_f(CommonTargetEventTests_f, unittest.TestCase):
     """

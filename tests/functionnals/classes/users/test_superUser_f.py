@@ -3,7 +3,7 @@ import unittest
 
 """core imports"""
 from classes.users.superUser import *
-from tests.commons.testUsers import *
+from tests.commons.testHelpers.testUsers import *
 
 class Test_superUser_f(UsersTests, unittest.TestCase):
     """

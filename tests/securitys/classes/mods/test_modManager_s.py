@@ -7,7 +7,7 @@ import unittest
 
 """core imports"""
 from classes.mods.modManager import *
-from tests.commons.testMods import *
+from tests.commons.testHelpers.testMods import *
 
 # program of senna with one manager, executed by the tests in another program
 PROGRAM = """

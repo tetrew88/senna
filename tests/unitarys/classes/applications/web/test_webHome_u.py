@@ -3,7 +3,7 @@ import io
 import unittest
 
 """core imports"""
-from tests.commons.testWebs import *
+from tests.commons.testHelpers.testWebs import *
 
 SIZE = {"width": 400, "height": 400, "pixelRatio": 1.0}
 

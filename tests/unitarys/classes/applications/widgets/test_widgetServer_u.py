@@ -3,7 +3,7 @@ import threading
 import unittest
 
 """core imports"""
-from tests.commons.testWidgets import *
+from tests.commons.testHelpers.testWidgets import *
 
 class Test_widgetServer_u(CommonLinkTests_u, unittest.TestCase):
     """

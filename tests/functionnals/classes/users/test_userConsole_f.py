@@ -5,7 +5,7 @@ import unittest
 """core imports"""
 from classes.users import userConsole as consoleModule
 from classes.users.userConsole import *
-from tests.commons.testUsers import *
+from tests.commons.testHelpers.testUsers import *
 
 class Test_userConsole_f(UsersTests, unittest.TestCase):
     """

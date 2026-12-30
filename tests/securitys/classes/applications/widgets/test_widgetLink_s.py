@@ -3,7 +3,7 @@ import pickle
 import unittest
 
 """core imports"""
-from tests.commons.testWidgets import *
+from tests.commons.testHelpers.testWidgets import *
 
 class Test_widgetLink_s(WidgetTests, unittest.TestCase):
     """

@@ -3,7 +3,7 @@ import unittest
 from unittest import mock
 
 """core imports"""
-from tests.commons.testHome import *
+from tests.commons.testHelpers.testHome import *
 
 class Test_homeApplicationUsers_s(HomeUsersTests, unittest.TestCase):
     """

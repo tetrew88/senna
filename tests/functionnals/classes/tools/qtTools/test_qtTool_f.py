@@ -3,7 +3,7 @@ import threading
 import unittest
 
 """core imports"""
-from tests.commons.testGraphics import *
+from tests.commons.testHelpers.testGraphics import *
 from tests.commons.commonToolTests_f import *
 
 if QT_IS_INSTALLED:

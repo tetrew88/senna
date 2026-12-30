@@ -3,7 +3,7 @@ import subprocess
 import unittest
 
 """core imports"""
-from tests.commons.testWebs import *
+from tests.commons.testHelpers.testWebs import *
 
 PASSWORD_CODE = """
 from classes.applications.graphicApplication import GraphicApplication

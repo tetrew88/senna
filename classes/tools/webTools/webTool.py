@@ -24,6 +24,7 @@ except ImportError:
 
 """core imports"""
 from globalValues import BYTES_ENCODING
+from globalValues import LAUNCHERS_FOLDER_NAME
 from globalValues import MAX_WEB_MESSAGE_SIZE
 from globalValues import MAX_WEB_WINDOW_MESSAGE_SIZE
 from globalValues import SENNA_PROCESS_MARK
@@ -359,7 +360,7 @@ class WebTool(Tool):
 
         if ApplicationTool.is_application_conform(applicationDirectory) and ApplicationTool.is_application_authorized(applicationDirectory):
             # this file is in classes/tools/webTools
-            launcherPath = str(Path(__file__).resolve().parents[3] / WEB_WINDOW_LAUNCHER_FILE_NAME)
+            launcherPath = str(Path(__file__).resolve().parents[3] / LAUNCHERS_FOLDER_NAME / WEB_WINDOW_LAUNCHER_FILE_NAME)
             command = [ProcessTool.get_python_path(), launcherPath, os.path.abspath(applicationDirectory), ApplicationTool.get_authorized_checksum(applicationDirectory)]
 
         return command
@@ -375,7 +376,7 @@ class WebTool(Tool):
         command = []
 
         if FolderTool.folder_exists(homeDirectory):
-            launcherPath = str(Path(__file__).resolve().parents[3] / WEB_WINDOW_LAUNCHER_FILE_NAME)
+            launcherPath = str(Path(__file__).resolve().parents[3] / LAUNCHERS_FOLDER_NAME / WEB_WINDOW_LAUNCHER_FILE_NAME)
             command = [ProcessTool.get_python_path(), launcherPath, os.path.abspath(homeDirectory), WEB_HOME_MARK]
 
         return command

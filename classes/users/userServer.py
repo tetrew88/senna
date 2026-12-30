@@ -8,7 +8,7 @@ from globalValues import USER_ANSWER_SUBJECT
 from globalValues import USER_REQUEST_SUBJECT
 from classes.messages.message import Message
 from classes.networks.networkServer import NetworkServer
-from classes.users.userIdentifier import UserIdentifier
+from classes.users.userIdentifiers.userIdentifier import UserIdentifier
 from classes.users.userSession import UserSession
 from classes.mainClass import *
 

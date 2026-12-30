@@ -4,7 +4,7 @@ import unittest
 """core imports"""
 from classes.events.errors.processErrors.externalProcessErrors.externalProcessOperationErrors.externalProcessNotFound import *
 from tests.commons.commonTargetEventTests_f import *
-from tests.commons.testPrograms import WAITING_COMMAND, start_external_program
+from tests.commons.testHelpers.testPrograms import WAITING_COMMAND, start_external_program
 
 class Test_externalProcessNotFound_f(CommonTargetEventTests_f, unittest.TestCase):
     """

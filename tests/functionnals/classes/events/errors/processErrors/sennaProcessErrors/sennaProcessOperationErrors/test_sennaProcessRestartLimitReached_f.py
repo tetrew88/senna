@@ -4,7 +4,7 @@ import unittest
 """core imports"""
 from classes.events.errors.processErrors.sennaProcessErrors.sennaProcessOperationErrors.sennaProcessRestartLimitReached import *
 from tests.commons.commonTargetEventTests_f import *
-from tests.commons.testPrograms import FAILING_COMMAND
+from tests.commons.testHelpers.testPrograms import FAILING_COMMAND
 
 class Test_sennaProcessRestartLimitReached_f(CommonTargetEventTests_f, unittest.TestCase):
     """

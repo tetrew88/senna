@@ -4,7 +4,7 @@ import unittest
 """core imports"""
 from classes.events.errors.processErrors.processOperationErrors.processRestartLimitReached import *
 from tests.commons.commonTargetEventTests_f import *
-from tests.commons.testPrograms import FAILING_COMMAND
+from tests.commons.testHelpers.testPrograms import FAILING_COMMAND
 
 class Test_processRestartLimitReached_f(CommonTargetEventTests_f, unittest.TestCase):
     """

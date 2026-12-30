@@ -2,7 +2,7 @@
 import unittest
 
 """core imports"""
-from tests.commons.testWebs import *
+from tests.commons.testHelpers.testWebs import *
 from classes.applications.web import webServer as serverModule
 
 @unittest.skipIf(WEB_IS_TESTABLE == False, WEB_MISSING_TEXT)

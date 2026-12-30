@@ -4,7 +4,7 @@ import sys
 import unittest
 
 """core imports"""
-from tests.commons.testGraphics import *
+from tests.commons.testHelpers.testGraphics import *
 from tests.commons.commonToolTests_s import *
 
 @unittest.skipIf(QT_IS_INSTALLED == False, QT_MISSING_TEXT)

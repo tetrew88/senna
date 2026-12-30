@@ -10,7 +10,7 @@ from classes.events.monitorEvents.modMonitorEvents.modMonitorOperationEvents.mod
 from classes.events.monitorEvents.modMonitorEvents.modMonitorOperationEvents.modMonitorStopped import ModMonitorStopped
 from classes.monitors.modMonitor import *
 from tests.commons.commonClassTests_u import *
-from tests.commons.testMods import *
+from tests.commons.testHelpers.testMods import *
 
 class Test_modMonitor_u(ModTests, CommonClassTests_u, unittest.TestCase):
     """
