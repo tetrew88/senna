@@ -50,6 +50,7 @@ class Test_processTool_u(CommonClassTests_u, unittest.TestCase):
                     protected programs of each system
                     scripts of Windows
                     stop request of Windows
+                    python of a virtual environment of Windows
     """
 
     coreClass = ProcessTool
@@ -543,6 +544,56 @@ class Test_processTool_u(CommonClassTests_u, unittest.TestCase):
 
         with mock.patch.object(subprocess, "Popen", side_effect=PermissionError):
             assert ProcessTool.start_process(WAITING_COMMAND) == -1
+
+    def test_get_real_python_path(self):
+        venvPath, realPath = "C:/senna/.venv/Scripts/python.exe", "C:/Python/python.exe"
+        for systemName, programPath, pythonPath, basePath, awaited in [
+            ("Windows", venvPath, venvPath, realPath, realPath),
+            ("Linux", venvPath, venvPath, realPath, ""),
+            ("Windows", "C:/other/program.exe", venvPath, realPath, ""),
+            ("Windows", realPath, realPath, realPath, ""),
+            ("Windows", venvPath, venvPath, None, ""),
+            ("Windows", "", None, realPath, ""),
+            ("Windows", None, venvPath, realPath, "")
+        ]:
+            with (mock.patch.object(processToolModule.platform, "system", return_value=systemName), mock.patch.object(sys, "executable", pythonPath),
+                  mock.patch.object(sys, "_base_executable", basePath, create=True)):
+                assert ProcessTool.get_real_python_path(programPath) == awaited, (systemName, programPath, basePath)
+
+    def test_start_process_with_the_real_python(self):
+        # simulated virtual environment: the command does not change, the real python is started directly
+        realPath = ProcessTool.get_python_path()
+        with (mock.patch.object(ProcessTool, "get_real_python_path", return_value=realPath), mock.patch.object(ProcessTool, "remember_started_process"),
+              mock.patch.object(subprocess, "Popen") as popen):
+            popen.return_value.pid = 1234
+            assert ProcessTool.start_process(WAITING_COMMAND) == 1234
+        assert popen.call_args.args[0] == [ProcessTool.find_program(WAITING_COMMAND[0]), *WAITING_COMMAND[1:]]
+        assert popen.call_args.kwargs["executable"] == realPath
+        assert popen.call_args.kwargs["env"][PYTHON_LAUNCHER_VARIABLE] == ProcessTool.find_program(WAITING_COMMAND[0])
+
+        # other program: nothing is added
+        with (mock.patch.object(ProcessTool, "get_real_python_path", return_value=""), mock.patch.object(ProcessTool, "remember_started_process"),
+              mock.patch.dict(os.environ), mock.patch.object(subprocess, "Popen") as popen):
+            os.environ.pop(PYTHON_LAUNCHER_VARIABLE, None)
+            popen.return_value.pid = 1234
+            assert ProcessTool.start_process(WAITING_COMMAND) == 1234
+        assert popen.call_args.kwargs["executable"] is None
+        assert PYTHON_LAUNCHER_VARIABLE not in popen.call_args.kwargs["env"]
+
+    def test_one_process_by_program(self):
+        # on all the systems, virtual environment included: the program does not start itself a second python
+        pid = self.start_program()
+        time.sleep(0.5)
+        for childPid in ProcessTool.get_process_children(pid):
+            assert "python" not in ProcessTool.get_process_name(childPid).lower()
+
+    def test_libraries_of_the_virtual_environment(self):
+        # the program started by senna uses the same python folder and the same libraries as senna
+        with tempfile.TemporaryDirectory() as directory:
+            code = "import sys, psutil; open('result.txt', 'w', encoding='utf-8').write(sys.prefix)"
+            pid = ProcessTool.start_process([ProcessTool.get_python_path(), "-c", code], directory)
+            assert ProcessTool.wait_process(pid, timeout=30) == True
+            assert Path(directory, "result.txt").read_text(encoding="utf-8") == sys.prefix
 
     def test_stop_process(self):
         pid = self.start_program()

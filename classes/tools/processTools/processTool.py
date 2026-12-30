@@ -26,6 +26,7 @@ from globalValues import PROTECTED_PROCESS_PIDS
 from globalValues import LINUX_KERNEL_PID
 from globalValues import BOOT_ID_FILE_PATH
 from globalValues import SENNA_PROCESS_MARK
+from globalValues import PYTHON_LAUNCHER_VARIABLE
 from globalValues import MAX_PROGRAM_NAME_LENGTH
 from globalValues import GENERIC_PROGRAM_FILE_NAMES
 from globalValues import BASIC_PROGRAM_NAME
@@ -163,6 +164,7 @@ class ProcessTool(Tool):
                         get_current_process_pid: method used for get the number of the process which executes senna (return: int)
                         get_senna_program_name: method used for get the name of the current program, written in the mark of the programs that it starts (return: str)
                         get_python_path: method used for get the path of the python which executes senna (return: str ("" if the path is unknown))
+                        get_real_python_path: method used by start_process for get the real python of a virtual environment of Windows (return: str ("" if the program can be started directly))
                         get_script_interpreter: method used for get the name of the program which executes a script, written on its first line on Linux and macOS (return: str ("" if the file is not a script))
                         get_process_identity: method used for get a text which recognizes a process: two programs which had the same number do not have the same identity (return: str ("" if the process is not found))
                         read_process_value: method used by the get methods for read a value of a process with psutil (return: value (defaultValue if the process is not found or if the computer refuses to give the value))
@@ -564,6 +566,30 @@ class ProcessTool(Tool):
             pythonPath = sys.executable
 
         return pythonPath
+
+    @staticmethod
+    def get_real_python_path(programPath: str):
+        """
+            method used by start_process for get the real python of a virtual environment of Windows
+                - the python.exe of a virtual environment only starts another python.exe, the real one: the program would have two processes
+                - when only the first one is stopped, the real one can continue alone: start_process starts it directly
+
+                return:
+                    str ("" if the program can be started directly: other program, other system, or no virtual environment)
+        """
+        realPythonPath = ""
+
+        if platform.system() == "Windows" and ProcessTool.check_attribute_type_conformity(programPath, str):
+            pythonPath = ProcessTool.get_python_path()
+            # value given by python on Windows, used in the same way by its multiprocessing module
+            basePythonPath = getattr(sys, "_base_executable", None)
+
+            # normcase: Windows ignores the capital letters of a path
+            if pythonPath != "" and os.path.normcase(programPath) == os.path.normcase(pythonPath):
+                if basePythonPath and os.path.normcase(basePythonPath) != os.path.normcase(pythonPath):
+                    realPythonPath = basePythonPath
+
+        return realPythonPath
 
     @staticmethod
     def get_script_interpreter(programPath: str):
@@ -1013,17 +1039,27 @@ class ProcessTool(Tool):
             mark = ProcessTool.create_senna_process_mark()
 
             try:
+                programPath = ProcessTool.find_program(command[0], workingDirectory)
+                environment = os.environ | {SENNA_PROCESS_MARK: mark}
+                realPythonPath = ProcessTool.get_real_python_path(programPath)
+
+                if realPythonPath != "":
+                    # the real python reads this value for find its virtual environment and its libraries
+                    environment[PYTHON_LAUNCHER_VARIABLE] = programPath
+
                 # never shell=True: each argument stays a simple text, whatever its content
                 # start_new_session: on Linux and macOS, ctrl+c in the terminal of senna does not stop the program
                 # CREATE_NO_WINDOW: on Windows, no black window is opened (this value only exists on Windows)
+                # executable: file really started when it is not the one written in the command, see get_real_python_path
                 # env: the program receives the same environment as senna, with its own mark
                 process = subprocess.Popen(
-                    [ProcessTool.find_program(command[0], workingDirectory)] + command[1:],
+                    [programPath] + command[1:],
+                    executable=realPythonPath if realPythonPath != "" else None,
                     cwd=workingDirectory if workingDirectory != "" else None,
                     stdin=subprocess.DEVNULL,
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
-                    env=os.environ | {SENNA_PROCESS_MARK: mark},
+                    env=environment,
                     start_new_session=True,
                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)
                 )

@@ -43,6 +43,9 @@ BOOT_ID_FILE_PATH = "/proc/sys/kernel/random/boot_id"
 # mark written in the environment of each program started by senna: it stays readable even if senna is started again
 SENNA_PROCESS_MARK = "SENNA_PROCESS_MARK"
 
+# name chosen by python, never change it: on Windows, it gives to the real python the path of the python of its virtual environment
+PYTHON_LAUNCHER_VARIABLE = "__PYVENV_LAUNCHER__"
+
 # maximum number of characters of the name of a program which uses senna, written in the mark
 MAX_PROGRAM_NAME_LENGTH = 100
 
