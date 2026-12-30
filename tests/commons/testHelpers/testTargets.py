@@ -35,6 +35,7 @@ from classes.mods.mod import Mod
 from classes.mods.modManager import ModManager
 from classes.monitors.applicationMonitor import ApplicationMonitor
 from classes.monitors.eventMonitor import EventMonitor
+from classes.monitors.homeAutomationDeviceMonitor import HomeAutomationDeviceMonitor
 from classes.monitors.modMonitor import ModMonitor
 from classes.monitors.monitor import Monitor
 from classes.monitors.networkMonitor import NetworkMonitor
@@ -2075,3 +2076,38 @@ class HomeAutomationDeviceValueTarget(MainClassTarget):
 
     def get_secret_sources(self, directory: str):
         yield HomeAutomationDeviceValue(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, homeAutomationDeviceValueConfirmed="valeur-secrete", homeAutomationDeviceValueRequested="jeton-secret", homeAutomationDeviceValueIsWritable=True, homeAutomationDeviceValueIsSecret=True)
+
+
+class HomeAutomationDeviceMonitorTarget(MonitorTarget):
+    """
+        target: a monitor which watches the devices of the domicile
+    """
+    targetClass = HomeAutomationDeviceMonitor
+    targetAttributes = {
+        **MonitorTarget.targetAttributes,
+        "targetMonitorDeviceCount": "monitorDeviceCount",
+        "targetMonitorReachableDeviceCount": "monitorReachableDeviceCount"
+    }
+    defaultValues = {
+        **MonitorTarget.defaultValues,
+        "targetMonitorDeviceCount": 0,
+        "targetMonitorReachableDeviceCount": 0
+    }
+
+    def build_source(self):
+        monitor = MonitorTarget.build_source(self)
+
+        # result of a check: two devices, one answers
+        monitor._watchedDevices = {
+            "lamp": {"device": HomeAutomationDevice(homeAutomationDeviceName="lamp"), "state": "reachable", "requests": {}},
+            "relay": {"device": HomeAutomationDevice(homeAutomationDeviceName="relay"), "state": "unreachable", "requests": {}}
+        }
+
+        return monitor
+
+    def get_secret_sources(self, directory: str):
+        monitor = MonitorTarget.build_source(self)
+        monitor._watchedDevices = {"jeton-secret": {"device": HomeAutomationDevice(homeAutomationDeviceName="compte-secret", homeAutomationDeviceAddress="valeur-secrete"), "state": "reachable", "requests": {}}}
+        yield monitor
+
+        yield from MonitorTarget.get_secret_sources(self, directory)

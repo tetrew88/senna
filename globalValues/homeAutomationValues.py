@@ -23,3 +23,14 @@ HOME_AUTOMATION_ROLE_SOCKET = "socket"
 HOME_AUTOMATION_ROLE_ALARM = "alarm"
 HOME_AUTOMATION_ROLE_MEASURE = "measure"
 HOME_AUTOMATION_ROLES = [HOME_AUTOMATION_ROLE_LIGHTING, HOME_AUTOMATION_ROLE_DOOR_OPENING, HOME_AUTOMATION_ROLE_GATE_OPENING, HOME_AUTOMATION_ROLE_SHUTTER, HOME_AUTOMATION_ROLE_HEATING, HOME_AUTOMATION_ROLE_VENTILATION, HOME_AUTOMATION_ROLE_WATERING, HOME_AUTOMATION_ROLE_SOCKET, HOME_AUTOMATION_ROLE_ALARM, HOME_AUTOMATION_ROLE_MEASURE]
+
+# duration (in seconds) given to a device for confirm a content asked, and for give its first answer after the start of the monitor
+HOME_AUTOMATION_ANSWER_LIMIT = 60.0
+
+# duration (in seconds) without any sign of a device before the alert: a sensor with a battery can sleep for hours
+HOME_AUTOMATION_SILENCE_LIMIT = 86400.0
+
+# states of a device watched by a home automation device monitor
+HOME_AUTOMATION_DEVICE_UNKNOWN = "unknown"
+HOME_AUTOMATION_DEVICE_REACHABLE = "reachable"
+HOME_AUTOMATION_DEVICE_UNREACHABLE = "unreachable"

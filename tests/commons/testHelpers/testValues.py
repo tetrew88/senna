@@ -112,6 +112,8 @@ TEST_VALUES = {
     "targetMonitorEventCount": (3, 4),
     "targetMonitorUserCount": (3, 4),
     "targetMonitorConnectedUserCount": (1, 2),
+    "targetMonitorDeviceCount": (3, 4),
+    "targetMonitorReachableDeviceCount": (1, 2),
     "targetRegistryClassesCount": (2800, 2900),
     "targetRegistryModClassesCount": (1, 2),
     "targetRegistryIsLocked": (True, False),
