@@ -23,6 +23,7 @@ from classes.mainClass import MainClass
 from classes.applications.application import Application
 from classes.events.event import Event
 from classes.homeAutomation.domiciles.domicile import Domicile
+from classes.homeAutomation.homeAutomationManagers.homeAutomationManager import HomeAutomationManager
 from classes.homeAutomation.domiciles.places.place import Place
 from classes.homeAutomation.domiciles.places.exteriors.exterior import Exterior
 from classes.homeAutomation.domiciles.places.rooms.room import Room
@@ -33,7 +34,9 @@ from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.hom
 from classes.mods.mod import Mod
 from classes.mods.modManager import ModManager
 from classes.monitors.applicationMonitor import ApplicationMonitor
+from classes.monitors.domicileMonitor import DomicileMonitor
 from classes.monitors.eventMonitor import EventMonitor
+from classes.monitors.homeAutomationDeviceMonitor import HomeAutomationDeviceMonitor
 from classes.monitors.modMonitor import ModMonitor
 from classes.monitors.monitor import Monitor
 from classes.monitors.networkMonitor import NetworkMonitor
@@ -51,6 +54,8 @@ from classes.programmedTasks.dailyProgrammedTask import DailyProgrammedTask
 from classes.programmedTasks.programmedTask import ProgrammedTask
 from classes.programmedTasks.programmedTaskManager import ProgrammedTaskManager
 from classes.registries.classRegistry import ClassRegistry
+from classes.storages.elementStorage import ElementStorage
+from classes.storages.encryptedElementStorage import EncryptedElementStorage
 from classes.systems.system import System
 from classes.systems.systemComponents.systemComponent import SystemComponent
 from classes.systems.systemComponents.operatingSystems.operatingSystem import OperatingSystem
@@ -1059,6 +1064,80 @@ class ExteriorTarget(PlaceTarget):
         return [Place(id=666), Room(id=666), *PlaceTarget.get_refused_sources(self)]
 
 
+"""storages and managers of the home"""
+class ElementStorageTarget(MainClassTarget):
+    """
+        target: a storage of elements (domiciles, devices...)
+    """
+    targetClass = ElementStorage
+    setTargetMethods = ["set_target_from_instance", "set_target_from_elementStorage"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetStorageName": "storageName",
+        "targetStorageIsOpen": "storageIsOpen"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetStorageName": "",
+        "targetStorageIsOpen": False
+    }
+    corruptedAttributes = ["_id", "_storageName"]
+
+    def build_source(self):
+        return ElementStorage(**SOURCE_VALUES, storageName="domiciles")
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), HomeAutomationManager(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        storage = EncryptedElementStorage(storageName="domiciles", storagePath=str(Path(directory) / "domiciles.sen"))
+        yield "storage not opened", storage, {"targetStorageName": "domiciles", "targetStorageIsOpen": False}
+
+        assert storage.open() == True
+        yield "storage opened", storage, {"targetStorageName": "domiciles", "targetStorageIsOpen": True}
+
+    def get_secret_sources(self, directory: str):
+        storage = EncryptedElementStorage(**SOURCE_VALUES, storagePath=str(Path(directory) / "valeur-secrete" / "domiciles.sen"), extraData={"token": "jeton-secret"})
+        assert storage.open() == True
+        assert storage.save_element({"uuid": "valeur-secrete", "name": "jeton-secret"}) == True
+        yield storage
+
+
+class HomeAutomationManagerTarget(MainClassTarget):
+    """
+        target: a manager of the home (domiciles, devices...)
+    """
+    targetClass = HomeAutomationManager
+    setTargetMethods = ["set_target_from_instance", "set_target_from_homeAutomationManager"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetManagerName": "managerName",
+        "targetManagerIsOpen": "managerIsOpen"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetManagerName": "",
+        "targetManagerIsOpen": False
+    }
+    corruptedAttributes = ["_id", "_managerName"]
+
+    def build_source(self):
+        return HomeAutomationManager(**SOURCE_VALUES, managerName="home")
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), ElementStorage(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        manager = HomeAutomationManager(managerName="home", readOnly=False)
+        yield "manager not opened", manager, {"targetManagerName": "home", "targetManagerIsOpen": False}
+
+        assert manager.open(ElementStorage()) == True
+        yield "manager opened", manager, {"targetManagerName": "home", "targetManagerIsOpen": True}
+
+    def get_secret_sources(self, directory: str):
+        yield HomeAutomationManager(**SOURCE_VALUES, logFilePath="valeur-secrete.log", extraData={"token": "jeton-secret"})
+
+
 """monitors"""
 class MonitorTarget(MainClassTarget):
     """
@@ -1252,6 +1331,40 @@ class EventMonitorTarget(MonitorTarget):
         # the received events can contain some secrets
         monitor = MonitorTarget.build_source(self)
         monitor.receive_event(Event(event="valeur-secrete", subEvent="jeton-secret", extraData={"password": "compte-secret"}))
+        yield monitor
+
+        yield from MonitorTarget.get_secret_sources(self, directory)
+
+
+class DomicileMonitorTarget(MonitorTarget):
+    """
+        target: a monitor which watches the domiciles
+    """
+    targetClass = DomicileMonitor
+    targetAttributes = {
+        **MonitorTarget.targetAttributes,
+        "targetMonitorDomicileCount": "monitorDomicileCount",
+        "targetMonitorPlaceCount": "monitorPlaceCount"
+    }
+    defaultValues = {
+        **MonitorTarget.defaultValues,
+        "targetMonitorDomicileCount": 0,
+        "targetMonitorPlaceCount": 0
+    }
+
+    def build_source(self):
+        monitor = MonitorTarget.build_source(self)
+
+        # result of a check: a domicile with two places
+        domicile = Domicile(domicileName="Maison", domicilePlaces=[Room(placeName="Salon"), Exterior(placeName="Jardin")])
+        monitor._watchedDomiciles = {domicile.domicileId: domicile}
+
+        return monitor
+
+    def get_secret_sources(self, directory: str):
+        monitor = MonitorTarget.build_source(self)
+        domicile = Domicile(domicileName="valeur-secrete", description="jeton-secret")
+        monitor._watchedDomiciles = {domicile.domicileId: domicile}
         yield monitor
 
         yield from MonitorTarget.get_secret_sources(self, directory)
@@ -2086,3 +2199,38 @@ class HomeAutomationDeviceValueTarget(MainClassTarget):
 
     def get_secret_sources(self, directory: str):
         yield HomeAutomationDeviceValue(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, homeAutomationDeviceValueConfirmed="valeur-secrete", homeAutomationDeviceValueRequested="jeton-secret", homeAutomationDeviceValueIsWritable=True, homeAutomationDeviceValueIsSecret=True)
+
+
+class HomeAutomationDeviceMonitorTarget(MonitorTarget):
+    """
+        target: a monitor which watches the devices of the domicile
+    """
+    targetClass = HomeAutomationDeviceMonitor
+    targetAttributes = {
+        **MonitorTarget.targetAttributes,
+        "targetMonitorDeviceCount": "monitorDeviceCount",
+        "targetMonitorReachableDeviceCount": "monitorReachableDeviceCount"
+    }
+    defaultValues = {
+        **MonitorTarget.defaultValues,
+        "targetMonitorDeviceCount": 0,
+        "targetMonitorReachableDeviceCount": 0
+    }
+
+    def build_source(self):
+        monitor = MonitorTarget.build_source(self)
+
+        # result of a check: two devices, one answers
+        monitor._watchedDevices = {
+            "lamp": {"device": HomeAutomationDevice(homeAutomationDeviceName="lamp"), "state": "reachable", "requests": {}},
+            "relay": {"device": HomeAutomationDevice(homeAutomationDeviceName="relay"), "state": "unreachable", "requests": {}}
+        }
+
+        return monitor
+
+    def get_secret_sources(self, directory: str):
+        monitor = MonitorTarget.build_source(self)
+        monitor._watchedDevices = {"jeton-secret": {"device": HomeAutomationDevice(homeAutomationDeviceName="compte-secret", homeAutomationDeviceAddress="valeur-secrete"), "state": "reachable", "requests": {}}}
+        yield monitor
+
+        yield from MonitorTarget.get_secret_sources(self, directory)

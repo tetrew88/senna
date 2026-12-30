@@ -31,5 +31,6 @@ from globalValues.networkServerValues import *
 from globalValues.networkClientValues import *
 from globalValues.networkDiscoveryValues import *
 from globalValues.webValues import *
+from globalValues.storageValues import *
 from globalValues.monitorValues import *
 from globalValues.userValues import *
