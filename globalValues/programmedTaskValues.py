@@ -17,6 +17,30 @@ PROGRAMMED_TASK_MAXIMUM_DELAY = 60
 # maximum duration (in seconds) between two executions of a task repeated regularly: 10 years, a bigger number is a mistake
 MAX_PROGRAMMED_TASK_INTERVAL = 315360000
 
+"""programmed task manager values"""
+# duration (in seconds) between two looks of the manager at its tasks: a task starts at most this duration after its planned hour
+PROGRAMMED_TASK_MANAGER_INTERVAL = 1.0
+
+# maximum duration (in seconds) given to the actions in progress for end when the manager is stopped
+PROGRAMMED_TASK_MANAGER_STOP_TIMEOUT = 5.0
+
+# duration (in seconds) between two saves of the executions: the memory card of a Raspberry Pi wears out if it is written too often
+PROGRAMMED_TASK_MANAGER_SAVE_INTERVAL = 60
+
+"""programmed task monitor values"""
+# problems of a programmed task
+# blocked: its action never ends, late: its planned hour is exceeded and it is not launched, crashed: its last executions have all crashed
+PROGRAMMED_TASK_BLOCKED_PROBLEM = "blocked"
+PROGRAMMED_TASK_LATE_PROBLEM = "late"
+PROGRAMMED_TASK_CRASHED_PROBLEM = "crashed"
+PROGRAMMED_TASK_PROBLEMS = [PROGRAMMED_TASK_BLOCKED_PROBLEM, PROGRAMMED_TASK_LATE_PROBLEM, PROGRAMMED_TASK_CRASHED_PROBLEM]
+
+# duration (in seconds) of an action from which it is blocked: 1 hour
+PROGRAMMED_TASK_BLOCKED_DURATION = 3600
+
+# number of crashes, one after the other, from which the monitor signals them: one crash alone is already signaled by the manager
+PROGRAMMED_TASK_MAXIMUM_CRASHES = 3
+
 """cron values"""
 # limits of the 5 fields of a cron text, in their order: "minute hour day month weekDay" ("0 22 * * *": every day at 22:00)
 # week days: 0 is the sunday, 1 the monday... 7 is also the sunday

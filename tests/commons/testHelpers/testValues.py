@@ -64,6 +64,10 @@ TEST_VALUES = {
     "targetProgrammedTaskAction": ("testTargetProgrammedTaskAction", "otherTargetProgrammedTaskAction"),
     "targetProgrammedTaskState": ("running", "crashed"),
     "targetProgrammedTaskNextExecutionDatetimeIsoFormat": ("2026-12-26T21:00:00+00:00", "2026-12-27T21:00:00+00:00"),
+    "targetProgrammedTaskManagerName": ("testTargetProgrammedTaskManagerName", "otherTargetProgrammedTaskManagerName"),
+    "targetProgrammedTaskManagerTasksCount": (5, 6),
+    "targetProgrammedTaskManagerRunningTasksCount": (1, 2),
+    "targetProgrammedTaskManagerIsRunning": (True, False),
 
     # target values: config file
     "targetConfigIsValid": (True, False),
@@ -114,6 +118,8 @@ TEST_VALUES = {
     "targetMonitorConnectedUserCount": (1, 2),
     "targetMonitorDeviceCount": (3, 4),
     "targetMonitorReachableDeviceCount": (1, 2),
+    "targetMonitorProgrammedTaskCount": (3, 4),
+    "targetMonitorProblemCount": (1, 2),
     "targetRegistryClassesCount": (2800, 2900),
     "targetRegistryModClassesCount": (1, 2),
     "targetRegistryIsLocked": (True, False),
@@ -246,6 +252,10 @@ TEST_VALUES = {
     "programmedTaskDuration": (2.5, 10.5),
     "programmedTaskErrorName": ("testProgrammedTaskErrorName", "otherProgrammedTaskErrorName"),
     "programmedTaskMissedDatetimeIsoFormat": ("2026-12-24T21:00:00+00:00", "2026-12-25T21:00:00+00:00"),
+    "programmedTaskDelay": (61.5, 90.5),
+    "programmedTaskCrashesCount": (3, 4),
+    "programmedTaskProblem": ("late", "blocked"),
+    "programmedTaskManagerOperation": ("testProgrammedTaskManagerOperation", "otherProgrammedTaskManagerOperation"),
 
     # alert values: event monitor
     "alertName": ("testAlertName", "otherAlertName"),

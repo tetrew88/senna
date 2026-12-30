@@ -113,7 +113,7 @@ class ProgrammedTaskOperationEvent(ProgrammedTaskEvent):
                     targetProgrammedTaskNextExecutionDatetimeIsoFormat: programmedTaskNextExecutionDatetimeIsoFormat of the target programmed task, in UTC (str, "": no more execution)
 
                 programmed task information:
-                    programmedTaskOperation: operation performed on the task (str: start, end, skip, search)
+                    programmedTaskOperation: operation performed on the task (str: start, end, skip, search, watch)
 
                 extra:
                     description: description of the element (str)
