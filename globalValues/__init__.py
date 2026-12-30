@@ -10,6 +10,7 @@ from globalValues.languageValues import *
 from globalValues.classValues import *
 from globalValues.errorCodeValues import *
 from globalValues.timeValues import *
+from globalValues.programmedTaskValues import *
 from globalValues.fileValues import *
 from globalValues.logValues import *
 from globalValues.systemValues import *

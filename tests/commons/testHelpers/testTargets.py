@@ -39,6 +39,8 @@ from classes.networks.networkClient import NetworkClient
 from classes.networks.networkServer import NetworkServer
 from classes.networks.hosts.sennaHost import SennaHost
 from classes.networks.serverClient import ServerClient
+from classes.programmedTasks.dailyProgrammedTask import DailyProgrammedTask
+from classes.programmedTasks.programmedTask import ProgrammedTask
 from classes.registries.classRegistry import ClassRegistry
 from classes.systems.system import System
 from classes.systems.systemComponents.systemComponent import SystemComponent
@@ -461,6 +463,51 @@ class MessageTarget(MainClassTarget):
 
     def get_secret_sources(self, directory: str):
         yield Message(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, messageContent={"account": "compte-secret", "address": "198.51.100.7"})
+
+
+"""programmed task"""
+class ProgrammedTaskTarget(MainClassTarget):
+    """
+        target: a programmed task
+    """
+    targetClass = ProgrammedTask
+    setTargetMethods = ["set_target_from_instance", "set_target_from_programmedTask"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetProgrammedTaskName": "programmedTaskName",
+        "targetProgrammedTaskAction": "programmedTaskAction",
+        "targetProgrammedTaskState": "programmedTaskState",
+        "targetProgrammedTaskNextExecutionDatetimeIsoFormat": "programmedTaskNextExecutionDatetimeIsoFormat"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetProgrammedTaskName": "",
+        "targetProgrammedTaskAction": "",
+        "targetProgrammedTaskState": "",
+        "targetProgrammedTaskNextExecutionDatetimeIsoFormat": ""
+    }
+    corruptedAttributes = ["_id", "_programmedTaskName", "_programmedTaskState"]
+
+    def build_source(self):
+        return DailyProgrammedTask(**SOURCE_VALUES, dailyProgrammedTaskTime="22:00", programmedTaskName="shutters", programmedTaskAction="closeShutters", programmedTaskActionParameters={"requestId": MainClass().uuid})
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), Tool(id=666), Event(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        task = DailyProgrammedTask(dailyProgrammedTaskTime="22:00", programmedTaskName="shutters", programmedTaskAction="closeShutters", readOnly=False)
+        nextExecution = task.programmedTaskNextExecutionDatetimeIsoFormat
+        assert nextExecution != ""
+        yield "waiting task", task, {"targetProgrammedTaskName": "shutters", "targetProgrammedTaskAction": "closeShutters", "targetProgrammedTaskState": "waiting", "targetProgrammedTaskNextExecutionDatetimeIsoFormat": nextExecution}
+
+        assert task.start_execution() == True
+        yield "task in progress", task, {"targetProgrammedTaskState": "running"}
+
+        assert task.end_execution("ZeroDivisionError") == True
+        yield "task crashed", task, {"targetProgrammedTaskName": "shutters", "targetProgrammedTaskState": "crashed"}
+
+    def get_secret_sources(self, directory: str):
+        yield DailyProgrammedTask(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, programmedTaskActionParameters={"account": "compte-secret", "address": "198.51.100.7"})
 
 
 """secret key"""
