@@ -153,9 +153,10 @@ class Test_protocolManager_u(CommonClassTests_u, ProtocolManagersTests, unittest
         protocolManager = self.create_manager_with_protocol(storage)
         assert protocolManager.add_protocol(FakeProtocol(protocolName="wifi", readOnly=False)) == True
         self.protocolEvents.clear()
-        assert protocolManager.update_protocol(self.protocol.uuid, {"logFilePath": "private.log", "protocolName": "zwave", "unknown": 1}) == True
+        logFilePath = os.path.join(self.directory, "private.log")
+        assert protocolManager.update_protocol(self.protocol.uuid, {"logFilePath": logFilePath, "protocolName": "zwave", "unknown": 1}) == True
         assert self.protocolEvents[-1].extraData == {"changedAttributes": ["logFilePath"]}
-        assert storage.read_element(self.protocol.uuid)["protocolData"]["logFilePath"] == "private.log"
+        assert storage.read_element(self.protocol.uuid)["protocolData"]["logFilePath"] == logFilePath
         self.protocolEvents.clear()
 
         for badData, reason in [({"protocolName": "wifi"}, "another protocol has the same name"), ({"protocolName": ""}, "protocol without name"), ({"protocolName": 1}, "TypeError"), ({"unknown": 1}, "value not conform"), ("bad", "value not conform")]:
