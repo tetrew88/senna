@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`Domicile`](#domicile) · [`ElementManager`](#elementmanager) · [`ElementStorage`](#elementstorage) · [`HomeAutomationDevice`](#homeautomationdevice) · [`HomeAutomationDeviceValue`](#homeautomationdevicevalue) · [`Place`](#place) · [`ProtocolDevice`](#protocoldevice) · [`ControllableDevice`](#controllabledevice) · [`DeviceScenarioAction`](#devicescenarioaction) · [`DeviceScenarioCondition`](#devicescenariocondition) · [`DeviceScenarioTrigger`](#devicescenariotrigger) · [`DomicileTool`](#domiciletool) · [`EncryptedElementStorage`](#encryptedelementstorage) · [`Exterior`](#exterior) · [`HomeAutomationDeviceBooleanValue`](#homeautomationdevicebooleanvalue) · [`HomeAutomationDeviceChoiceValue`](#homeautomationdevicechoicevalue) · [`HomeAutomationDeviceColorValue`](#homeautomationdevicecolorvalue) · [`HomeAutomationDeviceNumberValue`](#homeautomationdevicenumbervalue) · [`HomeAutomationDeviceTextValue`](#homeautomationdevicetextvalue) · [`HomeAutomationDeviceTool`](#homeautomationdevicetool) · [`HomeAutomationManager`](#homeautomationmanager) · [`MultiDevice`](#multidevice) · [`PlaceTool`](#placetool) · [`Room`](#room) · [`Sensor`](#sensor) · [`ZwaveDevice`](#zwavedevice) · [`BinarySensor`](#binarysensor) · [`ButtonController`](#buttoncontroller) · [`DeviceScenarioTool`](#devicescenariotool) · [`DomicileManager`](#domicilemanager) · [`HomeAutomationDeviceManager`](#homeautomationdevicemanager) · [`MeasureSensor`](#measuresensor) · [`OnOffControllableDevice`](#onoffcontrollabledevice) · [`LightController`](#lightcontroller) · [`MultiSensor`](#multisensor) · [`RemoteController`](#remotecontroller) · [`Switch`](#switch) · [`LedStrip`](#ledstrip) · [`LightBulb`](#lightbulb) · [`Relay`](#relay) · [`RgbLightController`](#rgblightcontroller) · [`RgbLedStrip`](#rgbledstrip) · [`RgbLightBulb`](#rgblightbulb)
+Classes de cette page : [`Domicile`](#domicile) · [`ElementManager`](#elementmanager) · [`ElementStorage`](#elementstorage) · [`HomeAutomationDevice`](#homeautomationdevice) · [`HomeAutomationDeviceValue`](#homeautomationdevicevalue) · [`Place`](#place) · [`ProtocolDevice`](#protocoldevice) · [`ControllableDevice`](#controllabledevice) · [`DeviceScenarioAction`](#devicescenarioaction) · [`DeviceScenarioCondition`](#devicescenariocondition) · [`DeviceScenarioTrigger`](#devicescenariotrigger) · [`DomicileTool`](#domiciletool) · [`EncryptedElementStorage`](#encryptedelementstorage) · [`Exterior`](#exterior) · [`HomeAutomationDeviceBooleanValue`](#homeautomationdevicebooleanvalue) · [`HomeAutomationDeviceChoiceValue`](#homeautomationdevicechoicevalue) · [`HomeAutomationDeviceColorValue`](#homeautomationdevicecolorvalue) · [`HomeAutomationDeviceNumberValue`](#homeautomationdevicenumbervalue) · [`HomeAutomationDeviceTextValue`](#homeautomationdevicetextvalue) · [`HomeAutomationDeviceTool`](#homeautomationdevicetool) · [`HomeAutomationManager`](#homeautomationmanager) · [`MultiDevice`](#multidevice) · [`PlaceScenarioCondition`](#placescenariocondition) · [`PlaceScenarioTrigger`](#placescenariotrigger) · [`PlaceTool`](#placetool) · [`Room`](#room) · [`Sensor`](#sensor) · [`ZwaveDevice`](#zwavedevice) · [`BinarySensor`](#binarysensor) · [`ButtonController`](#buttoncontroller) · [`DeviceScenarioTool`](#devicescenariotool) · [`DomicileManager`](#domicilemanager) · [`HomeAutomationDeviceManager`](#homeautomationdevicemanager) · [`MeasureSensor`](#measuresensor) · [`OnOffControllableDevice`](#onoffcontrollabledevice) · [`LightController`](#lightcontroller) · [`MultiSensor`](#multisensor) · [`RemoteController`](#remotecontroller) · [`Switch`](#switch) · [`LedStrip`](#ledstrip) · [`LightBulb`](#lightbulb) · [`Relay`](#relay) · [`RgbLightController`](#rgblightcontroller) · [`RgbLedStrip`](#rgbledstrip) · [`RgbLightBulb`](#rgblightbulb)
 
 ## Domicile
 
@@ -2374,6 +2374,97 @@ Renvoie : bool
 
 **Méthodes de ses mères réécrites par cette classe** : `get_hidden_attributes_names`, `get_restored_attributes_names`, `set_reachable`, `set_unreachable`, `restore_informations`, `update`, `to_dict`
 
+## PlaceScenarioCondition
+
+Fichier : [`classes/homeAutomation/scenarios/scenarioConditions/placeScenarioCondition.py`](../../../classes/homeAutomation/scenarios/scenarioConditions/placeScenarioCondition.py) · Hérite de : `ScenarioCondition`
+
+```text
+class which describes a condition of a scenario on a place: only if the living room is colder than 19, only if its window is closed...
+
+    the value is the one of the place, calculated now from all its sensors (see PlaceTool)
+    an unknown value (no sensor, or no sensor which answers) refuses the launch
+
+    example, only if the window of the living room is closed:
+        condition = PlaceScenarioCondition(placeScenarioConditionPlaceId=livingRoom.placeId, placeScenarioConditionValueType=BINARY_SENSOR_WINDOW, placeScenarioConditionComparison="equal", placeScenarioConditionValueContent=False, readOnly=False)
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `placeScenarioConditionPlaceId: str = ''`
+- `placeScenarioConditionValueType: str = 'temperature'`
+- `placeScenarioConditionComparison: str = 'lower'`
+- `placeScenarioConditionValueContent=0`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `placeScenarioConditionPlaceId` | oui | id of the room or of the exterior, "" if it is not chosen (str) |
+| `placeScenarioConditionValueType` | oui | what is watched: a type of measure or of detection, see MEASURE\_SENSOR\_TYPES and BINARY\_SENSOR\_TYPES (str, example: "temperature", "humidity", "motion") |
+| `placeScenarioConditionComparison` | oui | comparison between the value of the place and the awaited one (str: equal, different, lower, higher) |
+| `placeScenarioConditionValueContent` | oui | awaited value (int or float for a measure, bool for a detection) |
+
+**Méthodes de ses mères réécrites par cette classe** : `is_fulfilled`, `update`, `to_dict`, `from_dict`
+
+## PlaceScenarioTrigger
+
+Fichier : [`classes/homeAutomation/scenarios/scenarioTriggers/placeScenarioTrigger.py`](../../../classes/homeAutomation/scenarios/scenarioTriggers/placeScenarioTrigger.py) · Hérite de : `ScenarioTrigger`
+
+```text
+class which describes a trigger of a scenario: the temperature, the humidity... or a detection of a place changes
+
+    the value is the one of the place, calculated from all its sensors (see PlaceTool): a sensor can be replaced without changing the scenario
+    the events of a PlaceMonitor must be given to the ScenarioManager, see treat_event
+
+    the scenario is launched when the value BECOMES the awaited one: a temperature which goes from 18.5 to 18 does not launch again "lower than 19"
+    the first value of a place which was unknown launches the scenario too, if it is the awaited one
+    (start the PlaceMonitor before the sensors answer: the values already known at its first check are not signaled)
+
+    two scenarios are needed for a heating, with a gap between them: turn on under 19, turn off over 20
+
+    example, too cold in the living room:
+        trigger = PlaceScenarioTrigger(placeScenarioTriggerPlaceId=livingRoom.placeId, placeScenarioTriggerValueType=MEASURE_SENSOR_TEMPERATURE, placeScenarioTriggerComparison="lower", placeScenarioTriggerValueContent=19, readOnly=False)
+
+    example, a window is opened:
+        trigger = PlaceScenarioTrigger(placeScenarioTriggerPlaceId=livingRoom.placeId, placeScenarioTriggerValueType=BINARY_SENSOR_WINDOW, placeScenarioTriggerComparison="equal", placeScenarioTriggerValueContent=True, readOnly=False)
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `placeScenarioTriggerPlaceId: str = ''`
+- `placeScenarioTriggerValueType: str = 'temperature'`
+- `placeScenarioTriggerComparison: str = 'lower'`
+- `placeScenarioTriggerValueContent=0`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `placeScenarioTriggerPlaceId` | oui | id of the room or of the exterior, "" if it is not chosen (str) |
+| `placeScenarioTriggerValueType` | oui | what is watched: a type of measure or of detection, see MEASURE\_SENSOR\_TYPES and BINARY\_SENSOR\_TYPES (str, example: "temperature", "humidity", "motion") |
+| `placeScenarioTriggerComparison` | oui | comparison between the value of the place and the awaited one (str: any, equal, different, lower, higher) |
+| `placeScenarioTriggerValueContent` | oui | awaited value, ignored with any (int or float for a measure, bool for a detection) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_event_contents`
+
+```python
+get_event_contents(event)
+```
+
+```text
+method used by is_triggered for get the old and the new values written in the event of a place: the events only contain texts
+
+    example:
+        PlaceMeasureChanged, "19.5" and "18.9"      -> (19.5, 18.9)
+        PlaceDetectionStarted, "" and "True"        -> (None, True)
+```
+
+Renvoie : tuple (old value, new value) (None: unknown, or text which is not conform)
+
+**Méthodes de ses mères réécrites par cette classe** : `is_triggered`, `update`, `to_dict`, `from_dict`
+
 ## PlaceTool
 
 Fichier : [`classes/tools/homeAutomationTools/placeTool.py`](../../../classes/tools/homeAutomationTools/placeTool.py) · Hérite de : `Tool`
@@ -2885,6 +2976,21 @@ create a trigger on a button of a remote control (gesture: see BUTTON_GESTURES)
 
 Renvoie : DeviceScenarioTrigger (None if a value is not conform)
 
+#### `create_place_trigger` *(statique)*
+
+```python
+create_place_trigger(placeId: str, valueType: str, comparison: str, content, triggerName: str = '')
+```
+
+```text
+create a trigger on the temperature, the humidity... or on a detection of a place
+
+    example, too cold in the living room:
+        create_place_trigger(livingRoom.placeId, MEASURE_SENSOR_TEMPERATURE, "lower", 19)
+```
+
+Renvoie : PlaceScenarioTrigger (None if a value is not conform)
+
 #### `create_device_condition` *(statique)*
 
 ```python
@@ -2896,6 +3002,21 @@ create a condition on the content of a device, of the devices of a place or of t
 ```
 
 Renvoie : DeviceScenarioCondition (None if a value is not conform)
+
+#### `create_place_condition` *(statique)*
+
+```python
+create_place_condition(placeId: str, valueType: str, comparison: str, content, conditionName: str = '')
+```
+
+```text
+create a condition on the temperature, the humidity... or on a detection of a place
+
+    example, only if the window is closed:
+        create_place_condition(livingRoom.placeId, BINARY_SENSOR_WINDOW, "equal", False)
+```
+
+Renvoie : PlaceScenarioCondition (None if a value is not conform)
 
 ## DomicileManager
 

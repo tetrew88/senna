@@ -16,6 +16,7 @@ class ScenarioCondition(MainClass):
             daughters, one by kind of condition:
                 TimeScenarioCondition: hours of the day and days of the week
                 DeviceScenarioCondition: content of a device (lamp on, temperature...)
+                PlaceScenarioCondition: temperature, humidity... or detection of a place
 
             a daughter only writes is_fulfilled, all the rest is written here
 

@@ -544,6 +544,7 @@ class mother of all the conditions of the scenarios: what must be true when a tr
     daughters, one by kind of condition:
         TimeScenarioCondition: hours of the day and days of the week
         DeviceScenarioCondition: content of a device (lamp on, temperature...)
+        PlaceScenarioCondition: temperature, humidity... or detection of a place
 
     a daughter only writes is_fulfilled, all the rest is written here
 
@@ -608,6 +609,7 @@ class mother of all the triggers of the scenarios: what launches a scenario with
 
     daughters, one by kind of trigger:
         DeviceScenarioTrigger: a device changes (motion, button pressed, temperature too high...)
+        PlaceScenarioTrigger: the temperature, the humidity... or a detection of a place changes
         ProgrammedTaskScenarioTrigger: a programmed task is executed (every day at 7:00...)
 
     a daughter only writes is_triggered, all the rest is written here

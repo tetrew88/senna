@@ -14,6 +14,7 @@ class ScenarioTrigger(MainClass):
 
             daughters, one by kind of trigger:
                 DeviceScenarioTrigger: a device changes (motion, button pressed, temperature too high...)
+                PlaceScenarioTrigger: the temperature, the humidity... or a detection of a place changes
                 ProgrammedTaskScenarioTrigger: a programmed task is executed (every day at 7:00...)
 
             a daughter only writes is_triggered, all the rest is written here

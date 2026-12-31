@@ -12,7 +12,9 @@ from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.hom
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.homeAutomationDeviceNumberValue import HomeAutomationDeviceNumberValue
 from classes.homeAutomation.scenarios.scenarioActions.deviceScenarioAction import DeviceScenarioAction
 from classes.homeAutomation.scenarios.scenarioConditions.deviceScenarioCondition import DeviceScenarioCondition
+from classes.homeAutomation.scenarios.scenarioConditions.placeScenarioCondition import PlaceScenarioCondition
 from classes.homeAutomation.scenarios.scenarioTriggers.deviceScenarioTrigger import DeviceScenarioTrigger
+from classes.homeAutomation.scenarios.scenarioTriggers.placeScenarioTrigger import PlaceScenarioTrigger
 from classes.tools.scenarioTools.scenarioTool import *
 
 """basic values"""
@@ -120,7 +122,9 @@ class DeviceScenarioTool(ScenarioTool):
                     create_device_trigger: method used for create a trigger on the content of a device, of a place or of the domicile (return: DeviceScenarioTrigger (None if a value is not conform))
                     create_motion_trigger: method used for create a trigger on the start of a detection (return: DeviceScenarioTrigger (None if a value is not conform))
                     create_button_trigger: method used for create a trigger on a button of a remote control (return: DeviceScenarioTrigger (None if a value is not conform))
+                    create_place_trigger: method used for create a trigger on the temperature, the humidity... or on a detection of a place (return: PlaceScenarioTrigger (None if a value is not conform))
                     create_device_condition: method used for create a condition on the content of a device, of a place or of the domicile (return: DeviceScenarioCondition (None if a value is not conform))
+                    create_place_condition: method used for create a condition on the temperature, the humidity... or on a detection of a place (return: PlaceScenarioCondition (None if a value is not conform))
                     (the other methods are written in ScenarioTool)
                     __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: DeviceScenarioTool)
                     __init_from_json__: method used for initialize the class from json value, written in MainClass (return: DeviceScenarioTool)
@@ -284,6 +288,26 @@ class DeviceScenarioTool(ScenarioTool):
         """
         return DeviceScenarioTool.create_device_trigger(buttonKey, gesture, SCENARIO_TARGET_DEVICE, deviceUuid, triggerName=triggerName)
 
+    @staticmethod
+    def create_place_trigger(placeId: str, valueType: str, comparison: str, content, triggerName: str = ""):
+        """
+            method used for create a trigger on the temperature, the humidity... or on a detection of a place
+
+                example, too cold in the living room:
+                    create_place_trigger(livingRoom.placeId, MEASURE_SENSOR_TEMPERATURE, "lower", 19)
+
+                return:
+                    PlaceScenarioTrigger (None if a value is not conform)
+        """
+        trigger = None
+
+        try:
+            trigger = PlaceScenarioTrigger(placeScenarioTriggerPlaceId=placeId, placeScenarioTriggerValueType=valueType, placeScenarioTriggerComparison=comparison, placeScenarioTriggerValueContent=content, scenarioTriggerName=triggerName, readOnly=False)
+        except Exception as error:
+            trigger = None
+
+        return trigger
+
     """conditions methods"""
     @staticmethod
     def create_device_condition(key: str, content, targetType: str, targetId: str = "", role: str = "", comparison: str = SCENARIO_COMPARISON_EQUAL, conditionName: str = ""):
@@ -298,6 +322,26 @@ class DeviceScenarioTool(ScenarioTool):
         try:
             condition = DeviceScenarioCondition(deviceScenarioConditionTargetType=targetType, deviceScenarioConditionTargetId=targetId, deviceScenarioConditionRole=role, deviceScenarioConditionValueKey=key,
                                                 deviceScenarioConditionComparison=comparison, deviceScenarioConditionValueContent=content, scenarioConditionName=conditionName, readOnly=False)
+        except Exception as error:
+            condition = None
+
+        return condition
+
+    @staticmethod
+    def create_place_condition(placeId: str, valueType: str, comparison: str, content, conditionName: str = ""):
+        """
+            method used for create a condition on the temperature, the humidity... or on a detection of a place
+
+                example, only if the window is closed:
+                    create_place_condition(livingRoom.placeId, BINARY_SENSOR_WINDOW, "equal", False)
+
+                return:
+                    PlaceScenarioCondition (None if a value is not conform)
+        """
+        condition = None
+
+        try:
+            condition = PlaceScenarioCondition(placeScenarioConditionPlaceId=placeId, placeScenarioConditionValueType=valueType, placeScenarioConditionComparison=comparison, placeScenarioConditionValueContent=content, scenarioConditionName=conditionName, readOnly=False)
         except Exception as error:
             condition = None
 

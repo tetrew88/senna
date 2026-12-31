@@ -46,6 +46,10 @@ class Test_deviceScenarioTool_u(CommonClassTests_u, unittest.TestCase):
         assert (button.deviceScenarioTriggerTargetType, button.deviceScenarioTriggerTargetId, button.deviceScenarioTriggerValueContent) == ("device", "uuid", "shortPress")
         assert (cold.deviceScenarioConditionComparison, cold.deviceScenarioConditionValueContent, cold.scenarioConditionName) == ("lower", 19, "cold")
 
+        for part, prefix in ((DeviceScenarioTool.create_place_trigger("corridor", "humidity", "higher", 70, "wet"), "placeScenarioTrigger"), (DeviceScenarioTool.create_place_condition("corridor", "humidity", "higher", 70, "wet"), "placeScenarioCondition")):
+            assert [getattr(part, prefix + name) for name in ("PlaceId", "ValueType", "Comparison", "ValueContent")] == ["corridor", "humidity", "higher", 70]
+            assert part.readOnly == False
+
     def test_records(self):
         # the tool of the scenarios knows the classes of the devices as soon as they are imported
         action = DeviceScenarioTool.create_turn_on_action("domicile")
@@ -60,5 +64,6 @@ class Test_deviceScenarioTool_u(CommonClassTests_u, unittest.TestCase):
     def test_bad_values(self):
         for part in (DeviceScenarioTool.create_turn_on_action("house"), DeviceScenarioTool.create_turn_off_action("place", 1), DeviceScenarioTool.create_brightness_action(101, "domicile"),
                      DeviceScenarioTool.create_brightness_action(-1, "domicile"), DeviceScenarioTool.create_brightness_action(True, "domicile"), DeviceScenarioTool.create_brightness_action("20", "domicile"),
-                     DeviceScenarioTool.create_color_action("red", "domicile"), DeviceScenarioTool.create_device_trigger("on", True, "house"), DeviceScenarioTool.create_device_condition("on", True, "house")):
+                     DeviceScenarioTool.create_color_action("red", "domicile"), DeviceScenarioTool.create_device_trigger("on", True, "house"), DeviceScenarioTool.create_device_condition("on", True, "house"),
+                     DeviceScenarioTool.create_place_trigger("corridor", "humidity", "bigger", 70), DeviceScenarioTool.create_place_condition("corridor", "humidity", "any", 70)):
             assert part is None
