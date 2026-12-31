@@ -13,7 +13,6 @@ class Test_deviceScenarioTool_u(CommonClassTests_u, unittest.TestCase):
                 creation
                 creation of the actions
                 creation of the triggers and of the conditions
-                triggers around the wanted value
                 records
                 bad values
     """
@@ -50,15 +49,6 @@ class Test_deviceScenarioTool_u(CommonClassTests_u, unittest.TestCase):
         for part, prefix in ((DeviceScenarioTool.create_place_trigger("corridor", "humidity", "higher", 70, "wet"), "placeScenarioTrigger"), (DeviceScenarioTool.create_place_condition("corridor", "humidity", "higher", 70, "wet"), "placeScenarioCondition")):
             assert [getattr(part, prefix + name) for name in ("PlaceId", "ValueType", "Comparison", "ValueContent")] == ["corridor", "humidity", "higher", 70]
             assert part.readOnly == False
-
-    def test_create_place_gap_triggers(self):
-        for values, limits in [((20,), (19, 21)), ((20.5,), (19.5, 21.5)), ((60, 5), (55, 65))]:
-            triggers = DeviceScenarioTool.create_place_gap_triggers("corridor", "temperature", *values)
-            assert [(name, trigger.placeScenarioTriggerComparison, trigger.placeScenarioTriggerPlaceId) for name, trigger in triggers.items()] == [("lower", "lower", "corridor"), ("higher", "higher", "corridor")]
-            assert (triggers["lower"].placeScenarioTriggerValueContent, triggers["higher"].placeScenarioTriggerValueContent) == limits
-
-        for values in (("corridor", "temperature", "20"), ("corridor", "temperature", True), ("corridor", "temperature", 20, 0), ("corridor", "temperature", 20, -1), ("corridor", "temperature", 20, None), (5, "temperature", 20)):
-            assert DeviceScenarioTool.create_place_gap_triggers(*values) == {}
 
     def test_records(self):
         # the tool of the scenarios knows the classes of the devices as soon as they are imported

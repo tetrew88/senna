@@ -25,7 +25,7 @@ class PlaceScenarioTrigger(ScenarioTrigger):
             the first value of a place which was unknown launches the scenario too, if it is the awaited one
             (start the PlaceMonitor before the sensors answer: the values already known at its first check are not signaled)
 
-            two scenarios are needed for a heating, with a gap between them: see create_place_gap_triggers of DeviceScenarioTool
+            two scenarios are needed for a heating, with a gap between them: turn on under 19, turn off over 20
 
             example, too cold in the living room:
                 trigger = PlaceScenarioTrigger(placeScenarioTriggerPlaceId=livingRoom.placeId, placeScenarioTriggerValueType=MEASURE_SENSOR_TEMPERATURE, placeScenarioTriggerComparison="lower", placeScenarioTriggerValueContent=19, readOnly=False)
