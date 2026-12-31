@@ -41,6 +41,7 @@ class Test_homeAutomationDeviceTool_u(DevicesTests, CommonClassTests_u, unittest
                 damaged record
                 find_devices
                 sort_devices
+                is_device_in_target
     """
 
     coreClass = HomeAutomationDeviceTool
@@ -169,3 +170,11 @@ class Test_homeAutomationDeviceTool_u(DevicesTests, CommonClassTests_u, unittest
         assert [device.homeAutomationDeviceName.casefold() for device in sortedDevices] == ["alarm", "door", "lamp", "lamp"]
         assert HomeAutomationDeviceTool.sort_devices(devices[::-1]) == sortedDevices
         assert HomeAutomationDeviceTool.sort_devices(None) == []
+
+    def test_is_device_in_target(self):
+        lamp = self.create_lamp()
+        for target, answer in [(("device", lamp.uuid), True), (("device", lamp.uuid, "alarm"), True), (("device", ""), False), (("place", "kitchen"), True), (("place", "kitchen", "alarm"), False),
+                               (("place", ""), False), (("domicile", ""), True), (("domicile", "", "lighting"), True), (("domicile", "other"), False), (("house", ""), False)]:
+            assert HomeAutomationDeviceTool.is_device_in_target(lamp, *target) == answer, target
+
+        assert HomeAutomationDeviceTool.is_device_in_target(None, "domicile", "") == False

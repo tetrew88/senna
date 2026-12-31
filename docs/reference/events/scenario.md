@@ -89,11 +89,15 @@ Attributs ajoutés par `ScenarioTimeToLiveUpdated` :
 | [`ScenarioActionAdded`](../../../classes/events/scenarioEvents/scenarioOperationEvents/scenarioActionAdded.py) | `ScenarioOperationEvent` | scenario action added |  | 0 |
 | [`ScenarioActionRemoved`](../../../classes/events/scenarioEvents/scenarioOperationEvents/scenarioActionRemoved.py) | `ScenarioOperationEvent` | scenario action removed |  | 0 |
 | [`ScenarioBlocked`](../../../classes/events/scenarioEvents/scenarioOperationEvents/scenarioBlocked.py) | `ScenarioOperationEvent` | scenario blocked |  | 0 |
+| [`ScenarioConditionAdded`](../../../classes/events/scenarioEvents/scenarioOperationEvents/scenarioConditionAdded.py) | `ScenarioOperationEvent` | scenario condition added |  | 0 |
+| [`ScenarioConditionRemoved`](../../../classes/events/scenarioEvents/scenarioOperationEvents/scenarioConditionRemoved.py) | `ScenarioOperationEvent` | scenario condition removed |  | 0 |
 | [`ScenarioExecuted`](../../../classes/events/scenarioEvents/scenarioOperationEvents/scenarioExecuted.py) | `ScenarioOperationEvent` | scenario executed |  | 0 |
 | [`ScenarioFailedRepeatedly`](../../../classes/events/scenarioEvents/scenarioOperationEvents/scenarioFailedRepeatedly.py) | `ScenarioOperationEvent` | scenario failed repeatedly |  | 0 |
 | [`ScenarioRecovered`](../../../classes/events/scenarioEvents/scenarioOperationEvents/scenarioRecovered.py) | `ScenarioOperationEvent` | scenario recovered |  | 0 |
 | [`ScenarioStarted`](../../../classes/events/scenarioEvents/scenarioOperationEvents/scenarioStarted.py) | `ScenarioOperationEvent` | scenario started |  | 0 |
 | [`ScenarioStopped`](../../../classes/events/scenarioEvents/scenarioOperationEvents/scenarioStopped.py) | `ScenarioOperationEvent` | scenario stopped |  | 0 |
+| [`ScenarioTriggerAdded`](../../../classes/events/scenarioEvents/scenarioOperationEvents/scenarioTriggerAdded.py) | `ScenarioOperationEvent` | scenario trigger added |  | 0 |
+| [`ScenarioTriggerRemoved`](../../../classes/events/scenarioEvents/scenarioOperationEvents/scenarioTriggerRemoved.py) | `ScenarioOperationEvent` | scenario trigger removed |  | 0 |
 
 Attributs ajoutés par `ScenarioOperationEvent` :
 
@@ -111,6 +115,14 @@ Attributs ajoutés par `ScenarioBlocked` :
 
 - `scenarioDuration` : duration since the start of the execution, which is still in progress, in seconds (float)
 
+Attributs ajoutés par `ScenarioConditionAdded` :
+
+- `scenarioConditionName` : name of the condition added, chosen by the user (str)
+
+Attributs ajoutés par `ScenarioConditionRemoved` :
+
+- `scenarioConditionName` : name of the condition removed, chosen by the user (str)
+
 Attributs ajoutés par `ScenarioExecuted` :
 
 - `scenarioDuration` : duration of the execution, in seconds (float)
@@ -122,6 +134,14 @@ Attributs ajoutés par `ScenarioFailedRepeatedly` :
 Attributs ajoutés par `ScenarioRecovered` :
 
 - `scenarioProblem` : problem which is ended, see SCENARIO\_PROBLEMS (str: blocked, failed)
+
+Attributs ajoutés par `ScenarioTriggerAdded` :
+
+- `scenarioTriggerName` : name of the trigger added, chosen by the user (str)
+
+Attributs ajoutés par `ScenarioTriggerRemoved` :
+
+- `scenarioTriggerName` : name of the trigger removed, chosen by the user (str)
 
 ### scenarioSerializationEvents
 
@@ -227,8 +247,12 @@ Attributs ajoutés par `InvalidScenarioChecksum` :
 | --- | --- | --- | --- | --- |
 | [`ScenarioOperationError`](../../../classes/events/errors/scenarioErrors/scenarioOperationErrors/scenarioOperationError.py) | `ScenarioOperationEvent`, `ScenarioError` | scenario operation error |  | 0 |
 | [`FailedAddScenarioAction`](../../../classes/events/errors/scenarioErrors/scenarioOperationErrors/failedAddScenarioAction.py) | `ScenarioOperationError` | failed add scenario action | 500 | 2 |
+| [`FailedAddScenarioCondition`](../../../classes/events/errors/scenarioErrors/scenarioOperationErrors/failedAddScenarioCondition.py) | `ScenarioOperationError` | failed add scenario condition | 500 | 2 |
+| [`FailedAddScenarioTrigger`](../../../classes/events/errors/scenarioErrors/scenarioOperationErrors/failedAddScenarioTrigger.py) | `ScenarioOperationError` | failed add scenario trigger | 500 | 2 |
 | [`FailedExecuteScenario`](../../../classes/events/errors/scenarioErrors/scenarioOperationErrors/failedExecuteScenario.py) | `ScenarioOperationError` | failed execute scenario | 500 | 2 |
 | [`FailedRemoveScenarioAction`](../../../classes/events/errors/scenarioErrors/scenarioOperationErrors/failedRemoveScenarioAction.py) | `ScenarioOperationError` | failed remove scenario action | 500 | 2 |
+| [`FailedRemoveScenarioCondition`](../../../classes/events/errors/scenarioErrors/scenarioOperationErrors/failedRemoveScenarioCondition.py) | `ScenarioOperationError` | failed remove scenario condition | 500 | 2 |
+| [`FailedRemoveScenarioTrigger`](../../../classes/events/errors/scenarioErrors/scenarioOperationErrors/failedRemoveScenarioTrigger.py) | `ScenarioOperationError` | failed remove scenario trigger | 500 | 2 |
 | [`FailedStartScenario`](../../../classes/events/errors/scenarioErrors/scenarioOperationErrors/failedStartScenario.py) | `ScenarioOperationError` | failed start scenario | 500 | 2 |
 | [`ScenarioAlreadyExists`](../../../classes/events/errors/scenarioErrors/scenarioOperationErrors/scenarioAlreadyExists.py) | `ScenarioOperationError` | scenario already exists | 409 | 2 |
 | [`ScenarioNotFound`](../../../classes/events/errors/scenarioErrors/scenarioOperationErrors/scenarioNotFound.py) | `ScenarioOperationError` | scenario not found | 404 | 2 |

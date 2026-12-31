@@ -2,9 +2,10 @@
 import unittest
 
 """core imports"""
+from globalValues import HOME_AUTOMATION_DEVICE_MANAGER
 from classes.tools.homeAutomationTools.homeAutomationDeviceTool import LightBulb
 from classes.tools.homeAutomationTools.homeAutomationDeviceTool import MultiDevice
-from classes.tools.homeAutomationTools.scenarioTool import *
+from classes.tools.homeAutomationTools.deviceScenarioTool import *
 from tests.commons.testHelpers.testDevices import *
 
 class Test_deviceScenarioAction_f(DevicesTests, unittest.TestCase):
@@ -18,15 +19,15 @@ class Test_deviceScenarioAction_f(DevicesTests, unittest.TestCase):
 
     def test_functional_new_lamp(self):
         manager = self.create_domicile()
-        action = ScenarioTool.create_brightness_action(30, "place", "kitchen")
+        action = DeviceScenarioTool.create_brightness_action(30, "place", "kitchen")
         scenario = Scenario(scenarioActions=[action], readOnly=False)
-        assert scenario.run(manager) == True
+        assert scenario.run({HOME_AUTOMATION_DEVICE_MANAGER: manager}) == True
 
         lamp = self.create_lamp()
         lamp.homeAutomationDeviceAddress = "other"
         assert manager.add_device(lamp) == True
         assert manager.set_device_reachable(lamp.uuid) == True
-        assert scenario.run(manager) == True
+        assert scenario.run({HOME_AUTOMATION_DEVICE_MANAGER: manager}) == True
         assert lamp.get_value("brightness").homeAutomationDeviceValueRequested == 30
 
     def test_functional_part(self):
@@ -36,5 +37,5 @@ class Test_deviceScenarioAction_f(DevicesTests, unittest.TestCase):
         assert manager.add_device(device) == True
         assert manager.set_device_reachable(device.uuid) == True
 
-        assert Scenario(scenarioActions=[ScenarioTool.create_turn_on_action("place", "kitchen")], readOnly=False).run(manager) == True
+        assert Scenario(scenarioActions=[DeviceScenarioTool.create_turn_on_action("place", "kitchen")], readOnly=False).run({HOME_AUTOMATION_DEVICE_MANAGER: manager}) == True
         assert part.get_value("on").homeAutomationDeviceValueRequested == True

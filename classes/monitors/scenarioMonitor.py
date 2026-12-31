@@ -3,14 +3,14 @@ from globalValues import SCENARIO_BLOCKED_DURATION
 from globalValues import SCENARIO_BLOCKED_PROBLEM
 from globalValues import SCENARIO_FAILED_PROBLEM
 from globalValues import SCENARIO_MAXIMUM_FAILURES
-from classes.homeAutomation.homeAutomationManagers.scenarioManager import ScenarioManager
-from classes.homeAutomation.scenarios.scenario import Scenario
+from classes.scenarios.scenarioManager import ScenarioManager
+from classes.scenarios.scenario import Scenario
 from classes.monitors.monitor import *
 from classes.events.scenarioEvents.scenarioEvent import ScenarioEvent
 from classes.events.scenarioEvents.scenarioOperationEvents.scenarioBlocked import ScenarioBlocked
 from classes.events.scenarioEvents.scenarioOperationEvents.scenarioFailedRepeatedly import ScenarioFailedRepeatedly
 from classes.events.scenarioEvents.scenarioOperationEvents.scenarioRecovered import ScenarioRecovered
-from classes.tools.homeAutomationTools.scenarioTool import ScenarioTool
+from classes.tools.scenarioTools.scenarioTool import ScenarioTool
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of scenario monitor"

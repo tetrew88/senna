@@ -7,12 +7,22 @@ import os
 import threading
 
 """core imports"""
+from globalValues import BUTTON_LONG_PRESS
+from globalValues import BUTTON_SHORT_PRESS
+from globalValues import HOME_AUTOMATION_DEVICE_MANAGER
 from globalValues import SCENARIO_TARGET_DEVICE
-from classes.homeAutomation.homeAutomationManagers.scenarioManager import ScenarioManager
-from classes.homeAutomation.scenarios.scenario import Scenario
-from classes.homeAutomation.scenarios.scenarioActions.scenarioAction import ScenarioAction
+from classes.scenarios.scenarioManager import ScenarioManager
+from classes.scenarios.scenario import Scenario
+from classes.homeAutomation.homeAutomationDevices.sensors.buttonControllers.remoteController import RemoteController
+from classes.scenarios.scenarioActions.scenarioAction import ScenarioAction
+from classes.scenarios.scenarioConditions.scenarioCondition import ScenarioCondition
+from classes.scenarios.scenarioTriggers.scenarioTrigger import ScenarioTrigger
+from classes.events.event import Event
+from classes.events.homeAutomationDeviceEvents.homeAutomationDeviceOperationEvents.homeAutomationDeviceButtonPressed import HomeAutomationDeviceButtonPressed
+from classes.events.homeAutomationDeviceValueEvents.homeAutomationDeviceValueOperationEvents.homeAutomationDeviceValueChanged import HomeAutomationDeviceValueChanged
 from classes.storages.elementStorage import ElementStorage
-from classes.tools.homeAutomationTools.scenarioTool import ScenarioTool
+from classes.tools.homeAutomationTools.deviceScenarioTool import DeviceScenarioTool
+from classes.tools.scenarioTools.scenarioTool import ScenarioTool
 from tests.commons.testHelpers.testDevices import *
 
 class BlockedAction(ScenarioAction):
@@ -23,7 +33,7 @@ class BlockedAction(ScenarioAction):
     isStarted = threading.Event()
     endRequest = threading.Event()
 
-    def execute(self, scenario, deviceManager):
+    def execute(self, scenario, programManagers):
         BlockedAction.isStarted.set()
         BlockedAction.endRequest.wait(30)
 
@@ -34,7 +44,31 @@ class CrashedAction(ScenarioAction):
     """
         action of a mod which crashes, the text of its error is private
     """
-    def execute(self, scenario, deviceManager):
+    def execute(self, scenario, programManagers):
+        raise ZeroDivisionError(RELAY_CODE)
+
+
+class EventTrigger(ScenarioTrigger):
+    """
+        trigger of a mod which accepts all the events
+    """
+    def is_triggered(self, event, programManagers):
+        return True
+
+
+class CrashedTrigger(ScenarioTrigger):
+    """
+        trigger of a mod which crashes, the text of its error is private
+    """
+    def is_triggered(self, event, programManagers):
+        raise ZeroDivisionError(RELAY_CODE)
+
+
+class CrashedCondition(ScenarioCondition):
+    """
+        condition of a mod which crashes, the text of its error is private
+    """
+    def is_fulfilled(self, scenario, programManagers):
         raise ZeroDivisionError(RELAY_CODE)
 
 
@@ -49,6 +83,7 @@ class ScenariosTests(DevicesTests):
         self.addCleanup(BlockedAction.endRequest.set)
         self.scenariosEvents = []
         self.deviceManager = self.create_domicile()
+        self.programManagers = {HOME_AUTOMATION_DEVICE_MANAGER: self.deviceManager}
 
     def create_scenarios_storage(self):
         """
@@ -68,7 +103,7 @@ class ScenariosTests(DevicesTests):
 
         manager = managerClass(managerName="scenarios", logFilePath=os.path.join(self.directory, "logs", "scenarios.log"), readOnly=False)
         manager.on_event = self.scenariosEvents.append
-        assert manager.set_device_manager(self.deviceManager) == manager.open(storage) == True
+        assert manager.add_program_manager(HOME_AUTOMATION_DEVICE_MANAGER, self.deviceManager) == manager.open(storage) == True
         self.scenariosEvents.clear()
 
         return manager
@@ -78,9 +113,22 @@ class ScenariosTests(DevicesTests):
             method used for create a scenario (actions: None for turn down the lamp)
         """
         if actions is None:
-            actions = [ScenarioTool.create_device_action("brightness", 20, SCENARIO_TARGET_DEVICE, self.lamp.uuid, actionName="lamp")]
+            actions = [DeviceScenarioTool.create_device_action("brightness", 20, SCENARIO_TARGET_DEVICE, self.lamp.uuid, actionName="lamp")]
 
         return Scenario(scenarioName=name, scenarioActions=actions, readOnly=False)
+
+    def get_answers(self, trigger: ScenarioTrigger, device, key: str, contents: list):
+        """
+            method used for give contents to a value of a device, one after the other: for each one, True if the trigger accepts one of the events of the manager of devices
+        """
+        answers = []
+
+        for content in contents:
+            self.receivedEvents.clear()
+            assert self.deviceManager.confirm_value(device.uuid, key, content) == True
+            answers.append(any(trigger.is_triggered(event, self.programManagers) for event in self.receivedEvents))
+
+        return answers
 
     def get_scenarios_events_names(self):
         """

@@ -1,4 +1,5 @@
 """core imports"""
+from globalValues import HOME_AUTOMATION_DEVICE_MANAGER
 from globalValues import HOME_AUTOMATION_ROLE_LIGHTING
 from globalValues import HOME_AUTOMATION_VALUE_ON
 from globalValues import SCENARIO_FAILURE_DEVICE_NOT_FOUND
@@ -11,7 +12,7 @@ from globalValues import SCENARIO_TARGET_PLACE
 from globalValues import SCENARIO_TARGETS
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDevice import HomeAutomationDevice
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.homeAutomationDeviceValue import HomeAutomationDeviceValue
-from classes.homeAutomation.scenarios.scenarioActions.scenarioAction import *
+from classes.scenarios.scenarioActions.scenarioAction import *
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of device scenario action"
@@ -417,7 +418,7 @@ class DeviceScenarioAction(ScenarioAction):
         return devices
 
     """execution methods"""
-    def execute(self, scenario, deviceManager):
+    def execute(self, scenario, programManagers):
         """
             method used for give the order to each device: a device which refuses it does not stop the other ones
             (the manager creates the events of each order: accepted, refused, device which does not answer...)
@@ -425,6 +426,7 @@ class DeviceScenarioAction(ScenarioAction):
                 return:
                     list(dict) ([] if all the orders are accepted)
         """
+        deviceManager = programManagers.get(HOME_AUTOMATION_DEVICE_MANAGER)
         failures = []
 
         if deviceManager is None:

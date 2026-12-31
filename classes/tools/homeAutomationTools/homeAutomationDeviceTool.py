@@ -4,6 +4,9 @@ import math
 """core imports"""
 from globalValues import HOME_AUTOMATION_ANSWER_LIMIT
 from globalValues import HOME_AUTOMATION_SILENCE_LIMIT
+from globalValues import SCENARIO_TARGET_DEVICE
+from globalValues import SCENARIO_TARGET_DOMICILE
+from globalValues import SCENARIO_TARGET_PLACE
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDevice import HomeAutomationDevice
 # devices of the core: a saved device is only found again if its class is imported
 from classes.homeAutomation.homeAutomationDevices.controllableDevices.controllableDevice import ControllableDevice
@@ -130,6 +133,7 @@ class HomeAutomationDeviceTool(Tool):
                     get_device_parts: method used for get the parts of a device (return: list(HomeAutomationDevice) ([] if it is not a MultiDevice))
                     get_silence_limit: method used for get the duration without sign which is normal for a device: a device which sleeps speaks less often (return: float (in seconds, math.inf: no limit))
                     find_devices: method used for get the devices which have the awaited values (return: list(HomeAutomationDevice) ([] if there is none, or if the filters are not conform))
+                    is_device_in_target: method used by the scenarios for know if a device is in a target: a device, a place or the domicile (return: bool)
                     sort_devices: method used for sort devices in the order of the alphabet, for show them (return: list(HomeAutomationDevice))
                     __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: HomeAutomationDeviceTool)
                     __init_from_json__: method used for initialize the class from json value, written in MainClass (return: HomeAutomationDeviceTool)
@@ -390,6 +394,33 @@ class HomeAutomationDeviceTool(Tool):
                     pass
 
         return foundDevices
+
+    @staticmethod
+    def is_device_in_target(device: HomeAutomationDevice, targetType: str, targetId: str, role: str = ""):
+        """
+            method used by the scenarios for know if a device is in a target
+                - targetType: device, place or domicile, see SCENARIO_TARGETS
+                - targetId: uuid of the device, id of the place or id of the domicile, "" with domicile for all the devices
+                - role: role of the devices, "" for all the roles, ignored if the target is a device
+
+                return:
+                    bool
+        """
+        deviceIsInTarget = False
+
+        if HomeAutomationDeviceTool.check_attribute_type_conformity(device, HomeAutomationDevice):
+            if targetType == SCENARIO_TARGET_DEVICE:
+                deviceIsInTarget = device.uuid == targetId
+
+            elif role == "" or device.has_role(role):
+                if targetType == SCENARIO_TARGET_PLACE:
+                    # "": the devices without place are not a place
+                    deviceIsInTarget = targetId != "" and device.homeAutomationDevicePlaceId == targetId
+
+                elif targetType == SCENARIO_TARGET_DOMICILE:
+                    deviceIsInTarget = targetId == "" or device.homeAutomationDeviceDomicileId == targetId
+
+        return deviceIsInTarget
 
     @staticmethod
     def sort_devices(devices: list):

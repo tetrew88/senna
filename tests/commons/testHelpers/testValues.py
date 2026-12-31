@@ -75,6 +75,8 @@ TEST_VALUES = {
     "targetScenarioState": ("running", "failed"),
     "targetScenarioLastExecutionDatetimeIsoFormat": ("2026-12-26T21:00:00+00:00", "2026-12-27T21:00:00+00:00"),
     "targetScenarioActionName": ("testTargetScenarioActionName", "otherTargetScenarioActionName"),
+    "targetScenarioConditionName": ("testTargetScenarioConditionName", "otherTargetScenarioConditionName"),
+    "targetScenarioTriggerName": ("testTargetScenarioTriggerName", "otherTargetScenarioTriggerName"),
 
     # target values: config file
     "targetConfigIsValid": (True, False),
@@ -149,6 +151,7 @@ TEST_VALUES = {
     "targetManagerName": ("testTargetManagerName", "otherTargetManagerName"),
     "targetManagerIsOpen": (True, False),
     "homeAutomationManagerAction": ("testHomeAutomationManagerAction", "otherHomeAutomationManagerAction"),
+    "elementManagerAction": ("testElementManagerAction", "otherElementManagerAction"),
     "targetStorageName": ("testTargetStorageName", "otherTargetStorageName"),
     "targetStorageIsOpen": (True, False),
     "elementStorageAction": ("testElementStorageAction", "otherElementStorageAction"),
@@ -268,7 +271,11 @@ TEST_VALUES = {
     "scenarioFailuresCount": (3, 4),
     "scenarioProblem": ("failed", "blocked"),
     "scenarioActionName": ("testScenarioActionName", "otherScenarioActionName"),
+    "scenarioConditionName": ("testScenarioConditionName", "otherScenarioConditionName"),
+    "scenarioTriggerName": ("testScenarioTriggerName", "otherScenarioTriggerName"),
     "scenarioActionOperation": ("testScenarioActionOperation", "otherScenarioActionOperation"),
+    "scenarioConditionOperation": ("testScenarioConditionOperation", "otherScenarioConditionOperation"),
+    "scenarioTriggerOperation": ("testScenarioTriggerOperation", "otherScenarioTriggerOperation"),
     "scenarioActionDuration": (2.5, 10.5),
     "programmedTaskOperation": ("testProgrammedTaskOperation", "otherProgrammedTaskOperation"),
     "programmedTaskValue": ("testProgrammedTaskValue", "otherProgrammedTaskValue"),

@@ -876,6 +876,9 @@ ZWAVE_SECURITY_S2_UNAUTHENTICATED = "s2Unauthenticated"
 ZWAVE_SECURITY_S2_AUTHENTICATED = "s2Authenticated"
 ZWAVE_SECURITY_S2_ACCESS_CONTROL = "s2AccessControl"
 ZWAVE_SECURITY_CLASSES = [ZWAVE_SECURITY_NONE, ZWAVE_SECURITY_S0, ZWAVE_SECURITY_S2_UNAUTHENTICATED, ZWAVE_SECURITY_S2_AUTHENTICATED, ZWAVE_SECURITY_S2_ACCESS_CONTROL]
+
+# name of the HomeAutomationDeviceManager given to the scenarios, see add_program_manager of ScenarioManager
+HOME_AUTOMATION_DEVICE_MANAGER = "homeAutomationDeviceManager"
 ```
 
 ## scenario values
@@ -927,6 +930,19 @@ SCENARIO_BLOCKED_DURATION = 300
 
 # number of failures, one after the other, from which the monitor signals them: one failure alone is already signaled by the manager
 SCENARIO_MAXIMUM_FAILURES = 3
+
+# comparisons of the content of a device, used by the triggers and by the conditions
+# any: all the new contents are accepted (only for a trigger), lower and higher: only for the numbers
+SCENARIO_COMPARISON_ANY = "any"
+SCENARIO_COMPARISON_EQUAL = "equal"
+SCENARIO_COMPARISON_DIFFERENT = "different"
+SCENARIO_COMPARISON_LOWER = "lower"
+SCENARIO_COMPARISON_HIGHER = "higher"
+SCENARIO_COMPARISONS = [SCENARIO_COMPARISON_ANY, SCENARIO_COMPARISON_EQUAL, SCENARIO_COMPARISON_DIFFERENT, SCENARIO_COMPARISON_LOWER, SCENARIO_COMPARISON_HIGHER]
+SCENARIO_CONDITION_COMPARISONS = [SCENARIO_COMPARISON_EQUAL, SCENARIO_COMPARISON_DIFFERENT, SCENARIO_COMPARISON_LOWER, SCENARIO_COMPARISON_HIGHER]
+
+# days of the week, used by the conditions: 0 is monday, 6 is sunday
+SCENARIO_WEEK_DAYS = [0, 1, 2, 3, 4, 5, 6]
 ```
 
 ## domicile values

@@ -38,7 +38,7 @@ class Test_scenarioMonitor_s(ScenariosTests, unittest.TestCase):
         assert (scenario.to_dict(), scenario.scenarioIsRunning, scenario.is_stop_asked(), self.manager.get_scenarios()) == (before, True, False, [scenario])
 
     def test_security_private_informations(self):
-        scenario = self.create_scenario(actions=[ScenarioTool.create_device_action("code", RELAY_CODE, SCENARIO_TARGET_DEVICE, self.relay.uuid), CrashedAction(readOnly=False)])
+        scenario = self.create_scenario(actions=[DeviceScenarioTool.create_device_action("code", RELAY_CODE, SCENARIO_TARGET_DEVICE, self.relay.uuid), CrashedAction(readOnly=False)])
         assert self.manager.add_scenario(scenario) == True
 
         for number in range(3):
