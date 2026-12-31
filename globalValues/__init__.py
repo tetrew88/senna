@@ -20,6 +20,7 @@ from globalValues.modValues import *
 from globalValues.graphicValues import *
 from globalValues.homeValues import *
 from globalValues.homeAutomationValues import *
+from globalValues.scenarioValues import *
 from globalValues.domicileValues import *
 from globalValues.graphicThemeValues import *
 from globalValues.touchValues import *

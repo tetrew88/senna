@@ -69,6 +69,13 @@ TEST_VALUES = {
     "targetProgrammedTaskManagerRunningTasksCount": (1, 2),
     "targetProgrammedTaskManagerIsRunning": (True, False),
 
+    # target values: scenario and scenario action
+    "targetScenarioName": ("testTargetScenarioName", "otherTargetScenarioName"),
+    "targetScenarioActionsCount": (5, 6),
+    "targetScenarioState": ("running", "failed"),
+    "targetScenarioLastExecutionDatetimeIsoFormat": ("2026-12-26T21:00:00+00:00", "2026-12-27T21:00:00+00:00"),
+    "targetScenarioActionName": ("testTargetScenarioActionName", "otherTargetScenarioActionName"),
+
     # target values: config file
     "targetConfigIsValid": (True, False),
     "targetConfigFormat": ("testTargetConfigFormat", "otherTargetConfigFormat"),
@@ -253,6 +260,12 @@ TEST_VALUES = {
     "monitorAction": ("testMonitorAction", "otherMonitorAction"),
 
     # values of the programmed tasks
+    "scenarioOperation": ("testScenarioOperation", "otherScenarioOperation"),
+    "scenarioValue": ("testScenarioValue", "otherScenarioValue"),
+    "scenarioDuration": (2.5, 10.5),
+    "scenarioActionName": ("testScenarioActionName", "otherScenarioActionName"),
+    "scenarioActionOperation": ("testScenarioActionOperation", "otherScenarioActionOperation"),
+    "scenarioActionDuration": (2.5, 10.5),
     "programmedTaskOperation": ("testProgrammedTaskOperation", "otherProgrammedTaskOperation"),
     "programmedTaskValue": ("testProgrammedTaskValue", "otherProgrammedTaskValue"),
     "programmedTaskDuration": (2.5, 10.5),
