@@ -37,6 +37,7 @@ from classes.mods.mod import Mod
 from classes.mods.modManager import ModManager
 from classes.monitors.applicationMonitor import ApplicationMonitor
 from classes.monitors.domicileMonitor import DomicileMonitor
+from classes.monitors.placeMonitor import PlaceMonitor
 from classes.monitors.eventMonitor import EventMonitor
 from classes.monitors.homeAutomationDeviceMonitor import HomeAutomationDeviceMonitor
 from classes.monitors.modMonitor import ModMonitor
@@ -1367,6 +1368,38 @@ class DomicileMonitorTarget(MonitorTarget):
         monitor = MonitorTarget.build_source(self)
         domicile = Domicile(domicileName="valeur-secrete", description="jeton-secret")
         monitor._watchedDomiciles = {domicile.domicileId: domicile}
+        yield monitor
+
+        yield from MonitorTarget.get_secret_sources(self, directory)
+
+
+class PlaceMonitorTarget(MonitorTarget):
+    """
+        target: a monitor which watches the places
+    """
+    targetClass = PlaceMonitor
+    targetAttributes = {
+        **MonitorTarget.targetAttributes,
+        "targetMonitorSensorCount": "monitorSensorCount",
+        "targetMonitorPlaceCount": "monitorPlaceCount"
+    }
+    defaultValues = {
+        **MonitorTarget.defaultValues,
+        "targetMonitorSensorCount": 0,
+        "targetMonitorPlaceCount": 0
+    }
+
+    def build_source(self):
+        monitor = MonitorTarget.build_source(self)
+
+        # result of a check: a place with two sensors
+        monitor._watchedPlaces = {"salon": {"place": Room(placeName="Salon"), "sensorsCount": 2}}
+
+        return monitor
+
+    def get_secret_sources(self, directory: str):
+        monitor = MonitorTarget.build_source(self)
+        monitor._watchedPlaces = {"salon": {"place": Room(placeName="valeur-secrete", description="jeton-secret"), "sensorsCount": 1}}
         yield monitor
 
         yield from MonitorTarget.get_secret_sources(self, directory)

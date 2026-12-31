@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`Domicile`](#domicile) · [`ElementStorage`](#elementstorage) · [`HomeAutomationDevice`](#homeautomationdevice) · [`HomeAutomationDeviceValue`](#homeautomationdevicevalue) · [`HomeAutomationManager`](#homeautomationmanager) · [`Place`](#place) · [`ProtocolDevice`](#protocoldevice) · [`ControllableDevice`](#controllabledevice) · [`DomicileManager`](#domicilemanager) · [`DomicileTool`](#domiciletool) · [`EncryptedElementStorage`](#encryptedelementstorage) · [`Exterior`](#exterior) · [`HomeAutomationDeviceBooleanValue`](#homeautomationdevicebooleanvalue) · [`HomeAutomationDeviceChoiceValue`](#homeautomationdevicechoicevalue) · [`HomeAutomationDeviceColorValue`](#homeautomationdevicecolorvalue) · [`HomeAutomationDeviceManager`](#homeautomationdevicemanager) · [`HomeAutomationDeviceNumberValue`](#homeautomationdevicenumbervalue) · [`HomeAutomationDeviceTextValue`](#homeautomationdevicetextvalue) · [`HomeAutomationDeviceTool`](#homeautomationdevicetool) · [`MultiDevice`](#multidevice) · [`Room`](#room) · [`Sensor`](#sensor) · [`ZwaveDevice`](#zwavedevice) · [`BinarySensor`](#binarysensor) · [`ButtonController`](#buttoncontroller) · [`MeasureSensor`](#measuresensor) · [`OnOffControllableDevice`](#onoffcontrollabledevice) · [`LightController`](#lightcontroller) · [`MultiSensor`](#multisensor) · [`RemoteController`](#remotecontroller) · [`Switch`](#switch) · [`LedStrip`](#ledstrip) · [`LightBulb`](#lightbulb) · [`Relay`](#relay) · [`RgbLightController`](#rgblightcontroller) · [`RgbLedStrip`](#rgbledstrip) · [`RgbLightBulb`](#rgblightbulb)
+Classes de cette page : [`Domicile`](#domicile) · [`ElementStorage`](#elementstorage) · [`HomeAutomationDevice`](#homeautomationdevice) · [`HomeAutomationDeviceValue`](#homeautomationdevicevalue) · [`HomeAutomationManager`](#homeautomationmanager) · [`Place`](#place) · [`ProtocolDevice`](#protocoldevice) · [`ControllableDevice`](#controllabledevice) · [`DomicileManager`](#domicilemanager) · [`DomicileTool`](#domiciletool) · [`EncryptedElementStorage`](#encryptedelementstorage) · [`Exterior`](#exterior) · [`HomeAutomationDeviceBooleanValue`](#homeautomationdevicebooleanvalue) · [`HomeAutomationDeviceChoiceValue`](#homeautomationdevicechoicevalue) · [`HomeAutomationDeviceColorValue`](#homeautomationdevicecolorvalue) · [`HomeAutomationDeviceManager`](#homeautomationdevicemanager) · [`HomeAutomationDeviceNumberValue`](#homeautomationdevicenumbervalue) · [`HomeAutomationDeviceTextValue`](#homeautomationdevicetextvalue) · [`HomeAutomationDeviceTool`](#homeautomationdevicetool) · [`MultiDevice`](#multidevice) · [`PlaceTool`](#placetool) · [`Room`](#room) · [`Sensor`](#sensor) · [`ZwaveDevice`](#zwavedevice) · [`BinarySensor`](#binarysensor) · [`ButtonController`](#buttoncontroller) · [`MeasureSensor`](#measuresensor) · [`OnOffControllableDevice`](#onoffcontrollabledevice) · [`LightController`](#lightcontroller) · [`MultiSensor`](#multisensor) · [`RemoteController`](#remotecontroller) · [`Switch`](#switch) · [`LedStrip`](#ledstrip) · [`LightBulb`](#lightbulb) · [`Relay`](#relay) · [`RgbLightController`](#rgblightcontroller) · [`RgbLedStrip`](#rgbledstrip) · [`RgbLightBulb`](#rgblightbulb)
 
 ## Domicile
 
@@ -2322,6 +2322,57 @@ method used by a protocol for get the devices and the parts which have something
 
 Renvoie : list(HomeAutomationDevice)
 
+#### `get_place_measures`
+
+```python
+get_place_measures(placeId: str)
+```
+
+```text
+get what the sensors of a place measure now: temperature, humidity...
+```
+
+Renvoie : dict ({type: {"value": int or float (None: unknown), "unit": str, "sensorsCount": int, "answeringSensorsCount": int}})
+
+#### `get_place_measure`
+
+```python
+get_place_measure(placeId: str, measureType: str)
+```
+
+```text
+get one measure of a place
+
+    example, the temperature of the kitchen:
+        manager.get_place_measure(kitchen.placeId, MEASURE_SENSOR_TEMPERATURE)
+```
+
+Renvoie : int or float (None if it is unknown)
+
+#### `get_place_detections`
+
+```python
+get_place_detections(placeId: str)
+```
+
+```text
+get what the sensors of a place detect now: motion, open window...
+```
+
+Renvoie : dict ({type: {"isDetected": bool (None: unknown), "sensorsCount": int, "answeringSensorsCount": int}})
+
+#### `get_place_detection`
+
+```python
+get_place_detection(placeId: str, detectionType: str)
+```
+
+```text
+know if something is detected in a place
+```
+
+Renvoie : bool (None if it is unknown)
+
 #### `add_device`
 
 ```python
@@ -2906,6 +2957,19 @@ get the parts of a device
 
 Renvoie : list(HomeAutomationDevice) (\[\] if it is not a MultiDevice)
 
+#### `get_silence_limit` *(statique)*
+
+```python
+get_silence_limit(device: HomeAutomationDevice, silenceLimit: float = 0, answerLimit: float = 0)
+```
+
+```text
+get the duration without sign which is normal for a device
+(silenceLimit: duration of a device which does not sleep, answerLimit: duration given to a device for answer. A part has no limit of its own: give its MultiDevice)
+```
+
+Renvoie : float (in seconds, math.inf: no limit)
+
 #### `find_devices` *(statique)*
 
 ```python
@@ -3069,6 +3133,159 @@ build again the parts from their records (given by to_dict), an exception is rai
 Renvoie : bool
 
 **Méthodes de ses mères réécrites par cette classe** : `get_hidden_attributes_names`, `get_restored_attributes_names`, `set_reachable`, `set_unreachable`, `restore_informations`, `update`, `to_dict`
+
+## PlaceTool
+
+Fichier : [`classes/tools/homeAutomationTools/placeTool.py`](../../../classes/tools/homeAutomationTools/placeTool.py) · Hérite de : `Tool`
+
+```text
+class contained all basic information/functinality of a place tool
+
+    it calculates what the sensors of a place (room or exterior) say: temperature, humidity, motion, open window...
+        - nothing is written in the place: the answer is always the one of its sensors, now
+        - several sensors: the average for a measure (the sum for power and energy), and only one sensor which detects is enough for a detection
+        - a sensor which does not answer anymore is ignored. If no sensor answers, the result is None: unknown, never an old value
+
+    a mod adds its own measure only by giving a new type to a sensor: MeasureSensor(measureSensorType="noise")
+
+    example:
+        devices = deviceManager.get_devices()
+
+        PlaceTool.get_place_measure(kitchen.placeId, devices, MEASURE_SENSOR_TEMPERATURE)       # 21.5
+        PlaceTool.get_place_detection(kitchen.placeId, devices, BINARY_SENSOR_WINDOW)           # True: a window is open
+        PlaceTool.get_place_measures(kitchen.placeId, devices)
+            # {"temperature": {"value": 21.5, "unit": "°C", "sensorsCount": 2, "answeringSensorsCount": 2}}
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `is_device_answering` *(statique)*
+
+```python
+is_device_answering(device: HomeAutomationDevice, silenceLimit: float = 0)
+```
+
+```text
+know if the values of a device can be trusted now
+(silenceLimit: duration in seconds without sign, longer for a device which sleeps, see HomeAutomationDeviceTool.get_silence_limit)
+```
+
+Renvoie : bool (False if it is disabled, unreachable, or silent for too long)
+
+#### `get_place_sensors` *(statique)*
+
+```python
+get_place_sensors(placeId: str, devices: list, silenceLimit: float = 0)
+```
+
+```text
+get the sensors of a place, the parts of the MultiDevice included
+(devices: whole devices, given by HomeAutomationDeviceManager.get_devices. A part without place is in the place of its device)
+```
+
+Renvoie : list(dict) (\[{"sensor": Sensor, "isAnswering": bool}\])
+
+#### `get_sensor_measures` *(statique)*
+
+```python
+get_sensor_measures(sensor: Sensor)
+```
+
+```text
+get what a sensor measures: its main measure, and its other values whose key is a type of measure ("humidity"...)
+(the settings of the sensor and its secret values are not measures of the place)
+```
+
+Renvoie : list(dict) (\[{"type": str, "value": int or float (None: unknown), "unit": str}\])
+
+#### `get_sensor_detections` *(statique)*
+
+```python
+get_sensor_detections(sensor: Sensor)
+```
+
+```text
+get what a sensor detects: its main detection, and its other values whose key is a type of detection ("motion"...)
+```
+
+Renvoie : list(dict) (\[{"type": str, "isDetected": bool (None: unknown)}\])
+
+#### `convert_measure` *(statique)*
+
+```python
+convert_measure(value, unit: str)
+```
+
+```text
+convert a measure in the unit used by the core, see MEASURE_UNIT_CONVERSIONS in globalValues
+
+    example:
+        68, "°F" -> {"value": 20.0, "unit": "°C"}
+```
+
+Renvoie : dict ({"value": int or float, "unit": str}, the same ones if the unit is not in the list)
+
+#### `calculate_measure` *(statique)*
+
+```python
+calculate_measure(measureType: str, measures: list)
+```
+
+```text
+calculate only one measure from the ones of several sensors: the average, or the sum (see MEASURE_SENSOR_SUMMED_TYPES in globalValues)
+(measures: list of {"value", "unit"}. Two different units can not be mixed: the usual one is kept, or the one of the first sensor)
+```
+
+Renvoie : dict ({"value": int or float (None: unknown), "unit": str})
+
+#### `get_place_measures` *(statique)*
+
+```python
+get_place_measures(placeId: str, devices: list, silenceLimit: float = 0)
+```
+
+```text
+get all the measures of a place
+(a measure whose sensors do not answer stays in the result, with None: the user sees that it is unknown)
+```
+
+Renvoie : dict ({type: {"value": int or float (None: unknown), "unit": str, "sensorsCount": int, "answeringSensorsCount": int}})
+
+#### `get_place_measure` *(statique)*
+
+```python
+get_place_measure(placeId: str, devices: list, measureType: str, silenceLimit: float = 0)
+```
+
+```text
+get one measure of a place
+```
+
+Renvoie : int or float (None if it is unknown: no sensor of this type, or no sensor which answers)
+
+#### `get_place_detections` *(statique)*
+
+```python
+get_place_detections(placeId: str, devices: list, silenceLimit: float = 0)
+```
+
+```text
+get all the detections of a place: only one sensor which detects is enough
+```
+
+Renvoie : dict ({type: {"isDetected": bool (None: unknown), "sensorsCount": int, "answeringSensorsCount": int}})
+
+#### `get_place_detection` *(statique)*
+
+```python
+get_place_detection(placeId: str, devices: list, detectionType: str, silenceLimit: float = 0)
+```
+
+```text
+know if something is detected in a place: motion, open window, leak...
+```
+
+Renvoie : bool (None if it is unknown: no sensor of this type, or no sensor which answers)
 
 ## Room
 

@@ -11,7 +11,6 @@ from globalValues import HOME_AUTOMATION_SILENCE_LIMIT
 from classes.monitors.monitor import *
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDevice import HomeAutomationDevice
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.homeAutomationDeviceValue import HomeAutomationDeviceValue
-from classes.homeAutomation.homeAutomationDevices.sensors.buttonControllers.buttonController import ButtonController
 from classes.homeAutomation.homeAutomationManagers.homeAutomationDeviceManager import HomeAutomationDeviceManager
 from classes.tools.homeAutomationTools.homeAutomationDeviceTool import HomeAutomationDeviceTool
 from classes.events.homeAutomationDeviceEvents.homeAutomationDeviceEvent import HomeAutomationDeviceEvent
@@ -404,24 +403,7 @@ class HomeAutomationDeviceMonitor(Monitor):
                 return:
                     float (in seconds, math.inf: no limit)
         """
-        silenceLimit = self.deviceSilenceLimit
-        parts = HomeAutomationDeviceTool.get_device_parts(device)
-
-        # a device which only has buttons sleeps too
-        if isinstance(device, ButtonController) or (parts != [] and all(isinstance(part, ButtonController) for part in parts)):
-            silenceLimit = math.inf
-
-        protocolDevice = device.homeAutomationDeviceProtocolDevice
-
-        if protocolDevice is not None:
-            if protocolDevice.only_wakes_up_when_used():
-                silenceLimit = math.inf
-
-            # two wake ups missed: the device has a problem
-            elif protocolDevice.wakes_up_alone():
-                silenceLimit = max(silenceLimit, 2 * protocolDevice.protocolDeviceWakeUpInterval + self.deviceAnswerLimit)
-
-        return silenceLimit
+        return HomeAutomationDeviceTool.get_silence_limit(device, self.deviceSilenceLimit, self.deviceAnswerLimit)
 
     def get_answer_limit(self, device: HomeAutomationDevice, value: HomeAutomationDeviceValue):
         """

@@ -6,6 +6,7 @@ from classes.homeAutomation.homeAutomationManagers.homeAutomationManager import 
 from classes.homeAutomation.protocolDevices.protocolDevice import ProtocolDevice
 from classes.storages.elementStorage import ElementStorage
 from classes.tools.homeAutomationTools.homeAutomationDeviceTool import HomeAutomationDeviceTool
+from classes.tools.homeAutomationTools.placeTool import PlaceTool
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of home automation device manager"
@@ -135,6 +136,12 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
                     get_devices_and_parts: method used for get all the devices and all the parts of the MultiDevice, in the order of the alphabet (return: list(HomeAutomationDevice))
                     find_devices: method used for get the devices which have the awaited values, in the order of the alphabet (return: list(HomeAutomationDevice) ([] if there is none, or if the filters are not conform))
                     get_waiting_devices: method used by a protocol for get the devices which have something to receive, see get_waiting_values of the device (return: list(HomeAutomationDevice))
+
+                places methods:
+                    get_place_measures: method used for get what the sensors of a place measure now: temperature, humidity... (return: dict (see PlaceTool.get_place_measures))
+                    get_place_measure: method used for get one measure of a place (return: int or float (None if it is unknown))
+                    get_place_detections: method used for get what the sensors of a place detect now: motion, open window... (return: dict (see PlaceTool.get_place_detections))
+                    get_place_detection: method used for know if something is detected in a place (return: bool (None if it is unknown))
 
                 devices methods:
                     add_device: method used for add a device and save it: the manager uses this instance (return: bool (False if the device is locked or not conform, if it is already known, or if it can not be saved))
@@ -370,6 +377,46 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
             waitingDevices = HomeAutomationDeviceTool.find_devices(waitingDevices, {"homeAutomationDeviceProtocolName": protocolName})
 
         return waitingDevices
+
+    """places methods"""
+    def get_place_measures(self, placeId: str):
+        """
+            method used for get what the sensors of a place measure now: temperature, humidity...
+
+                return:
+                    dict ({type: {"value": int or float (None: unknown), "unit": str, "sensorsCount": int, "answeringSensorsCount": int}})
+        """
+        return PlaceTool.get_place_measures(placeId, self.get_devices())
+
+    def get_place_measure(self, placeId: str, measureType: str):
+        """
+            method used for get one measure of a place
+
+                example, the temperature of the kitchen:
+                    manager.get_place_measure(kitchen.placeId, MEASURE_SENSOR_TEMPERATURE)
+
+                return:
+                    int or float (None if it is unknown)
+        """
+        return PlaceTool.get_place_measure(placeId, self.get_devices(), measureType)
+
+    def get_place_detections(self, placeId: str):
+        """
+            method used for get what the sensors of a place detect now: motion, open window...
+
+                return:
+                    dict ({type: {"isDetected": bool (None: unknown), "sensorsCount": int, "answeringSensorsCount": int}})
+        """
+        return PlaceTool.get_place_detections(placeId, self.get_devices())
+
+    def get_place_detection(self, placeId: str, detectionType: str):
+        """
+            method used for know if something is detected in a place
+
+                return:
+                    bool (None if it is unknown)
+        """
+        return PlaceTool.get_place_detection(placeId, self.get_devices(), detectionType)
 
     """devices methods"""
     def add_device(self, device: HomeAutomationDevice):

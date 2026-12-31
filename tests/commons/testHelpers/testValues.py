@@ -146,6 +146,7 @@ TEST_VALUES = {
     "elementStorageAction": ("testElementStorageAction", "otherElementStorageAction"),
     "targetMonitorDomicileCount": (1, 2),
     "targetMonitorPlaceCount": (7, 9),
+    "targetMonitorSensorCount": (3, 5),
     "targetPlaceName": ("testTargetPlaceName", "otherTargetPlaceName"),
     "targetPlaceType": ("bedroom", "garage"),
     "placeAction": ("testPlaceAction", "otherPlaceAction"),
