@@ -33,6 +33,7 @@ from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.hom
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.homeAutomationDeviceValue import HomeAutomationDeviceValue
 from classes.homeAutomation.protocolDevices.protocolDevice import ProtocolDevice
 from classes.homeAutomation.protocolDevices.zwaveDevice import ZwaveDevice
+from classes.homeAutomation.protocols.protocol import Protocol
 from classes.mods.mod import Mod
 from classes.mods.modManager import ModManager
 from classes.monitors.applicationMonitor import ApplicationMonitor
@@ -2445,6 +2446,44 @@ class ProtocolDeviceTarget(MainClassTarget):
 
     def get_secret_sources(self, directory: str):
         yield ProtocolDevice(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"})
+
+
+"""protocol"""
+class ProtocolTarget(MainClassTarget):
+    """
+        target: protocol which speaks to the devices, mother of the protocols of the programs and of the mods
+    """
+    targetClass = Protocol
+    setTargetMethods = ["set_target_from_instance", "set_target_from_protocol"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetProtocolName": "protocolName",
+        "targetProtocolStatus": "protocolStatus"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetProtocolName": "",
+        "targetProtocolStatus": ""
+    }
+    corruptedAttributes = ["_id", "_protocolName", "_logFilePath"]
+
+    def build_source(self):
+        return Protocol(**SOURCE_VALUES, protocolName="wifi")
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), HomeAutomationDevice(id=666), ProtocolDevice(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        protocol = Protocol(protocolName="zwave", readOnly=False)
+        yield "protocol never started", protocol, {"targetProtocolName": "zwave", "targetProtocolStatus": "stopped"}
+
+        # without hardware, the mother can not start
+        assert protocol.activate() == True
+        assert protocol.start() == False
+        yield "protocol which can not start", protocol, {"targetProtocolName": "zwave", "targetProtocolStatus": "stopped"}
+
+    def get_secret_sources(self, directory: str):
+        yield Protocol(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"})
 
 
 """home automation device value"""

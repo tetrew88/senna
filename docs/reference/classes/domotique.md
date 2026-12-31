@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`Domicile`](#domicile) · [`ElementManager`](#elementmanager) · [`ElementStorage`](#elementstorage) · [`HomeAutomationDevice`](#homeautomationdevice) · [`HomeAutomationDeviceValue`](#homeautomationdevicevalue) · [`Place`](#place) · [`ProtocolDevice`](#protocoldevice) · [`ControllableDevice`](#controllabledevice) · [`DeviceScenarioAction`](#devicescenarioaction) · [`DeviceScenarioCondition`](#devicescenariocondition) · [`DeviceScenarioTrigger`](#devicescenariotrigger) · [`DomicileTool`](#domiciletool) · [`EncryptedElementStorage`](#encryptedelementstorage) · [`Exterior`](#exterior) · [`HomeAutomationDeviceBooleanValue`](#homeautomationdevicebooleanvalue) · [`HomeAutomationDeviceChoiceValue`](#homeautomationdevicechoicevalue) · [`HomeAutomationDeviceColorValue`](#homeautomationdevicecolorvalue) · [`HomeAutomationDeviceNumberValue`](#homeautomationdevicenumbervalue) · [`HomeAutomationDeviceTextValue`](#homeautomationdevicetextvalue) · [`HomeAutomationDeviceTool`](#homeautomationdevicetool) · [`HomeAutomationManager`](#homeautomationmanager) · [`MultiDevice`](#multidevice) · [`PlaceScenarioCondition`](#placescenariocondition) · [`PlaceScenarioTrigger`](#placescenariotrigger) · [`PlaceTool`](#placetool) · [`Room`](#room) · [`Sensor`](#sensor) · [`ZwaveDevice`](#zwavedevice) · [`BinarySensor`](#binarysensor) · [`ButtonController`](#buttoncontroller) · [`DeviceScenarioTool`](#devicescenariotool) · [`DomicileManager`](#domicilemanager) · [`HomeAutomationDeviceManager`](#homeautomationdevicemanager) · [`MeasureSensor`](#measuresensor) · [`OnOffControllableDevice`](#onoffcontrollabledevice) · [`LightController`](#lightcontroller) · [`MultiSensor`](#multisensor) · [`RemoteController`](#remotecontroller) · [`Switch`](#switch) · [`LedStrip`](#ledstrip) · [`LightBulb`](#lightbulb) · [`Relay`](#relay) · [`RgbLightController`](#rgblightcontroller) · [`RgbLedStrip`](#rgbledstrip) · [`RgbLightBulb`](#rgblightbulb)
+Classes de cette page : [`Domicile`](#domicile) · [`ElementManager`](#elementmanager) · [`ElementStorage`](#elementstorage) · [`HomeAutomationDevice`](#homeautomationdevice) · [`HomeAutomationDeviceValue`](#homeautomationdevicevalue) · [`Place`](#place) · [`Protocol`](#protocol) · [`ProtocolDevice`](#protocoldevice) · [`ControllableDevice`](#controllabledevice) · [`DeviceScenarioAction`](#devicescenarioaction) · [`DeviceScenarioCondition`](#devicescenariocondition) · [`DeviceScenarioTrigger`](#devicescenariotrigger) · [`DomicileTool`](#domiciletool) · [`EncryptedElementStorage`](#encryptedelementstorage) · [`Exterior`](#exterior) · [`HomeAutomationDeviceBooleanValue`](#homeautomationdevicebooleanvalue) · [`HomeAutomationDeviceChoiceValue`](#homeautomationdevicechoicevalue) · [`HomeAutomationDeviceColorValue`](#homeautomationdevicecolorvalue) · [`HomeAutomationDeviceNumberValue`](#homeautomationdevicenumbervalue) · [`HomeAutomationDeviceTextValue`](#homeautomationdevicetextvalue) · [`HomeAutomationDeviceTool`](#homeautomationdevicetool) · [`HomeAutomationManager`](#homeautomationmanager) · [`MultiDevice`](#multidevice) · [`PlaceScenarioCondition`](#placescenariocondition) · [`PlaceScenarioTrigger`](#placescenariotrigger) · [`PlaceTool`](#placetool) · [`Room`](#room) · [`Sensor`](#sensor) · [`ZwaveDevice`](#zwavedevice) · [`BinarySensor`](#binarysensor) · [`ButtonController`](#buttoncontroller) · [`DeviceScenarioTool`](#devicescenariotool) · [`DomicileManager`](#domicilemanager) · [`HomeAutomationDeviceManager`](#homeautomationdevicemanager) · [`MeasureSensor`](#measuresensor) · [`OnOffControllableDevice`](#onoffcontrollabledevice) · [`LightController`](#lightcontroller) · [`MultiSensor`](#multisensor) · [`RemoteController`](#remotecontroller) · [`Switch`](#switch) · [`LedStrip`](#ledstrip) · [`LightBulb`](#lightbulb) · [`Relay`](#relay) · [`RgbLightController`](#rgblightcontroller) · [`RgbLedStrip`](#rgbledstrip) · [`RgbLightBulb`](#rgblightbulb)
 
 ## Domicile
 
@@ -1228,6 +1228,418 @@ check if the place has a specific type
 Renvoie : bool
 
 **Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
+
+## Protocol
+
+Fichier : [`classes/homeAutomation/protocols/protocol.py`](../../../classes/homeAutomation/protocols/protocol.py) · Hérite de : `MainClass`
+
+```text
+class mother of the protocols: Z-Wave, Zigbee, wifi... It makes the link between the real devices and the HomeAutomationDeviceManager
+    (a daughter only writes three methods: connect, disconnect and execute_send. It calls receive_value, receive_sign, lose_device and lose_connection when its hardware speaks)
+    (a protocol is disabled by default: the user chooses the ones that he wants, see activate and disable)
+    (the keys of the network and the addresses of the devices are never written in the events, in the log or in the text of the class)
+    (there are no events for each protocol: the daughters use the ones of Protocol)
+
+    example:
+        class GardenProtocol(Protocol):    -> written by a mod
+            def connect(self):
+                self.radio = GardenRadio(onMessage=self.on_message)
+                return self.radio.open()
+
+            def disconnect(self):
+                self.radio.close()
+
+            def execute_send(self, device, key, content, address, partAddress=""):
+                return self.radio.send(address, key, content)
+
+            def on_message(self, address, key, content):    -> called by the radio
+                self.receive_value(address, key, content)
+
+        protocol = GardenProtocol(protocolName="garden", readOnly=False)
+        protocol.set_device_manager(manager)
+        protocol.activate()
+        protocol.start()
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `protocolName: str = ''`
+- `logFilePath: str = ''`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `protocolName` | oui | name of the protocol, the same as the homeAutomationDeviceProtocolName of its devices, example: "zwave" (str) |
+| `protocolStatus` | non | what the protocol does now: stopped, starting, started, stopping or connectionLost, never saved (str) |
+| `protocolIsStarted` | non | allow to know if the protocol is connected to its hardware (bool) |
+| `logFilePath` | oui | path of the log of the protocol, "" for no log (str) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_protocol_device_class` *(statique)*
+
+```python
+get_protocol_device_class()
+```
+
+```text
+get the class which describes the devices of the protocol, written again by the daughters: ZwaveDevice for Z-Wave
+```
+
+Renvoie : class (ProtocolDevice, or one of its daughters)
+
+#### `connect`
+
+```python
+connect()
+```
+
+```text
+work of the protocol at its start: open the USB key, the radio, the connection... Written again by each protocol
+(an exception is accepted: the protocol does not start and disconnect is called)
+```
+
+Renvoie : bool (True if the hardware is ready, False in the mother: it has no hardware)
+
+#### `disconnect`
+
+```python
+disconnect()
+```
+
+```text
+work of the protocol at its stop: close what connect opened. Written again by each protocol
+(it is called after a connect which failed too: a part of the hardware can be open)
+```
+
+Renvoie : None (an exception says that the hardware can not be closed)
+
+#### `execute_send`
+
+```python
+execute_send(device: HomeAutomationDevice, key: str, content, address: str, partAddress: str = '')
+```
+
+```text
+work of the protocol for send an order to a real device. Written again by each protocol
+(the answer of the device comes after, with receive_value: this method only says if the order left)
+
+    parameters:
+        device: device which receives the order, or the part of a MultiDevice (HomeAutomationDevice)
+        key: key of the value, example: "brightness" (str)
+        content: content asked, it can be secret: never write it in a log
+        address: address of the real device (str)
+        partAddress: number of the part in its device, "" if the device has no part: endpoint for Z-Wave (str)
+```
+
+Renvoie : bool (True if the order is sent, False in the mother)
+
+#### `on_event`
+
+```python
+on_event(event: Event)
+```
+
+```text
+method called for each event and each error of the protocol: written again for react to them (warn the user, start again...)
+(it can be called by the thread of the hardware)
+```
+
+Renvoie : None
+
+#### `set_device_manager`
+
+```python
+set_device_manager(deviceManager: HomeAutomationDeviceManager)
+```
+
+```text
+give to the protocol the manager of the devices, it is never saved with the protocol
+```
+
+Renvoie : bool (False if the class is locked, if the protocol is not stopped, or if it is not a HomeAutomationDeviceManager)
+
+#### `get_device_manager`
+
+```python
+get_device_manager()
+```
+
+```text
+get the manager of the devices used by the protocol
+```
+
+Renvoie : HomeAutomationDeviceManager (None if it is not given)
+
+#### `get_start_refusal`
+
+```python
+get_start_refusal()
+```
+
+```text
+know why the protocol can not start now
+```
+
+Renvoie : str ("" if it can start)
+
+#### `start`
+
+```python
+start()
+```
+
+```text
+start the protocol: it opens its hardware, then its devices can speak
+(after a lost connection, start opens the hardware again)
+```
+
+Renvoie : bool (False if the class is locked, if the protocol is disabled or already started, or if its hardware does not answer)
+
+#### `stop`
+
+```python
+stop()
+```
+
+```text
+stop the protocol: its hardware is closed, and its devices do not answer anymore
+```
+
+Renvoie : bool (False if the class is locked, if the protocol is not started, or if its hardware can not be closed: stop can be called again)
+
+#### `close_connection`
+
+```python
+close_connection()
+```
+
+```text
+method used by start and stop for close the hardware: an exception of disconnect never stops the program
+```
+
+Renvoie : str ("" if the hardware is closed, the name of the exception if it is not)
+
+#### `accepts_device`
+
+```python
+accepts_device(device: HomeAutomationDevice)
+```
+
+```text
+know if a device belongs to the protocol, and if its address is possible with this protocol
+```
+
+Renvoie : bool
+
+#### `get_devices`
+
+```python
+get_devices()
+```
+
+```text
+get the devices of the protocol, in the order of the alphabet: a MultiDevice is only one device
+```
+
+Renvoie : list(HomeAutomationDevice) (\[\] if there is no manager)
+
+#### `get_device`
+
+```python
+get_device(address: str, partAddress: str = '')
+```
+
+```text
+get a device from its address, or one of its parts
+(partAddress: number of the part in the device, "" for the device itself)
+```
+
+Renvoie : HomeAutomationDevice (None if the address or the part is unknown)
+
+#### `send_value`
+
+```python
+send_value(deviceUuid: str, key: str)
+```
+
+```text
+send to a device the content asked with the request_value of the manager
+(the content is only confirmed when the device answers, see receive_value)
+```
+
+Renvoie : bool (False if the protocol is not started, if the device or the value is unknown, if nothing is asked, or if the order did not leave)
+
+#### `send_waiting_values`
+
+```python
+send_waiting_values()
+```
+
+```text
+send all the contents asked and not yet confirmed, for example after a start
+(an order already sent whose answer is not come yet is sent again)
+```
+
+Renvoie : bool (False if the protocol is not started, or if at least one order did not leave)
+
+#### `is_listening`
+
+```python
+is_listening()
+```
+
+```text
+know if the messages of the hardware are accepted: a device can speak before the end of the start
+```
+
+Renvoie : bool
+
+#### `receive_value`
+
+```python
+receive_value(address: str, key: str, content, partAddress: str = '')
+```
+
+```text
+method called when a device gives a content: the manager notes it and creates the events (light turned on, motion detected...)
+
+    example, the second relay of the device 12 is on:
+        self.receive_value("12", "on", True, "2")
+```
+
+Renvoie : bool (False if the protocol is stopped, if the device or the value is unknown, or if the content does not have the awaited type)
+
+#### `receive_sign`
+
+```python
+receive_sign(address: str)
+```
+
+```text
+method called when a device gives a sign without content: it answers
+```
+
+Renvoie : bool (False if the protocol is stopped, or if the device is unknown)
+
+#### `lose_device`
+
+```python
+lose_device(address: str)
+```
+
+```text
+method called when a device does not answer anymore
+```
+
+Renvoie : bool (False if the protocol is stopped, or if the device is unknown)
+
+#### `lose_connection`
+
+```python
+lose_connection(reason: str = '')
+```
+
+```text
+method called when the hardware disappears: USB key removed, server stopped... All the devices do not answer anymore, start opens the hardware again
+(reason: short text written in the event, never an address)
+```
+
+Renvoie : bool (False if the protocol is not started)
+
+#### `lose_devices`
+
+```python
+lose_devices(reason: str)
+```
+
+```text
+method used when the protocol does not hear its devices anymore: the manager then refuses the orders that nobody would receive
+```
+
+Renvoie : None
+
+#### `get_event_classes`
+
+```python
+get_event_classes()
+```
+
+```text
+get the classes of the events of the protocol: a daughter can add its own events
+(imported here and not at the beginning of the file: these events import the class Protocol)
+```
+
+Renvoie : dict ({name of the operation: class of the event})
+
+#### `get_event_text`
+
+```python
+get_event_text(event: Event)
+```
+
+```text
+get the text of an event written in the log, with the name of the device and the key of the value
+```
+
+Renvoie : str
+
+#### `emit_event`
+
+```python
+emit_event(event: Event)
+```
+
+```text
+write an event in the log, then give it to on_event
+(an error in the on_event of a mod never stops the protocol: it is only written in the log)
+```
+
+Renvoie : bool (False if on\_event failed)
+
+#### `emit_protocol_event`
+
+```python
+emit_protocol_event(operation: str, subEvent: str = '', oldStatus: str = '', newStatus: str = '')
+```
+
+```text
+create an event about the status of the protocol and emit it
+(operation: key of get_event_classes, example: "started")
+```
+
+Renvoie : bool (False if on\_event failed)
+
+#### `emit_device_event`
+
+```python
+emit_device_event(operation: str, device: HomeAutomationDevice = None, multiDevice: HomeAutomationDevice = None, value: HomeAutomationDeviceValue = None, subEvent: str = '')
+```
+
+```text
+create an event about an order and emit it: its extraData contains the device, the key and the content, except if the value is secret
+
+    example of extraData:
+        {"homeAutomationDeviceUuid": "...", "homeAutomationDeviceName": "lamp", "homeAutomationDeviceValueKey": "on", "homeAutomationDeviceValueContent": True}
+```
+
+Renvoie : bool (False if on\_event failed)
+
+#### `write_log`
+
+```python
+write_log(message: str, level: str = 'INFO')
+```
+
+```text
+write a message in the log of the protocol
+(the folder of the log is created if it does not exist, and a log too big becomes an archive)
+```
+
+Renvoie : bool (False if the protocol has no log, or if the log can not be written)
+
+**Méthodes de ses mères réécrites par cette classe** : `disable`, `update`, `to_dict`, `from_dict`
 
 ## ProtocolDevice
 

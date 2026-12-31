@@ -879,6 +879,13 @@ ZWAVE_SECURITY_CLASSES = [ZWAVE_SECURITY_NONE, ZWAVE_SECURITY_S0, ZWAVE_SECURITY
 
 # name of the HomeAutomationDeviceManager given to the scenarios, see add_program_manager of ScenarioManager
 HOME_AUTOMATION_DEVICE_MANAGER = "homeAutomationDeviceManager"
+
+# status of a protocol: only a started protocol speaks to its devices
+PROTOCOL_STOPPED = "stopped"
+PROTOCOL_STARTING = "starting"
+PROTOCOL_STARTED = "started"
+PROTOCOL_STOPPING = "stopping"
+PROTOCOL_CONNECTION_LOST = "connectionLost"
 ```
 
 ## scenario values

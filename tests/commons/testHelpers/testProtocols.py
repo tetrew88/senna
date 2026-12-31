@@ -1,0 +1,90 @@
+"""extra import"""
+import os
+
+"""core imports"""
+from classes.homeAutomation.homeAutomationDevices.controllableDevices.switches.relay import Relay
+from classes.homeAutomation.homeAutomationDevices.multiDevices.multiDevice import MultiDevice
+from classes.homeAutomation.protocols.protocol import Protocol
+from tests.commons.testHelpers.testDevices import *
+
+class FakeProtocol(Protocol):
+    """
+        protocol of the tests, without hardware: it keeps the orders that it sends
+
+            hardwareAnswer: answer of the hardware: True, False, or an exception
+    """
+    hardwareAnswer = True
+
+    def __init__(self, *args, **kwargs):
+        Protocol.__init__(self, *args, **kwargs)
+        self.sentOrders = []
+        self.calls = []
+
+    def get_hardware_answer(self):
+        """
+            method used for give the answer of the hardware, or raise it
+        """
+        if isinstance(self.hardwareAnswer, Exception):
+            raise self.hardwareAnswer
+
+        return self.hardwareAnswer
+
+    def connect(self):
+        self.calls.append("connect")
+        return self.get_hardware_answer()
+
+    def disconnect(self):
+        self.calls.append("disconnect")
+        self.get_hardware_answer()
+
+    def execute_send(self, device, key, content, address, partAddress=""):
+        answer = self.get_hardware_answer()
+        self.sentOrders.append((address, partAddress, key, content))
+        return answer
+
+class ProtocolsTests(DevicesTests):
+    """
+        mother of the tests which use a protocol, its devices and their manager
+    """
+    def create_double_relay(self):
+        """
+            method used for create a device with two relays, only one address
+        """
+        relays = [Relay(homeAutomationDeviceName=name, homeAutomationDeviceAddress=address, readOnly=False) for name, address in [("garden light", "1"), ("pump", "2")]]
+        return MultiDevice(homeAutomationDeviceName="double relay", homeAutomationDeviceProtocolName="zwave", homeAutomationDeviceAddress="20", multiDeviceParts=relays, readOnly=False)
+
+    def create_protocol(self, protocolClass: type = FakeProtocol):
+        """
+            method used for create a protocol ready to start, with a lamp, a relay of another protocol and a double relay: the events of the manager are forgotten
+        """
+        self.manager = self.create_domicile()
+        self.doubleRelay = self.create_double_relay()
+        assert self.manager.add_device(self.doubleRelay) == True
+        self.protocolEvents = []
+        protocol = protocolClass(protocolName="zwave", logFilePath=os.path.join(self.directory, "logs", "zwave.log"), readOnly=False)
+        protocol.on_event = self.protocolEvents.append
+        assert protocol.set_device_manager(self.manager) == True
+        assert protocol.activate() == True
+        self.receivedEvents.clear()
+
+        return protocol
+
+    def create_started_protocol(self, protocolClass: type = FakeProtocol):
+        """
+            method used for create a protocol already started, its events are forgotten
+        """
+        protocol = self.create_protocol(protocolClass)
+        assert protocol.start() == True
+        self.protocolEvents.clear()
+        protocol.calls.clear()
+
+        return protocol
+
+    def get_protocol_events(self):
+        """
+            method used for get the names of the events of the protocol and their subEvent, then forget them
+        """
+        events = [(type(event).__name__, event.subEvent) for event in self.protocolEvents]
+        self.protocolEvents.clear()
+
+        return events
