@@ -70,6 +70,22 @@ MEASURE_SENSOR_AIR_QUALITY = "airQuality"
 MEASURE_SENSOR_UNITS = {MEASURE_SENSOR_TEMPERATURE: "°C", MEASURE_SENSOR_HUMIDITY: "%", MEASURE_SENSOR_LUMINOSITY: "lx", MEASURE_SENSOR_PRESSURE: "hPa", MEASURE_SENSOR_POWER: "W", MEASURE_SENSOR_ENERGY: "kWh", MEASURE_SENSOR_AIR_QUALITY: "ppm"}
 MEASURE_SENSOR_TYPES = list(MEASURE_SENSOR_UNITS)
 
+# measures which are added when a place has several sensors: two sockets of 100 W use 200 W. The others give their average
+MEASURE_SENSOR_SUMMED_TYPES = [MEASURE_SENSOR_POWER, MEASURE_SENSOR_ENERGY]
+
+# change of a measure of a place which deserves an event: a smaller one is only the hesitation of the sensors (0: each change)
+MEASURE_SENSOR_STEPS = {MEASURE_SENSOR_TEMPERATURE: 0.1, MEASURE_SENSOR_HUMIDITY: 1, MEASURE_SENSOR_LUMINOSITY: 10, MEASURE_SENSOR_PRESSURE: 1, MEASURE_SENSOR_POWER: 5, MEASURE_SENSOR_ENERGY: 0.1, MEASURE_SENSOR_AIR_QUALITY: 25}
+
+# units converted before the calculation of the measure of a place: number * factor + offset gives the number in the other unit
+MEASURE_UNIT_CONVERSIONS = {
+    "°F": {"unit": "°C", "factor": 5 / 9, "offset": -160 / 9},
+    "kW": {"unit": "W", "factor": 1000, "offset": 0},
+    "Wh": {"unit": "kWh", "factor": 0.001, "offset": 0}
+}
+
+# number of decimals kept in the measure of a place
+PLACE_MEASURE_DECIMALS = 2
+
 # buttons of a remote control: key of their values (button1, button2...) and maximum number of buttons
 HOME_AUTOMATION_VALUE_BUTTON = "button"
 MAX_REMOTE_CONTROLLER_BUTTONS = 100

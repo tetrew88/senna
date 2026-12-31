@@ -1,4 +1,9 @@
+"""extra import"""
+import math
+
 """core imports"""
+from globalValues import HOME_AUTOMATION_ANSWER_LIMIT
+from globalValues import HOME_AUTOMATION_SILENCE_LIMIT
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDevice import HomeAutomationDevice
 # devices of the core: a saved device is only found again if its class is imported
 from classes.homeAutomation.homeAutomationDevices.controllableDevices.controllableDevice import ControllableDevice
@@ -123,6 +128,7 @@ class HomeAutomationDeviceTool(Tool):
                     get_device_record: method used for get the dict to save for a device: its data and the names of its classes (return: dict ({} if the device is not conform))
                     build_device: method used for build again a device from its record, with the first of its classes which is known (return: HomeAutomationDevice (None if the record is damaged))
                     get_device_parts: method used for get the parts of a device (return: list(HomeAutomationDevice) ([] if it is not a MultiDevice))
+                    get_silence_limit: method used for get the duration without sign which is normal for a device: a device which sleeps speaks less often (return: float (in seconds, math.inf: no limit))
                     find_devices: method used for get the devices which have the awaited values (return: list(HomeAutomationDevice) ([] if there is none, or if the filters are not conform))
                     sort_devices: method used for sort devices in the order of the alphabet, for show them (return: list(HomeAutomationDevice))
                     __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: HomeAutomationDeviceTool)
@@ -331,6 +337,33 @@ class HomeAutomationDeviceTool(Tool):
             parts = device.multiDeviceParts
 
         return parts
+
+    @staticmethod
+    def get_silence_limit(device: HomeAutomationDevice, silenceLimit: float = HOME_AUTOMATION_SILENCE_LIMIT, answerLimit: float = HOME_AUTOMATION_ANSWER_LIMIT):
+        """
+            method used for get the duration without sign which is normal for a device
+            (silenceLimit: duration of a device which does not sleep, answerLimit: duration given to a device for answer. A part has no limit of its own: give its MultiDevice)
+
+                return:
+                    float (in seconds, math.inf: no limit)
+        """
+        parts = HomeAutomationDeviceTool.get_device_parts(device)
+
+        # a device which only has buttons sleeps between two uses: its silence is normal
+        if isinstance(device, ButtonController) or (parts != [] and all(isinstance(part, ButtonController) for part in parts)):
+            silenceLimit = math.inf
+
+        protocolDevice = device.homeAutomationDeviceProtocolDevice
+
+        if protocolDevice is not None:
+            if protocolDevice.only_wakes_up_when_used():
+                silenceLimit = math.inf
+
+            # two wake ups missed: the device has a problem
+            elif protocolDevice.wakes_up_alone():
+                silenceLimit = max(silenceLimit, 2 * protocolDevice.protocolDeviceWakeUpInterval + answerLimit)
+
+        return silenceLimit
 
     """list methods"""
     @staticmethod
