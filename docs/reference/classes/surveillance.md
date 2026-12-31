@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`Monitor`](#monitor) · [`DomicileMonitor`](#domicilemonitor) · [`EventMonitor`](#eventmonitor) · [`HomeAutomationDeviceMonitor`](#homeautomationdevicemonitor) · [`ModMonitor`](#modmonitor) · [`NetworkMonitor`](#networkmonitor) · [`PlaceMonitor`](#placemonitor) · [`ProcessMonitor`](#processmonitor) · [`ProgrammedTaskMonitor`](#programmedtaskmonitor) · [`ScenarioMonitor`](#scenariomonitor) · [`SystemMonitor`](#systemmonitor) · [`UserMonitor`](#usermonitor) · [`ApplicationMonitor`](#applicationmonitor)
+Classes de cette page : [`Monitor`](#monitor) · [`DomicileMonitor`](#domicilemonitor) · [`EventMonitor`](#eventmonitor) · [`HomeAutomationDeviceMonitor`](#homeautomationdevicemonitor) · [`ModMonitor`](#modmonitor) · [`NetworkMonitor`](#networkmonitor) · [`PlaceMonitor`](#placemonitor) · [`ProcessMonitor`](#processmonitor) · [`ProgrammedTaskMonitor`](#programmedtaskmonitor) · [`ProtocolMonitor`](#protocolmonitor) · [`ScenarioMonitor`](#scenariomonitor) · [`SystemMonitor`](#systemmonitor) · [`UserMonitor`](#usermonitor) · [`ApplicationMonitor`](#applicationmonitor)
 
 ## Monitor
 
@@ -1903,6 +1903,112 @@ create an event about a task and emit it
 Renvoie : bool
 
 **Méthodes de ses mères réécrites par cette classe** : `execute_check`, `get_event_classes`, `get_event_text`, `get_event_log_level`
+
+## ProtocolMonitor
+
+Fichier : [`classes/monitors/protocolMonitor.py`](../../../classes/monitors/protocolMonitor.py) · Hérite de : `Monitor`
+
+```text
+class which watches the protocols of a ProtocolManager and starts again the ones whose start failed or whose connection is lost
+    (USB key removed then plugged again, server of the protocol started after the program...)
+    (it never starts a disabled protocol, or a protocol stopped by the user: only the ones which wait for their hardware)
+
+    example:
+        class MyMonitor(ProtocolMonitor):
+            def on_event(self, event):
+                if isinstance(event, FailedReconnectProtocol):
+                    print(event.targetProtocolName, "does not find its hardware")
+
+                elif isinstance(event, ProtocolReconnected):
+                    print(event.targetProtocolName, "works again")
+
+        monitor = MyMonitor(monitorName="protocols", logFilePath="logs/protocols.log", readOnly=False)
+        monitor.set_protocol_manager(protocolManager)
+        monitor.start()
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `protocolRetryInterval: float = 10.0`
+- `protocolMaxRetryInterval: float = 300.0`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `protocolRetryInterval` | oui | duration before the second try for start again a protocol, in seconds: it is doubled after each failure (float) |
+| `protocolMaxRetryInterval` | oui | longest duration between two tries, in seconds (float) |
+| `protocolManager` | non | manager of the watched protocols, see set\_protocol\_manager (ProtocolManager (None: nothing is watched)) |
+| `monitorProtocolCount` | non | number of protocols wanted by the user, seen at the last check (int) |
+| `monitorStartedProtocolCount` | non | number of these protocols connected to their hardware, seen at the last check (int) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `set_protocol_manager`
+
+```python
+set_protocol_manager(protocolManager: ProtocolManager)
+```
+
+```text
+give the manager of the protocols to watch
+```
+
+Renvoie : bool (False if the monitor is locked, or if the value is not a manager)
+
+#### `forget_checks`
+
+```python
+forget_checks()
+```
+
+```text
+forget the previous checks and the failed tries
+```
+
+Renvoie : None
+
+#### `try_to_start`
+
+```python
+try_to_start(protocol: Protocol)
+```
+
+```text
+method used by execute_check for start again a protocol, if it is the moment for a new try
+(the protocol creates its own events too: ProtocolStarted or FailedStartProtocol, given to the ProtocolManager)
+```
+
+Renvoie : bool (True if the protocol is started)
+
+#### `get_retry_delay`
+
+```python
+get_retry_delay(protocol: Protocol, attemptsCount: int)
+```
+
+```text
+get the duration before the next try, a mod can write it again: 10, 20, 40... seconds, until protocolMaxRetryInterval
+```
+
+Renvoie : float (in seconds)
+
+#### `emit_protocol_event`
+
+```python
+emit_protocol_event(operation: str, protocol: Protocol, waiting: dict)
+```
+
+```text
+create an event about a protocol and emit it: its extraData contains the number of tries and the duration of the wait
+
+    example of extraData:
+        {"attemptsCount": 3, "waitDuration": 30.2}
+```
+
+Renvoie : bool (False if on\_event failed)
+
+**Méthodes de ses mères réécrites par cette classe** : `execute_check`, `get_event_classes`, `get_event_text`, `update`, `to_dict`, `from_dict`
 
 ## ScenarioMonitor
 

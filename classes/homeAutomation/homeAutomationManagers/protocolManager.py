@@ -605,7 +605,7 @@ class ProtocolManager(HomeAutomationManager):
     def activate_protocol(self, protocolUuid: str):
         """
             method used when the user wants a protocol: his choice is saved, then the protocol starts
-            (if the hardware does not answer, the protocol stays active: it will be started by the next start_protocols)
+            (if the hardware does not answer, the protocol stays active: it will be started by the ProtocolMonitor, or by the next start_protocols)
 
                 return:
                     bool (False if the protocol is unknown, or if the choice can not be saved. See protocolIsStarted for the start)
@@ -734,7 +734,7 @@ class ProtocolManager(HomeAutomationManager):
                 return:
                     bool (True if the protocol is stopped)
         """
-        return protocol.protocolStatus == PROTOCOL_STOPPED or protocol.stop()
+        return (protocol.protocolStatus == PROTOCOL_STOPPED and protocol.protocolNeedsStart == False) or protocol.stop()
 
     """orders methods"""
     def treat_event(self, event: Event):

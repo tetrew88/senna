@@ -127,6 +127,8 @@ TEST_VALUES = {
     "targetMonitorConnectedUserCount": (1, 2),
     "targetMonitorDeviceCount": (3, 4),
     "targetMonitorReachableDeviceCount": (1, 2),
+    "targetMonitorProtocolCount": (3, 4),
+    "targetMonitorStartedProtocolCount": (1, 2),
     "targetMonitorProgrammedTaskCount": (3, 4),
     "targetMonitorScenarioCount": (3, 4),
     "targetMonitorProblemCount": (1, 2),

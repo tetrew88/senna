@@ -41,6 +41,7 @@ from classes.monitors.domicileMonitor import DomicileMonitor
 from classes.monitors.placeMonitor import PlaceMonitor
 from classes.monitors.eventMonitor import EventMonitor
 from classes.monitors.homeAutomationDeviceMonitor import HomeAutomationDeviceMonitor
+from classes.monitors.protocolMonitor import ProtocolMonitor
 from classes.monitors.modMonitor import ModMonitor
 from classes.monitors.monitor import Monitor
 from classes.monitors.networkMonitor import NetworkMonitor
@@ -2567,3 +2568,28 @@ class HomeAutomationDeviceMonitorTarget(MonitorTarget):
         yield monitor
 
         yield from MonitorTarget.get_secret_sources(self, directory)
+
+class ProtocolMonitorTarget(MonitorTarget):
+    """
+        target: a monitor which starts the protocols again
+    """
+    targetClass = ProtocolMonitor
+    targetAttributes = {
+        **MonitorTarget.targetAttributes,
+        "targetMonitorProtocolCount": "monitorProtocolCount",
+        "targetMonitorStartedProtocolCount": "monitorStartedProtocolCount"
+    }
+    defaultValues = {
+        **MonitorTarget.defaultValues,
+        "targetMonitorProtocolCount": 0,
+        "targetMonitorStartedProtocolCount": 0
+    }
+
+    def build_source(self):
+        monitor = MonitorTarget.build_source(self)
+
+        # result of a check: two protocols, one is started
+        monitor._protocolCount = 2
+        monitor._startedProtocolCount = 1
+
+        return monitor

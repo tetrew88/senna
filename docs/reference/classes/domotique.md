@@ -1273,6 +1273,7 @@ class mother of the protocols: Z-Wave, Zigbee, wifi... It makes the link between
 | `protocolName` | oui | name of the protocol, the same as the homeAutomationDeviceProtocolName of its devices, example: "zwave" (str) |
 | `protocolStatus` | non | what the protocol does now: stopped, starting, started, stopping or connectionLost, never saved (str) |
 | `protocolIsStarted` | non | allow to know if the protocol is connected to its hardware (bool) |
+| `protocolNeedsStart` | non | allow to know if the protocol must be started again: its start failed or its connection is lost, and nobody stopped it, see ProtocolMonitor (bool) |
 | `logFilePath` | oui | path of the log of the protocol, "" for no log (str) |
 
 **Méthodes ajoutées par cette classe**
@@ -1417,6 +1418,7 @@ stop()
 
 ```text
 stop the protocol: its hardware is closed, and its devices do not answer anymore
+(if its last start failed, there is nothing to close: it is only not started again by the ProtocolMonitor)
 ```
 
 Renvoie : bool (False if the class is locked, if the protocol is not started, or if its hardware can not be closed: stop can be called again)
@@ -4782,7 +4784,7 @@ activate_protocol(protocolUuid: str)
 
 ```text
 method used when the user wants a protocol: his choice is saved, then the protocol starts
-(if the hardware does not answer, the protocol stays active: it will be started by the next start_protocols)
+(if the hardware does not answer, the protocol stays active: it will be started by the ProtocolMonitor, or by the next start_protocols)
 ```
 
 Renvoie : bool (False if the protocol is unknown, or if the choice can not be saved. See protocolIsStarted for the start)

@@ -140,3 +140,10 @@ PROTOCOL_STARTING = "starting"
 PROTOCOL_STARTED = "started"
 PROTOCOL_STOPPING = "stopping"
 PROTOCOL_CONNECTION_LOST = "connectionLost"
+
+# durations (in seconds) between two tries for start again a protocol: the first one, doubled after each failure, and the longest one
+PROTOCOL_RETRY_INTERVAL = 10.0
+PROTOCOL_MAX_RETRY_INTERVAL = 300.0
+
+# number of failed tries before the alert: a USB key plugged again quickly is not signaled
+PROTOCOL_ALERT_ATTEMPTS = 3

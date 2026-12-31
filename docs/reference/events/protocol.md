@@ -85,6 +85,7 @@ Attributs ajoutés par `ProtocolTimeToLiveUpdated` :
 | --- | --- | --- | --- | --- |
 | [`ProtocolOperationEvent`](../../../classes/events/protocolEvents/protocolOperationEvents/protocolOperationEvent.py) | `ProtocolEvent` | protocol operation event |  | 0 |
 | [`ProtocolInformationChanged`](../../../classes/events/protocolEvents/protocolOperationEvents/protocolInformationChanged.py) | `ProtocolOperationEvent` | protocol information changed |  | 0 |
+| [`ProtocolReconnected`](../../../classes/events/protocolEvents/protocolOperationEvents/protocolReconnected.py) | `ProtocolOperationEvent` | protocol reconnected |  | 0 |
 | [`ProtocolStarted`](../../../classes/events/protocolEvents/protocolOperationEvents/protocolStarted.py) | `ProtocolOperationEvent` | protocol started |  | 0 |
 | [`ProtocolStopped`](../../../classes/events/protocolEvents/protocolOperationEvents/protocolStopped.py) | `ProtocolOperationEvent` | protocol stopped |  | 0 |
 | [`ProtocolValueSent`](../../../classes/events/protocolEvents/protocolOperationEvents/protocolValueSent.py) | `ProtocolOperationEvent` | protocol value sent |  | 0 |
@@ -200,6 +201,7 @@ Attributs ajoutés par `InvalidProtocolChecksum` :
 | --- | --- | --- | --- | --- |
 | [`ProtocolOperationError`](../../../classes/events/errors/protocolErrors/protocolOperationErrors/protocolOperationError.py) | `ProtocolOperationEvent`, `ProtocolError` | protocol operation error |  | 0 |
 | [`FailedChangeProtocolInformation`](../../../classes/events/errors/protocolErrors/protocolOperationErrors/failedChangeProtocolInformation.py) | `ProtocolOperationError` | failed change protocol information | 500 | 2 |
+| [`FailedReconnectProtocol`](../../../classes/events/errors/protocolErrors/protocolOperationErrors/failedReconnectProtocol.py) | `ProtocolOperationError` | failed reconnect protocol | 500 | 2 |
 | [`FailedSendProtocolValue`](../../../classes/events/errors/protocolErrors/protocolOperationErrors/failedSendProtocolValue.py) | `ProtocolOperationError` | failed send protocol value | 500 | 2 |
 | [`FailedStartProtocol`](../../../classes/events/errors/protocolErrors/protocolOperationErrors/failedStartProtocol.py) | `ProtocolOperationError` | failed start protocol | 500 | 2 |
 | [`FailedStopProtocol`](../../../classes/events/errors/protocolErrors/protocolOperationErrors/failedStopProtocol.py) | `ProtocolOperationError` | failed stop protocol | 500 | 2 |

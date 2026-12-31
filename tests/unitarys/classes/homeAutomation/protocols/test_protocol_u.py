@@ -22,7 +22,7 @@ class Test_protocol_u(CommonClassTests_u, ProtocolsTests, unittest.TestCase):
                 update, to_dict, from_dict, __str__
                 mother without hardware
                 set_device_manager, disable
-                start, stop, lost connection
+                start, stop, lost connection, protocol which needs to be started again
                 get_devices, get_device
                 send_value, send_waiting_values
                 receive_value, receive_sign, lose_device
@@ -55,7 +55,7 @@ class Test_protocol_u(CommonClassTests_u, ProtocolsTests, unittest.TestCase):
             setattr(self.instance, name, "new")
             assert getattr(self.instance, name) == "new"
 
-        for name in ["protocolStatus", "protocolIsStarted"]:
+        for name in ["protocolStatus", "protocolIsStarted", "protocolNeedsStart"]:
             with self.assertRaises(PermissionError):
                 setattr(self.instance, name, True)
 
@@ -188,6 +188,31 @@ class Test_protocol_u(CommonClassTests_u, ProtocolsTests, unittest.TestCase):
         assert protocol.start() == True
         protocol.lock()
         assert protocol.stop() == False
+
+    def test_needs_start(self):
+        protocol = self.create_protocol()
+        assert protocol.protocolNeedsStart == False
+        protocol.hardwareAnswer = False
+        assert protocol.start() == False
+        assert protocol.protocolNeedsStart == True
+
+        # the user does not want it anymore: there is nothing to close
+        protocol.calls.clear()
+        self.protocolEvents.clear()
+        assert protocol.stop() == True
+        assert (protocol.protocolNeedsStart, protocol.calls, self.get_protocol_events()) == (False, [], [])
+        assert protocol.stop() == False
+
+        assert protocol.start() == False
+        assert protocol.disable() == True
+        assert (protocol.isActive, protocol.protocolNeedsStart) == (False, False)
+
+        protocol.hardwareAnswer = True
+        assert protocol.activate() == protocol.start() == True
+        assert protocol.protocolNeedsStart == False
+        assert protocol.lose_connection("unplugged") == protocol.protocolNeedsStart == True
+        assert protocol.stop() == True
+        assert protocol.protocolNeedsStart == False
 
     def test_lose_connection(self):
         protocol = self.create_started_protocol()

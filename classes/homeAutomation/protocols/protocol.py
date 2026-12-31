@@ -109,6 +109,7 @@ class Protocol(MainClass):
                     protocolName: name of the protocol, the same as the homeAutomationDeviceProtocolName of its devices, example: "zwave" (str)
                     protocolStatus: what the protocol does now: stopped, starting, started, stopping or connectionLost, never saved (str) (readonly)
                     protocolIsStarted: allow to know if the protocol is connected to its hardware (bool) (readonly)
+                    protocolNeedsStart: allow to know if the protocol must be started again: its start failed or its connection is lost, and nobody stopped it, see ProtocolMonitor (bool) (readonly)
                     logFilePath: path of the log of the protocol, "" for no log (str)
 
                 extra:
@@ -222,6 +223,8 @@ class Protocol(MainClass):
 
                     # work of the protocol: never saved
                     self._protocolStatus = PROTOCOL_STOPPED
+                    # the program or the user wants the protocol started, until the next stop
+                    self._startIsAsked = False
                     self._deviceManager = None
                     self._protocolManager = None
 
@@ -288,6 +291,14 @@ class Protocol(MainClass):
 
     @protocolIsStarted.setter
     def protocolIsStarted(self, value):
+        raise PermissionError("readOnly attribute")
+
+    @property
+    def protocolNeedsStart(self):
+        return self._startIsAsked and self.protocolStatus in (PROTOCOL_STOPPED, PROTOCOL_CONNECTION_LOST)
+
+    @protocolNeedsStart.setter
+    def protocolNeedsStart(self, value):
         raise PermissionError("readOnly attribute")
 
     @property
@@ -409,7 +420,7 @@ class Protocol(MainClass):
         success = False
 
         if self.readOnly == False:
-            if self.protocolStatus == PROTOCOL_STOPPED or self.stop():
+            if (self.protocolStatus == PROTOCOL_STOPPED and self.protocolNeedsStart == False) or self.stop():
                 success = MainClass.disable(self)
 
         return success
@@ -489,6 +500,7 @@ class Protocol(MainClass):
 
                 if refusal == "":
                     self._protocolStatus = PROTOCOL_STARTING
+                    self._startIsAsked = True
 
         if isAllowed and refusal == "":
             # what stays of the lost connection is closed: a USB key can not be opened twice
@@ -528,6 +540,7 @@ class Protocol(MainClass):
     def stop(self):
         """
             method used for stop the protocol: its hardware is closed, and its devices do not answer anymore
+            (if its last start failed, there is nothing to close: it is only not started again by the ProtocolMonitor)
 
                 return:
                     bool (False if the class is locked, if the protocol is not started, or if its hardware can not be closed: stop can be called again)
@@ -541,12 +554,16 @@ class Protocol(MainClass):
                 isAllowed = True
                 oldStatus = self.protocolStatus
                 self._protocolStatus = PROTOCOL_STOPPING
+            elif self.readOnly == False and self.protocolNeedsStart:
+                self._startIsAsked = False
+                success = True
 
         if isAllowed:
             reason = self.close_connection()
 
             if reason == "":
                 success = True
+                self._startIsAsked = False
                 self._protocolStatus = PROTOCOL_STOPPED
                 self.lose_devices("protocol stopped")
                 self.emit_protocol_event("stopped", oldStatus=oldStatus, newStatus=PROTOCOL_STOPPED)
