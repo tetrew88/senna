@@ -198,6 +198,12 @@ class Test_homeApplication_u(HomeTests, CommonClassTests_u, unittest.TestCase):
         choices = self.create_home().get_choices()
         assert (choices["windowIsFullScreen"], choices["sideBarIsVisible"]) == (True, False)
 
+        # the same switch leaves the full screen
+        self.home.refresh()
+        self.touch("fullScreen")
+        assert self.home.get_window().get_widget().isFullScreen() == False
+        assert self.create_home().get_choices()["windowIsFullScreen"] == False
+
     def test_accent_color(self):
         self.open_home()
         self.home.show_page("settings")

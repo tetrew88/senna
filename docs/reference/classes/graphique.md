@@ -1360,7 +1360,7 @@ show_widget(widget, isFullScreen: bool = False)
 ```
 
 ```text
-show a widget or a window, on all the screen with isFullScreen=True (example: a tablet on a wall)
+show a widget or a window, on all the screen with isFullScreen=True (example: a tablet on a wall), or in its frame again with isFullScreen=False
 ```
 
 Renvoie : bool

@@ -247,6 +247,12 @@ class Test_qtTool_u(GraphicTests, CommonClassTests_u, unittest.TestCase):
         assert (window.windowTitle(), QtTool.get_widget_size(window)) == ("my window", (300, 200))
         assert QtTool.show_widget(window, isFullScreen=True) == True
         assert window.isFullScreen() == True
+
+        # in its frame again, with its first size
+        assert QtTool.show_widget(window, isFullScreen=False) == True
+        assert (window.isFullScreen(), window.isVisible()) == (False, True)
+        assert self.wait_for(lambda: QtTool.get_widget_size(window) == (300, 200)) == True
+
         assert QtTool.close_widget(window) == True
         assert closed == [True]
 

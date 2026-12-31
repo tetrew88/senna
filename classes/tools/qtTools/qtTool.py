@@ -995,7 +995,7 @@ class QtTool(Tool):
     @staticmethod
     def show_widget(widget, isFullScreen: bool = False):
         """
-            method used for show a widget or a window, on all the screen with isFullScreen=True (example: a tablet on a wall)
+            method used for show a widget or a window, on all the screen with isFullScreen=True (example: a tablet on a wall), or in its frame again with isFullScreen=False
 
                 return:
                     bool
@@ -1005,6 +1005,9 @@ class QtTool(Tool):
         if QtTool.is_window_thread() and QtTool.check_widget_conformity(widget) and QtTool.check_attribute_type_conformity(isFullScreen, bool):
             if isFullScreen:
                 widget.showFullScreen()
+            elif widget.isFullScreen():
+                # show keeps the full screen: only showNormal gives back the frame and the first size of the window
+                widget.showNormal()
             else:
                 widget.show()
 
