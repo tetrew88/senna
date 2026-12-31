@@ -1,6 +1,7 @@
 """extra import"""
 import importlib.util
 import io
+import subprocess
 import sys
 import unittest
 
@@ -117,7 +118,26 @@ class Test_webTool_u(ApplicationTests, CommonClassTests_u, unittest.TestCase):
                 if "QT_QPA_FONTDIR" not in first:
                     os.environ.pop("QT_QPA_FONTDIR", None)
 
-                assert WebTool.get_window_environment(1.0).get("QT_QPA_FONTDIR") == expected
+                environment = WebTool.get_window_environment(1.0)
+                assert environment.get("QT_QPA_FONTDIR") == expected
+
+                # Qt needs it after the opening of the window
+                os.environ.update(environment)
+                assert WebTool.restore_environment() == True
+                assert os.environ.get("QT_QPA_FONTDIR") == expected
+
+    def test_fonts_after_restore_environment(self):
+        # same order as in WebWindow.open: Qt starts, the environment is restored, then the first text is drawn
+        code = "from classes.tools.webTools.webTool import WebTool; from classes.tools.qtTools.qtTool import *; QtTool.create_application('senna'); assert WebTool.restore_environment(); print(len(QFontDatabase.families()))"
+
+        with mock.patch.dict(os.environ):
+            # chosen by the tests of the graphic classes: a real server does not have it
+            os.environ.pop("QT_QPA_FONTDIR", None)
+            environment = WebTool.get_window_environment(1.0)
+
+        result = subprocess.run([sys.executable, "-c", code], cwd=os.getcwd(), env=environment, capture_output=True, text=True, timeout=60)
+        assert result.returncode == 0, result.stderr
+        assert int(result.stdout) > 0
 
     def test_write_private_file(self):
         path = os.path.join(self.directory, "private")

@@ -405,7 +405,8 @@ class WebTool(Tool):
         }
 
         # windows: without screen, Qt does not find the fonts by itself and the texts would be invisible
-        if sys.platform == "win32" and firstValues["QT_QPA_FONTDIR"] is None:
+        # (Qt reads this variable at its first text, after restore_environment: it is not in WEB_QT_VARIABLES, it must stay)
+        if sys.platform == "win32" and "QT_QPA_FONTDIR" not in os.environ:
             environment["QT_QPA_FONTDIR"] = os.path.join(os.environ.get("WINDIR", "C:\\Windows"), "Fonts")
 
         return environment

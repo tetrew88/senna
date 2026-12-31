@@ -16,7 +16,7 @@ WEB_WINDOW_LAUNCHER_FILE_NAME = "webWindowLauncher.py"
 WEB_HOME_MARK = "home"
 
 # variables of the environment read by Qt, and variable which keeps their values for the programs started from a window of a visitor
-WEB_QT_VARIABLES = ["QT_QPA_PLATFORM", "QT_SCALE_FACTOR", "QT_QPA_FONTDIR"]
+WEB_QT_VARIABLES = ["QT_QPA_PLATFORM", "QT_SCALE_FACTOR"]
 WEB_ENVIRONMENT_VARIABLE = "SENNA_WEB_ENVIRONMENT"
 
 # page given to the browser, next to the class WebServer
