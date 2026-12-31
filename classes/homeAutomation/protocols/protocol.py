@@ -150,6 +150,7 @@ class Protocol(MainClass):
                 protocol manipulation methods:
                     set_device_manager: method used for give to the protocol the manager of the devices, it is never saved with the protocol (return: bool (False if the class is locked, if the protocol is not stopped, or if it is not a HomeAutomationDeviceManager))
                     get_device_manager: method used for get the manager of the devices used by the protocol (return: HomeAutomationDeviceManager (None if it is not given))
+                    set_protocol_manager: method used by a ProtocolManager for receive the events of the protocol (None: nobody follows them anymore) (return: None)
                     get_start_refusal: method used for know why the protocol can not start now (return: str ("" if it can start))
                     start: method used for start the protocol: it opens its hardware, then its devices can speak (return: bool (False if the class is locked, if the protocol is disabled or already started, or if its hardware does not answer))
                     stop: method used for stop the protocol: its hardware is closed, and its devices do not answer anymore (return: bool (False if the class is locked, if the protocol is not started, or if its hardware can not be closed: stop can be called again))
@@ -175,7 +176,7 @@ class Protocol(MainClass):
                 event methods:
                     get_event_classes: method used for get the classes of the events of the protocol: a daughter can add its own events (return: dict ({name of the operation: class of the event}))
                     get_event_text: method used for get the text of an event written in the log, with the name of the device and the key of the value (return: str)
-                    emit_event: method used for write an event in the log, then give it to on_event (return: bool (False if on_event failed))
+                    emit_event: method used for write an event in the log, then give it to on_event and to the ProtocolManager which has the protocol (return: bool (False if on_event failed))
                     emit_protocol_event: method used for create an event about the status of the protocol and emit it (return: bool (False if on_event failed))
                     emit_device_event: method used for create an event about an order and emit it: its extraData contains the device, the key and the content, except if the value is secret (return: bool (False if on_event failed))
 
@@ -222,6 +223,7 @@ class Protocol(MainClass):
                     # work of the protocol: never saved
                     self._protocolStatus = PROTOCOL_STOPPED
                     self._deviceManager = None
+                    self._protocolManager = None
 
                     # lock: only one thread at a time changes the status. It is never kept during a call to the manager or to the hardware:
                     # the manager has its own lock, two threads which wait for the lock of each other would never end
@@ -438,6 +440,15 @@ class Protocol(MainClass):
                     HomeAutomationDeviceManager (None if it is not given)
         """
         return self._deviceManager
+
+    def set_protocol_manager(self, protocolManager=None):
+        """
+            method used by a ProtocolManager for receive the events of the protocol (None: nobody follows them anymore)
+
+                return:
+                    None
+        """
+        self._protocolManager = protocolManager
 
     def get_start_refusal(self):
         """
@@ -837,7 +848,7 @@ class Protocol(MainClass):
 
     def emit_event(self, event: Event):
         """
-            method used for write an event in the log, then give it to on_event
+            method used for write an event in the log, then give it to on_event and to the ProtocolManager which has the protocol
             (an error in the on_event of a mod never stops the protocol: it is only written in the log)
 
                 return:
@@ -856,6 +867,12 @@ class Protocol(MainClass):
         except Exception as error:
             # the text of the error can contain a secret: only its name is given
             self.write_log(f"on_event failed: {type(error).__name__}", "ERROR")
+
+        # copy: the manager can be removed by another thread
+        protocolManager = self._protocolManager
+
+        if protocolManager is not None:
+            protocolManager.emit_event(event)
 
         return success
 

@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`Domicile`](#domicile) · [`ElementManager`](#elementmanager) · [`ElementStorage`](#elementstorage) · [`HomeAutomationDevice`](#homeautomationdevice) · [`HomeAutomationDeviceValue`](#homeautomationdevicevalue) · [`Place`](#place) · [`Protocol`](#protocol) · [`ProtocolDevice`](#protocoldevice) · [`ControllableDevice`](#controllabledevice) · [`DeviceScenarioAction`](#devicescenarioaction) · [`DeviceScenarioCondition`](#devicescenariocondition) · [`DeviceScenarioTrigger`](#devicescenariotrigger) · [`DomicileTool`](#domiciletool) · [`EncryptedElementStorage`](#encryptedelementstorage) · [`Exterior`](#exterior) · [`HomeAutomationDeviceBooleanValue`](#homeautomationdevicebooleanvalue) · [`HomeAutomationDeviceChoiceValue`](#homeautomationdevicechoicevalue) · [`HomeAutomationDeviceColorValue`](#homeautomationdevicecolorvalue) · [`HomeAutomationDeviceNumberValue`](#homeautomationdevicenumbervalue) · [`HomeAutomationDeviceTextValue`](#homeautomationdevicetextvalue) · [`HomeAutomationDeviceTool`](#homeautomationdevicetool) · [`HomeAutomationManager`](#homeautomationmanager) · [`MultiDevice`](#multidevice) · [`PlaceScenarioCondition`](#placescenariocondition) · [`PlaceScenarioTrigger`](#placescenariotrigger) · [`PlaceTool`](#placetool) · [`Room`](#room) · [`Sensor`](#sensor) · [`ZwaveDevice`](#zwavedevice) · [`BinarySensor`](#binarysensor) · [`ButtonController`](#buttoncontroller) · [`DeviceScenarioTool`](#devicescenariotool) · [`DomicileManager`](#domicilemanager) · [`HomeAutomationDeviceManager`](#homeautomationdevicemanager) · [`MeasureSensor`](#measuresensor) · [`OnOffControllableDevice`](#onoffcontrollabledevice) · [`LightController`](#lightcontroller) · [`MultiSensor`](#multisensor) · [`RemoteController`](#remotecontroller) · [`Switch`](#switch) · [`LedStrip`](#ledstrip) · [`LightBulb`](#lightbulb) · [`Relay`](#relay) · [`RgbLightController`](#rgblightcontroller) · [`RgbLedStrip`](#rgbledstrip) · [`RgbLightBulb`](#rgblightbulb)
+Classes de cette page : [`Domicile`](#domicile) · [`ElementManager`](#elementmanager) · [`ElementStorage`](#elementstorage) · [`HomeAutomationDevice`](#homeautomationdevice) · [`HomeAutomationDeviceValue`](#homeautomationdevicevalue) · [`Place`](#place) · [`Protocol`](#protocol) · [`ProtocolDevice`](#protocoldevice) · [`ControllableDevice`](#controllabledevice) · [`DeviceScenarioAction`](#devicescenarioaction) · [`DeviceScenarioCondition`](#devicescenariocondition) · [`DeviceScenarioTrigger`](#devicescenariotrigger) · [`DomicileTool`](#domiciletool) · [`EncryptedElementStorage`](#encryptedelementstorage) · [`Exterior`](#exterior) · [`HomeAutomationDeviceBooleanValue`](#homeautomationdevicebooleanvalue) · [`HomeAutomationDeviceChoiceValue`](#homeautomationdevicechoicevalue) · [`HomeAutomationDeviceColorValue`](#homeautomationdevicecolorvalue) · [`HomeAutomationDeviceNumberValue`](#homeautomationdevicenumbervalue) · [`HomeAutomationDeviceTextValue`](#homeautomationdevicetextvalue) · [`HomeAutomationDeviceTool`](#homeautomationdevicetool) · [`HomeAutomationManager`](#homeautomationmanager) · [`MultiDevice`](#multidevice) · [`PlaceScenarioCondition`](#placescenariocondition) · [`PlaceScenarioTrigger`](#placescenariotrigger) · [`PlaceTool`](#placetool) · [`Room`](#room) · [`Sensor`](#sensor) · [`ZwaveDevice`](#zwavedevice) · [`BinarySensor`](#binarysensor) · [`ButtonController`](#buttoncontroller) · [`DeviceScenarioTool`](#devicescenariotool) · [`DomicileManager`](#domicilemanager) · [`HomeAutomationDeviceManager`](#homeautomationdevicemanager) · [`MeasureSensor`](#measuresensor) · [`OnOffControllableDevice`](#onoffcontrollabledevice) · [`ProtocolManager`](#protocolmanager) · [`LightController`](#lightcontroller) · [`MultiSensor`](#multisensor) · [`RemoteController`](#remotecontroller) · [`Switch`](#switch) · [`LedStrip`](#ledstrip) · [`LightBulb`](#lightbulb) · [`Relay`](#relay) · [`RgbLightController`](#rgblightcontroller) · [`RgbLedStrip`](#rgbledstrip) · [`RgbLightBulb`](#rgblightbulb)
 
 ## Domicile
 
@@ -1372,6 +1372,18 @@ get the manager of the devices used by the protocol
 
 Renvoie : HomeAutomationDeviceManager (None if it is not given)
 
+#### `set_protocol_manager`
+
+```python
+set_protocol_manager(protocolManager=None)
+```
+
+```text
+method used by a ProtocolManager for receive the events of the protocol (None: nobody follows them anymore)
+```
+
+Renvoie : None
+
 #### `get_start_refusal`
 
 ```python
@@ -1592,7 +1604,7 @@ emit_event(event: Event)
 ```
 
 ```text
-write an event in the log, then give it to on_event
+write an event in the log, then give it to on_event and to the ProtocolManager which has the protocol
 (an error in the on_event of a mod never stops the protocol: it is only written in the log)
 ```
 
@@ -4504,6 +4516,452 @@ ask the opposite state: a device which is on is turned off, the others are turne
 Renvoie : bool (False if the device is locked)
 
 **Méthodes de ses mères réécrites par cette classe** : `create_basic_values`, `get_state_events`
+
+## ProtocolManager
+
+Fichier : [`classes/homeAutomation/homeAutomationManagers/protocolManager.py`](../../../classes/homeAutomation/homeAutomationManagers/protocolManager.py) · Hérite de : `HomeAutomationManager`
+
+```text
+class which manages the protocols of a program: list, choices of the user, start, stop, orders for the devices
+
+    each protocol can be activated or disabled by the user, his choice is saved: start_protocols only starts the active ones
+    there is only one protocol by name: a device knows its protocol by its homeAutomationDeviceProtocolName
+
+    the program gives to treat_event the events of the HomeAutomationDeviceManager: each order is then sent by the protocol of the device
+    the orders of a protocol are sent one after the other in their own thread: a slow protocol never blocks the devices or the other protocols
+
+    the protocol of a mod which is disabled is not loaded, its record stays in the storage: it comes back with its mod
+
+    example:
+        class MyDeviceManager(HomeAutomationDeviceManager):
+            def on_event(self, event):
+                protocolManager.treat_event(event)
+
+        storage = EncryptedElementStorage(storageName="protocols", storagePath=EncryptedElementStorage.get_storage_path("protocols", "protocols.sen"))
+        storage.open()
+
+        protocolManager = ProtocolManager(managerName="protocols", logFilePath="logs/protocols.log", readOnly=False)
+        protocolManager.set_device_manager(deviceManager)
+        protocolManager.open(storage)
+
+        if protocolManager.get_protocol_by_name("garden") is None:
+            protocolManager.add_protocol(GardenProtocol(protocolName="garden", readOnly=False))
+
+        protocolManager.start_protocols()
+        protocolManager.activate_protocol(protocolManager.get_protocol_by_name("garden").uuid)      -> asked by the user
+        deviceManager.request_value(lamp.uuid, "on", True)      -> sent by the protocol of the lamp
+
+    security:
+        the settings of a protocol can contain the keys of its network: they are never in the log, in an event or in an error
+        they are in the storage: it must be encrypted
+```
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `protocolsCount` | non | number of protocols known by the manager (int) |
+| `startedProtocolsCount` | non | number of protocols connected to their hardware (int) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_protocol_classes` *(statique)*
+
+```python
+get_protocol_classes()
+```
+
+```text
+get the classes of protocols which can be added: the daughters of Protocol already imported, the ones of the mods too
+```
+
+Renvoie : dict ({name of the class: class})
+
+#### `get_protocol_record` *(statique)*
+
+```python
+get_protocol_record(protocol: Protocol)
+```
+
+```text
+get the dict to save for a protocol: its settings and the name of its class
+```
+
+Renvoie : dict ({} if the protocol is not conform)
+
+#### `build_protocol` *(statique)*
+
+```python
+build_protocol(record: dict)
+```
+
+```text
+build again a protocol from its record: it is stopped
+```
+
+Renvoie : Protocol (None if the record is damaged, or if the class of the mod is not loaded)
+
+#### `load_protocols`
+
+```python
+load_protocols()
+```
+
+```text
+read the protocols of the storage, the ones of the manager are replaced
+    - a damaged protocol, or the one of a disabled mod, is signaled and not loaded: it stays in the storage
+```
+
+Renvoie : bool (False if the protocols can not be read, or if one is not stopped: the ones of the manager do not change)
+
+#### `set_device_manager`
+
+```python
+set_device_manager(deviceManager: HomeAutomationDeviceManager)
+```
+
+```text
+give the manager of the devices to all the protocols, and to the ones which will be added
+```
+
+Renvoie : bool (False if the class is locked, if a protocol is not stopped, or if it is not a HomeAutomationDeviceManager)
+
+#### `get_device_manager`
+
+```python
+get_device_manager()
+```
+
+```text
+get the manager of the devices given to the protocols
+```
+
+Renvoie : HomeAutomationDeviceManager (None if it is not given)
+
+#### `get_protocol`
+
+```python
+get_protocol(protocolUuid: str)
+```
+
+```text
+get a protocol: it is the instance used by the manager, it shows its status as soon as it changes
+(use the methods of the manager for change it: they create the events and save it)
+```
+
+Renvoie : Protocol (None if the protocol is unknown)
+
+#### `get_protocol_by_name`
+
+```python
+get_protocol_by_name(protocolName: str)
+```
+
+```text
+get a protocol from its name, example: "zwave"
+```
+
+Renvoie : Protocol (None if the name is unknown)
+
+#### `get_protocols`
+
+```python
+get_protocols()
+```
+
+```text
+get all the protocols, in the order of the alphabet
+```
+
+Renvoie : list(Protocol)
+
+#### `get_active_protocols`
+
+```python
+get_active_protocols()
+```
+
+```text
+get the protocols wanted by the user, in the order of the alphabet
+```
+
+Renvoie : list(Protocol)
+
+#### `get_started_protocols`
+
+```python
+get_started_protocols()
+```
+
+```text
+get the protocols connected to their hardware, in the order of the alphabet
+```
+
+Renvoie : list(Protocol)
+
+#### `get_device_protocol`
+
+```python
+get_device_protocol(deviceUuid: str)
+```
+
+```text
+get the protocol which speaks to a device, or to a part of a device
+```
+
+Renvoie : Protocol (None if the device or its protocol is unknown)
+
+#### `are_protocols_stopped`
+
+```python
+are_protocols_stopped()
+```
+
+```text
+know if no protocol uses its hardware
+```
+
+Renvoie : bool
+
+#### `add_protocol`
+
+```python
+add_protocol(protocol: Protocol)
+```
+
+```text
+add a protocol and save it: the manager uses this instance, and gives it the manager of the devices
+(it is not started: see activate_protocol and start_protocol)
+```
+
+Renvoie : bool (False if the protocol is locked, not stopped or not conform, if its name is already used, or if it can not be saved)
+
+#### `link_protocol`
+
+```python
+link_protocol(protocol: Protocol)
+```
+
+```text
+method used by add_protocol and load_protocols for put a protocol in the list, follow its events and give it the manager of the devices
+```
+
+Renvoie : None
+
+#### `remove_protocol`
+
+```python
+remove_protocol(protocolUuid: str)
+```
+
+```text
+remove a protocol, from the storage too: it is stopped before
+(its devices stay in their manager, without protocol for speak to them)
+```
+
+Renvoie : bool (False if the protocol is unknown or can not stop, or if the storage can not be written)
+
+#### `update_protocol`
+
+```python
+update_protocol(protocolUuid: str, updateData: dict)
+```
+
+```text
+change the settings of a protocol and save them, the protocol does not change if a value is bad
+(the event only gives the names of the changed settings: a value can be a key of the network)
+```
+
+Renvoie : bool (False if the protocol is unknown or not stopped, if a value is bad, if the name is already used, or if it can not be saved)
+
+#### `activate_protocol`
+
+```python
+activate_protocol(protocolUuid: str)
+```
+
+```text
+method used when the user wants a protocol: his choice is saved, then the protocol starts
+(if the hardware does not answer, the protocol stays active: it will be started by the next start_protocols)
+```
+
+Renvoie : bool (False if the protocol is unknown, or if the choice can not be saved. See protocolIsStarted for the start)
+
+#### `disable_protocol`
+
+```python
+disable_protocol(protocolUuid: str)
+```
+
+```text
+method used when the user does not want a protocol anymore: it is stopped, then his choice is saved
+```
+
+Renvoie : bool (False if the protocol is unknown or can not stop, or if the choice can not be saved)
+
+#### `start_protocol`
+
+```python
+start_protocol(protocolUuid: str)
+```
+
+```text
+start an active protocol, for example after a lost connection
+```
+
+Renvoie : bool (False if the protocol is unknown, disabled or already started, or if its hardware does not answer)
+
+#### `start_protocols`
+
+```python
+start_protocols()
+```
+
+```text
+method used at the start of the program for start all the protocols wanted by the user
+(a protocol which does not start never prevents the other ones from starting)
+```
+
+Renvoie : bool (False if at least one active protocol is not started)
+
+#### `stop_protocol`
+
+```python
+stop_protocol(protocolUuid: str)
+```
+
+```text
+stop a protocol until the next start: the choice of the user does not change, see disable_protocol
+```
+
+Renvoie : bool (False if the protocol is unknown or not started, or if its hardware can not be closed)
+
+#### `stop_protocols`
+
+```python
+stop_protocols()
+```
+
+```text
+method used at the end of the program for close the hardware of all the protocols
+```
+
+Renvoie : bool (False if at least one protocol is not stopped)
+
+#### `release_protocol`
+
+```python
+release_protocol(protocol: Protocol)
+```
+
+```text
+method used by the methods which need a stopped protocol: it is stopped if it is not already
+```
+
+Renvoie : bool (True if the protocol is stopped)
+
+#### `treat_event`
+
+```python
+treat_event(event: Event)
+```
+
+```text
+give an event of the HomeAutomationDeviceManager to the protocols: a content asked is sent to its device
+(it only notes the order and ends immediately: it can be called by the on_event of the HomeAutomationDeviceManager)
+```
+
+Renvoie : bool (True if the event is an order and if its protocol will send it)
+
+#### `add_order`
+
+```python
+add_order(protocol: Protocol, deviceUuid: str, key: str)
+```
+
+```text
+method used by treat_event for put an order after the other ones of its protocol
+(an order which already waits is not added: the protocol sends the last content asked)
+```
+
+Renvoie : None
+
+#### `send_orders`
+
+```python
+send_orders(protocol: Protocol)
+```
+
+```text
+method executed in the thread of a protocol: it sends its orders one after the other, and ends when there are no more
+(the result of each order is an event of the protocol: ProtocolValueSent or FailedSendProtocolValue)
+```
+
+Renvoie : None
+
+#### `take_order`
+
+```python
+take_order(protocol: Protocol)
+```
+
+```text
+method used by send_orders for take the next order of a protocol: without order, its thread is forgotten
+```
+
+Renvoie : tuple (uuid of the device, key of the value) (None if there is no order)
+
+#### `wait_orders`
+
+```python
+wait_orders(timeout: float = 0)
+```
+
+```text
+wait until all the orders have left, for example before the end of the program
+(timeout: maximum duration in seconds)
+```
+
+Renvoie : bool (False if orders still wait)
+
+#### `search_protocol`
+
+```python
+search_protocol(protocolUuid: str)
+```
+
+```text
+method used by the methods which use a protocol: a protocol not found is an event
+```
+
+Renvoie : Protocol (None if the manager is locked or if the protocol is unknown)
+
+#### `save_record`
+
+```python
+save_record(protocol: Protocol)
+```
+
+```text
+write a protocol in the storage, without event
+```
+
+Renvoie : bool
+
+#### `emit_protocol_event`
+
+```python
+emit_protocol_event(operation: str, protocol: Protocol = None, subEvent: str = '', extraData: dict = None)
+```
+
+```text
+create an event about a protocol and emit it: it is written in the log and given to on_event
+(the events of the protocols themselves, like ProtocolStarted, are given to on_event too)
+```
+
+Renvoie : bool (False if on\_event failed)
+
+**Méthodes de ses mères réécrites par cette classe** : `open`, `get_event_classes`, `get_event_text`
 
 ## LightController
 

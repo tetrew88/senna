@@ -118,6 +118,16 @@ Attributs ajoutés par `ProtocolOperationEvent` :
 | [`ProtocolPriorityChanged`](../../../classes/events/protocolEvents/protocolStateEvents/protocolPriorityChanged.py) | `ProtocolStateChanged` | protocol priority changed |  | 0 |
 | [`ProtocolUnlocked`](../../../classes/events/protocolEvents/protocolStateEvents/protocolUnlocked.py) | `ProtocolStateChanged` | protocol unlocked |  | 0 |
 
+### protocolStorageEvents
+
+| Classe | Mère | Texte (`event`) | Code | Niveau |
+| --- | --- | --- | --- | --- |
+| [`ProtocolStorageEvent`](../../../classes/events/protocolEvents/protocolStorageEvents/protocolStorageEvent.py) | `ClassStorageEvent`, `ProtocolEvent` | protocol storage event |  | 0 |
+| [`ProtocolLoaded`](../../../classes/events/protocolEvents/protocolStorageEvents/protocolLoaded.py) | `ProtocolStorageEvent` | protocol loaded |  | 0 |
+| [`ProtocolRegistered`](../../../classes/events/protocolEvents/protocolStorageEvents/protocolRegistered.py) | `ProtocolStorageEvent` | protocol registered |  | 0 |
+| [`ProtocolSaved`](../../../classes/events/protocolEvents/protocolStorageEvents/protocolSaved.py) | `ProtocolStorageEvent` | protocol saved |  | 0 |
+| [`ProtocolUnregistered`](../../../classes/events/protocolEvents/protocolStorageEvents/protocolUnregistered.py) | `ProtocolStorageEvent` | protocol unregistered |  | 0 |
+
 ### protocolTagsEvents
 
 | Classe | Mère | Texte (`event`) | Code | Niveau |
@@ -193,6 +203,7 @@ Attributs ajoutés par `InvalidProtocolChecksum` :
 | [`FailedSendProtocolValue`](../../../classes/events/errors/protocolErrors/protocolOperationErrors/failedSendProtocolValue.py) | `ProtocolOperationError` | failed send protocol value | 500 | 2 |
 | [`FailedStartProtocol`](../../../classes/events/errors/protocolErrors/protocolOperationErrors/failedStartProtocol.py) | `ProtocolOperationError` | failed start protocol | 500 | 2 |
 | [`FailedStopProtocol`](../../../classes/events/errors/protocolErrors/protocolOperationErrors/failedStopProtocol.py) | `ProtocolOperationError` | failed stop protocol | 500 | 2 |
+| [`ProtocolAlreadyExists`](../../../classes/events/errors/protocolErrors/protocolOperationErrors/protocolAlreadyExists.py) | `ProtocolOperationError` | protocol already exists | 409 | 2 |
 | [`ProtocolConnectionLost`](../../../classes/events/errors/protocolErrors/protocolOperationErrors/protocolConnectionLost.py) | `ProtocolOperationError` | protocol connection lost | 500 | 2 |
 | [`ProtocolNotFound`](../../../classes/events/errors/protocolErrors/protocolOperationErrors/protocolNotFound.py) | `ProtocolOperationError` | protocol not found | 404 | 2 |
 
@@ -222,6 +233,16 @@ Attributs ajoutés par `InvalidProtocolChecksum` :
 | [`ProtocolPriorityError`](../../../classes/events/errors/protocolErrors/protocolStateErrors/protocolPriorityError.py) | `ProtocolStateError` | protocol priority error | 403 | 2 |
 | [`ProtocolReadOnlyError`](../../../classes/events/errors/protocolErrors/protocolStateErrors/protocolReadOnlyError.py) | `ProtocolStateError` | protocol read only error | 403 | 2 |
 | [`ProtocolUnlockedError`](../../../classes/events/errors/protocolErrors/protocolStateErrors/protocolUnlockedError.py) | `ProtocolStateError` | protocol unlocked error | 409 | 2 |
+
+### protocolStorageErrors
+
+| Classe | Mère | Texte (`event`) | Code | Niveau |
+| --- | --- | --- | --- | --- |
+| [`ProtocolStorageError`](../../../classes/events/errors/protocolErrors/protocolStorageErrors/protocolStorageError.py) | `ClassStorageError`, `ProtocolError` | protocol storage error | 500 | 2 |
+| [`FailedLoadProtocol`](../../../classes/events/errors/protocolErrors/protocolStorageErrors/failedLoadProtocol.py) | `ProtocolStorageError` | failed load protocol | 500 | 2 |
+| [`FailedRegisterProtocol`](../../../classes/events/errors/protocolErrors/protocolStorageErrors/failedRegisterProtocol.py) | `ProtocolStorageError` | failed register protocol | 500 | 2 |
+| [`FailedSaveProtocol`](../../../classes/events/errors/protocolErrors/protocolStorageErrors/failedSaveProtocol.py) | `ProtocolStorageError` | failed save protocol | 500 | 2 |
+| [`FailedUnregisterProtocol`](../../../classes/events/errors/protocolErrors/protocolStorageErrors/failedUnregisterProtocol.py) | `ProtocolStorageError` | failed unregister protocol | 500 | 2 |
 
 ### protocolTagsErrors
 

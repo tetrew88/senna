@@ -4,6 +4,7 @@ import os
 """core imports"""
 from classes.homeAutomation.homeAutomationDevices.controllableDevices.switches.relay import Relay
 from classes.homeAutomation.homeAutomationDevices.multiDevices.multiDevice import MultiDevice
+from classes.homeAutomation.homeAutomationManagers.protocolManager import ProtocolManager
 from classes.homeAutomation.protocols.protocol import Protocol
 from tests.commons.testHelpers.testDevices import *
 
@@ -15,10 +16,13 @@ class FakeProtocol(Protocol):
     """
     hardwareAnswer = True
 
-    def __init__(self, *args, **kwargs):
-        Protocol.__init__(self, *args, **kwargs)
-        self.sentOrders = []
-        self.calls = []
+    # __new__ and not __init__: the class is built again from a dict with the parameters of the __init__ of Protocol
+    def __new__(cls, *args, **kwargs):
+        protocol = Protocol.__new__(cls)
+        protocol.sentOrders = []
+        protocol.calls = []
+
+        return protocol
 
     def get_hardware_answer(self):
         """
@@ -88,3 +92,36 @@ class ProtocolsTests(DevicesTests):
         self.protocolEvents.clear()
 
         return events
+
+class ProtocolManagersTests(ProtocolsTests):
+    """
+        mother of the tests which use a ProtocolManager, with the devices of a domicile
+    """
+    def create_protocol_manager(self, storage: ElementStorage = None):
+        """
+            method used for create a manager without protocol, connected to the manager of the devices, it keeps its events in protocolEvents
+        """
+        if storage is None:
+            storage = ElementStorage(readOnly=False)
+
+        self.manager = self.create_domicile()
+        self.protocolEvents = []
+        protocolManager = ProtocolManager(managerName="protocols", logFilePath=os.path.join(self.directory, "logs", "protocols.log"), readOnly=False)
+        protocolManager.on_event = self.protocolEvents.append
+        assert protocolManager.set_device_manager(self.manager) == True
+        assert protocolManager.open(storage) == True
+        self.manager.on_event = protocolManager.treat_event
+        self.protocolEvents.clear()
+
+        return protocolManager
+
+    def create_manager_with_protocol(self, storage: ElementStorage = None, isActive: bool = False):
+        """
+            method used for create a manager with the protocol of the lamp, disabled by default
+        """
+        protocolManager = self.create_protocol_manager(storage)
+        self.protocol = FakeProtocol(protocolName="zwave", isActive=isActive, readOnly=False)
+        assert protocolManager.add_protocol(self.protocol) == True
+        self.protocolEvents.clear()
+
+        return protocolManager
