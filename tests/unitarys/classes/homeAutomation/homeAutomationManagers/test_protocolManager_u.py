@@ -24,6 +24,7 @@ class Test_protocolManager_u(CommonClassTests_u, ProtocolManagersTests, unittest
                 add_protocol, remove_protocol, update_protocol
                 activate_protocol, disable_protocol
                 start and stop
+                search of new devices
                 orders
                 events
     """
@@ -261,3 +262,32 @@ class Test_protocolManager_u(CommonClassTests_u, ProtocolManagersTests, unittest
         with open(protocolManager.logFilePath, encoding="utf-8") as log:
             text = log.read()
         assert ("order not sent: ValueError" in text, "secret" in text) == (True, False)
+
+    def test_search(self):
+        protocolManager = self.create_manager_with_protocol(protocolClass=SearchProtocol)
+        protocolUuid = self.protocol.uuid
+        assert protocolManager.start_search(protocolUuid) == protocolManager.start_search("unknown") == protocolManager.stop_search("unknown") == False
+        assert self.get_protocol_events() == [("FailedStartProtocolSearch", "protocol not started"), ("ProtocolNotFound", ""), ("ProtocolNotFound", "")]
+
+        assert protocolManager.activate_protocol(protocolUuid) == protocolManager.start_search(protocolUuid, 30) == True
+        assert protocolManager.get_searching_protocols() == [self.protocol]
+        assert protocolManager.stop_search(protocolUuid) == True
+        assert protocolManager.get_searching_protocols() == []
+
+    def test_new_devices(self):
+        protocolManager = self.create_manager_with_protocol()
+        assert protocolManager.add_protocol(FakeProtocol(protocolName="bluetooth", readOnly=False)) == protocolManager.activate_protocol(self.protocol.uuid) == True
+        firstDevice = self.create_new_device("30")
+        secondDevice = self.create_new_device("31")
+        assert self.protocol.receive_new_device(firstDevice) == self.protocol.receive_new_device(secondDevice) == True
+        assert protocolManager.get_new_devices() == [firstDevice, secondDevice]
+        assert protocolManager.get_new_device_protocol(firstDevice.uuid) is self.protocol
+        self.protocolEvents.clear()
+
+        assert protocolManager.accept_new_device(firstDevice.uuid, {"homeAutomationDeviceName": "pump"}) == protocolManager.refuse_new_device(secondDevice.uuid) == True
+        assert (protocolManager.get_new_devices(), self.manager.get_device(firstDevice.uuid), self.manager.get_device(secondDevice.uuid)) == ([], firstDevice, None)
+        assert protocolManager.accept_new_device(firstDevice.uuid) == protocolManager.refuse_new_device("unknown") == False
+        assert self.get_protocol_events() == [("ProtocolNewDeviceAccepted", ""), ("ProtocolNewDeviceRefused", ""), ("ProtocolNotFound", "no protocol found this new device"), ("ProtocolNotFound", "no protocol found this new device")]
+
+        protocolManager.lock()
+        assert protocolManager.accept_new_device(firstDevice.uuid) == protocolManager.start_search(self.protocol.uuid) == False

@@ -46,6 +46,26 @@ class FakeProtocol(Protocol):
         self.sentOrders.append((address, partAddress, key, content))
         return answer
 
+class SearchProtocol(FakeProtocol):
+    """
+        protocol of the tests which can search new devices
+
+            searchAnswer: answer of the hardware for the search: True, False, or an exception
+    """
+    searchAnswer = True
+
+    def execute_start_search(self, duration):
+        self.calls.append("startSearch")
+        if isinstance(self.searchAnswer, Exception):
+            raise self.searchAnswer
+
+        return self.searchAnswer
+
+    def execute_stop_search(self):
+        self.calls.append("stopSearch")
+        if isinstance(self.searchAnswer, Exception):
+            raise self.searchAnswer
+
 class ProtocolsTests(DevicesTests):
     """
         mother of the tests which use a protocol, its devices and their manager
@@ -84,6 +104,12 @@ class ProtocolsTests(DevicesTests):
 
         return protocol
 
+    def create_new_device(self, address: str = "30"):
+        """
+            method used for create a device found by the hardware
+        """
+        return Relay(homeAutomationDeviceName="new relay", homeAutomationDeviceAddress=address, homeAutomationDeviceManufacturer="Aeotec", homeAutomationDeviceModel="ZW141", readOnly=False)
+
     def get_protocol_events(self):
         """
             method used for get the names of the events of the protocol and their subEvent, then forget them
@@ -115,12 +141,12 @@ class ProtocolManagersTests(ProtocolsTests):
 
         return protocolManager
 
-    def create_manager_with_protocol(self, storage: ElementStorage = None, isActive: bool = False):
+    def create_manager_with_protocol(self, storage: ElementStorage = None, isActive: bool = False, protocolClass: type = FakeProtocol):
         """
             method used for create a manager with the protocol of the lamp, disabled by default
         """
         protocolManager = self.create_protocol_manager(storage)
-        self.protocol = FakeProtocol(protocolName="zwave", isActive=isActive, readOnly=False)
+        self.protocol = protocolClass(protocolName="zwave", isActive=isActive, readOnly=False)
         assert protocolManager.add_protocol(self.protocol) == True
         self.protocolEvents.clear()
 

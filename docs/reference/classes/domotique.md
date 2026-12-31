@@ -1259,6 +1259,21 @@ class mother of the protocols: Z-Wave, Zigbee, wifi... It makes the link between
         protocol.set_device_manager(manager)
         protocol.activate()
         protocol.start()
+
+    example of a protocol which can search new devices:
+        class GardenProtocol(Protocol):
+            def execute_start_search(self, duration):
+                return self.radio.accept_new_devices(True)
+
+            def execute_stop_search(self):
+                self.radio.accept_new_devices(False)
+
+            def on_new_device(self, address, model):    -> called by the radio
+                self.receive_new_device(Relay(homeAutomationDeviceName="pump", homeAutomationDeviceAddress=address, homeAutomationDeviceModel=model, readOnly=False))
+
+        protocol.start_search()
+        device = protocol.get_new_devices()[0]
+        protocol.accept_new_device(device.uuid, {"homeAutomationDeviceName": "garden pump", "homeAutomationDevicePlaceId": garden.placeId})
 ```
 
 **Paramètres de création ajoutés par cette classe**
@@ -1274,6 +1289,7 @@ class mother of the protocols: Z-Wave, Zigbee, wifi... It makes the link between
 | `protocolStatus` | non | what the protocol does now: stopped, starting, started, stopping or connectionLost, never saved (str) |
 | `protocolIsStarted` | non | allow to know if the protocol is connected to its hardware (bool) |
 | `protocolNeedsStart` | non | allow to know if the protocol must be started again: its start failed or its connection is lost, and nobody stopped it, see ProtocolMonitor (bool) |
+| `protocolIsSearching` | non | allow to know if the protocol searches new devices now, see start\_search (bool) |
 | `logFilePath` | oui | path of the log of the protocol, "" for no log (str) |
 
 **Méthodes ajoutées par cette classe**
@@ -1335,6 +1351,33 @@ work of the protocol for send an order to a real device. Written again by each p
 ```
 
 Renvoie : bool (True if the order is sent, False in the mother)
+
+#### `execute_start_search`
+
+```python
+execute_start_search(duration: float)
+```
+
+```text
+work of the protocol for accept new devices. Written again by the protocols which can search
+(each device found is given to receive_new_device, even after the end of the search if it needs time for present itself)
+(duration: in seconds, only for information: the protocol stops the search alone)
+```
+
+Renvoie : bool (True if the hardware searches, False in the mother)
+
+#### `execute_stop_search`
+
+```python
+execute_stop_search()
+```
+
+```text
+work of the protocol for not accept new devices anymore. Written again with execute_start_search
+(it is called after an execute_start_search which failed too)
+```
+
+Renvoie : None (an exception says that the hardware still searches)
 
 #### `on_event`
 
@@ -1472,6 +1515,170 @@ get a device from its address, or one of its parts
 
 Renvoie : HomeAutomationDevice (None if the address or the part is unknown)
 
+#### `can_search`
+
+```python
+can_search()
+```
+
+```text
+know if the protocol can search new devices
+```
+
+Renvoie : bool (False if execute\_start\_search is not written by the protocol)
+
+#### `get_search_refusal`
+
+```python
+get_search_refusal(duration: float = 0)
+```
+
+```text
+know why the search can not start now
+```
+
+Renvoie : str ("" if it can start)
+
+#### `start_search`
+
+```python
+start_search(duration: float = 0)
+```
+
+```text
+search new devices, the search stops alone at the end of the duration
+(each device found gives the event ProtocolNewDeviceFound, then waits in get_new_devices for the choice of the user)
+(duration: in seconds, PROTOCOL_MAX_SEARCH_DURATION maximum)
+```
+
+Renvoie : bool (False if the class is locked, if the search is refused, or if the hardware does not start it)
+
+#### `stop_search`
+
+```python
+stop_search()
+```
+
+```text
+stop the search before the end of its duration
+```
+
+Renvoie : bool (False if the class is locked, if there is no search, or if the hardware still searches: stop\_search can be called again)
+
+#### `end_search`
+
+```python
+end_search(searchNumber: int)
+```
+
+```text
+method called at the end of the duration of a search
+```
+
+Renvoie : None
+
+#### `close_search`
+
+```python
+close_search(subEvent: str = '', searchNumber: int = 0)
+```
+
+```text
+method used by stop, stop_search and end_search for stop the search of the hardware
+(searchNumber: only stop this search, 0: stop the current one)
+```
+
+Renvoie : bool (False if there is no search, or if the hardware still searches)
+
+#### `stop_hardware_search`
+
+```python
+stop_hardware_search()
+```
+
+```text
+method used by start_search and close_search for stop the search of the hardware: an exception never stops the program
+```
+
+Renvoie : str ("" if the search is stopped, the name of the exception if it is not)
+
+#### `forget_search`
+
+```python
+forget_search()
+```
+
+```text
+method used when the hardware is closed or lost: there is no search anymore
+```
+
+Renvoie : bool (True if there was a search)
+
+#### `get_new_devices`
+
+```python
+get_new_devices()
+```
+
+```text
+get the devices found, which wait for the choice of the user
+(they are never saved, and they are forgotten when the protocol stops)
+```
+
+Renvoie : list(HomeAutomationDevice)
+
+#### `get_new_device`
+
+```python
+get_new_device(deviceUuid: str)
+```
+
+```text
+get a device found from its uuid
+```
+
+Renvoie : HomeAutomationDevice (None if it is unknown)
+
+#### `accept_new_device`
+
+```python
+accept_new_device(deviceUuid: str, updateData: dict = None)
+```
+
+```text
+method used when the user wants a device found: it receives its name, its place... then the manager of the devices saves it
+
+    example:
+        protocol.accept_new_device(device.uuid, {"homeAutomationDeviceName": "garden pump", "homeAutomationDevicePlaceId": garden.placeId})
+```
+
+Renvoie : bool (False if the device is unknown, if a value is bad, or if the manager refuses it: the device still waits)
+
+#### `refuse_new_device`
+
+```python
+refuse_new_device(deviceUuid: str)
+```
+
+```text
+method used when the user does not want a device found: it is not given anymore until the next search
+(the device stays in the network of the hardware, if it joined it)
+```
+
+Renvoie : bool (False if the class is locked, or if the device is unknown)
+
+#### `forget_new_devices`
+
+```python
+forget_new_devices()
+```
+
+```text
+method used at the stop of the protocol: the devices found are forgotten, the hardware gives them again if it still sees them
+```
+
+Renvoie : None
+
 #### `send_value`
 
 ```python
@@ -1524,6 +1731,20 @@ method called when a device gives a content: the manager notes it and creates th
 ```
 
 Renvoie : bool (False if the protocol is stopped, if the device or the value is unknown, or if the content does not have the awaited type)
+
+#### `receive_new_device`
+
+```python
+receive_new_device(device: HomeAutomationDevice)
+```
+
+```text
+method called when the hardware finds a device: it waits for the choice of the user
+(the device has its address, and the best class for it: LightBulb, Relay, MultiSensor... Its name must never contain its address: it is in the events)
+(a device can be given several times: it is only signaled the first time)
+```
+
+Renvoie : bool (False if the protocol is stopped, if the device is not conform, already known or refused by the user, or if too many devices wait)
 
 #### `receive_sign`
 
@@ -1621,6 +1842,34 @@ emit_protocol_event(operation: str, subEvent: str = '', oldStatus: str = '', new
 ```text
 create an event about the status of the protocol and emit it
 (operation: key of get_event_classes, example: "started")
+```
+
+Renvoie : bool (False if on\_event failed)
+
+#### `emit_search_event`
+
+```python
+emit_search_event(operation: str, subEvent: str = '', duration: float = 0)
+```
+
+```text
+create an event about the search of new devices and emit it
+(duration: written in the extraData of the event, in seconds. 0: nothing is written)
+```
+
+Renvoie : bool (False if on\_event failed)
+
+#### `emit_new_device_event`
+
+```python
+emit_new_device_event(operation: str, device: HomeAutomationDevice = None, subEvent: str = '')
+```
+
+```text
+create an event about a device found and emit it: its extraData contains its name, its class and its model, never its address
+
+    example of extraData:
+        {"homeAutomationDeviceUuid": "...", "homeAutomationDeviceName": "pump", "homeAutomationDeviceClassName": "Relay", "homeAutomationDeviceManufacturer": "Aeotec", "homeAutomationDeviceModel": "ZW141"}
 ```
 
 Renvoie : bool (False if on\_event failed)
@@ -4553,6 +4802,10 @@ class which manages the protocols of a program: list, choices of the user, start
         protocolManager.activate_protocol(protocolManager.get_protocol_by_name("garden").uuid)      -> asked by the user
         deviceManager.request_value(lamp.uuid, "on", True)      -> sent by the protocol of the lamp
 
+        protocolManager.start_search(protocolManager.get_protocol_by_name("garden").uuid)      -> search of new devices
+        newDevice = protocolManager.get_new_devices()[0]
+        protocolManager.accept_new_device(newDevice.uuid, {"homeAutomationDeviceName": "garden pump", "homeAutomationDevicePlaceId": garden.placeId})
+
     security:
         the settings of a protocol can contain the keys of its network: they are never in the log, in an event or in an error
         they are in the storage: it must be encrypted
@@ -4861,6 +5114,103 @@ method used by the methods which need a stopped protocol: it is stopped if it is
 ```
 
 Renvoie : bool (True if the protocol is stopped)
+
+#### `start_search`
+
+```python
+start_search(protocolUuid: str, duration: float = 0)
+```
+
+```text
+search the new devices of a protocol, the search stops alone at the end of the duration
+(duration: in seconds)
+```
+
+Renvoie : bool (False if the protocol is unknown or not started, or if it can not search)
+
+#### `stop_search`
+
+```python
+stop_search(protocolUuid: str)
+```
+
+```text
+stop the search of a protocol before the end of its duration
+```
+
+Renvoie : bool (False if the protocol is unknown, if it does not search, or if its hardware still searches)
+
+#### `get_searching_protocols`
+
+```python
+get_searching_protocols()
+```
+
+```text
+get the protocols which search new devices now, in the order of the alphabet
+```
+
+Renvoie : list(Protocol)
+
+#### `get_new_devices`
+
+```python
+get_new_devices()
+```
+
+```text
+get the devices found by all the protocols, which wait for the choice of the user
+```
+
+Renvoie : list(HomeAutomationDevice)
+
+#### `get_new_device_protocol`
+
+```python
+get_new_device_protocol(deviceUuid: str)
+```
+
+```text
+get the protocol which found a new device
+```
+
+Renvoie : Protocol (None if no protocol found this device)
+
+#### `accept_new_device`
+
+```python
+accept_new_device(deviceUuid: str, updateData: dict = None)
+```
+
+```text
+method used when the user wants a device found: it receives its name, its place... then it joins the devices
+```
+
+Renvoie : bool (False if the device is unknown, if a value is bad, or if the device can not be saved: it still waits)
+
+#### `refuse_new_device`
+
+```python
+refuse_new_device(deviceUuid: str)
+```
+
+```text
+method used when the user does not want a device found: it is not given anymore until the next search
+```
+
+Renvoie : bool (False if the device is unknown)
+
+#### `search_new_device_protocol`
+
+```python
+search_new_device_protocol(deviceUuid: str)
+```
+
+```text
+method used by accept_new_device and refuse_new_device: a device not found is an event
+```
+
+Renvoie : Protocol (None if the manager is locked or if no protocol found this device)
 
 #### `treat_event`
 

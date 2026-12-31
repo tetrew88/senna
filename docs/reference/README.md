@@ -4,7 +4,7 @@
 
 [Sommaire de la documentation](../README.md)
 
-Cette référence décrit les 203 classes du core, puis ses 7573 events et erreurs. Les descriptions viennent directement du code : elles sont donc en anglais.
+Cette référence décrit les 203 classes du core, puis ses 7582 events et erreurs. Les descriptions viennent directement du code : elles sont donc en anglais.
 
 Pour comprendre une partie avant d'en lire tous les détails, commence par les [pages du core](../README.md).
 
@@ -106,7 +106,7 @@ Pour comprendre une partie avant d'en lire tous les détails, commence par les [
 | [`programmedTaskManager`](events/programmedTaskManager.md) | 44 | 54 |
 | [`programmedTaskMonitor`](events/programmedTaskMonitor.md) | 44 | 55 |
 | [`programmedTaskTool`](events/programmedTaskTool.md) | 1 | 1 |
-| [`protocol`](events/protocol.md) | 47 | 60 |
+| [`protocol`](events/protocol.md) | 52 | 64 |
 | [`protocolDevice`](events/protocolDevice.md) | 40 | 51 |
 | [`protocolMonitor`](events/protocolMonitor.md) | 44 | 55 |
 | [`qtTool`](events/qtTool.md) | 1 | 1 |

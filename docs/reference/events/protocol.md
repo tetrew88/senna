@@ -85,7 +85,12 @@ Attributs ajoutés par `ProtocolTimeToLiveUpdated` :
 | --- | --- | --- | --- | --- |
 | [`ProtocolOperationEvent`](../../../classes/events/protocolEvents/protocolOperationEvents/protocolOperationEvent.py) | `ProtocolEvent` | protocol operation event |  | 0 |
 | [`ProtocolInformationChanged`](../../../classes/events/protocolEvents/protocolOperationEvents/protocolInformationChanged.py) | `ProtocolOperationEvent` | protocol information changed |  | 0 |
+| [`ProtocolNewDeviceAccepted`](../../../classes/events/protocolEvents/protocolOperationEvents/protocolNewDeviceAccepted.py) | `ProtocolOperationEvent` | protocol new device accepted |  | 0 |
+| [`ProtocolNewDeviceFound`](../../../classes/events/protocolEvents/protocolOperationEvents/protocolNewDeviceFound.py) | `ProtocolOperationEvent` | protocol new device found |  | 0 |
+| [`ProtocolNewDeviceRefused`](../../../classes/events/protocolEvents/protocolOperationEvents/protocolNewDeviceRefused.py) | `ProtocolOperationEvent` | protocol new device refused |  | 0 |
 | [`ProtocolReconnected`](../../../classes/events/protocolEvents/protocolOperationEvents/protocolReconnected.py) | `ProtocolOperationEvent` | protocol reconnected |  | 0 |
+| [`ProtocolSearchStarted`](../../../classes/events/protocolEvents/protocolOperationEvents/protocolSearchStarted.py) | `ProtocolOperationEvent` | protocol search started |  | 0 |
+| [`ProtocolSearchStopped`](../../../classes/events/protocolEvents/protocolOperationEvents/protocolSearchStopped.py) | `ProtocolOperationEvent` | protocol search stopped |  | 0 |
 | [`ProtocolStarted`](../../../classes/events/protocolEvents/protocolOperationEvents/protocolStarted.py) | `ProtocolOperationEvent` | protocol started |  | 0 |
 | [`ProtocolStopped`](../../../classes/events/protocolEvents/protocolOperationEvents/protocolStopped.py) | `ProtocolOperationEvent` | protocol stopped |  | 0 |
 | [`ProtocolValueSent`](../../../classes/events/protocolEvents/protocolOperationEvents/protocolValueSent.py) | `ProtocolOperationEvent` | protocol value sent |  | 0 |
@@ -200,11 +205,15 @@ Attributs ajoutés par `InvalidProtocolChecksum` :
 | Classe | Mère | Texte (`event`) | Code | Niveau |
 | --- | --- | --- | --- | --- |
 | [`ProtocolOperationError`](../../../classes/events/errors/protocolErrors/protocolOperationErrors/protocolOperationError.py) | `ProtocolOperationEvent`, `ProtocolError` | protocol operation error |  | 0 |
+| [`FailedAcceptProtocolNewDevice`](../../../classes/events/errors/protocolErrors/protocolOperationErrors/failedAcceptProtocolNewDevice.py) | `ProtocolOperationError` | failed accept protocol new device | 500 | 2 |
 | [`FailedChangeProtocolInformation`](../../../classes/events/errors/protocolErrors/protocolOperationErrors/failedChangeProtocolInformation.py) | `ProtocolOperationError` | failed change protocol information | 500 | 2 |
 | [`FailedReconnectProtocol`](../../../classes/events/errors/protocolErrors/protocolOperationErrors/failedReconnectProtocol.py) | `ProtocolOperationError` | failed reconnect protocol | 500 | 2 |
+| [`FailedRefuseProtocolNewDevice`](../../../classes/events/errors/protocolErrors/protocolOperationErrors/failedRefuseProtocolNewDevice.py) | `ProtocolOperationError` | failed refuse protocol new device | 500 | 2 |
 | [`FailedSendProtocolValue`](../../../classes/events/errors/protocolErrors/protocolOperationErrors/failedSendProtocolValue.py) | `ProtocolOperationError` | failed send protocol value | 500 | 2 |
 | [`FailedStartProtocol`](../../../classes/events/errors/protocolErrors/protocolOperationErrors/failedStartProtocol.py) | `ProtocolOperationError` | failed start protocol | 500 | 2 |
+| [`FailedStartProtocolSearch`](../../../classes/events/errors/protocolErrors/protocolOperationErrors/failedStartProtocolSearch.py) | `ProtocolOperationError` | failed start protocol search | 500 | 2 |
 | [`FailedStopProtocol`](../../../classes/events/errors/protocolErrors/protocolOperationErrors/failedStopProtocol.py) | `ProtocolOperationError` | failed stop protocol | 500 | 2 |
+| [`FailedStopProtocolSearch`](../../../classes/events/errors/protocolErrors/protocolOperationErrors/failedStopProtocolSearch.py) | `ProtocolOperationError` | failed stop protocol search | 500 | 2 |
 | [`ProtocolAlreadyExists`](../../../classes/events/errors/protocolErrors/protocolOperationErrors/protocolAlreadyExists.py) | `ProtocolOperationError` | protocol already exists | 409 | 2 |
 | [`ProtocolConnectionLost`](../../../classes/events/errors/protocolErrors/protocolOperationErrors/protocolConnectionLost.py) | `ProtocolOperationError` | protocol connection lost | 500 | 2 |
 | [`ProtocolNotFound`](../../../classes/events/errors/protocolErrors/protocolOperationErrors/protocolNotFound.py) | `ProtocolOperationError` | protocol not found | 404 | 2 |

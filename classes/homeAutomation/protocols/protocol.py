@@ -6,6 +6,9 @@ import threading
 from globalValues import BASIC_LOG_LEVEL
 from globalValues import MAX_LOG_SIZE
 from globalValues import PROTOCOL_CONNECTION_LOST
+from globalValues import PROTOCOL_MAX_NEW_DEVICES
+from globalValues import PROTOCOL_MAX_SEARCH_DURATION
+from globalValues import PROTOCOL_SEARCH_DURATION
 from globalValues import PROTOCOL_STARTED
 from globalValues import PROTOCOL_STARTING
 from globalValues import PROTOCOL_STOPPED
@@ -18,6 +21,7 @@ from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.hom
 from classes.homeAutomation.homeAutomationDevices.multiDevices.multiDevice import MultiDevice
 from classes.homeAutomation.homeAutomationManagers.homeAutomationDeviceManager import HomeAutomationDeviceManager
 from classes.homeAutomation.protocolDevices.protocolDevice import ProtocolDevice
+from classes.tools.homeAutomationTools.homeAutomationDeviceTool import HomeAutomationDeviceTool
 from classes.tools.folderTools.folderTool import FolderTool
 from classes.tools.fileTools.logFileTools.logFileTool import LogFileTool
 
@@ -52,6 +56,21 @@ class Protocol(MainClass):
                 protocol.set_device_manager(manager)
                 protocol.activate()
                 protocol.start()
+
+            example of a protocol which can search new devices:
+                class GardenProtocol(Protocol):
+                    def execute_start_search(self, duration):
+                        return self.radio.accept_new_devices(True)
+
+                    def execute_stop_search(self):
+                        self.radio.accept_new_devices(False)
+
+                    def on_new_device(self, address, model):    -> called by the radio
+                        self.receive_new_device(Relay(homeAutomationDeviceName="pump", homeAutomationDeviceAddress=address, homeAutomationDeviceModel=model, readOnly=False))
+
+                protocol.start_search()
+                device = protocol.get_new_devices()[0]
+                protocol.accept_new_device(device.uuid, {"homeAutomationDeviceName": "garden pump", "homeAutomationDevicePlaceId": garden.placeId})
 
             heritage:
                 MainClass
@@ -110,6 +129,7 @@ class Protocol(MainClass):
                     protocolStatus: what the protocol does now: stopped, starting, started, stopping or connectionLost, never saved (str) (readonly)
                     protocolIsStarted: allow to know if the protocol is connected to its hardware (bool) (readonly)
                     protocolNeedsStart: allow to know if the protocol must be started again: its start failed or its connection is lost, and nobody stopped it, see ProtocolMonitor (bool) (readonly)
+                    protocolIsSearching: allow to know if the protocol searches new devices now, see start_search (bool) (readonly)
                     logFilePath: path of the log of the protocol, "" for no log (str)
 
                 extra:
@@ -143,6 +163,8 @@ class Protocol(MainClass):
                     connect: work of the protocol at its start: open the USB key, the radio, the connection... Written again by each protocol (return: bool (True if the hardware is ready, False in the mother: it has no hardware))
                     disconnect: work of the protocol at its stop: close what connect opened. Written again by each protocol (return: None (an exception says that the hardware can not be closed))
                     execute_send: work of the protocol for send an order to a real device. Written again by each protocol (return: bool (True if the order is sent, False in the mother))
+                    execute_start_search: work of the protocol for accept new devices. Written again by the protocols which can search (return: bool (True if the hardware searches, False in the mother))
+                    execute_stop_search: work of the protocol for not accept new devices anymore. Written again with execute_start_search (return: None (an exception says that the hardware still searches))
                     on_event: method called for each event and each error of the protocol: written again for react to them (warn the user, start again...) (return: None)
 
                 activation methods:
@@ -162,6 +184,23 @@ class Protocol(MainClass):
                     get_devices: method used for get the devices of the protocol, in the order of the alphabet: a MultiDevice is only one device (return: list(HomeAutomationDevice) ([] if there is no manager))
                     get_device: method used for get a device from its address, or one of its parts (return: HomeAutomationDevice (None if the address or the part is unknown))
 
+                search methods:
+                    can_search: method used for know if the protocol can search new devices (return: bool (False if execute_start_search is not written by the protocol))
+                    get_search_refusal: method used for know why the search can not start now (return: str ("" if it can start))
+                    start_search: method used for search new devices, the search stops alone at the end of the duration (return: bool (False if the class is locked, if the search is refused, or if the hardware does not start it))
+                    stop_search: method used for stop the search before the end of its duration (return: bool (False if the class is locked, if there is no search, or if the hardware still searches: stop_search can be called again))
+                    end_search: method called at the end of the duration of a search (return: None)
+                    close_search: method used by stop, stop_search and end_search for stop the search of the hardware (return: bool (False if there is no search, or if the hardware still searches))
+                    stop_hardware_search: method used by start_search and close_search for stop the search of the hardware: an exception never stops the program (return: str ("" if the search is stopped, the name of the exception if it is not))
+                    forget_search: method used when the hardware is closed or lost: there is no search anymore (return: bool (True if there was a search))
+
+                new devices methods:
+                    get_new_devices: method used for get the devices found, which wait for the choice of the user (return: list(HomeAutomationDevice))
+                    get_new_device: method used for get a device found from its uuid (return: HomeAutomationDevice (None if it is unknown))
+                    accept_new_device: method used when the user wants a device found: it receives its name, its place... then the manager of the devices saves it (return: bool (False if the device is unknown, if a value is bad, or if the manager refuses it: the device still waits))
+                    refuse_new_device: method used when the user does not want a device found: it is not given anymore until the next search (return: bool (False if the class is locked, or if the device is unknown))
+                    forget_new_devices: method used at the stop of the protocol: the devices found are forgotten, the hardware gives them again if it still sees them (return: None)
+
                 sending methods:
                     send_value: method used for send to a device the content asked with the request_value of the manager (return: bool (False if the protocol is not started, if the device or the value is unknown, if nothing is asked, or if the order did not leave))
                     send_waiting_values: method used for send all the contents asked and not yet confirmed, for example after a start (return: bool (False if the protocol is not started, or if at least one order did not leave))
@@ -169,6 +208,7 @@ class Protocol(MainClass):
                 receiving methods, called by the daughters when their hardware speaks:
                     is_listening: method used for know if the messages of the hardware are accepted: a device can speak before the end of the start (return: bool)
                     receive_value: method called when a device gives a content: the manager notes it and creates the events (light turned on, motion detected...) (return: bool (False if the protocol is stopped, if the device or the value is unknown, or if the content does not have the awaited type))
+                    receive_new_device: method called when the hardware finds a device: it waits for the choice of the user (return: bool (False if the protocol is stopped, if the device is not conform, already known or refused by the user, or if too many devices wait))
                     receive_sign: method called when a device gives a sign without content: it answers (return: bool (False if the protocol is stopped, or if the device is unknown))
                     lose_device: method called when a device does not answer anymore (return: bool (False if the protocol is stopped, or if the device is unknown))
                     lose_connection: method called when the hardware disappears: USB key removed, server stopped... All the devices do not answer anymore, start opens the hardware again (return: bool (False if the protocol is not started))
@@ -179,6 +219,8 @@ class Protocol(MainClass):
                     get_event_text: method used for get the text of an event written in the log, with the name of the device and the key of the value (return: str)
                     emit_event: method used for write an event in the log, then give it to on_event and to the ProtocolManager which has the protocol (return: bool (False if on_event failed))
                     emit_protocol_event: method used for create an event about the status of the protocol and emit it (return: bool (False if on_event failed))
+                    emit_search_event: method used for create an event about the search of new devices and emit it (return: bool (False if on_event failed))
+                    emit_new_device_event: method used for create an event about a device found and emit it: its extraData contains its name, its class and its model, never its address (return: bool (False if on_event failed))
                     emit_device_event: method used for create an event about an order and emit it: its extraData contains the device, the key and the content, except if the value is secret (return: bool (False if on_event failed))
 
                 log methods:
@@ -227,6 +269,16 @@ class Protocol(MainClass):
                     self._startIsAsked = False
                     self._deviceManager = None
                     self._protocolManager = None
+
+                    # search of new devices. Its number changes at each search: the end of an old search never stops a new one
+                    self._isSearching = False
+                    self._searchNumber = 0
+                    self._searchTimer = None
+
+                    # new devices: {uuid: device}, uuids of the ones which are being accepted, and devices refused by the user
+                    self._newDevices = {}
+                    self._acceptedUuids = []
+                    self._refusedDevices = []
 
                     # lock: only one thread at a time changes the status. It is never kept during a call to the manager or to the hardware:
                     # the manager has its own lock, two threads which wait for the lock of each other would never end
@@ -299,6 +351,14 @@ class Protocol(MainClass):
 
     @protocolNeedsStart.setter
     def protocolNeedsStart(self, value):
+        raise PermissionError("readOnly attribute")
+
+    @property
+    def protocolIsSearching(self):
+        return self._isSearching
+
+    @protocolIsSearching.setter
+    def protocolIsSearching(self, value):
         raise PermissionError("readOnly attribute")
 
     @property
@@ -398,6 +458,27 @@ class Protocol(MainClass):
                     bool (True if the order is sent, False in the mother)
         """
         return False
+
+    def execute_start_search(self, duration: float):
+        """
+            work of the protocol for accept new devices. Written again by the protocols which can search
+            (each device found is given to receive_new_device, even after the end of the search if it needs time for present itself)
+            (duration: in seconds, only for information: the protocol stops the search alone)
+
+                return:
+                    bool (True if the hardware searches, False in the mother)
+        """
+        return False
+
+    def execute_stop_search(self):
+        """
+            work of the protocol for not accept new devices anymore. Written again with execute_start_search
+            (it is called after an execute_start_search which failed too)
+
+                return:
+                    None (an exception says that the hardware still searches)
+        """
+        pass
 
     def on_event(self, event: Event):
         """
@@ -559,10 +640,14 @@ class Protocol(MainClass):
                 success = True
 
         if isAllowed:
+            # a network never stays open to new devices
+            self.close_search("protocol stopped")
             reason = self.close_connection()
 
             if reason == "":
                 success = True
+                self.forget_search()
+                self.forget_new_devices()
                 self._startIsAsked = False
                 self._protocolStatus = PROTOCOL_STOPPED
                 self.lose_devices("protocol stopped")
@@ -641,6 +726,306 @@ class Protocol(MainClass):
                 break
 
         return foundDevice
+
+    """search methods"""
+    def can_search(self):
+        """
+            method used for know if the protocol can search new devices
+
+                return:
+                    bool (False if execute_start_search is not written by the protocol)
+        """
+        return type(self).execute_start_search is not Protocol.execute_start_search
+
+    def get_search_refusal(self, duration: float = PROTOCOL_SEARCH_DURATION):
+        """
+            method used for know why the search can not start now
+
+                return:
+                    str ("" if it can start)
+        """
+        refusal = ""
+
+        if self.can_search() == False:
+            refusal = "search not available"
+        elif self.protocolIsStarted == False:
+            refusal = "protocol not started"
+        elif self.protocolIsSearching:
+            refusal = "search already started"
+        elif type(duration) not in (int, float) or not 0 < duration <= PROTOCOL_MAX_SEARCH_DURATION:
+            refusal = "duration not conform"
+
+        return refusal
+
+    def start_search(self, duration: float = PROTOCOL_SEARCH_DURATION):
+        """
+            method used for search new devices, the search stops alone at the end of the duration
+            (each device found gives the event ProtocolNewDeviceFound, then waits in get_new_devices for the choice of the user)
+            (duration: in seconds, PROTOCOL_MAX_SEARCH_DURATION maximum)
+
+                return:
+                    bool (False if the class is locked, if the search is refused, or if the hardware does not start it)
+        """
+        success = False
+        searchNumber = 0
+
+        if self.readOnly == False:
+            with self._protocolLock:
+                refusal = self.get_search_refusal(duration)
+
+                if refusal == "":
+                    self._isSearching = True
+                    self._searchNumber += 1
+                    searchNumber = self._searchNumber
+                    # new search: the user can change his mind about the devices refused
+                    self._refusedDevices = []
+
+            if refusal == "":
+                refusal = "search not started"
+
+                try:
+                    success = self.execute_start_search(duration) == True
+                except Exception as error:
+                    # the text of the error can contain an address or a secret: only its name is given
+                    refusal = type(error).__name__
+
+                with self._protocolLock:
+                    # the search can already be stopped by another thread, or by a lost connection
+                    if self._isSearching == False or self._searchNumber != searchNumber:
+                        success = False
+                        refusal = "search stopped"
+
+                    if success:
+                        # daemon: the program can end without waiting for the end of the search
+                        self._searchTimer = threading.Timer(duration, self.end_search, args=(searchNumber,))
+                        self._searchTimer.daemon = True
+                        self._searchTimer.start()
+                    elif self._searchNumber == searchNumber:
+                        self._isSearching = False
+
+                # a part of the search can be started. If another search started since, the hardware works for it
+                if success == False and self._searchNumber == searchNumber:
+                    self.stop_hardware_search()
+
+            if success:
+                self.emit_search_event("searchStarted", duration=duration)
+            else:
+                self.emit_search_event("failedStartSearch", refusal)
+
+        return success
+
+    def stop_search(self):
+        """
+            method used for stop the search before the end of its duration
+
+                return:
+                    bool (False if the class is locked, if there is no search, or if the hardware still searches: stop_search can be called again)
+        """
+        success = False
+
+        if self.readOnly == False:
+            success = self.close_search()
+
+        return success
+
+    def end_search(self, searchNumber: int):
+        """
+            method called at the end of the duration of a search
+
+                return:
+                    None
+        """
+        self.close_search("end of the duration", searchNumber)
+
+    def close_search(self, subEvent: str = "", searchNumber: int = 0):
+        """
+            method used by stop, stop_search and end_search for stop the search of the hardware
+            (searchNumber: only stop this search, 0: stop the current one)
+
+                return:
+                    bool (False if there is no search, or if the hardware still searches)
+        """
+        success = False
+        isAllowed = False
+
+        with self._protocolLock:
+            if searchNumber in (0, self._searchNumber):
+                searchNumber = self._searchNumber
+                isAllowed = self.forget_search()
+
+        if isAllowed:
+            reason = self.stop_hardware_search()
+
+            if reason == "":
+                success = True
+                self.emit_search_event("searchStopped", subEvent)
+            else:
+                with self._protocolLock:
+                    # the hardware still accepts new devices: the user must know it. After a lost connection, there is no search anymore
+                    if self._searchNumber == searchNumber and self.protocolStatus != PROTOCOL_CONNECTION_LOST:
+                        self._isSearching = True
+
+                self.emit_search_event("failedStopSearch", reason)
+
+        return success
+
+    def stop_hardware_search(self):
+        """
+            method used by start_search and close_search for stop the search of the hardware: an exception never stops the program
+
+                return:
+                    str ("" if the search is stopped, the name of the exception if it is not)
+        """
+        reason = ""
+
+        try:
+            self.execute_stop_search()
+        except Exception as error:
+            reason = type(error).__name__
+
+        return reason
+
+    def forget_search(self):
+        """
+            method used when the hardware is closed or lost: there is no search anymore
+
+                return:
+                    bool (True if there was a search)
+        """
+        with self._protocolLock:
+            wasSearching = self._isSearching
+            self._isSearching = False
+
+            if self._searchTimer is not None:
+                self._searchTimer.cancel()
+                self._searchTimer = None
+
+        return wasSearching
+
+    """new devices methods"""
+    def get_new_devices(self):
+        """
+            method used for get the devices found, which wait for the choice of the user
+            (they are never saved, and they are forgotten when the protocol stops)
+
+                return:
+                    list(HomeAutomationDevice)
+        """
+        # copy: another device can be found at the same time
+        return list(self._newDevices.copy().values())
+
+    def get_new_device(self, deviceUuid: str):
+        """
+            method used for get a device found from its uuid
+
+                return:
+                    HomeAutomationDevice (None if it is unknown)
+        """
+        device = None
+
+        if self.check_attribute_type_conformity(deviceUuid, str):
+            device = self._newDevices.get(deviceUuid)
+
+        return device
+
+    def accept_new_device(self, deviceUuid: str, updateData: dict = None):
+        """
+            method used when the user wants a device found: it receives its name, its place... then the manager of the devices saves it
+
+                example:
+                    protocol.accept_new_device(device.uuid, {"homeAutomationDeviceName": "garden pump", "homeAutomationDevicePlaceId": garden.placeId})
+
+                return:
+                    bool (False if the device is unknown, if a value is bad, or if the manager refuses it: the device still waits)
+        """
+        success = False
+        failure = ""
+
+        if self.readOnly == False:
+            with self._protocolLock:
+                device = self.get_new_device(deviceUuid)
+
+                if device is None:
+                    failure = "device unknown"
+                elif deviceUuid in self._acceptedUuids:
+                    # another thread accepts it at the same time
+                    failure = "device already accepted"
+                    device = None
+                else:
+                    self._acceptedUuids.append(deviceUuid)
+
+            if failure == "":
+                # if a data is bad, the device takes back these values
+                backups = self._deviceManager.get_backups(device)
+                address = device.homeAutomationDeviceAddress
+
+                try:
+                    if updateData is not None and device.update(updateData) == False:
+                        failure = "value not conform"
+                    elif self.accepts_device(device) == False or device.homeAutomationDeviceAddress != address:
+                        # the user chooses the name and the place, only the hardware knows the address
+                        failure = "address changed"
+                    elif self._deviceManager.add_device(device) == False:
+                        failure = "device refused by the manager"
+                except Exception as error:
+                    # the text of the error is not given: it can contain a private value
+                    failure = type(error).__name__
+
+                if failure != "":
+                    self._deviceManager.restore_backups(backups)
+
+                with self._protocolLock:
+                    self._acceptedUuids.remove(deviceUuid)
+
+                    if failure == "":
+                        success = True
+                        self._newDevices.pop(deviceUuid, None)
+
+            if success:
+                self.emit_new_device_event("newDeviceAccepted", device)
+                # the device was just found: it answers
+                self.receive_sign(address)
+            else:
+                self.emit_new_device_event("failedAcceptNewDevice", device, failure)
+
+        return success
+
+    def refuse_new_device(self, deviceUuid: str):
+        """
+            method used when the user does not want a device found: it is not given anymore until the next search
+            (the device stays in the network of the hardware, if it joined it)
+
+                return:
+                    bool (False if the class is locked, or if the device is unknown)
+        """
+        success = False
+
+        if self.readOnly == False:
+            with self._protocolLock:
+                device = self.get_new_device(deviceUuid)
+
+                if device is not None and deviceUuid not in self._acceptedUuids:
+                    del self._newDevices[deviceUuid]
+                    self._refusedDevices.append(device)
+                    success = True
+
+            if success:
+                self.emit_new_device_event("newDeviceRefused", device)
+            else:
+                self.emit_new_device_event("failedRefuseNewDevice", None, "device unknown")
+
+        return success
+
+    def forget_new_devices(self):
+        """
+            method used at the stop of the protocol: the devices found are forgotten, the hardware gives them again if it still sees them
+
+                return:
+                    None
+        """
+        with self._protocolLock:
+            self._newDevices = {}
+            self._refusedDevices = []
 
     """sending methods"""
     def send_value(self, deviceUuid: str, key: str):
@@ -748,6 +1133,40 @@ class Protocol(MainClass):
 
         return success
 
+    def receive_new_device(self, device: HomeAutomationDevice):
+        """
+            method called when the hardware finds a device: it waits for the choice of the user
+            (the device has its address, and the best class for it: LightBulb, Relay, MultiSensor... Its name must never contain its address: it is in the events)
+            (a device can be given several times: it is only signaled the first time)
+
+                return:
+                    bool (False if the protocol is stopped, if the device is not conform, already known or refused by the user, or if too many devices wait)
+        """
+        success = False
+
+        if self.is_listening() and self.check_attribute_type_conformity(device, HomeAutomationDevice) and device.readOnly == False:
+            # a device without protocol takes the one which found it
+            if device.homeAutomationDeviceProtocolName == "":
+                device.homeAutomationDeviceProtocolName = self.protocolName
+
+            if device.check_conformity() and self.accepts_device(device):
+                # read before the lock: the manager has its own lock
+                knownDevices = self.get_devices()
+
+                with self._protocolLock:
+                    knownDevices = knownDevices + self.get_new_devices() + self._refusedDevices
+                    isKnown = any(HomeAutomationDeviceTool.have_same_address(knownDevice, device) for knownDevice in knownDevices)
+
+                    # the limit protects the program: a neighbour can send as many false devices as he wants by radio
+                    if isKnown == False and len(self._newDevices) < PROTOCOL_MAX_NEW_DEVICES:
+                        self._newDevices[device.uuid] = device
+                        success = True
+
+            if success:
+                self.emit_new_device_event("newDeviceFound", device)
+
+        return success
+
     def receive_sign(self, address: str):
         """
             method called when a device gives a sign without content: it answers
@@ -800,6 +1219,10 @@ class Protocol(MainClass):
                 success = True
 
         if success:
+            # the hardware is not here anymore: there is nothing to stop
+            if self.forget_search():
+                self.emit_search_event("searchStopped", "connection lost")
+
             self.lose_devices("connection of the protocol lost")
             self.emit_protocol_event("connectionLost", reason, oldStatus, PROTOCOL_CONNECTION_LOST)
 
@@ -825,10 +1248,19 @@ class Protocol(MainClass):
                 return:
                     dict ({name of the operation: class of the event})
         """
+        from classes.events.protocolEvents.protocolOperationEvents.protocolNewDeviceAccepted import ProtocolNewDeviceAccepted
+        from classes.events.protocolEvents.protocolOperationEvents.protocolNewDeviceFound import ProtocolNewDeviceFound
+        from classes.events.protocolEvents.protocolOperationEvents.protocolNewDeviceRefused import ProtocolNewDeviceRefused
+        from classes.events.protocolEvents.protocolOperationEvents.protocolSearchStarted import ProtocolSearchStarted
+        from classes.events.protocolEvents.protocolOperationEvents.protocolSearchStopped import ProtocolSearchStopped
         from classes.events.protocolEvents.protocolOperationEvents.protocolStarted import ProtocolStarted
         from classes.events.protocolEvents.protocolOperationEvents.protocolStopped import ProtocolStopped
         from classes.events.protocolEvents.protocolOperationEvents.protocolValueSent import ProtocolValueSent
+        from classes.events.errors.protocolErrors.protocolOperationErrors.failedAcceptProtocolNewDevice import FailedAcceptProtocolNewDevice
+        from classes.events.errors.protocolErrors.protocolOperationErrors.failedRefuseProtocolNewDevice import FailedRefuseProtocolNewDevice
         from classes.events.errors.protocolErrors.protocolOperationErrors.failedSendProtocolValue import FailedSendProtocolValue
+        from classes.events.errors.protocolErrors.protocolOperationErrors.failedStartProtocolSearch import FailedStartProtocolSearch
+        from classes.events.errors.protocolErrors.protocolOperationErrors.failedStopProtocolSearch import FailedStopProtocolSearch
         from classes.events.errors.protocolErrors.protocolOperationErrors.failedStartProtocol import FailedStartProtocol
         from classes.events.errors.protocolErrors.protocolOperationErrors.failedStopProtocol import FailedStopProtocol
         from classes.events.errors.protocolErrors.protocolOperationErrors.protocolConnectionLost import ProtocolConnectionLost
@@ -840,7 +1272,16 @@ class Protocol(MainClass):
             "failedStart": FailedStartProtocol,
             "failedStop": FailedStopProtocol,
             "failedSendValue": FailedSendProtocolValue,
-            "connectionLost": ProtocolConnectionLost
+            "connectionLost": ProtocolConnectionLost,
+            "searchStarted": ProtocolSearchStarted,
+            "searchStopped": ProtocolSearchStopped,
+            "newDeviceFound": ProtocolNewDeviceFound,
+            "newDeviceAccepted": ProtocolNewDeviceAccepted,
+            "newDeviceRefused": ProtocolNewDeviceRefused,
+            "failedStartSearch": FailedStartProtocolSearch,
+            "failedStopSearch": FailedStopProtocolSearch,
+            "failedAcceptNewDevice": FailedAcceptProtocolNewDevice,
+            "failedRefuseNewDevice": FailedRefuseProtocolNewDevice
         }
 
     def get_event_text(self, event: Event):
@@ -902,6 +1343,48 @@ class Protocol(MainClass):
                     bool (False if on_event failed)
         """
         event = self.get_event_classes()[operation](subEvent=subEvent, protocolAttributeName="protocolStatus", protocolOldValue=oldStatus, protocolNewValue=newStatus, sourceName=self.sourceName, readOnly=False)
+        event.set_target_from_instance(self)
+
+        return self.emit_event(event)
+
+    def emit_search_event(self, operation: str, subEvent: str = "", duration: float = 0):
+        """
+            method used for create an event about the search of new devices and emit it
+            (duration: written in the extraData of the event, in seconds. 0: nothing is written)
+
+                return:
+                    bool (False if on_event failed)
+        """
+        extraData = {}
+
+        if duration > 0:
+            extraData["searchDuration"] = duration
+
+        event = self.get_event_classes()[operation](subEvent=subEvent, extraData=extraData, protocolAttributeName="protocolIsSearching", protocolNewValue=str(self.protocolIsSearching), sourceName=self.sourceName, readOnly=False)
+        event.set_target_from_instance(self)
+
+        return self.emit_event(event)
+
+    def emit_new_device_event(self, operation: str, device: HomeAutomationDevice = None, subEvent: str = ""):
+        """
+            method used for create an event about a device found and emit it: its extraData contains its name, its class and its model, never its address
+
+                example of extraData:
+                    {"homeAutomationDeviceUuid": "...", "homeAutomationDeviceName": "pump", "homeAutomationDeviceClassName": "Relay", "homeAutomationDeviceManufacturer": "Aeotec", "homeAutomationDeviceModel": "ZW141"}
+
+                return:
+                    bool (False if on_event failed)
+        """
+        extraData = {}
+
+        if device is not None:
+            extraData["homeAutomationDeviceUuid"] = device.uuid
+            extraData["homeAutomationDeviceName"] = device.homeAutomationDeviceName
+            extraData["homeAutomationDeviceClassName"] = device.className
+            extraData["homeAutomationDeviceManufacturer"] = device.homeAutomationDeviceManufacturer
+            extraData["homeAutomationDeviceModel"] = device.homeAutomationDeviceModel
+
+        event = self.get_event_classes()[operation](subEvent=subEvent, extraData=extraData, sourceName=self.sourceName, readOnly=False)
         event.set_target_from_instance(self)
 
         return self.emit_event(event)

@@ -1,5 +1,6 @@
 """extra import"""
 import threading
+import time
 import unittest
 
 """core imports"""
@@ -17,6 +18,7 @@ class Test_protocolManager_f(ProtocolManagersTests, unittest.TestCase):
             test scenarios:
                 the user activates a protocol, turns on a light, then the program starts again
                 hardware which waits for the answer of the device before the end of an order
+                search of new devices: it stops alone, the device accepted is still here after a new start of the program
     """
 
     def create_protocols_storage(self):
@@ -59,3 +61,27 @@ class Test_protocolManager_f(ProtocolManagersTests, unittest.TestCase):
         assert self.manager.request_value(self.lamp.uuid, "brightness", 40) == protocolManager.wait_orders() == True
         assert self.lamp.get_value("brightness").homeAutomationDeviceValueConfirmed == 40
         assert self.get_protocol_events()[-1] == ("ProtocolValueSent", "")
+
+    def test_search_of_new_devices(self):
+        protocolManager = self.create_manager_with_protocol(protocolClass=SearchProtocol)
+        assert protocolManager.activate_protocol(self.protocol.uuid) == protocolManager.start_search(self.protocol.uuid, 0.3) == True
+
+        # the hardware finds two devices, in its own thread
+        for address in ["30", "31"]:
+            finder = threading.Thread(target=self.protocol.receive_new_device, args=(self.create_new_device(address),), daemon=True)
+            finder.start()
+            finder.join(10)
+
+        limit = time.monotonic() + 30
+        while "ProtocolSearchStopped" not in [type(event).__name__ for event in self.protocolEvents] and time.monotonic() < limit:
+            time.sleep(0.02)
+        assert (self.protocol.protocolIsSearching, self.protocol.calls) == (False, ["connect", "startSearch", "stopSearch"])
+        assert self.protocolEvents[-1].subEvent == "end of the duration"
+
+        # the user wants the first one, he can use it immediately
+        pump, neighbourRelay = protocolManager.get_new_devices()
+        assert protocolManager.accept_new_device(pump.uuid, {"homeAutomationDeviceName": "garden pump"}) == protocolManager.refuse_new_device(neighbourRelay.uuid) == True
+        assert self.manager.request_value(pump.uuid, "on", True) == protocolManager.wait_orders() == True
+        assert self.protocol.sentOrders == [("30", "", "on", True)]
+        assert protocolManager.stop_protocols() == self.manager.load_devices() == True
+        assert self.manager.get_device(pump.uuid).homeAutomationDeviceName == "garden pump"

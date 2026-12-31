@@ -24,6 +24,8 @@ class Test_protocol_u(CommonClassTests_u, ProtocolsTests, unittest.TestCase):
                 set_device_manager, disable
                 start, stop, lost connection, protocol which needs to be started again
                 get_devices, get_device
+                start_search, stop_search, end of the search
+                receive_new_device, accept_new_device, refuse_new_device
                 send_value, send_waiting_values
                 receive_value, receive_sign, lose_device
                 events and log
@@ -55,7 +57,7 @@ class Test_protocol_u(CommonClassTests_u, ProtocolsTests, unittest.TestCase):
             setattr(self.instance, name, "new")
             assert getattr(self.instance, name) == "new"
 
-        for name in ["protocolStatus", "protocolIsStarted", "protocolNeedsStart"]:
+        for name in ["protocolStatus", "protocolIsStarted", "protocolNeedsStart", "protocolIsSearching"]:
             with self.assertRaises(PermissionError):
                 setattr(self.instance, name, True)
 
@@ -317,6 +319,180 @@ class Test_protocol_u(CommonClassTests_u, ProtocolsTests, unittest.TestCase):
     def test_stopped_protocol_hears_nothing(self):
         protocol = self.create_protocol()
         assert protocol.receive_value(LAMP_ADDRESS, "brightness", 30) == protocol.receive_sign(LAMP_ADDRESS) == protocol.lose_device(LAMP_ADDRESS) == protocol.lose_connection() == False
+
+    def test_search_refused(self):
+        protocol = self.create_started_protocol()
+        assert protocol.can_search() == protocol.start_search() == Protocol().execute_start_search(60) == False
+        assert self.get_protocol_events() == [("FailedStartProtocolSearch", "search not available")]
+        # there is nothing to stop in the mother
+        assert Protocol().execute_stop_search() is None
+
+        protocol = self.create_protocol(SearchProtocol)
+        assert (protocol.can_search(), protocol.start_search()) == (True, False)
+        assert self.get_protocol_events() == [("FailedStartProtocolSearch", "protocol not started")]
+        assert protocol.start() == True
+        self.protocolEvents.clear()
+
+        for duration in [0, -1, 601, "60", True, None]:
+            assert protocol.start_search(duration) == False
+            assert self.get_protocol_events() == [("FailedStartProtocolSearch", "duration not conform")]
+
+        for answer, reason in [(False, "search not started"), (OSError("COM3"), "OSError")]:
+            protocol.searchAnswer = answer
+            protocol.calls.clear()
+            assert protocol.start_search() == protocol.protocolIsSearching == False
+            assert (protocol.calls, self.get_protocol_events()) == (["startSearch", "stopSearch"], [("FailedStartProtocolSearch", reason)])
+
+        protocol.lock()
+        assert protocol.start_search() == protocol.stop_search() == False
+        assert self.get_protocol_events() == []
+
+    def test_start_and_stop_search(self):
+        protocol = self.create_started_protocol(SearchProtocol)
+        assert protocol.stop_search() == False
+        assert protocol.start_search(30) == protocol.protocolIsSearching == True
+        event = self.protocolEvents[0]
+        assert (event.extraData, event.protocolAttributeName, event.protocolNewValue) == ({"searchDuration": 30}, "protocolIsSearching", "True")
+        assert protocol.start_search() == False
+        assert self.get_protocol_events() == [("ProtocolSearchStarted", ""), ("FailedStartProtocolSearch", "search already started")]
+        assert (protocol._searchTimer.daemon, protocol._searchTimer.interval) == (True, 30)
+
+        # the hardware still searches: the user knows it and can stop it again
+        protocol.searchAnswer = OSError("COM3")
+        assert protocol.stop_search() == False
+        assert (protocol.protocolIsSearching, self.get_protocol_events()) == (True, [("FailedStopProtocolSearch", "OSError")])
+        protocol.searchAnswer = True
+        assert protocol.stop_search() == True
+        assert (protocol.protocolIsSearching, protocol._searchTimer, self.get_protocol_events()) == (False, None, [("ProtocolSearchStopped", "")])
+
+    def test_end_of_the_search(self):
+        protocol = self.create_started_protocol(SearchProtocol)
+        assert protocol.start_search() == True
+        oldNumber = protocol._searchNumber
+        assert protocol.stop_search() == protocol.start_search() == True
+        self.protocolEvents.clear()
+
+        # the end of an old search never stops the new one
+        protocol.end_search(oldNumber)
+        assert protocol.protocolIsSearching == True
+        protocol.end_search(protocol._searchNumber)
+        assert (protocol.protocolIsSearching, self.get_protocol_events()) == (False, [("ProtocolSearchStopped", "end of the duration")])
+
+    def test_search_and_connection(self):
+        protocol = self.create_started_protocol(SearchProtocol)
+        assert protocol.start_search() == protocol.receive_new_device(self.create_new_device()) == True
+        self.protocolEvents.clear()
+        protocol.calls.clear()
+
+        # connection lost: there is nothing to stop, and the devices found still wait
+        assert protocol.lose_connection("unplugged") == True
+        assert (protocol.protocolIsSearching, protocol.calls, len(protocol.get_new_devices())) == (False, [], 1)
+        assert self.get_protocol_events() == [("ProtocolSearchStopped", "connection lost"), ("ProtocolConnectionLost", "unplugged")]
+
+        assert protocol.start() == protocol.start_search() == True
+        self.protocolEvents.clear()
+        protocol.calls.clear()
+        assert protocol.stop() == True
+        assert (protocol.protocolIsSearching, protocol.calls, protocol.get_new_devices()) == (False, ["stopSearch", "disconnect"], [])
+        assert self.get_protocol_events() == [("ProtocolSearchStopped", "protocol stopped"), ("ProtocolStopped", "")]
+
+    def test_search_stopped_during_its_start(self):
+        protocol = self.create_started_protocol(SearchProtocol)
+
+        def stop_during_the_start(duration):
+            return protocol.stop_search()
+
+        with mock.patch.object(SearchProtocol, "execute_start_search", side_effect=stop_during_the_start):
+            assert protocol.start_search() == protocol.protocolIsSearching == False
+        assert self.get_protocol_events() == [("ProtocolSearchStopped", ""), ("FailedStartProtocolSearch", "search stopped")]
+        assert protocol.calls == ["stopSearch", "stopSearch"]
+
+        # another search starts at the same time: it is not stopped
+        def start_another_search(duration):
+            protocol._searchNumber += 1
+            return True
+
+        protocol.calls.clear()
+        with mock.patch.object(SearchProtocol, "execute_start_search", side_effect=start_another_search):
+            assert protocol.start_search() == False
+        assert (protocol.protocolIsSearching, protocol.calls) == (True, [])
+
+        # connection lost during the stop: there is no search anymore
+        def lose_and_fail():
+            assert protocol.lose_connection() == True
+            raise OSError("COM3")
+
+        with mock.patch.object(SearchProtocol, "execute_stop_search", side_effect=lose_and_fail):
+            assert protocol.stop_search() == protocol.protocolIsSearching == False
+
+    def test_receive_new_device(self):
+        protocol = self.create_started_protocol()
+        device = self.create_new_device()
+        assert protocol.receive_new_device(device) == True
+        assert (protocol.get_new_devices(), protocol.get_new_device(device.uuid), device.homeAutomationDeviceProtocolName) == ([device], device, "zwave")
+        assert (protocol.get_new_device("unknown"), protocol.get_new_device(1)) == (None, None)
+        assert self.protocolEvents[0].extraData == {"homeAutomationDeviceUuid": device.uuid, "homeAutomationDeviceName": "new relay", "homeAutomationDeviceClassName": "Relay", "homeAutomationDeviceManufacturer": "Aeotec", "homeAutomationDeviceModel": "ZW141"}
+        assert self.get_protocol_events() == [("ProtocolNewDeviceFound", "")]
+        # it is not a device of the user yet
+        assert protocol.get_device("30") is None
+
+        # already found, already known, not conform, locked, of another protocol
+        lockedDevice = self.create_new_device("31")
+        lockedDevice.lock()
+        badDevice = self.create_new_device("32")
+        badDevice._homeAutomationDeviceName = 1
+        for refusedDevice in [self.create_new_device(), self.create_new_device(LAMP_ADDRESS), self.create_new_device(""), "bad", lockedDevice, badDevice, Relay(homeAutomationDeviceProtocolName="wifi", homeAutomationDeviceAddress="33", readOnly=False)]:
+            assert protocol.receive_new_device(refusedDevice) == False
+
+        with mock.patch("classes.homeAutomation.protocols.protocol.PROTOCOL_MAX_NEW_DEVICES", 1):
+            assert protocol.receive_new_device(self.create_new_device("34")) == False
+        assert protocol.stop() == True
+        assert protocol.receive_new_device(self.create_new_device("35")) == False
+
+    def test_accept_new_device(self):
+        protocol = self.create_started_protocol()
+        device = self.create_new_device()
+        assert protocol.receive_new_device(device) == True
+        self.protocolEvents.clear()
+
+        for updateData, reason in [({"homeAutomationDeviceName": 1}, "TypeError"), ({"unknown": 1}, "value not conform"), ({"homeAutomationDeviceName": "pump", "homeAutomationDeviceAddress": "31"}, "address changed"), ({"homeAutomationDeviceProtocolName": "wifi"}, "address changed")]:
+            assert protocol.accept_new_device(device.uuid, updateData) == False
+            assert (device.homeAutomationDeviceName, device.homeAutomationDeviceAddress, protocol.get_new_devices()) == ("new relay", "30", [device])
+            assert self.get_protocol_events() == [("FailedAcceptProtocolNewDevice", reason)]
+
+        with mock.patch.object(self.manager, "add_device", return_value=False):
+            assert protocol.accept_new_device(device.uuid) == False
+        assert protocol.accept_new_device("unknown") == False
+        assert self.get_protocol_events() == [("FailedAcceptProtocolNewDevice", "device refused by the manager"), ("FailedAcceptProtocolNewDevice", "device unknown")]
+
+        # a second thread accepts it at the same time
+        realAdd = self.manager.add_device
+
+        def accept_again(addedDevice):
+            assert protocol.accept_new_device(device.uuid, {"homeAutomationDeviceName": "other"}) == protocol.refuse_new_device(device.uuid) == False
+            return realAdd(addedDevice)
+
+        with mock.patch.object(self.manager, "add_device", side_effect=accept_again):
+            assert protocol.accept_new_device(device.uuid, {"homeAutomationDeviceName": "garden pump"}) == True
+        assert self.get_protocol_events() == [("FailedAcceptProtocolNewDevice", "device already accepted"), ("FailedRefuseProtocolNewDevice", "device unknown"), ("ProtocolNewDeviceAccepted", "")]
+        assert (protocol.get_device("30"), device.homeAutomationDeviceName, device.homeAutomationDeviceIsReachable, protocol.get_new_devices()) == (device, "garden pump", True, [])
+        assert protocol.receive_new_device(self.create_new_device()) == False
+
+        protocol.lock()
+        assert protocol.accept_new_device(device.uuid) == False
+
+    def test_refuse_new_device(self):
+        protocol = self.create_started_protocol(SearchProtocol)
+        device = self.create_new_device()
+        assert protocol.receive_new_device(device) == protocol.refuse_new_device(device.uuid) == True
+        assert protocol.refuse_new_device(device.uuid) == False
+        assert self.get_protocol_events() == [("ProtocolNewDeviceFound", ""), ("ProtocolNewDeviceRefused", ""), ("FailedRefuseProtocolNewDevice", "device unknown")]
+
+        # it comes back only with a new search
+        assert protocol.receive_new_device(self.create_new_device()) == False
+        assert protocol.start_search() == protocol.receive_new_device(self.create_new_device()) == True
+        protocol.lock()
+        assert protocol.refuse_new_device(device.uuid) == False
 
     def test_events_and_log(self):
         protocol = self.create_started_protocol()

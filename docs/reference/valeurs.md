@@ -893,6 +893,13 @@ PROTOCOL_MAX_RETRY_INTERVAL = 300.0
 
 # number of failed tries before the alert: a USB key plugged again quickly is not signaled
 PROTOCOL_ALERT_ATTEMPTS = 3
+
+# search of new devices, durations in seconds: the normal one and the longest one (during a search, a network can accept any device)
+PROTOCOL_SEARCH_DURATION = 60.0
+PROTOCOL_MAX_SEARCH_DURATION = 600.0
+
+# maximum number of new devices which wait for the choice of the user, for each protocol
+PROTOCOL_MAX_NEW_DEVICES = 100
 ```
 
 ## scenario values

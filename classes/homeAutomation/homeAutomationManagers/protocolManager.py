@@ -4,6 +4,7 @@ import time
 
 """core imports"""
 from globalValues import PROTOCOL_CONNECTION_LOST
+from globalValues import PROTOCOL_SEARCH_DURATION
 from globalValues import PROTOCOL_STOPPED
 from classes.homeAutomation.homeAutomationManagers.homeAutomationDeviceManager import HomeAutomationDeviceManager
 from classes.homeAutomation.homeAutomationManagers.homeAutomationManager import *
@@ -44,6 +45,10 @@ class ProtocolManager(HomeAutomationManager):
                 protocolManager.start_protocols()
                 protocolManager.activate_protocol(protocolManager.get_protocol_by_name("garden").uuid)      -> asked by the user
                 deviceManager.request_value(lamp.uuid, "on", True)      -> sent by the protocol of the lamp
+
+                protocolManager.start_search(protocolManager.get_protocol_by_name("garden").uuid)      -> search of new devices
+                newDevice = protocolManager.get_new_devices()[0]
+                protocolManager.accept_new_device(newDevice.uuid, {"homeAutomationDeviceName": "garden pump", "homeAutomationDevicePlaceId": garden.placeId})
 
             security:
                 the settings of a protocol can contain the keys of its network: they are never in the log, in an event or in an error
@@ -164,6 +169,16 @@ class ProtocolManager(HomeAutomationManager):
                     stop_protocol: method used for stop a protocol until the next start: the choice of the user does not change, see disable_protocol (return: bool (False if the protocol is unknown or not started, or if its hardware can not be closed))
                     stop_protocols: method used at the end of the program for close the hardware of all the protocols (return: bool (False if at least one protocol is not stopped))
                     release_protocol: method used by the methods which need a stopped protocol: it is stopped if it is not already (return: bool (True if the protocol is stopped))
+
+                new devices methods:
+                    start_search: method used for search the new devices of a protocol, the search stops alone at the end of the duration (return: bool (False if the protocol is unknown or not started, or if it can not search))
+                    stop_search: method used for stop the search of a protocol before the end of its duration (return: bool (False if the protocol is unknown, if it does not search, or if its hardware still searches))
+                    get_searching_protocols: method used for get the protocols which search new devices now, in the order of the alphabet (return: list(Protocol))
+                    get_new_devices: method used for get the devices found by all the protocols, which wait for the choice of the user (return: list(HomeAutomationDevice))
+                    get_new_device_protocol: method used for get the protocol which found a new device (return: Protocol (None if no protocol found this device))
+                    accept_new_device: method used when the user wants a device found: it receives its name, its place... then it joins the devices (return: bool (False if the device is unknown, if a value is bad, or if the device can not be saved: it still waits))
+                    refuse_new_device: method used when the user does not want a device found: it is not given anymore until the next search (return: bool (False if the device is unknown))
+                    search_new_device_protocol: method used by accept_new_device and refuse_new_device: a device not found is an event (return: Protocol (None if the manager is locked or if no protocol found this device))
 
                 orders methods:
                     treat_event: method used for give an event of the HomeAutomationDeviceManager to the protocols: a content asked is sent to its device (return: bool (True if the event is an order and if its protocol will send it))
@@ -735,6 +750,124 @@ class ProtocolManager(HomeAutomationManager):
                     bool (True if the protocol is stopped)
         """
         return (protocol.protocolStatus == PROTOCOL_STOPPED and protocol.protocolNeedsStart == False) or protocol.stop()
+
+    """new devices methods"""
+    def start_search(self, protocolUuid: str, duration: float = PROTOCOL_SEARCH_DURATION):
+        """
+            method used for search the new devices of a protocol, the search stops alone at the end of the duration
+            (duration: in seconds)
+
+                return:
+                    bool (False if the protocol is unknown or not started, or if it can not search)
+        """
+        success = False
+        protocol = self.search_protocol(protocolUuid)
+
+        if protocol is not None:
+            success = protocol.start_search(duration)
+
+        return success
+
+    def stop_search(self, protocolUuid: str):
+        """
+            method used for stop the search of a protocol before the end of its duration
+
+                return:
+                    bool (False if the protocol is unknown, if it does not search, or if its hardware still searches)
+        """
+        success = False
+        protocol = self.search_protocol(protocolUuid)
+
+        if protocol is not None:
+            success = protocol.stop_search()
+
+        return success
+
+    def get_searching_protocols(self):
+        """
+            method used for get the protocols which search new devices now, in the order of the alphabet
+
+                return:
+                    list(Protocol)
+        """
+        return [protocol for protocol in self.get_protocols() if protocol.protocolIsSearching]
+
+    def get_new_devices(self):
+        """
+            method used for get the devices found by all the protocols, which wait for the choice of the user
+
+                return:
+                    list(HomeAutomationDevice)
+        """
+        devices = []
+
+        for protocol in self.get_protocols():
+            devices = devices + protocol.get_new_devices()
+
+        return devices
+
+    def get_new_device_protocol(self, deviceUuid: str):
+        """
+            method used for get the protocol which found a new device
+
+                return:
+                    Protocol (None if no protocol found this device)
+        """
+        foundProtocol = None
+
+        for protocol in self.get_protocols():
+            if protocol.get_new_device(deviceUuid) is not None:
+                foundProtocol = protocol
+                break
+
+        return foundProtocol
+
+    def accept_new_device(self, deviceUuid: str, updateData: dict = None):
+        """
+            method used when the user wants a device found: it receives its name, its place... then it joins the devices
+
+                return:
+                    bool (False if the device is unknown, if a value is bad, or if the device can not be saved: it still waits)
+        """
+        success = False
+        protocol = self.search_new_device_protocol(deviceUuid)
+
+        if protocol is not None:
+            success = protocol.accept_new_device(deviceUuid, updateData)
+
+        return success
+
+    def refuse_new_device(self, deviceUuid: str):
+        """
+            method used when the user does not want a device found: it is not given anymore until the next search
+
+                return:
+                    bool (False if the device is unknown)
+        """
+        success = False
+        protocol = self.search_new_device_protocol(deviceUuid)
+
+        if protocol is not None:
+            success = protocol.refuse_new_device(deviceUuid)
+
+        return success
+
+    def search_new_device_protocol(self, deviceUuid: str):
+        """
+            method used by accept_new_device and refuse_new_device: a device not found is an event
+
+                return:
+                    Protocol (None if the manager is locked or if no protocol found this device)
+        """
+        protocol = None
+
+        if self.readOnly == False:
+            protocol = self.get_new_device_protocol(deviceUuid)
+
+            if protocol is None:
+                self.emit_protocol_event("notFound", None, "no protocol found this new device")
+
+        return protocol
 
     """orders methods"""
     def treat_event(self, event: Event):
