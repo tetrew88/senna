@@ -116,7 +116,7 @@ class ScenarioExecuted(ScenarioOperationEvent):
 
                 scenario information:
                     scenarioOperation: operation performed on the scenario (str: end)
-                    scenarioDuration: duration of the action, in seconds (float)
+                    scenarioDuration: duration of the execution, in seconds (float)
 
                 extra:
                     description: description of the element (str)

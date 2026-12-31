@@ -31,3 +31,28 @@ SCENARIO_FAILURE_ORDER_REFUSED = "orderRefused"
 SCENARIO_FAILURE_SCENARIO_NOT_FOUND = "scenarioNotFound"
 SCENARIO_FAILURE_SCENARIO_NOT_LAUNCHED = "scenarioNotLaunched"
 SCENARIO_FAILURE_SCENARIO_FAILED = "scenarioFailed"
+
+# problems of a scenario, signaled by its monitor
+# blocked: its execution never ends, failed: its last executions have all failed
+SCENARIO_BLOCKED_PROBLEM = "blocked"
+SCENARIO_FAILED_PROBLEM = "failed"
+SCENARIO_PROBLEMS = [SCENARIO_BLOCKED_PROBLEM, SCENARIO_FAILED_PROBLEM]
+
+# duration (in seconds) of an execution from which it is blocked, the waits of the scenario are added to it: 5 minutes
+SCENARIO_BLOCKED_DURATION = 300
+
+# number of failures, one after the other, from which the monitor signals them: one failure alone is already signaled by the manager
+SCENARIO_MAXIMUM_FAILURES = 3
+
+# comparisons of the content of a device, used by the triggers and by the conditions
+# any: all the new contents are accepted (only for a trigger), lower and higher: only for the numbers
+SCENARIO_COMPARISON_ANY = "any"
+SCENARIO_COMPARISON_EQUAL = "equal"
+SCENARIO_COMPARISON_DIFFERENT = "different"
+SCENARIO_COMPARISON_LOWER = "lower"
+SCENARIO_COMPARISON_HIGHER = "higher"
+SCENARIO_COMPARISONS = [SCENARIO_COMPARISON_ANY, SCENARIO_COMPARISON_EQUAL, SCENARIO_COMPARISON_DIFFERENT, SCENARIO_COMPARISON_LOWER, SCENARIO_COMPARISON_HIGHER]
+SCENARIO_CONDITION_COMPARISONS = [SCENARIO_COMPARISON_EQUAL, SCENARIO_COMPARISON_DIFFERENT, SCENARIO_COMPARISON_LOWER, SCENARIO_COMPARISON_HIGHER]
+
+# days of the week, used by the conditions: 0 is monday, 6 is sunday
+SCENARIO_WEEK_DAYS = [0, 1, 2, 3, 4, 5, 6]

@@ -2,7 +2,7 @@
 import unittest
 
 """core imports"""
-from classes.homeAutomation.scenarios.scenario import Scenario
+from classes.scenarios.scenario import Scenario
 from classes.homeAutomation.scenarios.scenarioActions.deviceScenarioAction import *
 from tests.commons.commonClassTests_u import *
 from tests.commons.testHelpers.testDevices import *
@@ -153,23 +153,23 @@ class Test_deviceScenarioAction_u(DevicesTests, CommonClassTests_u, unittest.Tes
         manager = self.create_domicile()
         value = self.lamp.get_value("brightness")
 
-        assert self.instance.execute(self.scenario, manager) == []
+        assert self.instance.execute(self.scenario, {HOME_AUTOMATION_DEVICE_MANAGER: manager}) == []
         assert value.homeAutomationDeviceValueRequested == 20
 
         self.instance.deviceScenarioActionValueContent = 500
-        assert self.instance.execute(self.scenario, manager) == [{"deviceUuid": self.lamp.uuid, "reason": "orderRefused"}]
+        assert self.instance.execute(self.scenario, {HOME_AUTOMATION_DEVICE_MANAGER: manager}) == [{"targetUuid": self.lamp.uuid, "reason": "orderRefused"}]
 
         manager.set_device_unreachable(self.lamp.uuid)
-        assert self.instance.execute(self.scenario, manager) == [{"deviceUuid": self.lamp.uuid, "reason": "deviceNotReachable"}]
+        assert self.instance.execute(self.scenario, {HOME_AUTOMATION_DEVICE_MANAGER: manager}) == [{"targetUuid": self.lamp.uuid, "reason": "deviceNotReachable"}]
 
         self.instance.deviceScenarioActionTargetId = "garage"
-        assert self.instance.execute(self.scenario, manager) == [{"deviceUuid": "", "reason": "deviceNotFound"}]
-        assert self.instance.execute(self.scenario, None) == [{"deviceUuid": "", "reason": "noDeviceManager"}]
+        assert self.instance.execute(self.scenario, {HOME_AUTOMATION_DEVICE_MANAGER: manager}) == [{"targetUuid": "", "reason": "deviceNotFound"}]
+        assert self.instance.execute(self.scenario, {}) == [{"targetUuid": "", "reason": "noDeviceManager"}]
 
     def test_execute_stopped(self):
         manager = self.create_domicile()
         self.scenario.get_stop_event().set()
-        assert self.instance.execute(self.scenario, manager) == []
+        assert self.instance.execute(self.scenario, {HOME_AUTOMATION_DEVICE_MANAGER: manager}) == []
         assert self.lamp.get_value("brightness").homeAutomationDeviceValueRequested is None
 
     def test_update(self):

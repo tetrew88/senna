@@ -3,7 +3,7 @@ import unittest
 
 """core imports"""
 from classes.events.errors.toolErrors.scenarioToolErrors.scenarioToolError import *
-from classes.tools.homeAutomationTools.scenarioTool import *
+from classes.tools.scenarioTools.scenarioTool import *
 from tests.commons.commonTargetEventTests_s import *
 
 class Test_scenarioToolError_s(CommonTargetEventTests_s, unittest.TestCase):

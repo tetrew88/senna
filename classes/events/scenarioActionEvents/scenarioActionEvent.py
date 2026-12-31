@@ -4,7 +4,7 @@ from datetime import datetime
 
 """core imports"""
 from classes.events.classEvents.classEvent import *
-from classes.homeAutomation.scenarios.scenarioActions.scenarioAction import *
+from classes.scenarios.scenarioActions.scenarioAction import *
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of scenario action event"

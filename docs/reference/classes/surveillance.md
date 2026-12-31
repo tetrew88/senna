@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`Monitor`](#monitor) · [`DomicileMonitor`](#domicilemonitor) · [`EventMonitor`](#eventmonitor) · [`HomeAutomationDeviceMonitor`](#homeautomationdevicemonitor) · [`ModMonitor`](#modmonitor) · [`NetworkMonitor`](#networkmonitor) · [`ProcessMonitor`](#processmonitor) · [`ProgrammedTaskMonitor`](#programmedtaskmonitor) · [`SystemMonitor`](#systemmonitor) · [`UserMonitor`](#usermonitor) · [`ApplicationMonitor`](#applicationmonitor)
+Classes de cette page : [`Monitor`](#monitor) · [`DomicileMonitor`](#domicilemonitor) · [`EventMonitor`](#eventmonitor) · [`HomeAutomationDeviceMonitor`](#homeautomationdevicemonitor) · [`ModMonitor`](#modmonitor) · [`NetworkMonitor`](#networkmonitor) · [`PlaceMonitor`](#placemonitor) · [`ProcessMonitor`](#processmonitor) · [`ProgrammedTaskMonitor`](#programmedtaskmonitor) · [`ScenarioMonitor`](#scenariomonitor) · [`SystemMonitor`](#systemmonitor) · [`UserMonitor`](#usermonitor) · [`ApplicationMonitor`](#applicationmonitor)
 
 ## Monitor
 
@@ -1361,6 +1361,202 @@ Renvoie : bool
 
 **Méthodes de ses mères réécrites par cette classe** : `stop`, `run_checks`, `execute_check`, `get_event_classes`, `get_event_text`, `get_event_log_level`, `update`, `to_dict`, `from_dict`
 
+## PlaceMonitor
+
+Fichier : [`classes/monitors/placeMonitor.py`](../../../classes/monitors/placeMonitor.py) · Hérite de : `Monitor`
+
+```text
+class which watches the rooms and the exteriors and signals the changes of their temperature, of their humidity, of their detections...
+(it only signals: the values are calculated from the sensors by PlaceTool, and never written in the places)
+
+    example:
+        class MyMonitor(PlaceMonitor):
+            def on_event(self, event):
+                if isinstance(event, PlaceMeasureChanged) and event.placeAttributeName == MEASURE_SENSOR_TEMPERATURE:
+                    print(event.targetPlaceName, event.placeOldValue, event.placeNewValue, event.extraData["unit"])
+
+        monitor = MyMonitor(monitorName="places", readOnly=False)
+        monitor.set_domicile_manager(domicileManager)
+        monitor.set_device_manager(deviceManager)
+        monitor.start()
+
+        in the on_event of the device manager, for not wait for the next check:
+            monitor.request_check()
+```
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `domicileManager` | non | manager of the domiciles whose places are watched, see set\_domicile\_manager (DomicileManager (None: nothing is watched)) |
+| `deviceManager` | non | manager of the sensors, see set\_device\_manager (HomeAutomationDeviceManager (None: nothing is watched)) |
+| `monitorSensorCount` | non | number of sensors in the watched places (the silent ones too), seen at the last check (int) |
+| `monitorPlaceCount` | non | number of watched places (rooms and exteriors), seen at the last check (int) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `set_domicile_manager`
+
+```python
+set_domicile_manager(domicileManager: DomicileManager)
+```
+
+```text
+give the manager of the domiciles whose places are watched, the monitor only reads them
+```
+
+Renvoie : bool (False if the monitor is locked, or if the value is not a manager)
+
+#### `set_device_manager`
+
+```python
+set_device_manager(deviceManager: HomeAutomationDeviceManager)
+```
+
+```text
+give the manager of the sensors, the monitor only reads them
+```
+
+Renvoie : bool (False if the monitor is locked, or if the value is not a manager)
+
+#### `forget_checks`
+
+```python
+forget_checks()
+```
+
+```text
+forget the previous checks: the next one learns the places again, without signal them
+```
+
+Renvoie : None
+
+#### `get_watched_places`
+
+```python
+get_watched_places()
+```
+
+```text
+get the places seen at the last check
+```
+
+Renvoie : list(Place)
+
+#### `get_place_measures`
+
+```python
+get_place_measures(placeId: str)
+```
+
+```text
+get the measures of a place at the last check
+(for the values of now: HomeAutomationDeviceManager.get_place_measures)
+```
+
+Renvoie : dict (see PlaceTool.get\_place\_measures, {} if the place is not watched)
+
+#### `get_place_detections`
+
+```python
+get_place_detections(placeId: str)
+```
+
+```text
+get the detections of a place at the last check
+(for the values of now: HomeAutomationDeviceManager.get_place_detections)
+```
+
+Renvoie : dict (see PlaceTool.get\_place\_detections, {} if the place is not watched)
+
+#### `get_measure_step`
+
+```python
+get_measure_step(place: Place, measureType: str)
+```
+
+```text
+get the change of a measure which deserves an event, written again by a mod
+(the change is counted since the last event: a slow change is signaled too)
+```
+
+Renvoie : int or float (0: each change)
+
+#### `request_check`
+
+```python
+request_check()
+```
+
+```text
+ask a check now to the started monitor, without waiting for it: it can be called by the on_event of a manager
+```
+
+Renvoie : bool (False if the monitor is not started)
+
+#### `read_places`
+
+```python
+read_places()
+```
+
+```text
+method used by execute_check for update the list of the watched places: the new ones are added and the removed ones are forgotten
+```
+
+Renvoie : bool (False if they can not be read: the last known ones are kept)
+
+#### `check_place`
+
+```python
+check_place(watched: dict, devices: list)
+```
+
+```text
+method used by execute_check for calculate the values of a place, then signal the changes
+```
+
+Renvoie : None
+
+#### `signal_measures`
+
+```python
+signal_measures(watched: dict)
+```
+
+```text
+method used by check_place for signal the measures which changed and the ones which are unknown now
+```
+
+Renvoie : None
+
+#### `signal_detections`
+
+```python
+signal_detections(watched: dict)
+```
+
+```text
+method used by check_place for signal the detections which start, which end and the ones which are unknown now
+```
+
+Renvoie : None
+
+#### `emit_place_event`
+
+```python
+emit_place_event(eventClass: type, place: Place, attributeName: str, oldValue, newValue, extraData: dict)
+```
+
+```text
+create an event about a place and emit it
+(attributeName: type of the measure or of the detection, None for an unknown value)
+```
+
+Renvoie : bool
+
+**Méthodes de ses mères réécrites par cette classe** : `run_checks`, `stop`, `execute_check`, `get_event_classes`, `get_event_text`
+
 ## ProcessMonitor
 
 Fichier : [`classes/monitors/processMonitor.py`](../../../classes/monitors/processMonitor.py) · Hérite de : `Monitor`
@@ -1702,6 +1898,121 @@ emit_programmed_task_event(eventClass, programmedTask: ProgrammedTask, subEvent:
 
 ```text
 create an event about a task and emit it
+```
+
+Renvoie : bool
+
+**Méthodes de ses mères réécrites par cette classe** : `execute_check`, `get_event_classes`, `get_event_text`, `get_event_log_level`
+
+## ScenarioMonitor
+
+Fichier : [`classes/monitors/scenarioMonitor.py`](../../../classes/monitors/scenarioMonitor.py) · Hérite de : `Monitor`
+
+```text
+class which watches the scenarios of a ScenarioManager and signals those which are blocked, or which fail each time
+(it only signals: it never launches, stops or changes a scenario, the program or the user decides)
+```
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `scenarioManager` | non | manager of the watched scenarios, see set\_scenario\_manager (ScenarioManager (None: nothing is watched)) |
+| `monitorScenarioCount` | non | number of watched scenarios, seen at the last check (int) |
+| `monitorProblemCount` | non | number of scenarios which have a problem, seen at the last check (int) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `set_scenario_manager`
+
+```python
+set_scenario_manager(scenarioManager: ScenarioManager)
+```
+
+```text
+give the manager of the scenarios to watch, the monitor only reads them
+```
+
+Renvoie : bool (False if the monitor is locked, or if the value is not a manager)
+
+#### `forget_checks`
+
+```python
+forget_checks()
+```
+
+```text
+forget the previous checks: the problems are signaled again
+```
+
+Renvoie : None
+
+#### `get_problems`
+
+```python
+get_problems()
+```
+
+```text
+get the scenarios which had a problem at the last check
+```
+
+Renvoie : dict ({uuid of the scenario: problem, see SCENARIO\_PROBLEMS})
+
+#### `get_maximum_duration`
+
+```python
+get_maximum_duration(scenario: Scenario)
+```
+
+```text
+get the duration from which a scenario is blocked: its waits, and those of the scenarios that it launches, are added to the limit
+(written again by a program which has long actions)
+
+    example:
+        def get_maximum_duration(self, scenario):
+            duration = ScenarioMonitor.get_maximum_duration(self, scenario)
+
+            if scenario.scenarioName == "water the garden":
+                duration = duration + 3600
+
+            return duration
+```
+
+Renvoie : int or float (in seconds)
+
+#### `get_problem`
+
+```python
+get_problem(scenario: Scenario)
+```
+
+```text
+method used by execute_check for get the problem of a scenario
+```
+
+Renvoie : str (see SCENARIO\_PROBLEMS, "" if all is good)
+
+#### `signal_problem`
+
+```python
+signal_problem(scenario: Scenario, problem: str)
+```
+
+```text
+method used by execute_check for signal the start of a problem
+```
+
+Renvoie : bool
+
+#### `emit_scenario_event`
+
+```python
+emit_scenario_event(eventClass, scenario: Scenario, **values)
+```
+
+```text
+create an event about a scenario and emit it
 ```
 
 Renvoie : bool

@@ -37,6 +37,7 @@ from classes.mods.mod import Mod
 from classes.mods.modManager import ModManager
 from classes.monitors.applicationMonitor import ApplicationMonitor
 from classes.monitors.domicileMonitor import DomicileMonitor
+from classes.monitors.placeMonitor import PlaceMonitor
 from classes.monitors.eventMonitor import EventMonitor
 from classes.monitors.homeAutomationDeviceMonitor import HomeAutomationDeviceMonitor
 from classes.monitors.modMonitor import ModMonitor
@@ -44,6 +45,7 @@ from classes.monitors.monitor import Monitor
 from classes.monitors.networkMonitor import NetworkMonitor
 from classes.monitors.processMonitor import ProcessMonitor
 from classes.monitors.programmedTaskMonitor import ProgrammedTaskMonitor
+from classes.monitors.scenarioMonitor import ScenarioMonitor
 from classes.monitors.systemMonitor import SystemMonitor
 from classes.monitors.userMonitor import UserMonitor
 from classes.networks.hosts.externalHost import ExternalHost
@@ -52,14 +54,19 @@ from classes.networks.networkClient import NetworkClient
 from classes.networks.networkServer import NetworkServer
 from classes.networks.hosts.sennaHost import SennaHost
 from classes.networks.serverClient import ServerClient
-from classes.homeAutomation.scenarios.scenario import Scenario
+from classes.scenarios.scenario import Scenario
 from classes.homeAutomation.scenarios.scenarioActions.deviceScenarioAction import DeviceScenarioAction
-from classes.homeAutomation.scenarios.scenarioActions.scenarioAction import ScenarioAction
-from classes.homeAutomation.scenarios.scenarioActions.waitScenarioAction import WaitScenarioAction
+from classes.scenarios.scenarioActions.scenarioAction import ScenarioAction
+from classes.scenarios.scenarioActions.waitScenarioAction import WaitScenarioAction
+from classes.homeAutomation.scenarios.scenarioConditions.deviceScenarioCondition import DeviceScenarioCondition
+from classes.scenarios.scenarioConditions.scenarioCondition import ScenarioCondition
+from classes.homeAutomation.scenarios.scenarioTriggers.deviceScenarioTrigger import DeviceScenarioTrigger
+from classes.scenarios.scenarioTriggers.scenarioTrigger import ScenarioTrigger
 from classes.programmedTasks.dailyProgrammedTask import DailyProgrammedTask
 from classes.programmedTasks.programmedTask import ProgrammedTask
 from classes.programmedTasks.programmedTaskManager import ProgrammedTaskManager
 from classes.registries.classRegistry import ClassRegistry
+from classes.storages.elementManager import ElementManager
 from classes.storages.elementStorage import ElementStorage
 from classes.storages.encryptedElementStorage import EncryptedElementStorage
 from classes.systems.system import System
@@ -665,6 +672,70 @@ class ScenarioActionTarget(MainClassTarget):
         yield DeviceScenarioAction(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, deviceScenarioActionValueKey="code", deviceScenarioActionValueContent="compte-secret")
 
 
+class ScenarioTriggerTarget(MainClassTarget):
+    """
+        target: a trigger of a scenario, mother of all the triggers
+    """
+    targetClass = ScenarioTrigger
+    setTargetMethods = ["set_target_from_instance", "set_target_from_scenarioTrigger"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetScenarioTriggerName": "scenarioTriggerName"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetScenarioTriggerName": ""
+    }
+    corruptedAttributes = ["_id", "_scenarioTriggerName"]
+
+    def build_source(self):
+        return ScenarioTrigger(**SOURCE_VALUES, scenarioTriggerName="motion in the kitchen")
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), Scenario(id=666), Event(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        # the trigger is read from its scenario, after a save and a load
+        scenario = Scenario(scenarioTriggers=[DeviceScenarioTrigger(scenarioTriggerName="door")])
+        loadedScenario = Scenario.__init_from_bytes__(scenario.to_bytes())
+        yield "trigger of a loaded scenario", loadedScenario.scenarioTriggers[0], {"targetClassName": "DeviceScenarioTrigger", "targetScenarioTriggerName": "door"}
+
+    def get_secret_sources(self, directory: str):
+        yield DeviceScenarioTrigger(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, deviceScenarioTriggerValueKey="code", deviceScenarioTriggerValueContent="compte-secret")
+
+
+class ScenarioConditionTarget(MainClassTarget):
+    """
+        target: a condition of a scenario, mother of all the conditions
+    """
+    targetClass = ScenarioCondition
+    setTargetMethods = ["set_target_from_instance", "set_target_from_scenarioCondition"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetScenarioConditionName": "scenarioConditionName"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetScenarioConditionName": ""
+    }
+    corruptedAttributes = ["_id", "_scenarioConditionName"]
+
+    def build_source(self):
+        return ScenarioCondition(**SOURCE_VALUES, scenarioConditionName="night")
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), Scenario(id=666), Event(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        # the condition is read from its scenario, after a save and a load
+        scenario = Scenario(scenarioConditions=[DeviceScenarioCondition(scenarioConditionName="door")])
+        loadedScenario = Scenario.__init_from_bytes__(scenario.to_bytes())
+        yield "condition of a loaded scenario", loadedScenario.scenarioConditions[0], {"targetClassName": "DeviceScenarioCondition", "targetScenarioConditionName": "door"}
+
+    def get_secret_sources(self, directory: str):
+        yield DeviceScenarioCondition(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, deviceScenarioConditionValueKey="code", deviceScenarioConditionValueContent="compte-secret")
+
+
 """secret key"""
 class SecretKeyTarget(MainClassTarget):
     """
@@ -1191,6 +1262,41 @@ class ElementStorageTarget(MainClassTarget):
         yield storage
 
 
+class ElementManagerTarget(MainClassTarget):
+    """
+        target: a manager which keeps its elements in a storage
+    """
+    targetClass = ElementManager
+    setTargetMethods = ["set_target_from_instance", "set_target_from_elementManager"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetManagerName": "managerName",
+        "targetManagerIsOpen": "managerIsOpen"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetManagerName": "",
+        "targetManagerIsOpen": False
+    }
+    corruptedAttributes = ["_id", "_managerName"]
+
+    def build_source(self):
+        return ElementManager(**SOURCE_VALUES, managerName="home")
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), ElementStorage(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        manager = ElementManager(managerName="home", readOnly=False)
+        yield "manager not opened", manager, {"targetManagerName": "home", "targetManagerIsOpen": False}
+
+        assert manager.open(ElementStorage()) == True
+        yield "manager opened", manager, {"targetManagerName": "home", "targetManagerIsOpen": True}
+
+    def get_secret_sources(self, directory: str):
+        yield ElementManager(**SOURCE_VALUES, logFilePath="valeur-secrete.log", extraData={"token": "jeton-secret"})
+
+
 class HomeAutomationManagerTarget(MainClassTarget):
     """
         target: a manager of the home (domiciles, devices...)
@@ -1458,6 +1564,38 @@ class DomicileMonitorTarget(MonitorTarget):
         yield from MonitorTarget.get_secret_sources(self, directory)
 
 
+class PlaceMonitorTarget(MonitorTarget):
+    """
+        target: a monitor which watches the places
+    """
+    targetClass = PlaceMonitor
+    targetAttributes = {
+        **MonitorTarget.targetAttributes,
+        "targetMonitorSensorCount": "monitorSensorCount",
+        "targetMonitorPlaceCount": "monitorPlaceCount"
+    }
+    defaultValues = {
+        **MonitorTarget.defaultValues,
+        "targetMonitorSensorCount": 0,
+        "targetMonitorPlaceCount": 0
+    }
+
+    def build_source(self):
+        monitor = MonitorTarget.build_source(self)
+
+        # result of a check: a place with two sensors
+        monitor._watchedPlaces = {"salon": {"place": Room(placeName="Salon"), "sensorsCount": 2}}
+
+        return monitor
+
+    def get_secret_sources(self, directory: str):
+        monitor = MonitorTarget.build_source(self)
+        monitor._watchedPlaces = {"salon": {"place": Room(placeName="valeur-secrete", description="jeton-secret"), "sensorsCount": 1}}
+        yield monitor
+
+        yield from MonitorTarget.get_secret_sources(self, directory)
+
+
 class UserMonitorTarget(MonitorTarget):
     """
         target: a monitor which watches the accounts of the users
@@ -1520,6 +1658,39 @@ class ProgrammedTaskMonitorTarget(MonitorTarget):
     def get_secret_sources(self, directory: str):
         monitor = MonitorTarget.build_source(self)
         monitor._problems = {"jeton-secret": "late"}
+        yield monitor
+
+        yield from MonitorTarget.get_secret_sources(self, directory)
+
+
+class ScenarioMonitorTarget(MonitorTarget):
+    """
+        target: a monitor which watches the scenarios
+    """
+    targetClass = ScenarioMonitor
+    targetAttributes = {
+        **MonitorTarget.targetAttributes,
+        "targetMonitorScenarioCount": "monitorScenarioCount",
+        "targetMonitorProblemCount": "monitorProblemCount"
+    }
+    defaultValues = {
+        **MonitorTarget.defaultValues,
+        "targetMonitorScenarioCount": 0,
+        "targetMonitorProblemCount": 0
+    }
+
+    def build_source(self):
+        monitor = MonitorTarget.build_source(self)
+
+        # result of a check: two scenarios, one has a problem
+        monitor._watchedScenariosCount = 2
+        monitor._problems = {"shutters": "failed"}
+
+        return monitor
+
+    def get_secret_sources(self, directory: str):
+        monitor = MonitorTarget.build_source(self)
+        monitor._problems = {"jeton-secret": "failed"}
         yield monitor
 
         yield from MonitorTarget.get_secret_sources(self, directory)

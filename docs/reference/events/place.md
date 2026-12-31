@@ -84,8 +84,13 @@ Attributs ajoutés par `PlaceTimeToLiveUpdated` :
 | Classe | Mère | Texte (`event`) | Code | Niveau |
 | --- | --- | --- | --- | --- |
 | [`PlaceOperationEvent`](../../../classes/events/placeEvents/placeOperationEvents/placeOperationEvent.py) | `PlaceEvent` | place operation event |  | 0 |
+| [`PlaceDetectionEnded`](../../../classes/events/placeEvents/placeOperationEvents/placeDetectionEnded.py) | `PlaceOperationEvent` | place detection ended |  | 0 |
+| [`PlaceDetectionLost`](../../../classes/events/placeEvents/placeOperationEvents/placeDetectionLost.py) | `PlaceOperationEvent` | place detection lost |  | 0 |
+| [`PlaceDetectionStarted`](../../../classes/events/placeEvents/placeOperationEvents/placeDetectionStarted.py) | `PlaceOperationEvent` | place detection started |  | 0 |
 | [`PlaceDimensionsChanged`](../../../classes/events/placeEvents/placeOperationEvents/placeDimensionsChanged.py) | `PlaceOperationEvent` | place dimensions changed |  | 0 |
 | [`PlaceFilesChanged`](../../../classes/events/placeEvents/placeOperationEvents/placeFilesChanged.py) | `PlaceOperationEvent` | place files changed |  | 0 |
+| [`PlaceMeasureChanged`](../../../classes/events/placeEvents/placeOperationEvents/placeMeasureChanged.py) | `PlaceOperationEvent` | place measure changed |  | 0 |
+| [`PlaceMeasureLost`](../../../classes/events/placeEvents/placeOperationEvents/placeMeasureLost.py) | `PlaceOperationEvent` | place measure lost |  | 0 |
 | [`PlaceRenamed`](../../../classes/events/placeEvents/placeOperationEvents/placeRenamed.py) | `PlaceOperationEvent` | place renamed |  | 0 |
 | [`PlaceTypeChanged`](../../../classes/events/placeEvents/placeOperationEvents/placeTypeChanged.py) | `PlaceOperationEvent` | place type changed |  | 0 |
 

@@ -816,6 +816,22 @@ MEASURE_SENSOR_AIR_QUALITY = "airQuality"
 MEASURE_SENSOR_UNITS = {MEASURE_SENSOR_TEMPERATURE: "°C", MEASURE_SENSOR_HUMIDITY: "%", MEASURE_SENSOR_LUMINOSITY: "lx", MEASURE_SENSOR_PRESSURE: "hPa", MEASURE_SENSOR_POWER: "W", MEASURE_SENSOR_ENERGY: "kWh", MEASURE_SENSOR_AIR_QUALITY: "ppm"}
 MEASURE_SENSOR_TYPES = list(MEASURE_SENSOR_UNITS)
 
+# measures which are added when a place has several sensors: two sockets of 100 W use 200 W. The others give their average
+MEASURE_SENSOR_SUMMED_TYPES = [MEASURE_SENSOR_POWER, MEASURE_SENSOR_ENERGY]
+
+# change of a measure of a place which deserves an event: a smaller one is only the hesitation of the sensors (0: each change)
+MEASURE_SENSOR_STEPS = {MEASURE_SENSOR_TEMPERATURE: 0.1, MEASURE_SENSOR_HUMIDITY: 1, MEASURE_SENSOR_LUMINOSITY: 10, MEASURE_SENSOR_PRESSURE: 1, MEASURE_SENSOR_POWER: 5, MEASURE_SENSOR_ENERGY: 0.1, MEASURE_SENSOR_AIR_QUALITY: 25}
+
+# units converted before the calculation of the measure of a place: number * factor + offset gives the number in the other unit
+MEASURE_UNIT_CONVERSIONS = {
+    "°F": {"unit": "°C", "factor": 5 / 9, "offset": -160 / 9},
+    "kW": {"unit": "W", "factor": 1000, "offset": 0},
+    "Wh": {"unit": "kWh", "factor": 0.001, "offset": 0}
+}
+
+# number of decimals kept in the measure of a place
+PLACE_MEASURE_DECIMALS = 2
+
 # buttons of a remote control: key of their values (button1, button2...) and maximum number of buttons
 HOME_AUTOMATION_VALUE_BUTTON = "button"
 MAX_REMOTE_CONTROLLER_BUTTONS = 100
@@ -860,6 +876,9 @@ ZWAVE_SECURITY_S2_UNAUTHENTICATED = "s2Unauthenticated"
 ZWAVE_SECURITY_S2_AUTHENTICATED = "s2Authenticated"
 ZWAVE_SECURITY_S2_ACCESS_CONTROL = "s2AccessControl"
 ZWAVE_SECURITY_CLASSES = [ZWAVE_SECURITY_NONE, ZWAVE_SECURITY_S0, ZWAVE_SECURITY_S2_UNAUTHENTICATED, ZWAVE_SECURITY_S2_AUTHENTICATED, ZWAVE_SECURITY_S2_ACCESS_CONTROL]
+
+# name of the HomeAutomationDeviceManager given to the scenarios, see add_program_manager of ScenarioManager
+HOME_AUTOMATION_DEVICE_MANAGER = "homeAutomationDeviceManager"
 ```
 
 ## scenario values
@@ -899,6 +918,31 @@ SCENARIO_FAILURE_ORDER_REFUSED = "orderRefused"
 SCENARIO_FAILURE_SCENARIO_NOT_FOUND = "scenarioNotFound"
 SCENARIO_FAILURE_SCENARIO_NOT_LAUNCHED = "scenarioNotLaunched"
 SCENARIO_FAILURE_SCENARIO_FAILED = "scenarioFailed"
+
+# problems of a scenario, signaled by its monitor
+# blocked: its execution never ends, failed: its last executions have all failed
+SCENARIO_BLOCKED_PROBLEM = "blocked"
+SCENARIO_FAILED_PROBLEM = "failed"
+SCENARIO_PROBLEMS = [SCENARIO_BLOCKED_PROBLEM, SCENARIO_FAILED_PROBLEM]
+
+# duration (in seconds) of an execution from which it is blocked, the waits of the scenario are added to it: 5 minutes
+SCENARIO_BLOCKED_DURATION = 300
+
+# number of failures, one after the other, from which the monitor signals them: one failure alone is already signaled by the manager
+SCENARIO_MAXIMUM_FAILURES = 3
+
+# comparisons of the content of a device, used by the triggers and by the conditions
+# any: all the new contents are accepted (only for a trigger), lower and higher: only for the numbers
+SCENARIO_COMPARISON_ANY = "any"
+SCENARIO_COMPARISON_EQUAL = "equal"
+SCENARIO_COMPARISON_DIFFERENT = "different"
+SCENARIO_COMPARISON_LOWER = "lower"
+SCENARIO_COMPARISON_HIGHER = "higher"
+SCENARIO_COMPARISONS = [SCENARIO_COMPARISON_ANY, SCENARIO_COMPARISON_EQUAL, SCENARIO_COMPARISON_DIFFERENT, SCENARIO_COMPARISON_LOWER, SCENARIO_COMPARISON_HIGHER]
+SCENARIO_CONDITION_COMPARISONS = [SCENARIO_COMPARISON_EQUAL, SCENARIO_COMPARISON_DIFFERENT, SCENARIO_COMPARISON_LOWER, SCENARIO_COMPARISON_HIGHER]
+
+# days of the week, used by the conditions: 0 is monday, 6 is sunday
+SCENARIO_WEEK_DAYS = [0, 1, 2, 3, 4, 5, 6]
 ```
 
 ## domicile values
