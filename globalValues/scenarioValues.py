@@ -56,3 +56,7 @@ SCENARIO_CONDITION_COMPARISONS = [SCENARIO_COMPARISON_EQUAL, SCENARIO_COMPARISON
 
 # days of the week, used by the conditions: 0 is monday, 6 is sunday
 SCENARIO_WEEK_DAYS = [0, 1, 2, 3, 4, 5, 6]
+
+# gap on each side of the wanted value of a place: with 1, a heating wanted at 20 is turned on under 19 and turned off over 21
+# (without gap, it would be turned on and off all the time)
+SCENARIO_PLACE_GAP = 1

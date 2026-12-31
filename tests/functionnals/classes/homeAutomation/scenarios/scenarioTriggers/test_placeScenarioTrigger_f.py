@@ -27,11 +27,13 @@ class Test_placeScenarioTrigger_f(PlacesTests, unittest.TestCase):
 
         scenarioManager = ScenarioManager(managerName="scenarios", readOnly=False)
         assert scenarioManager.add_program_manager(HOME_AUTOMATION_DEVICE_MANAGER, deviceManager) == scenarioManager.open(ElementStorage(readOnly=False)) == True
+        # wanted at 20: turned on under 19, turned off over 21
+        triggers = DeviceScenarioTool.create_place_gap_triggers(self.room.placeId, "temperature", 20)
         scenarios = []
 
-        for name, comparison, limit, state in [("too cold", "lower", 19, True), ("warm", "higher", 20, False)]:
+        for name, comparison, state in [("too cold", "lower", True), ("warm", "higher", False)]:
             scenario = Scenario(scenarioName=name, scenarioActions=[DeviceScenarioTool.create_device_action("on", state, SCENARIO_TARGET_DEVICE, heating.uuid)],
-                                scenarioTriggers=[DeviceScenarioTool.create_place_trigger(self.room.placeId, "temperature", comparison, limit)], readOnly=False)
+                                scenarioTriggers=[triggers[comparison]], readOnly=False)
             assert scenarioManager.add_scenario(scenario) == True
             scenarios.append(scenario)
 
@@ -42,7 +44,7 @@ class Test_placeScenarioTrigger_f(PlacesTests, unittest.TestCase):
         assert deviceManager.set_device_reachable(sensor.uuid) == True
 
         # None: the sensor only answers now, with 18
-        for temperature, counts, state in [(None, [1, 0], True), (17, [1, 0], True), (19.5, [1, 0], True), (20.5, [1, 1], False), (18.5, [2, 1], True)]:
+        for temperature, counts, state in [(None, [1, 0], True), (17, [1, 0], True), (19.5, [1, 0], True), (20.5, [1, 0], True), (21.5, [1, 1], False), (19.5, [1, 1], False), (18.5, [2, 1], True)]:
             if temperature is not None:
                 assert deviceManager.confirm_value(sensor.uuid, "measure", temperature) == True
             assert monitor.check() == True

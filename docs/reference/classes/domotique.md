@@ -2420,7 +2420,7 @@ class which describes a trigger of a scenario: the temperature, the humidity... 
     the first value of a place which was unknown launches the scenario too, if it is the awaited one
     (start the PlaceMonitor before the sensors answer: the values already known at its first check are not signaled)
 
-    two scenarios are needed for a heating, with a gap between them: turn on under 19, turn off over 20
+    two scenarios are needed for a heating, with a gap between them: see create_place_gap_triggers of DeviceScenarioTool
 
     example, too cold in the living room:
         trigger = PlaceScenarioTrigger(placeScenarioTriggerPlaceId=livingRoom.placeId, placeScenarioTriggerValueType=MEASURE_SENSOR_TEMPERATURE, placeScenarioTriggerComparison="lower", placeScenarioTriggerValueContent=19, readOnly=False)
@@ -2990,6 +2990,24 @@ create a trigger on the temperature, the humidity... or on a detection of a plac
 ```
 
 Renvoie : PlaceScenarioTrigger (None if a value is not conform)
+
+#### `create_place_gap_triggers` *(statique)*
+
+```python
+create_place_gap_triggers(placeId: str, valueType: str, wantedValue: float, gap: float = 1)
+```
+
+```text
+create the two triggers around the wanted temperature, humidity... of a place: one for each scenario
+(gap: distance between the wanted value and each trigger)
+
+    example, a heating wanted at 20: turned on under 19, turned off over 21:
+        triggers = create_place_gap_triggers(livingRoom.placeId, MEASURE_SENSOR_TEMPERATURE, 20)
+        turnOnHeating.add_trigger(triggers["lower"])
+        turnOffHeating.add_trigger(triggers["higher"])
+```
+
+Renvoie : dict ({"lower": PlaceScenarioTrigger, "higher": PlaceScenarioTrigger}, {} if a value is not conform)
 
 #### `create_device_condition` *(statique)*
 

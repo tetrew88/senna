@@ -7,6 +7,9 @@ from globalValues import HOME_AUTOMATION_VALUE_ON
 from globalValues import MAX_LIGHT_BRIGHTNESS
 from globalValues import MIN_LIGHT_BRIGHTNESS
 from globalValues import SCENARIO_COMPARISON_EQUAL
+from globalValues import SCENARIO_COMPARISON_HIGHER
+from globalValues import SCENARIO_COMPARISON_LOWER
+from globalValues import SCENARIO_PLACE_GAP
 from globalValues import SCENARIO_TARGET_DEVICE
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.homeAutomationDeviceColorValue import HomeAutomationDeviceColorValue
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.homeAutomationDeviceNumberValue import HomeAutomationDeviceNumberValue
@@ -123,6 +126,7 @@ class DeviceScenarioTool(ScenarioTool):
                     create_motion_trigger: method used for create a trigger on the start of a detection (return: DeviceScenarioTrigger (None if a value is not conform))
                     create_button_trigger: method used for create a trigger on a button of a remote control (return: DeviceScenarioTrigger (None if a value is not conform))
                     create_place_trigger: method used for create a trigger on the temperature, the humidity... or on a detection of a place (return: PlaceScenarioTrigger (None if a value is not conform))
+                    create_place_gap_triggers: method used for create the two triggers around the wanted temperature, humidity... of a place (return: dict ({"lower": PlaceScenarioTrigger, "higher": PlaceScenarioTrigger}, {} if a value is not conform))
                     create_device_condition: method used for create a condition on the content of a device, of a place or of the domicile (return: DeviceScenarioCondition (None if a value is not conform))
                     create_place_condition: method used for create a condition on the temperature, the humidity... or on a detection of a place (return: PlaceScenarioCondition (None if a value is not conform))
                     (the other methods are written in ScenarioTool)
@@ -307,6 +311,32 @@ class DeviceScenarioTool(ScenarioTool):
             trigger = None
 
         return trigger
+
+    @staticmethod
+    def create_place_gap_triggers(placeId: str, valueType: str, wantedValue: float, gap: float = SCENARIO_PLACE_GAP):
+        """
+            method used for create the two triggers around the wanted temperature, humidity... of a place: one for each scenario
+            (gap: distance between the wanted value and each trigger)
+
+                example, a heating wanted at 20: turned on under 19, turned off over 21:
+                    triggers = create_place_gap_triggers(livingRoom.placeId, MEASURE_SENSOR_TEMPERATURE, 20)
+                    turnOnHeating.add_trigger(triggers["lower"])
+                    turnOffHeating.add_trigger(triggers["higher"])
+
+                return:
+                    dict ({"lower": PlaceScenarioTrigger, "higher": PlaceScenarioTrigger}, {} if a value is not conform)
+        """
+        triggers = {}
+
+        # a gap of 0 would launch the two scenarios all the time
+        if HomeAutomationDeviceNumberValue.check_value_type_conformity(wantedValue) and HomeAutomationDeviceNumberValue.check_value_type_conformity(gap) and gap > 0:
+            lowerTrigger = DeviceScenarioTool.create_place_trigger(placeId, valueType, SCENARIO_COMPARISON_LOWER, wantedValue - gap)
+            higherTrigger = DeviceScenarioTool.create_place_trigger(placeId, valueType, SCENARIO_COMPARISON_HIGHER, wantedValue + gap)
+
+            if lowerTrigger is not None and higherTrigger is not None:
+                triggers = {SCENARIO_COMPARISON_LOWER: lowerTrigger, SCENARIO_COMPARISON_HIGHER: higherTrigger}
+
+        return triggers
 
     """conditions methods"""
     @staticmethod
