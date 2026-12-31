@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`Domicile`](#domicile) · [`ElementStorage`](#elementstorage) · [`HomeAutomationDevice`](#homeautomationdevice) · [`HomeAutomationDeviceValue`](#homeautomationdevicevalue) · [`HomeAutomationManager`](#homeautomationmanager) · [`Place`](#place) · [`ProtocolDevice`](#protocoldevice) · [`Actuator`](#actuator) · [`DomicileManager`](#domicilemanager) · [`DomicileTool`](#domiciletool) · [`EncryptedElementStorage`](#encryptedelementstorage) · [`Exterior`](#exterior) · [`HomeAutomationDeviceBooleanValue`](#homeautomationdevicebooleanvalue) · [`HomeAutomationDeviceChoiceValue`](#homeautomationdevicechoicevalue) · [`HomeAutomationDeviceColorValue`](#homeautomationdevicecolorvalue) · [`HomeAutomationDeviceManager`](#homeautomationdevicemanager) · [`HomeAutomationDeviceNumberValue`](#homeautomationdevicenumbervalue) · [`HomeAutomationDeviceTextValue`](#homeautomationdevicetextvalue) · [`HomeAutomationDeviceTool`](#homeautomationdevicetool) · [`MultiDevice`](#multidevice) · [`Room`](#room) · [`Sensor`](#sensor) · [`ZwaveDevice`](#zwavedevice) · [`BinarySensor`](#binarysensor) · [`ButtonController`](#buttoncontroller) · [`MeasureSensor`](#measuresensor) · [`OnOffActuator`](#onoffactuator) · [`LightController`](#lightcontroller) · [`MultiSensor`](#multisensor) · [`RemoteController`](#remotecontroller) · [`Switch`](#switch) · [`LedStrip`](#ledstrip) · [`LightBulb`](#lightbulb) · [`Relay`](#relay) · [`RgbLightController`](#rgblightcontroller) · [`RgbLedStrip`](#rgbledstrip) · [`RgbLightBulb`](#rgblightbulb)
+Classes de cette page : [`Domicile`](#domicile) · [`ElementStorage`](#elementstorage) · [`HomeAutomationDevice`](#homeautomationdevice) · [`HomeAutomationDeviceValue`](#homeautomationdevicevalue) · [`HomeAutomationManager`](#homeautomationmanager) · [`Place`](#place) · [`ProtocolDevice`](#protocoldevice) · [`ControllableDevice`](#controllabledevice) · [`DomicileManager`](#domicilemanager) · [`DomicileTool`](#domiciletool) · [`EncryptedElementStorage`](#encryptedelementstorage) · [`Exterior`](#exterior) · [`HomeAutomationDeviceBooleanValue`](#homeautomationdevicebooleanvalue) · [`HomeAutomationDeviceChoiceValue`](#homeautomationdevicechoicevalue) · [`HomeAutomationDeviceColorValue`](#homeautomationdevicecolorvalue) · [`HomeAutomationDeviceManager`](#homeautomationdevicemanager) · [`HomeAutomationDeviceNumberValue`](#homeautomationdevicenumbervalue) · [`HomeAutomationDeviceTextValue`](#homeautomationdevicetextvalue) · [`HomeAutomationDeviceTool`](#homeautomationdevicetool) · [`MultiDevice`](#multidevice) · [`Room`](#room) · [`Sensor`](#sensor) · [`ZwaveDevice`](#zwavedevice) · [`BinarySensor`](#binarysensor) · [`ButtonController`](#buttoncontroller) · [`MeasureSensor`](#measuresensor) · [`OnOffControllableDevice`](#onoffcontrollabledevice) · [`LightController`](#lightcontroller) · [`MultiSensor`](#multisensor) · [`RemoteController`](#remotecontroller) · [`Switch`](#switch) · [`LedStrip`](#ledstrip) · [`LightBulb`](#lightbulb) · [`Relay`](#relay) · [`RgbLightController`](#rgblightcontroller) · [`RgbLedStrip`](#rgbledstrip) · [`RgbLightBulb`](#rgblightbulb)
 
 ## Domicile
 
@@ -515,10 +515,10 @@ create the values that all the devices of the class have, written again by the d
 (a value that a real device does not have can be removed with remove_value)
 
     example of mod:
-        class GardenPump(OnOffActuator):
+        class GardenPump(OnOffControllableDevice):
             @staticmethod
             def create_basic_values():
-                return OnOffActuator.create_basic_values() + [HomeAutomationDeviceNumberValue(homeAutomationDeviceValueKey="flow", readOnly=False)]
+                return OnOffControllableDevice.create_basic_values() + [HomeAutomationDeviceNumberValue(homeAutomationDeviceValueKey="flow", readOnly=False)]
 ```
 
 Renvoie : list(HomeAutomationDeviceValue)
@@ -1303,9 +1303,9 @@ Renvoie : bool
 
 **Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
 
-## Actuator
+## ControllableDevice
 
-Fichier : [`classes/homeAutomation/homeAutomationDevices/actuators/actuator.py`](../../../classes/homeAutomation/homeAutomationDevices/actuators/actuator.py) · Hérite de : `HomeAutomationDevice`
+Fichier : [`classes/homeAutomation/homeAutomationDevices/controllableDevices/controllableDevice.py`](../../../classes/homeAutomation/homeAutomationDevices/controllableDevices/controllableDevice.py) · Hérite de : `HomeAutomationDevice`
 
 ```text
 class mother of all the devices which act: switches, relays, lights...
@@ -3356,9 +3356,9 @@ Renvoie : str ("" if it is unknown)
 
 **Méthodes de ses mères réécrites par cette classe** : `create_basic_values`, `update`, `to_dict`, `from_dict`
 
-## OnOffActuator
+## OnOffControllableDevice
 
-Fichier : [`classes/homeAutomation/homeAutomationDevices/actuators/onOffActuator.py`](../../../classes/homeAutomation/homeAutomationDevices/actuators/onOffActuator.py) · Hérite de : `Actuator`
+Fichier : [`classes/homeAutomation/homeAutomationDevices/controllableDevices/onOffControllableDevice.py`](../../../classes/homeAutomation/homeAutomationDevices/controllableDevices/onOffControllableDevice.py) · Hérite de : `ControllableDevice`
 
 ```text
 class mother of all the devices which can be turned on and turned off: switches, lights...
@@ -3418,7 +3418,7 @@ Renvoie : bool (False if the device is locked)
 
 ## LightController
 
-Fichier : [`classes/homeAutomation/homeAutomationDevices/actuators/lightControllers/lightController.py`](../../../classes/homeAutomation/homeAutomationDevices/actuators/lightControllers/lightController.py) · Hérite de : `OnOffActuator`
+Fichier : [`classes/homeAutomation/homeAutomationDevices/controllableDevices/lightControllers/lightController.py`](../../../classes/homeAutomation/homeAutomationDevices/controllableDevices/lightControllers/lightController.py) · Hérite de : `OnOffControllableDevice`
 
 ```text
 class mother of all the lights: they are turned on, turned off, and their brightness can be changed
@@ -3549,7 +3549,7 @@ class which describes a remote control: several buttons, each one with its own g
 
 ## Switch
 
-Fichier : [`classes/homeAutomation/homeAutomationDevices/actuators/switches/switch.py`](../../../classes/homeAutomation/homeAutomationDevices/actuators/switches/switch.py) · Hérite de : `OnOffActuator`
+Fichier : [`classes/homeAutomation/homeAutomationDevices/controllableDevices/switches/switch.py`](../../../classes/homeAutomation/homeAutomationDevices/controllableDevices/switches/switch.py) · Hérite de : `OnOffControllableDevice`
 
 ```text
 class which describes a switch: it turns on and turns off what is connected to it
@@ -3563,7 +3563,7 @@ class which describes a switch: it turns on and turns off what is connected to i
 
 ## LedStrip
 
-Fichier : [`classes/homeAutomation/homeAutomationDevices/actuators/lightControllers/ledStrip.py`](../../../classes/homeAutomation/homeAutomationDevices/actuators/lightControllers/ledStrip.py) · Hérite de : `LightController`
+Fichier : [`classes/homeAutomation/homeAutomationDevices/controllableDevices/lightControllers/ledStrip.py`](../../../classes/homeAutomation/homeAutomationDevices/controllableDevices/lightControllers/ledStrip.py) · Hérite de : `LightController`
 
 ```text
 class which describes a led strip
@@ -3589,7 +3589,7 @@ class which describes a led strip
 
 ## LightBulb
 
-Fichier : [`classes/homeAutomation/homeAutomationDevices/actuators/lightControllers/lightBulb.py`](../../../classes/homeAutomation/homeAutomationDevices/actuators/lightControllers/lightBulb.py) · Hérite de : `LightController`
+Fichier : [`classes/homeAutomation/homeAutomationDevices/controllableDevices/lightControllers/lightBulb.py`](../../../classes/homeAutomation/homeAutomationDevices/controllableDevices/lightControllers/lightBulb.py) · Hérite de : `LightController`
 
 ```text
 class which describes a light bulb, or a spot
@@ -3613,7 +3613,7 @@ class which describes a light bulb, or a spot
 
 ## Relay
 
-Fichier : [`classes/homeAutomation/homeAutomationDevices/actuators/switches/relay.py`](../../../classes/homeAutomation/homeAutomationDevices/actuators/switches/relay.py) · Hérite de : `Switch`
+Fichier : [`classes/homeAutomation/homeAutomationDevices/controllableDevices/switches/relay.py`](../../../classes/homeAutomation/homeAutomationDevices/controllableDevices/switches/relay.py) · Hérite de : `Switch`
 
 ```text
 class which describes a relay: a switch which can close only for a short time (door, gate...)
@@ -3652,7 +3652,7 @@ Renvoie : bool
 
 ## RgbLightController
 
-Fichier : [`classes/homeAutomation/homeAutomationDevices/actuators/lightControllers/rgbLightControllers/rgbLightController.py`](../../../classes/homeAutomation/homeAutomationDevices/actuators/lightControllers/rgbLightControllers/rgbLightController.py) · Hérite de : `LightController`
+Fichier : [`classes/homeAutomation/homeAutomationDevices/controllableDevices/lightControllers/rgbLightControllers/rgbLightController.py`](../../../classes/homeAutomation/homeAutomationDevices/controllableDevices/lightControllers/rgbLightControllers/rgbLightController.py) · Hérite de : `LightController`
 
 ```text
 class mother of all the lights whose color can be changed
@@ -3691,7 +3691,7 @@ Renvoie : bool (False if the light is locked or if the color is not conform)
 
 ## RgbLedStrip
 
-Fichier : [`classes/homeAutomation/homeAutomationDevices/actuators/lightControllers/rgbLightControllers/rgbLedStrip.py`](../../../classes/homeAutomation/homeAutomationDevices/actuators/lightControllers/rgbLightControllers/rgbLedStrip.py) · Hérite de : `LedStrip`, `RgbLightController`
+Fichier : [`classes/homeAutomation/homeAutomationDevices/controllableDevices/lightControllers/rgbLightControllers/rgbLedStrip.py`](../../../classes/homeAutomation/homeAutomationDevices/controllableDevices/lightControllers/rgbLightControllers/rgbLedStrip.py) · Hérite de : `LedStrip`, `RgbLightController`
 
 ```text
 class which describes a led strip whose color can be changed, the same for the whole strip
@@ -3704,7 +3704,7 @@ class which describes a led strip whose color can be changed, the same for the w
 
 ## RgbLightBulb
 
-Fichier : [`classes/homeAutomation/homeAutomationDevices/actuators/lightControllers/rgbLightControllers/rgbLightBulb.py`](../../../classes/homeAutomation/homeAutomationDevices/actuators/lightControllers/rgbLightControllers/rgbLightBulb.py) · Hérite de : `LightBulb`, `RgbLightController`
+Fichier : [`classes/homeAutomation/homeAutomationDevices/controllableDevices/lightControllers/rgbLightControllers/rgbLightBulb.py`](../../../classes/homeAutomation/homeAutomationDevices/controllableDevices/lightControllers/rgbLightControllers/rgbLightBulb.py) · Hérite de : `LightBulb`, `RgbLightController`
 
 ```text
 class which describes a light bulb whose color can be changed

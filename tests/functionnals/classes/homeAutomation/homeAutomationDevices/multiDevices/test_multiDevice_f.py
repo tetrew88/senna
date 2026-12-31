@@ -3,7 +3,7 @@ import unittest
 
 """core imports"""
 from classes.homeAutomation.homeAutomationDevices.multiDevices.multiDevice import MultiDevice
-from classes.homeAutomation.homeAutomationDevices.actuators.switches.relay import Relay
+from classes.homeAutomation.homeAutomationDevices.controllableDevices.switches.relay import Relay
 from classes.events.homeAutomationDeviceValueEvents.homeAutomationDeviceValueOperationEvents.homeAutomationDeviceValueRequested import HomeAutomationDeviceValueRequested
 from tests.commons.testHelpers.testDevices import *
 

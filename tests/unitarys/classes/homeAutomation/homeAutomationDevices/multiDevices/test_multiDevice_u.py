@@ -4,9 +4,9 @@ from unittest import mock
 
 """core imports"""
 from classes.homeAutomation.homeAutomationDevices.multiDevices.multiDevice import *
-from classes.homeAutomation.homeAutomationDevices.actuators.switches.relay import Relay
-from classes.homeAutomation.homeAutomationDevices.actuators.lightControllers.lightBulb import LightBulb
-from classes.homeAutomation.homeAutomationDevices.actuators.lightControllers.lightController import LightController
+from classes.homeAutomation.homeAutomationDevices.controllableDevices.switches.relay import Relay
+from classes.homeAutomation.homeAutomationDevices.controllableDevices.lightControllers.lightBulb import LightBulb
+from classes.homeAutomation.homeAutomationDevices.controllableDevices.lightControllers.lightController import LightController
 from classes.homeAutomation.homeAutomationDevices.sensors.sensor import Sensor
 from classes.homeAutomation.protocolDevices.zwaveDevice import ZwaveDevice
 from tests.commons.commonDeviceTests_u import *

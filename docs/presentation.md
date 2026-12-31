@@ -105,7 +105,7 @@ La lampe n'est notée allumée que lorsqu'**elle l'a confirmé**. L'écran montr
 Tu peux déjà essayer cette partie du core, avec une lampe imaginaire :
 
 ```python
-from classes.homeAutomation.homeAutomationDevices.actuators.lightControllers.lightBulb import LightBulb
+from classes.homeAutomation.homeAutomationDevices.controllableDevices.lightControllers.lightBulb import LightBulb
 from classes.homeAutomation.homeAutomationManagers.homeAutomationDeviceManager import HomeAutomationDeviceManager
 from classes.storages.elementStorage import ElementStorage
 

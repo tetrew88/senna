@@ -433,10 +433,10 @@ class HomeAutomationDevice(MainClass):
             (a value that a real device does not have can be removed with remove_value)
 
                 example of mod:
-                    class GardenPump(OnOffActuator):
+                    class GardenPump(OnOffControllableDevice):
                         @staticmethod
                         def create_basic_values():
-                            return OnOffActuator.create_basic_values() + [HomeAutomationDeviceNumberValue(homeAutomationDeviceValueKey="flow", readOnly=False)]
+                            return OnOffControllableDevice.create_basic_values() + [HomeAutomationDeviceNumberValue(homeAutomationDeviceValueKey="flow", readOnly=False)]
 
                 return:
                     list(HomeAutomationDeviceValue)

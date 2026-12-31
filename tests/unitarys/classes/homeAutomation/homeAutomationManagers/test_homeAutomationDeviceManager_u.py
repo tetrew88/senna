@@ -4,9 +4,9 @@ from unittest import mock
 
 """core imports"""
 from globalValues import BUTTON_SHORT_PRESS
-from classes.homeAutomation.homeAutomationDevices.actuators.lightControllers.lightBulb import LightBulb
+from classes.homeAutomation.homeAutomationDevices.controllableDevices.lightControllers.lightBulb import LightBulb
 from classes.homeAutomation.homeAutomationDevices.sensors.buttonControllers.remoteController import RemoteController
-from classes.homeAutomation.homeAutomationDevices.actuators.switches.relay import Relay
+from classes.homeAutomation.homeAutomationDevices.controllableDevices.switches.relay import Relay
 from classes.homeAutomation.homeAutomationDevices.multiDevices.multiDevice import MultiDevice
 from classes.homeAutomation.protocolDevices.zwaveDevice import ZwaveDevice
 from classes.homeAutomation.homeAutomationManagers.homeAutomationDeviceManager import *

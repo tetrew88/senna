@@ -4,7 +4,7 @@ import unittest
 """core imports"""
 from classes.homeAutomation.homeAutomationDevices.sensors.buttonControllers.remoteController import RemoteController
 from classes.events.homeAutomationDeviceEvents.homeAutomationDeviceOperationEvents.homeAutomationDeviceButtonPressed import HomeAutomationDeviceButtonPressed
-from classes.homeAutomation.homeAutomationDevices.actuators.lightControllers.lightBulb import LightBulb
+from classes.homeAutomation.homeAutomationDevices.controllableDevices.lightControllers.lightBulb import LightBulb
 from tests.commons.testHelpers.testDevices import *
 
 class Test_remoteController_f(DevicesTests, unittest.TestCase):
