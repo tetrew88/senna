@@ -19,6 +19,7 @@ class Test_scenarioTool_u(CommonClassTests_u, unittest.TestCase):
                 class of a mod which is disabled
                 class of a mod which fails
                 get_launched_scenarios_ids and have_loop
+                get_waits_duration
                 sort_scenarios
     """
 
@@ -135,6 +136,22 @@ class Test_scenarioTool_u(CommonClassTests_u, unittest.TestCase):
         assert ScenarioTool.get_launched_scenarios_ids(None) == []
         assert [ScenarioTool.have_loop(scenario, scenarios) for scenario in scenarios] == [False, True, True, False]
         assert ScenarioTool.have_loop(second, None) == False
+
+    def test_get_waits_duration(self):
+        first, second, third = [Scenario(scenarioName=name, readOnly=False) for name in ("first", "second", "third")]
+        scenarios = [first, second, third, "bad"]
+
+        for scenario, action in [(first, ScenarioTool.create_wait_action(10.0)), (first, ScenarioTool.create_launch_action(second.uuid)), (first, ScenarioTool.create_launch_action(second.uuid)),
+                                 (first, ScenarioTool.create_launch_action("unknown")), (second, ScenarioTool.create_wait_action(5.0)), (second, ScenarioTool.create_launch_action(first.uuid))]:
+            assert scenario.add_action(action) == True
+
+        # the second one is launched two times, and it can not launch the first one again
+        assert [ScenarioTool.get_waits_duration(scenario, scenarios) for scenario in scenarios] == [20.0, 15.0, 0.0, 0.0]
+        assert ScenarioTool.get_waits_duration(first, None) == 0.0
+
+        # a disabled action is not done
+        first.scenarioActions[0].isActive = False
+        assert ScenarioTool.get_waits_duration(first, scenarios) == 10.0
 
     def test_sort_scenarios(self):
         scenarios = [Scenario(scenarioName=name) for name in ("night", "Day", "evening")]

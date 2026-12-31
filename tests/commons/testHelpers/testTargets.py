@@ -44,6 +44,7 @@ from classes.monitors.monitor import Monitor
 from classes.monitors.networkMonitor import NetworkMonitor
 from classes.monitors.processMonitor import ProcessMonitor
 from classes.monitors.programmedTaskMonitor import ProgrammedTaskMonitor
+from classes.monitors.scenarioMonitor import ScenarioMonitor
 from classes.monitors.systemMonitor import SystemMonitor
 from classes.monitors.userMonitor import UserMonitor
 from classes.networks.hosts.externalHost import ExternalHost
@@ -1520,6 +1521,39 @@ class ProgrammedTaskMonitorTarget(MonitorTarget):
     def get_secret_sources(self, directory: str):
         monitor = MonitorTarget.build_source(self)
         monitor._problems = {"jeton-secret": "late"}
+        yield monitor
+
+        yield from MonitorTarget.get_secret_sources(self, directory)
+
+
+class ScenarioMonitorTarget(MonitorTarget):
+    """
+        target: a monitor which watches the scenarios
+    """
+    targetClass = ScenarioMonitor
+    targetAttributes = {
+        **MonitorTarget.targetAttributes,
+        "targetMonitorScenarioCount": "monitorScenarioCount",
+        "targetMonitorProblemCount": "monitorProblemCount"
+    }
+    defaultValues = {
+        **MonitorTarget.defaultValues,
+        "targetMonitorScenarioCount": 0,
+        "targetMonitorProblemCount": 0
+    }
+
+    def build_source(self):
+        monitor = MonitorTarget.build_source(self)
+
+        # result of a check: two scenarios, one has a problem
+        monitor._watchedScenariosCount = 2
+        monitor._problems = {"shutters": "failed"}
+
+        return monitor
+
+    def get_secret_sources(self, directory: str):
+        monitor = MonitorTarget.build_source(self)
+        monitor._problems = {"jeton-secret": "failed"}
         yield monitor
 
         yield from MonitorTarget.get_secret_sources(self, directory)

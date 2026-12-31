@@ -20,6 +20,8 @@ class Test_scenario_u(CommonClassTests_u, unittest.TestCase):
                 action which crashes
                 on_action_ended which crashes
                 stop
+                execute_actions and get_execution_duration
+                manager warned during the execution
                 damaged data
                 update and from_dict
     """
@@ -112,7 +114,7 @@ class Test_scenario_u(CommonClassTests_u, unittest.TestCase):
         assert self.instance.scenarioLastExecutionDatetimeIsoFormat == self.instance.scenarioLastExecutionDatetime.isoformat()
         assert self.instance.strScenarioLastExecutionDatetime != ""
 
-        for name in ("scenarioActionsCount", "scenarioState", "scenarioExecutionsCount", "scenarioLastFailures", "scenarioLastExecutionDatetime", "scenarioLastExecutionDatetimeIsoFormat", "strScenarioLastExecutionDatetime"):
+        for name in ("scenarioActionsCount", "scenarioState", "scenarioIsRunning", "scenarioExecutionsCount", "scenarioLastFailures", "scenarioLastExecutionDatetime", "scenarioLastExecutionDatetimeIsoFormat", "strScenarioLastExecutionDatetime"):
             with self.assertRaises(PermissionError):
                 setattr(self.instance, name, None)
 
@@ -194,6 +196,40 @@ class Test_scenario_u(CommonClassTests_u, unittest.TestCase):
         # the next execution is not stopped
         self.instance.on_action_ended = lambda action, failures: None
         assert self.instance.run() == True
+
+    def test_execute_actions(self):
+        # it does nothing if the execution is not started
+        assert (self.instance.execute_actions(), self.instance.scenarioState, self.instance.get_execution_duration()) == (False, "waiting", 0.0)
+
+        assert self.instance.start_execution() == True
+        assert (self.instance.scenarioIsRunning, self.instance.get_execution_duration() >= 0.0) == (True, True)
+        assert self.instance.execute_actions() == True
+        assert (self.instance.scenarioIsRunning, self.instance.scenarioState, self.instance.get_execution_duration()) == (False, "succeeded", 0.0)
+
+    def test_scenario_manager(self):
+        calls = []
+
+        class Follower:
+            """
+                manager which only keeps the calls, one of its methods crashes and another one is missing
+            """
+            def on_scenario_started(self, scenario):
+                calls.append("started")
+
+            def on_action_ended(self, scenario, action, failures, duration):
+                raise RuntimeError("error of the manager")
+
+            def on_scenario_ended(self, scenario, state, failures, duration):
+                calls.append((state, failures, scenario.scenarioIsRunning))
+
+        self.instance.set_scenario_manager(Follower())
+        assert self.instance.run() == True
+        assert calls == ["started", ("succeeded", [], False)]
+        assert self.instance.warn_manager("on_scenario_started") == True
+        assert self.instance.warn_manager("on_action_ended", None, [], 0.0) == False
+
+        self.instance.set_scenario_manager()
+        assert (self.instance.warn_manager("on_scenario_started"), len(calls)) == (False, 3)
 
     def test_damaged_data(self):
         data = self.instance.to_dict()

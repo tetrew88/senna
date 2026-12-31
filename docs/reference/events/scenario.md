@@ -88,7 +88,10 @@ Attributs ajoutés par `ScenarioTimeToLiveUpdated` :
 | [`ScenarioOperationEvent`](../../../classes/events/scenarioEvents/scenarioOperationEvents/scenarioOperationEvent.py) | `ScenarioEvent` | scenario operation event |  | 0 |
 | [`ScenarioActionAdded`](../../../classes/events/scenarioEvents/scenarioOperationEvents/scenarioActionAdded.py) | `ScenarioOperationEvent` | scenario action added |  | 0 |
 | [`ScenarioActionRemoved`](../../../classes/events/scenarioEvents/scenarioOperationEvents/scenarioActionRemoved.py) | `ScenarioOperationEvent` | scenario action removed |  | 0 |
+| [`ScenarioBlocked`](../../../classes/events/scenarioEvents/scenarioOperationEvents/scenarioBlocked.py) | `ScenarioOperationEvent` | scenario blocked |  | 0 |
 | [`ScenarioExecuted`](../../../classes/events/scenarioEvents/scenarioOperationEvents/scenarioExecuted.py) | `ScenarioOperationEvent` | scenario executed |  | 0 |
+| [`ScenarioFailedRepeatedly`](../../../classes/events/scenarioEvents/scenarioOperationEvents/scenarioFailedRepeatedly.py) | `ScenarioOperationEvent` | scenario failed repeatedly |  | 0 |
+| [`ScenarioRecovered`](../../../classes/events/scenarioEvents/scenarioOperationEvents/scenarioRecovered.py) | `ScenarioOperationEvent` | scenario recovered |  | 0 |
 | [`ScenarioStarted`](../../../classes/events/scenarioEvents/scenarioOperationEvents/scenarioStarted.py) | `ScenarioOperationEvent` | scenario started |  | 0 |
 | [`ScenarioStopped`](../../../classes/events/scenarioEvents/scenarioOperationEvents/scenarioStopped.py) | `ScenarioOperationEvent` | scenario stopped |  | 0 |
 
@@ -104,9 +107,21 @@ Attributs ajoutés par `ScenarioActionRemoved` :
 
 - `scenarioActionName` : name of the action removed, chosen by the user (str)
 
+Attributs ajoutés par `ScenarioBlocked` :
+
+- `scenarioDuration` : duration since the start of the execution, which is still in progress, in seconds (float)
+
 Attributs ajoutés par `ScenarioExecuted` :
 
-- `scenarioDuration` : duration of the action, in seconds (float)
+- `scenarioDuration` : duration of the execution, in seconds (float)
+
+Attributs ajoutés par `ScenarioFailedRepeatedly` :
+
+- `scenarioFailuresCount` : number of executions which have failed, one after the other (int)
+
+Attributs ajoutés par `ScenarioRecovered` :
+
+- `scenarioProblem` : problem which is ended, see SCENARIO\_PROBLEMS (str: blocked, failed)
 
 ### scenarioSerializationEvents
 

@@ -131,6 +131,7 @@ class ScenarioTool(Tool):
                     build_scenario: method used for build again a scenario from its record, with the first of its classes which is known (return: Scenario (None if the record is damaged))
                     get_launched_scenarios_ids: method used for get the uuids of the scenarios launched by the actions of a scenario (return: list(str))
                     have_loop: method used for know if a scenario ends by launching itself, directly or through the other ones (return: bool)
+                    get_waits_duration: method used for get the total duration of the waits of a scenario and of the scenarios that it launches (return: float (in seconds))
                     sort_scenarios: method used for sort scenarios in the order of the alphabet, for show them (return: list(Scenario))
                     __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: ScenarioTool)
                     __init_from_json__: method used for initialize the class from json value, written in MainClass (return: ScenarioTool)
@@ -516,6 +517,42 @@ class ScenarioTool(Tool):
                     idsToRead = idsToRead + ScenarioTool.get_launched_scenarios_ids(knownScenarios.get(currentId))
 
         return loopIsFound
+
+    @staticmethod
+    def get_waits_duration(scenario: Scenario, scenarios: list, knownDurations: dict = None):
+        """
+            method used for get the total duration of the waits of a scenario and of the scenarios that it launches: it never ends before
+            (knownDurations: only used by the method itself, for read each scenario only one time)
+
+                return:
+                    float (in seconds, 0.0 if there is no wait)
+        """
+        duration = 0.0
+
+        if knownDurations is None:
+            knownDurations = {}
+
+        if ScenarioTool.check_attribute_type_conformity(scenario, Scenario) and ScenarioTool.check_attribute_type_conformity(scenarios, list):
+            # written before the search: a scenario which launches itself is refused, it adds nothing
+            knownDurations[scenario.uuid] = 0.0
+
+            for action in scenario.scenarioActions:
+                if action.isActive and isinstance(action, WaitScenarioAction):
+                    duration = duration + action.waitScenarioActionDuration
+
+                elif action.isActive and isinstance(action, LaunchScenarioAction):
+                    launchedId = action.launchScenarioActionScenarioId
+
+                    if launchedId not in knownDurations:
+                        for launchedScenario in scenarios:
+                            if ScenarioTool.check_attribute_type_conformity(launchedScenario, Scenario) and launchedScenario.uuid == launchedId:
+                                ScenarioTool.get_waits_duration(launchedScenario, scenarios, knownDurations)
+
+                    duration = duration + knownDurations.get(launchedId, 0.0)
+
+            knownDurations[scenario.uuid] = duration
+
+        return duration
 
     @staticmethod
     def sort_scenarios(scenarios: list):

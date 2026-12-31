@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`Monitor`](#monitor) · [`DomicileMonitor`](#domicilemonitor) · [`EventMonitor`](#eventmonitor) · [`HomeAutomationDeviceMonitor`](#homeautomationdevicemonitor) · [`ModMonitor`](#modmonitor) · [`NetworkMonitor`](#networkmonitor) · [`ProcessMonitor`](#processmonitor) · [`ProgrammedTaskMonitor`](#programmedtaskmonitor) · [`SystemMonitor`](#systemmonitor) · [`UserMonitor`](#usermonitor) · [`ApplicationMonitor`](#applicationmonitor)
+Classes de cette page : [`Monitor`](#monitor) · [`DomicileMonitor`](#domicilemonitor) · [`EventMonitor`](#eventmonitor) · [`HomeAutomationDeviceMonitor`](#homeautomationdevicemonitor) · [`ModMonitor`](#modmonitor) · [`NetworkMonitor`](#networkmonitor) · [`ProcessMonitor`](#processmonitor) · [`ProgrammedTaskMonitor`](#programmedtaskmonitor) · [`ScenarioMonitor`](#scenariomonitor) · [`SystemMonitor`](#systemmonitor) · [`UserMonitor`](#usermonitor) · [`ApplicationMonitor`](#applicationmonitor)
 
 ## Monitor
 
@@ -1702,6 +1702,121 @@ emit_programmed_task_event(eventClass, programmedTask: ProgrammedTask, subEvent:
 
 ```text
 create an event about a task and emit it
+```
+
+Renvoie : bool
+
+**Méthodes de ses mères réécrites par cette classe** : `execute_check`, `get_event_classes`, `get_event_text`, `get_event_log_level`
+
+## ScenarioMonitor
+
+Fichier : [`classes/monitors/scenarioMonitor.py`](../../../classes/monitors/scenarioMonitor.py) · Hérite de : `Monitor`
+
+```text
+class which watches the scenarios of a ScenarioManager and signals those which are blocked, or which fail each time
+(it only signals: it never launches, stops or changes a scenario, the program or the user decides)
+```
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `scenarioManager` | non | manager of the watched scenarios, see set\_scenario\_manager (ScenarioManager (None: nothing is watched)) |
+| `monitorScenarioCount` | non | number of watched scenarios, seen at the last check (int) |
+| `monitorProblemCount` | non | number of scenarios which have a problem, seen at the last check (int) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `set_scenario_manager`
+
+```python
+set_scenario_manager(scenarioManager: ScenarioManager)
+```
+
+```text
+give the manager of the scenarios to watch, the monitor only reads them
+```
+
+Renvoie : bool (False if the monitor is locked, or if the value is not a manager)
+
+#### `forget_checks`
+
+```python
+forget_checks()
+```
+
+```text
+forget the previous checks: the problems are signaled again
+```
+
+Renvoie : None
+
+#### `get_problems`
+
+```python
+get_problems()
+```
+
+```text
+get the scenarios which had a problem at the last check
+```
+
+Renvoie : dict ({uuid of the scenario: problem, see SCENARIO\_PROBLEMS})
+
+#### `get_maximum_duration`
+
+```python
+get_maximum_duration(scenario: Scenario)
+```
+
+```text
+get the duration from which a scenario is blocked: its waits, and those of the scenarios that it launches, are added to the limit
+(written again by a program which has long actions)
+
+    example:
+        def get_maximum_duration(self, scenario):
+            duration = ScenarioMonitor.get_maximum_duration(self, scenario)
+
+            if scenario.scenarioName == "water the garden":
+                duration = duration + 3600
+
+            return duration
+```
+
+Renvoie : int or float (in seconds)
+
+#### `get_problem`
+
+```python
+get_problem(scenario: Scenario)
+```
+
+```text
+method used by execute_check for get the problem of a scenario
+```
+
+Renvoie : str (see SCENARIO\_PROBLEMS, "" if all is good)
+
+#### `signal_problem`
+
+```python
+signal_problem(scenario: Scenario, problem: str)
+```
+
+```text
+method used by execute_check for signal the start of a problem
+```
+
+Renvoie : bool
+
+#### `emit_scenario_event`
+
+```python
+emit_scenario_event(eventClass, scenario: Scenario, **values)
+```
+
+```text
+create an event about a scenario and emit it
 ```
 
 Renvoie : bool

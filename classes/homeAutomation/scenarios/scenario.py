@@ -1,6 +1,7 @@
 """extra import"""
 import copy
 import threading
+import time
 from datetime import datetime
 
 """core imports"""
@@ -23,7 +24,7 @@ class Scenario(MainClass):
     """
         class which describes a scenario: actions done one after the other (turn off the lights, wait, open the shutters...)
 
-            it is launched by hand with run: run waits for the end of the actions, use a thread for keep a screen fluid
+            it is launched by hand with run: run waits for the end of the actions, use run_scenario of ScenarioManager for keep a screen fluid
             an action which fails never stops the scenario: the next ones are done, and the failures are in scenarioLastFailures
 
             example:
@@ -97,6 +98,7 @@ class Scenario(MainClass):
 
                 execution informations:
                     scenarioState: state of the scenario (str: waiting, running, succeeded, failed, stopped) (readonly)
+                    scenarioIsRunning: allow to know if the scenario is in progress in this program, never saved (bool) (readonly)
                     scenarioExecutionsCount: number of executions started (int) (readonly)
                     scenarioLastFailures: failures of the last execution, or of the one in progress (list(dict)) (readonly)
                     scenarioLastExecutionDatetime: datetime of the start of the last execution, in UTC (datetime (None: never launched)) (readonly)
@@ -145,11 +147,17 @@ class Scenario(MainClass):
                 execution methods:
                     can_run: method used for know if the scenario can be launched now (return: bool)
                     run: method used for do all the actions, one after the other, and wait for their end (return: bool (True if everything has succeeded))
+                    execute_actions: method used by run for do the actions of a started execution (return: bool (True if everything has succeeded))
                     stop: method used for stop the execution in progress (return: bool)
                     start_execution: method used by run for note the start of an execution (return: bool)
                     run_action: method used by run for do one action, an action which crashes is a failure (return: list(dict))
                     end_execution: method used by run for note the end of the execution (return: bool)
+                    get_execution_duration: method used for get the duration of the execution in progress (return: float (in seconds, 0.0 if the scenario is not in progress))
                     on_action_ended: method called after each action, written again for follow the execution (return: None)
+
+                manager methods:
+                    set_scenario_manager: method used by a ScenarioManager for follow the executions of the scenario (return: None)
+                    warn_manager: method used during an execution for call a method of the manager of the scenario (return: bool)
 
                 methods given to the actions, during an execution:
                     wait: method used for wait without block the stop of the scenario (return: bool (False if the scenario is stopped))
@@ -216,6 +224,8 @@ class Scenario(MainClass):
                     self._isRunning = False
                     self._stopEvent = threading.Event()
                     self._knownScenarios = []
+                    self._executionStart = 0.0
+                    self._scenarioManager = None
                     self._scenarioLock = threading.RLock()
                 else:
                     raise TypeError("scenarioActions must be list of conform actions, all different")
@@ -374,6 +384,14 @@ class Scenario(MainClass):
     @scenarioLastFailures.setter
     def scenarioLastFailures(self, value):
         raise PermissionError("readOnly attribute")
+
+    @property
+    def scenarioIsRunning(self):
+        return self._isRunning
+
+    @scenarioIsRunning.setter
+    def scenarioIsRunning(self, value):
+        raise PermissionError("readOnly attribute, see run and stop")
 
     @property
     def scenarioLastExecutionDatetime(self):
@@ -587,19 +605,38 @@ class Scenario(MainClass):
         success = False
 
         if self.start_execution(knownScenarios, stopEvent):
+            success = self.execute_actions(deviceManager)
+
+        return success
+
+    def execute_actions(self, deviceManager=None):
+        """
+            method used by run, and by the thread of a ScenarioManager, for do all the actions of a started execution (see start_execution), then note its end
+
+                return:
+                    bool (True if everything has succeeded)
+        """
+        success = False
+
+        if self._isRunning:
             try:
                 for action in self._scenarioActions.copy():
                     if self.is_stop_asked():
                         break
 
                     if action.isActive:
+                        self.warn_manager("on_action_started", action)
+                        actionStart = time.monotonic()
                         failures = self.run_action(action, deviceManager)
+                        actionDuration = time.monotonic() - actionStart
 
                         try:
                             self.on_action_ended(action, failures)
                         except Exception as error:
                             # an error in the on_action_ended of a mod never stops the scenario
                             pass
+
+                        self.warn_manager("on_action_ended", action, failures, actionDuration)
             finally:
                 self.end_execution()
 
@@ -643,6 +680,7 @@ class Scenario(MainClass):
                     stopEvent = threading.Event()
 
                 self._isRunning = True
+                self._executionStart = time.monotonic()
                 self._stopEvent = stopEvent
                 self._knownScenarios = knownScenarios
                 self._scenarioState = SCENARIO_RUNNING
@@ -651,6 +689,10 @@ class Scenario(MainClass):
                 self._scenarioLastExecutionDatetime = TimeTool.get_current_utc_datetime()
                 self.update_update_informations()
                 success = True
+
+        # after the lock: the program which receives the event can use the scenario
+        if success:
+            self.warn_manager("on_scenario_started")
 
         return success
 
@@ -690,6 +732,8 @@ class Scenario(MainClass):
 
         with self._scenarioLock:
             if self._isRunning:
+                duration = self.get_execution_duration()
+
                 if self.is_stop_asked():
                     self._scenarioState = SCENARIO_STOPPED
                 elif self._scenarioLastFailures != []:
@@ -697,12 +741,35 @@ class Scenario(MainClass):
                 else:
                     self._scenarioState = SCENARIO_SUCCEEDED
 
+                # copies: the scenario can be launched again before the end of the events
+                state = self._scenarioState
+                failures = self.scenarioLastFailures
+
                 self._isRunning = False
                 self._knownScenarios = []
                 self.update_update_informations()
                 success = True
 
+        # after the lock: the program which receives the event can use the scenario
+        if success:
+            self.warn_manager("on_scenario_ended", state, failures, duration)
+
         return success
+
+    def get_execution_duration(self):
+        """
+            method used for get the duration of the execution in progress
+
+                return:
+                    float (in seconds, 0.0 if the scenario is not in progress)
+        """
+        duration = 0.0
+
+        if self._isRunning:
+            # monotonic: clock which never goes back, even if the hour of the computer is changed
+            duration = time.monotonic() - self._executionStart
+
+        return duration
 
     def on_action_ended(self, action: ScenarioAction, failures: list):
         """
@@ -713,6 +780,37 @@ class Scenario(MainClass):
                     None
         """
         pass
+
+    """manager methods"""
+    def set_scenario_manager(self, scenarioManager=None):
+        """
+            method used by a ScenarioManager for follow the executions of the scenario: it creates their events (None: nobody follows them anymore)
+
+                return:
+                    None
+        """
+        self._scenarioManager = scenarioManager
+
+    def warn_manager(self, methodName: str, *values):
+        """
+            method used during an execution for call a method of the manager of the scenario, if it has one
+            (an error of the manager never stops the scenario)
+
+                return:
+                    bool (True if the manager is warned)
+        """
+        success = False
+        # copy: the manager can be removed by another thread
+        scenarioManager = self._scenarioManager
+
+        if scenarioManager is not None:
+            try:
+                getattr(scenarioManager, methodName)(self, *values)
+                success = True
+            except Exception as error:
+                success = False
+
+        return success
 
     """methods given to the actions"""
     def wait(self, duration: float):

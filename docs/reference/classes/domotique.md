@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`Domicile`](#domicile) · [`ElementStorage`](#elementstorage) · [`HomeAutomationDevice`](#homeautomationdevice) · [`HomeAutomationDeviceValue`](#homeautomationdevicevalue) · [`HomeAutomationManager`](#homeautomationmanager) · [`Place`](#place) · [`ProtocolDevice`](#protocoldevice) · [`Scenario`](#scenario) · [`ScenarioAction`](#scenarioaction) · [`ControllableDevice`](#controllabledevice) · [`DeviceScenarioAction`](#devicescenarioaction) · [`DomicileManager`](#domicilemanager) · [`DomicileTool`](#domiciletool) · [`EncryptedElementStorage`](#encryptedelementstorage) · [`Exterior`](#exterior) · [`HomeAutomationDeviceBooleanValue`](#homeautomationdevicebooleanvalue) · [`HomeAutomationDeviceChoiceValue`](#homeautomationdevicechoicevalue) · [`HomeAutomationDeviceColorValue`](#homeautomationdevicecolorvalue) · [`HomeAutomationDeviceManager`](#homeautomationdevicemanager) · [`HomeAutomationDeviceNumberValue`](#homeautomationdevicenumbervalue) · [`HomeAutomationDeviceTextValue`](#homeautomationdevicetextvalue) · [`HomeAutomationDeviceTool`](#homeautomationdevicetool) · [`LaunchScenarioAction`](#launchscenarioaction) · [`MultiDevice`](#multidevice) · [`Room`](#room) · [`ScenarioTool`](#scenariotool) · [`Sensor`](#sensor) · [`WaitScenarioAction`](#waitscenarioaction) · [`ZwaveDevice`](#zwavedevice) · [`BinarySensor`](#binarysensor) · [`ButtonController`](#buttoncontroller) · [`MeasureSensor`](#measuresensor) · [`OnOffControllableDevice`](#onoffcontrollabledevice) · [`LightController`](#lightcontroller) · [`MultiSensor`](#multisensor) · [`RemoteController`](#remotecontroller) · [`Switch`](#switch) · [`LedStrip`](#ledstrip) · [`LightBulb`](#lightbulb) · [`Relay`](#relay) · [`RgbLightController`](#rgblightcontroller) · [`RgbLedStrip`](#rgbledstrip) · [`RgbLightBulb`](#rgblightbulb)
+Classes de cette page : [`Domicile`](#domicile) · [`ElementStorage`](#elementstorage) · [`HomeAutomationDevice`](#homeautomationdevice) · [`HomeAutomationDeviceValue`](#homeautomationdevicevalue) · [`HomeAutomationManager`](#homeautomationmanager) · [`Place`](#place) · [`ProtocolDevice`](#protocoldevice) · [`Scenario`](#scenario) · [`ScenarioAction`](#scenarioaction) · [`ControllableDevice`](#controllabledevice) · [`DeviceScenarioAction`](#devicescenarioaction) · [`DomicileManager`](#domicilemanager) · [`DomicileTool`](#domiciletool) · [`EncryptedElementStorage`](#encryptedelementstorage) · [`Exterior`](#exterior) · [`HomeAutomationDeviceBooleanValue`](#homeautomationdevicebooleanvalue) · [`HomeAutomationDeviceChoiceValue`](#homeautomationdevicechoicevalue) · [`HomeAutomationDeviceColorValue`](#homeautomationdevicecolorvalue) · [`HomeAutomationDeviceManager`](#homeautomationdevicemanager) · [`HomeAutomationDeviceNumberValue`](#homeautomationdevicenumbervalue) · [`HomeAutomationDeviceTextValue`](#homeautomationdevicetextvalue) · [`HomeAutomationDeviceTool`](#homeautomationdevicetool) · [`LaunchScenarioAction`](#launchscenarioaction) · [`MultiDevice`](#multidevice) · [`Room`](#room) · [`ScenarioManager`](#scenariomanager) · [`ScenarioTool`](#scenariotool) · [`Sensor`](#sensor) · [`WaitScenarioAction`](#waitscenarioaction) · [`ZwaveDevice`](#zwavedevice) · [`BinarySensor`](#binarysensor) · [`ButtonController`](#buttoncontroller) · [`MeasureSensor`](#measuresensor) · [`OnOffControllableDevice`](#onoffcontrollabledevice) · [`LightController`](#lightcontroller) · [`MultiSensor`](#multisensor) · [`RemoteController`](#remotecontroller) · [`Switch`](#switch) · [`LedStrip`](#ledstrip) · [`LightBulb`](#lightbulb) · [`Relay`](#relay) · [`RgbLightController`](#rgblightcontroller) · [`RgbLedStrip`](#rgbledstrip) · [`RgbLightBulb`](#rgblightbulb)
 
 ## Domicile
 
@@ -1310,7 +1310,7 @@ Fichier : [`classes/homeAutomation/scenarios/scenario.py`](../../../classes/home
 ```text
 class which describes a scenario: actions done one after the other (turn off the lights, wait, open the shutters...)
 
-    it is launched by hand with run: run waits for the end of the actions, use a thread for keep a screen fluid
+    it is launched by hand with run: run waits for the end of the actions, use run_scenario of ScenarioManager for keep a screen fluid
     an action which fails never stops the scenario: the next ones are done, and the failures are in scenarioLastFailures
 
     example:
@@ -1341,6 +1341,7 @@ class which describes a scenario: actions done one after the other (turn off the
 | `scenarioState` | non | state of the scenario (str: waiting, running, succeeded, failed, stopped) |
 | `scenarioExecutionsCount` | non | number of executions started (int) |
 | `scenarioLastFailures` | non | failures of the last execution, or of the one in progress (list(dict)) |
+| `scenarioIsRunning` | non | allow to know if the scenario is in progress in this program, never saved (bool) |
 | `scenarioLastExecutionDatetime` | non | datetime of the start of the last execution, in UTC (datetime (None: never launched)) |
 | `scenarioLastExecutionDatetimeIsoFormat` | non | iso text in UTC, used for save and transmit the datetime, "" if it is None (str) |
 | `strScenarioLastExecutionDatetime` | non | text in the local time of the computer, "" if it is None (str) |
@@ -1436,6 +1437,18 @@ do all the actions, one after the other, and wait for their end
 
 Renvoie : bool (True if everything has succeeded, False if the scenario was not launched, was stopped, or if an action has failed)
 
+#### `execute_actions`
+
+```python
+execute_actions(deviceManager=None)
+```
+
+```text
+method used by run, and by the thread of a ScenarioManager, for do all the actions of a started execution (see start_execution), then note its end
+```
+
+Renvoie : bool (True if everything has succeeded)
+
 #### `stop`
 
 ```python
@@ -1487,6 +1500,18 @@ method used by run for note the end of the execution, the new state depends on t
 
 Renvoie : bool (False if the scenario is not in progress)
 
+#### `get_execution_duration`
+
+```python
+get_execution_duration()
+```
+
+```text
+get the duration of the execution in progress
+```
+
+Renvoie : float (in seconds, 0.0 if the scenario is not in progress)
+
 #### `on_action_ended`
 
 ```python
@@ -1499,6 +1524,31 @@ method called after each action: written again for follow the execution (progres
 ```
 
 Renvoie : None
+
+#### `set_scenario_manager`
+
+```python
+set_scenario_manager(scenarioManager=None)
+```
+
+```text
+method used by a ScenarioManager for follow the executions of the scenario: it creates their events (None: nobody follows them anymore)
+```
+
+Renvoie : None
+
+#### `warn_manager`
+
+```python
+warn_manager(methodName: str, *values)
+```
+
+```text
+method used during an execution for call a method of the manager of the scenario, if it has one
+(an error of the manager never stops the scenario)
+```
+
+Renvoie : bool (True if the manager is warned)
 
 #### `wait`
 
@@ -3567,6 +3617,471 @@ class which describes a room of the domicile (kitchen, bedroom, garage...): it i
 
 **Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
 
+## ScenarioManager
+
+Fichier : [`classes/homeAutomation/homeAutomationManagers/scenarioManager.py`](../../../classes/homeAutomation/homeAutomationManagers/scenarioManager.py) · Hérite de : `HomeAutomationManager`
+
+```text
+class which manages the scenarios of the domicile: list, storage, executions
+
+    a scenario is launched by run_scenario in its own thread: the program continues during this time, and several scenarios can be in progress together
+    each execution gives its events: scenario started, each action executed or failed, then scenario executed, failed or stopped
+    (a scenario launched by another one, or directly by its method run, gives them too)
+
+    each change of the list or of a scenario is saved immediately, a scenario in progress can not be changed or removed: stop it before
+    the result of the executions (state, count, failures) is saved by save_scenario and save_scenarios, and with each other change:
+    the memory card of a Raspberry Pi would be used too quickly
+
+    nothing is launched when the scenarios are loaded: a scenario interrupted by the end of the program does not start again
+
+    example:
+        class MyManager(ScenarioManager):
+            def on_event(self, event):
+                if isinstance(event, FailedExecuteScenario):
+                    print(event.targetScenarioName, event.extraData["failures"])
+
+        storage = EncryptedElementStorage(storageName="scenarios", storagePath=EncryptedElementStorage.get_storage_path("scenarios", "scenarios.sen"))
+        storage.open()
+
+        manager = MyManager(managerName="scenarios", logFilePath="logs/scenarios.log", readOnly=False)
+        manager.set_device_manager(deviceManager)
+        manager.open(storage)
+
+        manager.add_scenario(goodNight)
+        manager.run_scenario(goodNight.uuid)        -> True: it is launched, its end is an event
+        manager.stop_scenario(goodNight.uuid)
+
+    security:
+        the content of an order (code of a door...) is never in the log, in an event or in an error
+        it is in the storage: it must be encrypted
+```
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `scenariosCount` | non | number of scenarios of the manager (int) |
+| `runningScenariosCount` | non | number of scenarios in progress (int) |
+| `homeAutomationDeviceManager` | non | manager which receives the orders, never saved, see set\_device\_manager (HomeAutomationDeviceManager (None: the orders fail)) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `load_scenarios`
+
+```python
+load_scenarios()
+```
+
+```text
+read the scenarios of the storage, the ones of the manager are replaced
+    - a damaged scenario is signaled and not loaded, it stays in the storage
+    - nothing is launched
+```
+
+Renvoie : bool (False if the scenarios can not be read, or if one is in progress: the ones of the manager do not change)
+
+#### `set_device_manager`
+
+```python
+set_device_manager(homeAutomationDeviceManager: HomeAutomationDeviceManager)
+```
+
+```text
+give the manager which receives the orders of the scenarios (a scenario in progress keeps the previous one)
+```
+
+Renvoie : bool (False if the class is locked or if the value is not a manager)
+
+#### `get_scenario`
+
+```python
+get_scenario(scenarioUuid: str)
+```
+
+```text
+get a scenario: it is the instance used by the manager, it shows its state as soon as it changes
+(use the methods of the manager for change it: they create the events and save it)
+```
+
+Renvoie : Scenario (None if the scenario is unknown)
+
+#### `get_scenarios`
+
+```python
+get_scenarios()
+```
+
+```text
+get all the scenarios, in the order of the alphabet
+```
+
+Renvoie : list(Scenario)
+
+#### `get_scenarios_by_name`
+
+```python
+get_scenarios_by_name(scenarioName: str)
+```
+
+```text
+get the scenarios which have a name: small and big letters are the same, and two scenarios can have the same name
+```
+
+Renvoie : list(Scenario) (\[\] if there is none)
+
+#### `get_running_scenarios`
+
+```python
+get_running_scenarios()
+```
+
+```text
+get the scenarios in progress, in the order of the alphabet
+```
+
+Renvoie : list(Scenario)
+
+#### `get_failures_count`
+
+```python
+get_failures_count(scenarioUuid: str)
+```
+
+```text
+get the number of executions which have failed one after the other, since the start of the program
+```
+
+Renvoie : int (0: the last one has succeeded, or the scenario is unknown)
+
+#### `add_scenario`
+
+```python
+add_scenario(scenario: Scenario)
+```
+
+```text
+add a scenario and save it: the manager uses this instance
+```
+
+Renvoie : bool (False if the scenario is locked or not conform, if it is already known, or if it can not be saved)
+
+#### `remove_scenario`
+
+```python
+remove_scenario(scenarioUuid: str)
+```
+
+```text
+remove a scenario, from the storage too
+(the scenarios which launch it stay: this action will fail, see get_launched_scenarios_ids of ScenarioTool)
+```
+
+Renvoie : bool (False if the scenario is unknown or in progress, or if the storage can not be written)
+
+#### `update_scenario`
+
+```python
+update_scenario(scenarioUuid: str, updateData: dict)
+```
+
+```text
+change the informations of a scenario and save them, the scenario does not change if a value is bad
+
+    example:
+        manager.update_scenario(goodNight.uuid, {"scenarioName": "good night", "isActive": False})
+```
+
+Renvoie : bool (False if the scenario is unknown or in progress, if a value is bad, or if the scenario can not be saved)
+
+#### `save_scenario`
+
+```python
+save_scenario(scenarioUuid: str)
+```
+
+```text
+save a scenario with the result of its last execution
+(it is not saved after each execution: the memory card of a Raspberry Pi would be used too quickly)
+```
+
+Renvoie : bool
+
+#### `save_scenarios`
+
+```python
+save_scenarios()
+```
+
+```text
+save all the scenarios with the result of their last execution, for example before the end of the program
+```
+
+Renvoie : bool (False if at least one scenario is not saved)
+
+#### `add_action`
+
+```python
+add_action(scenarioUuid: str, action: ScenarioAction, position: int = None)
+```
+
+```text
+add an action to a scenario and save it
+(position: 0 for the first action, None for the end)
+```
+
+Renvoie : bool (False if the scenario is unknown or in progress, if the action or the position is not accepted, or if the scenario can not be saved)
+
+#### `remove_action`
+
+```python
+remove_action(scenarioUuid: str, actionUuid: str)
+```
+
+```text
+remove an action of a scenario and save it
+```
+
+Renvoie : bool (False if the scenario or the action is unknown, if the scenario is in progress, or if it can not be saved)
+
+#### `move_action`
+
+```python
+move_action(scenarioUuid: str, actionUuid: str, position: int)
+```
+
+```text
+change the position of an action, 0 for the first one, and save the scenario
+```
+
+Renvoie : bool (False if the scenario or the action is unknown, if the scenario is in progress, if the position does not exist, or if the scenario can not be saved)
+
+#### `update_action`
+
+```python
+update_action(scenarioUuid: str, actionUuid: str, updateData: dict)
+```
+
+```text
+change the informations of an action and save its scenario, the action does not change if a value is bad
+
+    example:
+        manager.update_action(goodNight.uuid, wait.uuid, {"waitScenarioActionDuration": 60.0})
+```
+
+Renvoie : bool (False if the scenario or the action is unknown, if the scenario is in progress, if a value is bad, or if the scenario can not be saved)
+
+#### `run_scenario`
+
+```python
+run_scenario(scenarioUuid: str)
+```
+
+```text
+launch a scenario in its own thread: it does not wait for its end, see on_event and wait_scenario
+(the lock of the manager is never used here: a scenario can be launched by the event of a device without block the two managers)
+```
+
+Renvoie : bool (False if the scenario is unknown or can not be launched: locked, disabled, expired or already in progress)
+
+#### `stop_scenario`
+
+```python
+stop_scenario(scenarioUuid: str)
+```
+
+```text
+stop a scenario in progress: its wait ends now, its next actions are not done (the orders already sent are not cancelled)
+(it does not wait for its end: the event ScenarioStopped is sent when it is really stopped, see wait_scenario)
+```
+
+Renvoie : bool (False if the scenario is unknown or not in progress)
+
+#### `stop_scenarios`
+
+```python
+stop_scenarios()
+```
+
+```text
+stop all the scenarios in progress, for example before the end of the program
+```
+
+Renvoie : int (number of stopped scenarios)
+
+#### `wait_scenario`
+
+```python
+wait_scenario(scenarioUuid: str, timeout: float = None)
+```
+
+```text
+wait for the end of a scenario launched by run_scenario, and of its events
+(timeout: maximum duration in seconds, None for wait without limit)
+```
+
+Renvoie : bool (False if the scenario is unknown or still in progress)
+
+#### `wait_scenarios`
+
+```python
+wait_scenarios(timeout: float = None)
+```
+
+```text
+wait for the end of all the scenarios launched by run_scenario
+(timeout: maximum duration in seconds for all the scenarios, None for wait without limit)
+```
+
+Renvoie : bool (False if at least one scenario is still in progress)
+
+#### `on_scenario_started`
+
+```python
+on_scenario_started(scenario: Scenario)
+```
+
+```text
+method called by a scenario at the start of its execution: it creates its event
+```
+
+Renvoie : None
+
+#### `on_action_started`
+
+```python
+on_action_started(scenario: Scenario, action: ScenarioAction)
+```
+
+```text
+method called by a scenario before each of its actions: it creates its event
+```
+
+Renvoie : None
+
+#### `on_action_ended`
+
+```python
+on_action_ended(scenario: Scenario, action: ScenarioAction, failures: list, duration: float)
+```
+
+```text
+method called by a scenario after each of its actions: it creates its event
+(failures: [] if the action has succeeded, duration: in seconds)
+```
+
+Renvoie : None
+
+#### `on_scenario_ended`
+
+```python
+on_scenario_ended(scenario: Scenario, state: str, failures: list, duration: float)
+```
+
+```text
+method called by a scenario at the end of its execution: it creates its event
+    - state: succeeded, failed or stopped
+    - failures: all the failures of its actions
+    - duration: in seconds
+```
+
+Renvoie : None
+
+#### `search_scenario`
+
+```python
+search_scenario(scenarioUuid: str)
+```
+
+```text
+method used by the methods which use a scenario: a scenario not found is an event
+```
+
+Renvoie : Scenario (None if the manager is locked or if the scenario is unknown)
+
+#### `get_launch_refusal`
+
+```python
+get_launch_refusal(scenario: Scenario)
+```
+
+```text
+method used by run_scenario for explain why a scenario can not be launched
+```
+
+Renvoie : str ("" if it can be launched)
+
+#### `apply_change`
+
+```python
+apply_change(scenario: Scenario, change, *values)
+```
+
+```text
+do a change of a scenario then save it: the scenario does not change if something is refused
+    - change: method which does the change and returns False if it refuses it, for example scenario.add_action
+    - values: values given to this method
+```
+
+Renvoie : str (reason of the refusal, "" if the change is done)
+
+#### `save_record`
+
+```python
+save_record(scenario: Scenario)
+```
+
+```text
+write a scenario in the storage, without event
+```
+
+Renvoie : bool
+
+#### `emit_scenario_event`
+
+```python
+emit_scenario_event(operation: str, scenario: Scenario = None, subEvent: str = '', extraData: dict = None, **values)
+```
+
+```text
+create an event about a scenario and emit it: it is written in the log and given to on_event
+    - scenario: None if the scenario is unknown
+    - values: attributes which only exist in this event, for example scenarioDuration
+```
+
+Renvoie : bool (False if on\_event failed)
+
+#### `emit_action_event`
+
+```python
+emit_action_event(operation: str, scenario: Scenario, action: ScenarioAction = None, subEvent: str = '', extraData: dict = None, **values)
+```
+
+```text
+create an event about an action of a scenario and emit it: the uuid and the name of the scenario are in its extraData
+    - action: None if the action is unknown
+    - values: attributes which only exist in this event, for example scenarioActionDuration
+```
+
+Renvoie : bool (False if on\_event failed)
+
+#### `get_changes`
+
+```python
+get_changes(instance, oldAttributes: dict, updateData: dict)
+```
+
+```text
+get the old and the new values of the changed informations of a scenario or of an action, for the extraData of an event
+(the hidden informations, like the content of an order, are never in it)
+
+    example:
+        {"oldValues": {"scenarioName": "night"}, "newValues": {"scenarioName": "good night"}}
+```
+
+Renvoie : dict
+
+**Méthodes de ses mères réécrites par cette classe** : `open`, `get_event_classes`, `get_event_text`
+
 ## ScenarioTool
 
 Fichier : [`classes/tools/homeAutomationTools/scenarioTool.py`](../../../classes/tools/homeAutomationTools/scenarioTool.py) · Hérite de : `Tool`
@@ -3798,6 +4313,19 @@ know if a scenario ends by launching itself, directly or through the other ones
 ```
 
 Renvoie : bool
+
+#### `get_waits_duration` *(statique)*
+
+```python
+get_waits_duration(scenario: Scenario, scenarios: list, knownDurations: dict = None)
+```
+
+```text
+get the total duration of the waits of a scenario and of the scenarios that it launches: it never ends before
+(knownDurations: only used by the method itself, for read each scenario only one time)
+```
+
+Renvoie : float (in seconds, 0.0 if there is no wait)
 
 #### `sort_scenarios` *(statique)*
 
