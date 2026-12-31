@@ -878,6 +878,45 @@ ZWAVE_SECURITY_S2_ACCESS_CONTROL = "s2AccessControl"
 ZWAVE_SECURITY_CLASSES = [ZWAVE_SECURITY_NONE, ZWAVE_SECURITY_S0, ZWAVE_SECURITY_S2_UNAUTHENTICATED, ZWAVE_SECURITY_S2_AUTHENTICATED, ZWAVE_SECURITY_S2_ACCESS_CONTROL]
 ```
 
+## scenario values
+
+Fichier : [`scenarioValues.py`](../../globalValues/scenarioValues.py)
+
+```python
+# maximum number of characters of the name of a scenario, of the name of an action and of the reason of a failure
+MAX_SCENARIO_NAME_LENGTH = 100
+
+# states of a scenario
+# waiting: it was never launched, running: its actions are in progress, succeeded: its last execution did everything
+# failed: at least one action of its last execution has failed (the other ones were done), stopped: its last execution was stopped before the end
+SCENARIO_WAITING = "waiting"
+SCENARIO_RUNNING = "running"
+SCENARIO_SUCCEEDED = "succeeded"
+SCENARIO_FAILED = "failed"
+SCENARIO_STOPPED = "stopped"
+SCENARIO_STATES = [SCENARIO_WAITING, SCENARIO_RUNNING, SCENARIO_SUCCEEDED, SCENARIO_FAILED, SCENARIO_STOPPED]
+
+# targets of an order: one device, all the devices of a place, or all the devices of the domicile
+SCENARIO_TARGET_DEVICE = "device"
+SCENARIO_TARGET_PLACE = "place"
+SCENARIO_TARGET_DOMICILE = "domicile"
+SCENARIO_TARGETS = [SCENARIO_TARGET_DEVICE, SCENARIO_TARGET_PLACE, SCENARIO_TARGET_DOMICILE]
+
+# maximum duration (in seconds) of a wait between two actions: 1 day, a longer one is the work of a programmed task
+MAX_SCENARIO_WAIT_DURATION = 86400
+
+# reasons of the failure of an action (a mod can give its own ones: any other short text is accepted)
+SCENARIO_FAILURE_ACTION_UNKNOWN = "actionUnknown"
+SCENARIO_FAILURE_ANSWER_NOT_CONFORM = "answerNotConform"
+SCENARIO_FAILURE_NO_DEVICE_MANAGER = "noDeviceManager"
+SCENARIO_FAILURE_DEVICE_NOT_FOUND = "deviceNotFound"
+SCENARIO_FAILURE_DEVICE_NOT_REACHABLE = "deviceNotReachable"
+SCENARIO_FAILURE_ORDER_REFUSED = "orderRefused"
+SCENARIO_FAILURE_SCENARIO_NOT_FOUND = "scenarioNotFound"
+SCENARIO_FAILURE_SCENARIO_NOT_LAUNCHED = "scenarioNotLaunched"
+SCENARIO_FAILURE_SCENARIO_FAILED = "scenarioFailed"
+```
+
 ## domicile values
 
 Fichier : [`domicileValues.py`](../../globalValues/domicileValues.py)

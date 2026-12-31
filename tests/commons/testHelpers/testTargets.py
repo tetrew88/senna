@@ -53,6 +53,10 @@ from classes.networks.networkClient import NetworkClient
 from classes.networks.networkServer import NetworkServer
 from classes.networks.hosts.sennaHost import SennaHost
 from classes.networks.serverClient import ServerClient
+from classes.homeAutomation.scenarios.scenario import Scenario
+from classes.homeAutomation.scenarios.scenarioActions.deviceScenarioAction import DeviceScenarioAction
+from classes.homeAutomation.scenarios.scenarioActions.scenarioAction import ScenarioAction
+from classes.homeAutomation.scenarios.scenarioActions.waitScenarioAction import WaitScenarioAction
 from classes.programmedTasks.dailyProgrammedTask import DailyProgrammedTask
 from classes.programmedTasks.programmedTask import ProgrammedTask
 from classes.programmedTasks.programmedTaskManager import ProgrammedTaskManager
@@ -578,6 +582,88 @@ class ProgrammedTaskManagerTarget(MainClassTarget):
         manager = ProgrammedTaskManager(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, programmedTasksFilePath="compte-secret", logFilePath="valeur-secrete")
         manager._programmedTasks = {"jeton-secret": DailyProgrammedTask(programmedTaskName="jeton-secret", programmedTaskActionParameters={"account": "compte-secret"})}
         yield manager
+
+
+"""scenario"""
+class ScenarioTarget(MainClassTarget):
+    """
+        target: a scenario
+    """
+    targetClass = Scenario
+    setTargetMethods = ["set_target_from_instance", "set_target_from_scenario"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetScenarioName": "scenarioName",
+        "targetScenarioActionsCount": "scenarioActionsCount",
+        "targetScenarioState": "scenarioState",
+        "targetScenarioLastExecutionDatetimeIsoFormat": "scenarioLastExecutionDatetimeIsoFormat"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetScenarioName": "",
+        "targetScenarioActionsCount": 0,
+        "targetScenarioState": "",
+        "targetScenarioLastExecutionDatetimeIsoFormat": ""
+    }
+    corruptedAttributes = ["_id", "_scenarioName", "_scenarioState"]
+
+    def build_source(self):
+        scenario = Scenario(**SOURCE_VALUES, scenarioName="good night", scenarioActions=[WaitScenarioAction(), DeviceScenarioAction()])
+
+        # result of an execution
+        scenario._scenarioState = "failed"
+        scenario._scenarioLastExecutionDatetime = scenario.instantiationDatetime
+
+        return scenario
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), ScenarioAction(id=666), Event(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        scenario = Scenario(scenarioName="good night", scenarioActions=[WaitScenarioAction(waitScenarioActionDuration=0.001)], readOnly=False)
+        yield "scenario never launched", scenario, {"targetScenarioName": "good night", "targetScenarioActionsCount": 1, "targetScenarioState": "waiting", "targetScenarioLastExecutionDatetimeIsoFormat": ""}
+
+        assert scenario.run() == True
+        yield "scenario done", scenario, {"targetScenarioState": "succeeded", "targetScenarioLastExecutionDatetimeIsoFormat": scenario.scenarioLastExecutionDatetimeIsoFormat}
+
+        assert scenario.add_action(DeviceScenarioAction()) == True
+        assert scenario.run() == False
+        yield "scenario with a failure", scenario, {"targetScenarioActionsCount": 2, "targetScenarioState": "failed"}
+
+    def get_secret_sources(self, directory: str):
+        yield Scenario(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, scenarioActions=[DeviceScenarioAction(deviceScenarioActionValueKey="code", deviceScenarioActionValueContent="compte-secret")])
+
+
+class ScenarioActionTarget(MainClassTarget):
+    """
+        target: an action of a scenario, mother of all the actions
+    """
+    targetClass = ScenarioAction
+    setTargetMethods = ["set_target_from_instance", "set_target_from_scenarioAction"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetScenarioActionName": "scenarioActionName"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetScenarioActionName": ""
+    }
+    corruptedAttributes = ["_id", "_scenarioActionName"]
+
+    def build_source(self):
+        return ScenarioAction(**SOURCE_VALUES, scenarioActionName="lights of the kitchen")
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), Scenario(id=666), Event(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        # the action is read from its scenario, after a save and a load
+        scenario = Scenario(scenarioActions=[DeviceScenarioAction(scenarioActionName="door")])
+        loadedScenario = Scenario.__init_from_bytes__(scenario.to_bytes())
+        yield "action of a loaded scenario", loadedScenario.scenarioActions[0], {"targetClassName": "DeviceScenarioAction", "targetScenarioActionName": "door"}
+
+    def get_secret_sources(self, directory: str):
+        yield DeviceScenarioAction(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, deviceScenarioActionValueKey="code", deviceScenarioActionValueContent="compte-secret")
 
 
 """secret key"""

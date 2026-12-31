@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`Domicile`](#domicile) · [`ElementStorage`](#elementstorage) · [`HomeAutomationDevice`](#homeautomationdevice) · [`HomeAutomationDeviceValue`](#homeautomationdevicevalue) · [`HomeAutomationManager`](#homeautomationmanager) · [`Place`](#place) · [`ProtocolDevice`](#protocoldevice) · [`ControllableDevice`](#controllabledevice) · [`DomicileManager`](#domicilemanager) · [`DomicileTool`](#domiciletool) · [`EncryptedElementStorage`](#encryptedelementstorage) · [`Exterior`](#exterior) · [`HomeAutomationDeviceBooleanValue`](#homeautomationdevicebooleanvalue) · [`HomeAutomationDeviceChoiceValue`](#homeautomationdevicechoicevalue) · [`HomeAutomationDeviceColorValue`](#homeautomationdevicecolorvalue) · [`HomeAutomationDeviceManager`](#homeautomationdevicemanager) · [`HomeAutomationDeviceNumberValue`](#homeautomationdevicenumbervalue) · [`HomeAutomationDeviceTextValue`](#homeautomationdevicetextvalue) · [`HomeAutomationDeviceTool`](#homeautomationdevicetool) · [`MultiDevice`](#multidevice) · [`PlaceTool`](#placetool) · [`Room`](#room) · [`Sensor`](#sensor) · [`ZwaveDevice`](#zwavedevice) · [`BinarySensor`](#binarysensor) · [`ButtonController`](#buttoncontroller) · [`MeasureSensor`](#measuresensor) · [`OnOffControllableDevice`](#onoffcontrollabledevice) · [`LightController`](#lightcontroller) · [`MultiSensor`](#multisensor) · [`RemoteController`](#remotecontroller) · [`Switch`](#switch) · [`LedStrip`](#ledstrip) · [`LightBulb`](#lightbulb) · [`Relay`](#relay) · [`RgbLightController`](#rgblightcontroller) · [`RgbLedStrip`](#rgbledstrip) · [`RgbLightBulb`](#rgblightbulb)
+Classes de cette page : [`Domicile`](#domicile) · [`ElementStorage`](#elementstorage) · [`HomeAutomationDevice`](#homeautomationdevice) · [`HomeAutomationDeviceValue`](#homeautomationdevicevalue) · [`HomeAutomationManager`](#homeautomationmanager) · [`Place`](#place) · [`ProtocolDevice`](#protocoldevice) · [`Scenario`](#scenario) · [`ScenarioAction`](#scenarioaction) · [`ControllableDevice`](#controllabledevice) · [`DeviceScenarioAction`](#devicescenarioaction) · [`DomicileManager`](#domicilemanager) · [`DomicileTool`](#domiciletool) · [`EncryptedElementStorage`](#encryptedelementstorage) · [`Exterior`](#exterior) · [`HomeAutomationDeviceBooleanValue`](#homeautomationdevicebooleanvalue) · [`HomeAutomationDeviceChoiceValue`](#homeautomationdevicechoicevalue) · [`HomeAutomationDeviceColorValue`](#homeautomationdevicecolorvalue) · [`HomeAutomationDeviceManager`](#homeautomationdevicemanager) · [`HomeAutomationDeviceNumberValue`](#homeautomationdevicenumbervalue) · [`HomeAutomationDeviceTextValue`](#homeautomationdevicetextvalue) · [`HomeAutomationDeviceTool`](#homeautomationdevicetool) · [`LaunchScenarioAction`](#launchscenarioaction) · [`MultiDevice`](#multidevice) · [`PlaceTool`](#placetool) · [`Room`](#room) · [`ScenarioTool`](#scenariotool) · [`Sensor`](#sensor) · [`WaitScenarioAction`](#waitscenarioaction) · [`ZwaveDevice`](#zwavedevice) · [`BinarySensor`](#binarysensor) · [`ButtonController`](#buttoncontroller) · [`MeasureSensor`](#measuresensor) · [`OnOffControllableDevice`](#onoffcontrollabledevice) · [`LightController`](#lightcontroller) · [`MultiSensor`](#multisensor) · [`RemoteController`](#remotecontroller) · [`Switch`](#switch) · [`LedStrip`](#ledstrip) · [`LightBulb`](#lightbulb) · [`Relay`](#relay) · [`RgbLightController`](#rgblightcontroller) · [`RgbLedStrip`](#rgbledstrip) · [`RgbLightBulb`](#rgblightbulb)
 
 ## Domicile
 
@@ -1303,6 +1303,376 @@ Renvoie : bool
 
 **Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
 
+## Scenario
+
+Fichier : [`classes/homeAutomation/scenarios/scenario.py`](../../../classes/homeAutomation/scenarios/scenario.py) · Hérite de : `MainClass`
+
+```text
+class which describes a scenario: actions done one after the other (turn off the lights, wait, open the shutters...)
+
+    it is launched by hand with run: run waits for the end of the actions, use a thread for keep a screen fluid
+    an action which fails never stops the scenario: the next ones are done, and the failures are in scenarioLastFailures
+
+    example:
+        goodNight = Scenario(scenarioName="good night", readOnly=False)
+        goodNight.add_action(ScenarioTool.create_brightness_action(20, SCENARIO_TARGET_DOMICILE))
+        goodNight.add_action(ScenarioTool.create_wait_action(120))
+        goodNight.add_action(ScenarioTool.create_turn_off_action(SCENARIO_TARGET_DOMICILE))
+
+        goodNight.run(deviceManager)            -> True: everything was accepted
+        goodNight.scenarioLastFailures          -> [{"actionUuid": "...", "actionName": "", "deviceUuid": "...", "reason": "deviceNotReachable"}]
+
+    security:
+        an action can contain a private value (code of a door...): the scenarios must be saved in an encrypted file
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `scenarioName: str = ''`
+- `scenarioActions: list = None`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `scenarioName` | oui | name of the scenario, chosen by the user, "" if it is unknown (str) |
+| `scenarioActions` | oui | actions of the scenario, in the order of their execution (list(ScenarioAction)) |
+| `scenarioActionsCount` | non | number of actions of the scenario (int) |
+| `scenarioState` | non | state of the scenario (str: waiting, running, succeeded, failed, stopped) |
+| `scenarioExecutionsCount` | non | number of executions started (int) |
+| `scenarioLastFailures` | non | failures of the last execution, or of the one in progress (list(dict)) |
+| `scenarioLastExecutionDatetime` | non | datetime of the start of the last execution, in UTC (datetime (None: never launched)) |
+| `scenarioLastExecutionDatetimeIsoFormat` | non | iso text in UTC, used for save and transmit the datetime, "" if it is None (str) |
+| `strScenarioLastExecutionDatetime` | non | text in the local time of the computer, "" if it is None (str) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_hidden_attributes_names` *(statique)*
+
+```python
+get_hidden_attributes_names()
+```
+
+```text
+get the names of the attributes which are never written in an event: the actions can contain a private value
+```
+
+Renvoie : list(str)
+
+#### `get_action`
+
+```python
+get_action(actionUuid: str)
+```
+
+```text
+get an action from its uuid
+```
+
+Renvoie : ScenarioAction (None if the action is unknown)
+
+#### `add_action`
+
+```python
+add_action(action: ScenarioAction, position: int = None)
+```
+
+```text
+add an action to the scenario
+(position: 0 for the first action, None for the end)
+```
+
+Renvoie : bool (False if the class is locked, if the action is not conform or already there, or if the position does not exist)
+
+#### `remove_action`
+
+```python
+remove_action(actionUuid: str)
+```
+
+```text
+remove an action of the scenario
+```
+
+Renvoie : bool (False if the class is locked or if the action is unknown)
+
+#### `move_action`
+
+```python
+move_action(actionUuid: str, position: int)
+```
+
+```text
+change the position of an action, 0 for the first one
+```
+
+Renvoie : bool (False if the class is locked, if the action is unknown or if the position does not exist)
+
+#### `can_run`
+
+```python
+can_run()
+```
+
+```text
+know if the scenario can be launched now
+```
+
+Renvoie : bool (False if it is locked, disabled, expired or already in progress in this program)
+
+#### `run`
+
+```python
+run(deviceManager=None, knownScenarios: list = None, stopEvent: Event = None)
+```
+
+```text
+do all the actions, one after the other, and wait for their end
+    - deviceManager: HomeAutomationDeviceManager which receives the orders (None: only useful for a scenario without device)
+    - knownScenarios: scenarios which can be launched by a LaunchScenarioAction
+    - stopEvent: only given by a LaunchScenarioAction, the two scenarios are then stopped together
+(the actions are the ones of the start: a change made during the execution is used the next time)
+```
+
+Renvoie : bool (True if everything has succeeded, False if the scenario was not launched, was stopped, or if an action has failed)
+
+#### `stop`
+
+```python
+stop()
+```
+
+```text
+stop the execution in progress: the wait ends now, and the next actions are not done
+(the orders already sent are not cancelled. A scenario launched by another one stops both)
+```
+
+Renvoie : bool (False if the scenario is not in progress)
+
+#### `start_execution`
+
+```python
+start_execution(knownScenarios: list = None, stopEvent: Event = None)
+```
+
+```text
+method used by run for note the start of an execution
+(the lock: two threads can not launch the same scenario at the same time)
+```
+
+Renvoie : bool (False if the scenario can not be launched)
+
+#### `run_action`
+
+```python
+run_action(action: ScenarioAction, deviceManager=None)
+```
+
+```text
+method used by run for do one action: its failures are added to scenarioLastFailures
+(an action which crashes, in a mod, is a failure: only the name of the error is kept, its message can contain a secret)
+```
+
+Renvoie : list(dict) (\[\] if the action has succeeded)
+
+#### `end_execution`
+
+```python
+end_execution()
+```
+
+```text
+method used by run for note the end of the execution, the new state depends on the stop and on the failures
+```
+
+Renvoie : bool (False if the scenario is not in progress)
+
+#### `on_action_ended`
+
+```python
+on_action_ended(action: ScenarioAction, failures: list)
+```
+
+```text
+method called after each action: written again for follow the execution (progress on a screen, events...)
+(failures: [] if the action has succeeded)
+```
+
+Renvoie : None
+
+#### `wait`
+
+```python
+wait(duration: float)
+```
+
+```text
+method used by an action for wait, in seconds: the wait ends immediately if the scenario is stopped
+```
+
+Renvoie : bool (False if the scenario is stopped)
+
+#### `is_stop_asked`
+
+```python
+is_stop_asked()
+```
+
+```text
+method used by an action for know if the scenario must stop
+```
+
+Renvoie : bool
+
+#### `get_stop_event`
+
+```python
+get_stop_event()
+```
+
+```text
+method used by an action for give the same stop to the scenario that it launches
+```
+
+Renvoie : threading.Event
+
+#### `get_known_scenarios`
+
+```python
+get_known_scenarios()
+```
+
+```text
+method used by an action for get the scenarios which can be launched, during an execution
+```
+
+Renvoie : list(Scenario)
+
+#### `get_known_scenario`
+
+```python
+get_known_scenario(scenarioUuid: str)
+```
+
+```text
+method used by an action for get a scenario which can be launched, from its uuid
+```
+
+Renvoie : Scenario (None if it is unknown)
+
+#### `restore_actions`
+
+```python
+restore_actions(actionsData: list)
+```
+
+```text
+build again the actions from their records (given by to_dict), an exception is raised if a record is bad
+(the class of a mod which is disabled is replaced by its mother, its informations are kept)
+```
+
+Renvoie : bool
+
+#### `restore_execution_informations`
+
+```python
+restore_execution_informations(data: dict)
+```
+
+```text
+restore the informations of the executions from a dict: a loaded scenario still knows its last execution
+(a scenario saved during its execution stays "running" in the text, but it can be launched: nothing is in progress in this program)
+```
+
+Renvoie : bool (an exception is raised if a data is bad)
+
+**Méthodes de ses mères réécrites par cette classe** : `get_restored_attributes_names`, `restore_informations`, `update`, `to_dict`, `from_dict`
+
+## ScenarioAction
+
+Fichier : [`classes/homeAutomation/scenarios/scenarioActions/scenarioAction.py`](../../../classes/homeAutomation/scenarios/scenarioActions/scenarioAction.py) · Hérite de : `MainClass`
+
+```text
+class mother of all the actions of the scenarios: one thing to do (turn on a light, wait...)
+
+    the action only knows what to do, its scenario calls execute at the right moment
+
+    daughters, one by kind of action:
+        DeviceScenarioAction: gives an order to a device, to a place or to the domicile
+        WaitScenarioAction: waits before the next action
+        LaunchScenarioAction: launches another scenario
+
+    a daughter only writes execute, all the rest is written here
+    a daughter with its own attributes also writes its own to_dict and from_dict, like DeviceScenarioAction
+
+    example of mod, a new action (the text is kept in extraData: no attribute to add):
+        class SayScenarioAction(ScenarioAction):
+            def execute(self, scenario, deviceManager):
+                speaker.say(self.extraData.get("text", ""))
+                return []
+
+        scenario.add_action(SayScenarioAction(scenarioActionName="good night", extraData={"text": "good night"}, readOnly=False))
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `scenarioActionName: str = ''`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `scenarioActionName` | oui | name of the action, chosen by the user, "" if it is unknown (str) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `create_failure` *(statique)*
+
+```python
+create_failure(reason: str, deviceUuid: str = '')
+```
+
+```text
+method used by execute for describe a failure
+    - reason: short text, see the scenario values of globalValues. Never a private value: it is saved and written in the logs
+    - deviceUuid: uuid of the device concerned, "" if there is none
+
+    example:
+        {"deviceUuid": "...", "reason": "deviceNotReachable"}
+```
+
+Renvoie : dict
+
+#### `get_hidden_attributes_names` *(statique)*
+
+```python
+get_hidden_attributes_names()
+```
+
+```text
+get the names of the attributes which are never written in an event
+(written again by a daughter or a mod which has a private information)
+```
+
+Renvoie : list(str)
+
+#### `execute`
+
+```python
+execute(scenario, deviceManager)
+```
+
+```text
+do the action, written by each daughter
+    - scenario: Scenario in progress, it gives wait, is_stop_asked and get_known_scenario
+    - deviceManager: HomeAutomationDeviceManager which knows the devices (None if the scenario was launched without it)
+(the mother does nothing: it takes the place of an action whose mod is disabled, the user must know that it was not done)
+```
+
+Renvoie : list(dict) (\[\] if everything has succeeded, see create\_failure)
+
+**Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
+
 ## ControllableDevice
 
 Fichier : [`classes/homeAutomation/homeAutomationDevices/controllableDevices/controllableDevice.py`](../../../classes/homeAutomation/homeAutomationDevices/controllableDevices/controllableDevice.py) · Hérite de : `HomeAutomationDevice`
@@ -1338,6 +1708,73 @@ forget all the orders which are not confirmed yet
 ```
 
 Renvoie : bool (True if at least one order is forgotten)
+
+## DeviceScenarioAction
+
+Fichier : [`classes/homeAutomation/scenarios/scenarioActions/deviceScenarioAction.py`](../../../classes/homeAutomation/scenarios/scenarioActions/deviceScenarioAction.py) · Hérite de : `ScenarioAction`
+
+```text
+class which describes an order given by a scenario: turn on, turn off, change the brightness or the color...
+
+    the order is asked to the HomeAutomationDeviceManager, like an order of the user
+    if a device does not answer, the other devices of the target still receive the order
+
+    a place or the domicile: only the devices of the chosen role which have the value receive the order, the disabled ones are ignored
+    (by default only the lights: "turn off everything" must not cut the fridge, and "turn on everything" must not open the doors)
+
+    example, all the lights of the kitchen at 20 %:
+        action = DeviceScenarioAction(deviceScenarioActionTargetType="place", deviceScenarioActionTargetId=kitchen.placeId, deviceScenarioActionValueKey="brightness", deviceScenarioActionValueContent=20, readOnly=False)
+
+    security:
+        the content can be private (code of a door...): it is never in the text of the class, in a failure or in an event
+        it is in to_dict: the scenarios must be saved in an encrypted file
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `deviceScenarioActionTargetType: str = 'device'`
+- `deviceScenarioActionTargetId: str = ''`
+- `deviceScenarioActionRole: str = 'lighting'`
+- `deviceScenarioActionValueKey: str = 'on'`
+- `deviceScenarioActionValueContent=True`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `deviceScenarioActionTargetType` | oui | what receives the order (str: device, place, domicile) |
+| `deviceScenarioActionTargetId` | oui | uuid of the device, id of the place or id of the domicile, "" with domicile for all the devices of the manager (str) |
+| `deviceScenarioActionRole` | oui | role of the devices which receive the order, "" for all the roles, ignored if the target is a device (str) |
+| `deviceScenarioActionValueKey` | oui | key of the value to change (str, example: "on", "brightness", "color") |
+| `deviceScenarioActionValueContent` | oui | content asked (bool, int, float or str) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `is_target`
+
+```python
+is_target(device: HomeAutomationDevice)
+```
+
+```text
+know if a device of a place or of the domicile must receive the order: good place, good role, and a value which can be changed
+```
+
+Renvoie : bool
+
+#### `get_target_devices`
+
+```python
+get_target_devices(deviceManager)
+```
+
+```text
+get the devices which must receive the order, now: a lamp added in the kitchen is found without change of the scenario
+```
+
+Renvoie : list(HomeAutomationDevice) (\[\] if there is none)
+
+**Méthodes de ses mères réécrites par cette classe** : `get_hidden_attributes_names`, `execute`, `update`, `to_dict`, `from_dict`
 
 ## DomicileManager
 
@@ -2999,6 +3436,32 @@ sort devices in the order of the alphabet, for show them
 
 Renvoie : list(HomeAutomationDevice) (the values which are not a device are not kept)
 
+## LaunchScenarioAction
+
+Fichier : [`classes/homeAutomation/scenarios/scenarioActions/launchScenarioAction.py`](../../../classes/homeAutomation/scenarios/scenarioActions/launchScenarioAction.py) · Hérite de : `ScenarioAction`
+
+```text
+class which describes the launch of another scenario by a scenario
+
+    the next action waits for the end of the launched scenario
+    a scenario in progress can not be launched a second time: two scenarios which launch each other do not turn without end
+
+    example:
+        action = LaunchScenarioAction(launchScenarioActionScenarioId=goodNight.uuid, readOnly=False)
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `launchScenarioActionScenarioId: str = ''`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `launchScenarioActionScenarioId` | oui | uuid of the scenario to launch, "" if it is not chosen (str) |
+
+**Méthodes de ses mères réécrites par cette classe** : `execute`, `update`, `to_dict`, `from_dict`
+
 ## MultiDevice
 
 Fichier : [`classes/homeAutomation/homeAutomationDevices/multiDevices/multiDevice.py`](../../../classes/homeAutomation/homeAutomationDevices/multiDevices/multiDevice.py) · Hérite de : `HomeAutomationDevice`
@@ -3321,6 +3784,251 @@ class which describes a room of the domicile (kitchen, bedroom, garage...): it i
 
 **Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
 
+## ScenarioTool
+
+Fichier : [`classes/tools/homeAutomationTools/scenarioTool.py`](../../../classes/tools/homeAutomationTools/scenarioTool.py) · Hérite de : `Tool`
+
+```text
+class contained all basic information/functinality of a scenario tool
+
+    (it creates the usual actions, it saves and loads the scenarios, and it answers to simple questions about them: it keeps nothing)
+    (it launches nothing: see run of Scenario)
+
+    example, the scenario "good night":
+        scenario = Scenario(scenarioName="good night", readOnly=False)
+        scenario.add_action(ScenarioTool.create_brightness_action(20, SCENARIO_TARGET_PLACE, corridor.placeId))
+        scenario.add_action(ScenarioTool.create_wait_action(120))
+        scenario.add_action(ScenarioTool.create_turn_off_action(SCENARIO_TARGET_DOMICILE))
+
+        record = ScenarioTool.get_scenario_record(scenario)      # dict to save, or to send
+        scenario = ScenarioTool.build_scenario(record)           # the same scenario, with its actions
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `create_device_action` *(statique)*
+
+```python
+create_device_action(key: str, content, targetType: str, targetId: str = '', role: str = 'lighting', actionName: str = '')
+```
+
+```text
+create the action which gives an order to a device, to a place or to the domicile
+
+    example:
+        ScenarioTool.create_device_action("open", True, SCENARIO_TARGET_DEVICE, gate.uuid)
+```
+
+Renvoie : DeviceScenarioAction (None if a value is not conform)
+
+#### `create_turn_on_action` *(statique)*
+
+```python
+create_turn_on_action(targetType: str, targetId: str = '', role: str = 'lighting', actionName: str = '')
+```
+
+```text
+create the action which turns on a device, or by default the lights of a place or of the domicile
+
+    example:
+        ScenarioTool.create_turn_on_action(SCENARIO_TARGET_PLACE, kitchen.placeId)
+```
+
+Renvoie : DeviceScenarioAction (None if a value is not conform)
+
+#### `create_turn_off_action` *(statique)*
+
+```python
+create_turn_off_action(targetType: str, targetId: str = '', role: str = 'lighting', actionName: str = '')
+```
+
+```text
+create the action which turns off a device, or by default the lights of a place or of the domicile
+
+    example:
+        ScenarioTool.create_turn_off_action(SCENARIO_TARGET_DOMICILE)
+```
+
+Renvoie : DeviceScenarioAction (None if a value is not conform)
+
+#### `create_brightness_action` *(statique)*
+
+```python
+create_brightness_action(brightness: float, targetType: str, targetId: str = '', role: str = 'lighting', actionName: str = '')
+```
+
+```text
+create the action which changes the brightness of the lights, in % (0 to 100)
+
+    example:
+        ScenarioTool.create_brightness_action(20, SCENARIO_TARGET_PLACE, corridor.placeId)
+```
+
+Renvoie : DeviceScenarioAction (None if a value is not conform)
+
+#### `create_color_action` *(statique)*
+
+```python
+create_color_action(color: str, targetType: str, targetId: str = '', role: str = 'lighting', actionName: str = '')
+```
+
+```text
+create the action which changes the color of the lights
+
+    example:
+        ScenarioTool.create_color_action("#ff8800", SCENARIO_TARGET_DEVICE, ledStrip.uuid)
+```
+
+Renvoie : DeviceScenarioAction (None if a value is not conform)
+
+#### `create_wait_action` *(statique)*
+
+```python
+create_wait_action(duration: float, actionName: str = '')
+```
+
+```text
+create the action which waits before the next one, in seconds
+
+    example:
+        ScenarioTool.create_wait_action(120)
+```
+
+Renvoie : WaitScenarioAction (None if a value is not conform)
+
+#### `create_launch_action` *(statique)*
+
+```python
+create_launch_action(scenarioUuid: str, actionName: str = '')
+```
+
+```text
+create the action which launches another scenario
+
+    example:
+        ScenarioTool.create_launch_action(goodNight.uuid)
+```
+
+Renvoie : LaunchScenarioAction (None if a value is not conform)
+
+#### `get_class` *(statique)*
+
+```python
+get_class(className: str, motherClass: type)
+```
+
+```text
+get a class from its name: the mother (ScenarioAction or Scenario), or one of its daughters
+(a daughter written by a mod is found as soon as the mod is loaded)
+```
+
+Renvoie : class (None if the name is unknown)
+
+#### `get_classes_names` *(statique)*
+
+```python
+get_classes_names(instance, motherClass: type)
+```
+
+```text
+get the name of the class of an instance, then the names of its mothers until motherClass (ScenarioAction or Scenario)
+(they are saved with it: if the class of a mod is not found, the first known mother is used)
+```
+
+Renvoie : list(str) (\[\] if the instance does not inherit of motherClass)
+
+#### `get_action_record` *(statique)*
+
+```python
+get_action_record(action: ScenarioAction, lastRecord: dict = None)
+```
+
+```text
+get the dict to save for an action: its data and the names of its classes
+    - lastRecord: record from which it was built. If its class was unknown (mod disabled), its name and its own informations are kept
+    - a content can be private (code of a door...): the record must be saved in an encrypted file
+```
+
+Renvoie : dict ({} if it is not conform)
+
+#### `build_action` *(statique)*
+
+```python
+build_action(record: dict)
+```
+
+```text
+build again an action from its record, with the first of its classes which is known
+(the class of a mod which is disabled, or which fails, is replaced by its mother, which does nothing and says it)
+```
+
+Renvoie : ScenarioAction (None if the record is damaged)
+
+#### `get_scenario_record` *(statique)*
+
+```python
+get_scenario_record(scenario: Scenario, lastRecord: dict = None)
+```
+
+```text
+get the dict to save for a scenario: its data and the names of its classes
+    - lastRecord: record from which it was built. If its class was unknown (mod disabled), its name and its own informations are kept
+    - a content can be private (code of a door...): the record must be saved in an encrypted file
+```
+
+Renvoie : dict ({} if it is not conform)
+
+#### `build_scenario` *(statique)*
+
+```python
+build_scenario(record: dict)
+```
+
+```text
+build again a scenario from its record, with the first of its classes which is known
+(the class of a mod which is disabled, or which fails, is replaced by its mother)
+```
+
+Renvoie : Scenario (None if the record is damaged)
+
+#### `get_launched_scenarios_ids` *(statique)*
+
+```python
+get_launched_scenarios_ids(scenario: Scenario)
+```
+
+```text
+get the uuids of the scenarios launched by the actions of a scenario (useful before the removal of a scenario)
+```
+
+Renvoie : list(str) (\[\] if there is none)
+
+#### `have_loop` *(statique)*
+
+```python
+have_loop(scenario: Scenario, scenarios: list)
+```
+
+```text
+know if a scenario ends by launching itself, directly or through the other ones
+(such a scenario does not turn without end, its second launch is refused: it is only a mistake to show to the user)
+```
+
+Renvoie : bool
+
+#### `sort_scenarios` *(statique)*
+
+```python
+sort_scenarios(scenarios: list)
+```
+
+```text
+sort scenarios in the order of the alphabet, for show them
+(two scenarios can have the same name: their uuid is then used, the order never changes)
+```
+
+Renvoie : list(Scenario) (the values which are not a scenario are not kept)
+
 ## Sensor
 
 Fichier : [`classes/homeAutomation/homeAutomationDevices/sensors/sensor.py`](../../../classes/homeAutomation/homeAutomationDevices/sensors/sensor.py) · Hérite de : `HomeAutomationDevice`
@@ -3343,6 +4051,31 @@ know if the sensor gave a sign since a duration, in seconds: an old measure can 
 ```
 
 Renvoie : bool (False if the sensor was never seen)
+
+## WaitScenarioAction
+
+Fichier : [`classes/homeAutomation/scenarios/scenarioActions/waitScenarioAction.py`](../../../classes/homeAutomation/scenarios/scenarioActions/waitScenarioAction.py) · Hérite de : `ScenarioAction`
+
+```text
+class which describes a wait between two actions of a scenario
+
+    the wait ends immediately if the scenario is stopped
+
+    example, wait 2 minutes:
+        action = WaitScenarioAction(waitScenarioActionDuration=120, readOnly=False)
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `waitScenarioActionDuration: float = 1.0`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `waitScenarioActionDuration` | oui | duration of the wait, in seconds (float, 1 day maximum) |
+
+**Méthodes de ses mères réécrites par cette classe** : `execute`, `update`, `to_dict`, `from_dict`
 
 ## ZwaveDevice
 
