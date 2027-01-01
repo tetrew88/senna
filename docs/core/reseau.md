@@ -258,3 +258,5 @@ for host in NetworkDiscoveryTool.find_hosts(secretKey):
 - Certains réseaux wifi, comme ceux des invités, empêchent les machines de se voir.
 
 Pour garder cette liste à jour en permanence, utilise le [`NetworkMonitor`](surveillance.md#la-liste-des-machines-du-réseau).
+
+Pour partager automatiquement des events entre les machines, utilise un [bus partagé](bus.md#entre-plusieurs-raspberry-pi).

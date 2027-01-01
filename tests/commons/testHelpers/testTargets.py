@@ -54,6 +54,7 @@ from classes.monitors.userMonitor import UserMonitor
 from classes.networks.hosts.externalHost import ExternalHost
 from classes.networks.hosts.host import Host
 from classes.networks.networkClient import NetworkClient
+from classes.buses.bus import Bus
 from classes.networks.hostPairings.hostPairing import HostPairing
 from classes.networks.hostPairings.hostPairingReceiver import HostPairingReceiver
 from classes.networks.networkServer import NetworkServer
@@ -1082,6 +1083,53 @@ class HostPairingTarget(MainClassTarget):
 
     def get_secret_sources(self, directory: str):
         yield HostPairing(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, secretKeyFilePath="compte-secret")
+
+
+"""bus"""
+class BusTarget(MainClassTarget):
+    """
+        target: a bus, which carries the elements of the core between the classes
+    """
+    targetClass = Bus
+    setTargetMethods = ["set_target_from_instance", "set_target_from_bus"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetBusName": "busName",
+        "targetBusSubscribersCount": "busSubscribersCount",
+        "targetBusElementsCount": "busElementsCount",
+        "targetBusIsRunning": "busIsRunning"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetBusName": "",
+        "targetBusSubscribersCount": 0,
+        "targetBusElementsCount": 0,
+        "targetBusIsRunning": False
+    }
+    corruptedAttributes = ["_id", "_busName", "_busClassesNames"]
+
+    def build_source(self):
+        return Bus(**SOURCE_VALUES, busName="events")
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), NetworkServer(id=666), Message(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        bus = Bus(busName="users", readOnly=False)
+        assert bus.subscribe("welcome", str) == True
+        yield "bus not started", bus, {"targetBusName": "users", "targetBusSubscribersCount": 1, "targetBusElementsCount": 0, "targetBusIsRunning": False}
+
+        try:
+            assert bus.start() == True
+            assert bus.publish(MainClass()) == True
+            yield "bus started", bus, {"targetBusElementsCount": 1, "targetBusIsRunning": True}
+        finally:
+            assert bus.stop() == True
+
+        yield "bus stopped", bus, {"targetBusElementsCount": 1, "targetBusIsRunning": False}
+
+    def get_secret_sources(self, directory: str):
+        yield Bus(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"})
 
 
 """application"""

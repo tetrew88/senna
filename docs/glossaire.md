@@ -4,12 +4,14 @@
 
 | Mot | Sens |
 | --- | --- |
+| **Abonné** (`BusSubscriber`) | une fonction ou une classe qui reçoit les events d'un bus |
 | **Accueil** | l'écran principal de senna : les applis, leurs widgets, les mods et les réglages |
 | **Application** | un programme écrit par un utilisateur, que senna lance après son accord |
 | **Appairage** (`HostPairing`) | l'envoi de la clé secrète à une nouvelle machine, après un code |
 | **Arrière-plan** | un travail qui se fait pendant que le reste du programme continue |
 | **Attribut** | une information d'un objet, par exemple `file.fileSize` |
 | **Autorisation** | l'accord de l'utilisateur pour lancer une application ou activer un mod, donné pour un contenu précis |
+| **Bus** (`EventBus`) | l'endroit où une classe publie un event, et d'où il part vers toutes les classes abonnées |
 | **Chiffrer** | cacher une donnée : seul celui qui a la clé peut la lire |
 | **Classe** | le plan qui permet de créer des objets |
 | **Classe fille** | une classe qui reprend tout ce que sait faire une autre, sa **mère**, et y ajoute ou change quelque chose |

@@ -56,6 +56,7 @@ Les pages se lisent dans cet ordre, mais chacune peut se lire seule.
 22. [Modifier les actions d'un scénario](core/modifier-un-scenario.md) : `ScenarioActionsEditor`
 23. [Historique des mesures](core/historique.md) : `MeasureHistoryManager`, `MeasureMonitor`, `MeasureHistoryCard`, `Curve`
 24. [Autorisations](core/autorisations.md) : `UserRight`, `UserRightManager`, ce que chaque personne peut faire
+25. [Les bus](core/bus.md) : `BusManager`, `EventBus`, `NetworkEventBus`, `BusSubscriber`
 
 ## Aller plus loin
 

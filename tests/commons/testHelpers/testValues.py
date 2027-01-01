@@ -220,6 +220,10 @@ TEST_VALUES = {
     "targetHostPairingPort": (7070, 8080),
     "targetHostPairingRefusedCodesCount": (7, 8),
     "targetHostPairingIsRunning": (True, False),
+    "targetBusName": ("testTargetBusName", "otherTargetBusName"),
+    "targetBusSubscribersCount": (7, 8),
+    "targetBusElementsCount": (9, 10),
+    "targetBusIsRunning": (True, False),
 
     # target values: operating system
     "targetOperatingSystemRelease": ("testTargetOperatingSystemRelease", "otherTargetOperatingSystemRelease"),
@@ -348,6 +352,8 @@ TEST_VALUES = {
     "networkServerClientName": ("testNetworkServerClientName", "otherNetworkServerClientName"),
     "hostPairingAction": ("testHostPairingAction", "otherHostPairingAction"),
     "pairedHostName": ("testPairedHostName", "otherPairedHostName"),
+    "busAction": ("testBusAction", "otherBusAction"),
+    "busSubscriberName": ("testBusSubscriberName", "otherBusSubscriberName"),
     "networkAction": ("testNetworkAction", "otherNetworkAction"),
     "userAction": ("testUserAction", "otherUserAction"),
     "passwordAction": ("testPasswordAction", "otherPasswordAction"),

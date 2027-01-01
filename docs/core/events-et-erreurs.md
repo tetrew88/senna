@@ -168,6 +168,7 @@ Les outils et les objets (`FileTool`, `File`...) ne créent **pas** d'event eux-
 | `NetworkServer` | `NetworkServerStarted`, `NetworkServerStopped`, `NetworkServerClientConnected`, `NetworkServerClientDisconnected`, `NetworkServerClientRefused`, et les échecs |
 | `NetworkClient` | `NetworkClientStarted`, `NetworkClientStopped`, `NetworkClientConnected`, `NetworkClientDisconnected`, et les échecs |
 | `NetworkServer` et `NetworkClient` | `MessageSent`, `MessageReceived`, `MessageRefused`, `MessageTooOld`, `MessageAlreadyReceived`, `InvalidMessageSignature`, `FailedSendMessage`, `FailedReceiveMessage` |
+| `Bus`, `EventBus`, `BusManager` | `BusStarted`, `BusStopped`, `BusSubscriberAdded`, `BusSubscriberRemoved`, `BusRegistered`, `BusUnregistered`, `EventHandlerFailed`, `FailedDispatchEvent`, `FailedRouteEvent`, et les échecs |
 
 Les autres classes sont à la disposition de ton programme, pour décrire ce qu'il fait avec le même vocabulaire que senna.
 
@@ -180,6 +181,8 @@ flowchart LR
     log --> on["on_event(event)<br/>ton code"]
     on --> react["Afficher, envoyer à une autre machine, agir..."]
 ```
+
+Si plusieurs classes veulent le même event, publie-le sur un [bus](bus.md) : une ligne dans `on_event`, et chacune s'abonne.
 
 Si ton `on_event` plante, l'erreur est écrite dans le journal, et la surveillance continue.
 

@@ -4,7 +4,7 @@
 
 [Sommaire de la documentation](../README.md)
 
-Cette référence décrit les 236 classes du core, puis ses 8093 events et erreurs. Les descriptions viennent directement du code : elles sont donc en anglais.
+Cette référence décrit les 241 classes du core, puis ses 8197 events et erreurs. Les descriptions viennent directement du code : elles sont donc en anglais.
 
 Pour comprendre une partie avant d'en lire tous les détails, commence par les [pages du core](../README.md).
 
@@ -13,6 +13,7 @@ Pour comprendre une partie avant d'en lire tous les détails, commence par les [
 | Page | Classes |
 | --- | --- |
 | [Classes de base](classes/base.md) | [`MainClass`](classes/base.md#mainclass), [`ClassRegistry`](classes/base.md#classregistry), [`Tool`](classes/base.md#tool) |
+| [Les bus](classes/bus.md) | [`Bus`](classes/bus.md#bus), [`BusManager`](classes/bus.md#busmanager), [`BusSubscriber`](classes/bus.md#bussubscriber), [`EventBus`](classes/bus.md#eventbus), [`NetworkEventBus`](classes/bus.md#networkeventbus) |
 | [Utilisateurs et mots de passe](classes/utilisateurs.md) | [`User`](classes/utilisateurs.md#user), [`UserConsole`](classes/utilisateurs.md#userconsole), [`UserIdentifier`](classes/utilisateurs.md#useridentifier), [`UserRight`](classes/utilisateurs.md#userright), [`UserServer`](classes/utilisateurs.md#userserver), [`UserSession`](classes/utilisateurs.md#usersession), [`UserStorage`](classes/utilisateurs.md#userstorage), [`EncryptedUserStorage`](classes/utilisateurs.md#encrypteduserstorage), [`Invited`](classes/utilisateurs.md#invited), [`PasswordTool`](classes/utilisateurs.md#passwordtool), [`SuperUser`](classes/utilisateurs.md#superuser), [`UserClient`](classes/utilisateurs.md#userclient), [`UserManager`](classes/utilisateurs.md#usermanager), [`UserRightManager`](classes/utilisateurs.md#userrightmanager), [`UserTool`](classes/utilisateurs.md#usertool), [`Admin`](classes/utilisateurs.md#admin) |
 | [Applications](classes/applications.md) | [`Application`](classes/applications.md#application), [`WebServer`](classes/applications.md#webserver), [`WebWindow`](classes/applications.md#webwindow), [`WidgetLink`](classes/applications.md#widgetlink), [`ApplicationTool`](classes/applications.md#applicationtool), [`GraphicApplication`](classes/applications.md#graphicapplication), [`WebApplication`](classes/applications.md#webapplication), [`WebTool`](classes/applications.md#webtool), [`WidgetClient`](classes/applications.md#widgetclient), [`WidgetServer`](classes/applications.md#widgetserver), [`ApplicationProcess`](classes/applications.md#applicationprocess), [`HomeApplication`](classes/applications.md#homeapplication) |
 | [Mods](classes/mods.md) | [`Mod`](classes/mods.md#mod), [`ModManager`](classes/mods.md#modmanager), [`ModTool`](classes/mods.md#modtool) |
@@ -42,6 +43,7 @@ Pour comprendre une partie avant d'en lire tous les détails, commence par les [
 | [`applicationMonitor`](events/applicationMonitor.md) | 44 | 55 |
 | [`applicationTool`](events/applicationTool.md) | 1 | 1 |
 | [`base`](events/base.md) | 2 | 2 |
+| [`bus`](events/bus.md) | 46 | 58 |
 | [`bytesConfigFile`](events/bytesConfigFile.md) | 58 | 93 |
 | [`bytesFile`](events/bytesFile.md) | 54 | 87 |
 | [`bytesFileTool`](events/bytesFileTool.md) | 1 | 1 |
