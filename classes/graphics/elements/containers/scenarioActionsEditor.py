@@ -9,6 +9,7 @@ from globalValues import SCENARIO_EDITOR_TEXTS
 from classes.graphics.elements.containers.elementGrid import *
 from classes.scenarios.scenario import Scenario
 from classes.scenarios.scenarioActions.launchScenarioAction import LaunchScenarioAction
+from classes.scenarios.scenarioActions.notificationScenarioAction import NotificationScenarioAction
 from classes.scenarios.scenarioActions.scenarioAction import ScenarioAction
 from classes.scenarios.scenarioActions.waitScenarioAction import WaitScenarioAction
 
@@ -280,6 +281,8 @@ class ScenarioActionsEditor(ElementGrid):
             text = self.get_text("wait", f"{action.waitScenarioActionDuration:g}")
         elif isinstance(action, LaunchScenarioAction):
             text = self.get_text("launchScenario")
+        elif isinstance(action, NotificationScenarioAction):
+            text = self.get_text("sendNotification")
         else:
             text = action.className
 

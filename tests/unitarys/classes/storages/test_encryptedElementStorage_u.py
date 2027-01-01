@@ -142,3 +142,11 @@ class Test_encryptedElementStorage_u(StoragesTests, CommonClassTests_u, unittest
             msvcrt.locking.assert_called_once_with(openedFile.fileno(), 2, 1)
             msvcrt.locking.side_effect = OSError
             assert EncryptedElementStorage.lock_file(openedFile) == False
+
+    def test_data_version(self):
+        assert self.instance.get_data_version() is None
+        assert self.instance.open() == self.instance.save_element({"uuid": "a"}) == True
+        version = self.instance.get_data_version()
+        assert (type(version), self.instance.read_elements(), self.instance.get_data_version()) == (str, [{"uuid": "a"}], version)
+        assert self.instance.save_element({"uuid": "b"}) == True
+        assert self.instance.get_data_version() != version

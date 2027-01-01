@@ -43,6 +43,14 @@ class Test_pagedWindow_u(CommonElementTests_u, unittest.TestCase):
     def get_visible_elements(self, window):
         return [name for name, element in window.get_elements().items() if element.elementIsVisible]
 
+    def test_set_page_text(self):
+        window = self.create_pages()
+        # the window is not created yet
+        assert window.set_page_text("home", "3") == False
+        window.create_widget()
+        assert (window.set_page_text("home", "3"), window.set_page_text("hidden", "3")) == (True, False)
+        assert window._sideBar.get_elements()["home"].inputText == "3"
+
     def test_pages(self):
         window = self.create_pages()
         assert window.windowPage == "home"

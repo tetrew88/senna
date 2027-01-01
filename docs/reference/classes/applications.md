@@ -240,6 +240,47 @@ method used by run for do the work of senna before on_start
 
 Renvoie : None
 
+#### `send_notification`
+
+```python
+send_notification(title: str, text: str = '', level: str = 'information', timeToLive: int = 0)
+```
+
+```text
+show a message to the users, on the home page and in the browsers: the name of the application is written with it
+    - level: see NOTIFICATION_LEVELS
+    - timeToLive: duration in seconds after which the message is useless, 0 for keep it
+
+    example:
+        self.send_notification("Téléchargement terminé", "Le film est prêt", NOTIFICATION_LEVEL_GOOD)
+```
+
+Renvoie : bool (False if a value is not conform or if it can not be saved)
+
+#### `create_notification_manager`
+
+```python
+create_notification_manager()
+```
+
+```text
+choose where the notifications are kept: here, in the folder of the user, shared by all its programs
+```
+
+Renvoie : NotificationManager
+
+#### `get_notification_manager`
+
+```python
+get_notification_manager()
+```
+
+```text
+get the object which keeps the notifications, created the first time
+```
+
+Renvoie : NotificationManager
+
 #### `start_widget`
 
 ```python
@@ -2781,9 +2822,10 @@ home page of senna, like the one of a phone: applications, widgets, mods and set
     the user opens it with homeLauncher.py
 
     pages:
-        home: clock, widgets chosen by the user, applications which wait for an authorization
+        home: clock, unread notifications, widgets chosen by the user, applications which wait for an authorization
         applications: icons of the applications, a folder dropped on the window is copied in ~/.senna/applications
         application: author, version and state of one application, authorization, start and stop
+        notifications, notification: messages of the applications and of the scenarios, for the SuperUser and the Admin
         widgets: choice of the widgets of the first page
         mods: mods of the home page (~/.senna/home/data/mods)
         settings: full screen, side bar, main color
@@ -3117,6 +3159,116 @@ show the time, drawn again only if the text changed
 
 Renvoie : None
 
+#### `get_reader_name`
+
+```python
+get_reader_name()
+```
+
+```text
+get the name of the person in front of the screen: each account has its own unread notifications
+(without account, everybody shares the same name)
+```
+
+Renvoie : str
+
+#### `get_shown_notifications`
+
+```python
+get_shown_notifications()
+```
+
+```text
+get the notifications that this person can see, the newest first: an invited only uses the widgets
+```
+
+Renvoie : list(Notification)
+
+#### `get_unread_notifications`
+
+```python
+get_unread_notifications()
+```
+
+```text
+get the notifications that this person has not read, the newest first
+```
+
+Renvoie : list(Notification)
+
+#### `update_notifications_count`
+
+```python
+update_notifications_count()
+```
+
+```text
+write the number of unread notifications under their icon in the side bar, visible from all the pages
+```
+
+Renvoie : None
+
+#### `get_notification_date`
+
+```python
+get_notification_date(notification: Notification)
+```
+
+```text
+write the date of a notification: the hour, with the day if it is not today
+```
+
+Renvoie : str
+
+#### `create_notification_banner`
+
+```python
+create_notification_banner(notification: Notification)
+```
+
+```text
+create the banner of a notification: the color of its level if it is unread, a quiet color after
+(a touch shows its complete text)
+```
+
+Renvoie : Banner
+
+#### `create_notifications_page`
+
+```python
+create_notifications_page()
+```
+
+```text
+create the page of the notifications, the newest first
+```
+
+Renvoie : None
+
+#### `show_notification`
+
+```python
+show_notification(notificationUuid: str)
+```
+
+```text
+show a notification: the person in front of the screen has read it
+```
+
+Renvoie : None
+
+#### `create_notification_page`
+
+```python
+create_notification_page()
+```
+
+```text
+create the page of a notification: its complete text, its sender, its date
+```
+
+Renvoie : None
+
 #### `get_shown_widgets`
 
 ```python
@@ -3326,7 +3478,7 @@ Renvoie : None
 #### `add_texts`
 
 ```python
-add_texts(card, name: str, texts: list, longText: str)
+add_texts(card, name: str, texts: list, longText: str, linesCount: int = 6)
 ```
 
 ```text
@@ -4001,4 +4153,4 @@ a work which can be long (start, stop, copy): the window continues, and shows th
 
 Renvoie : None
 
-**Méthodes de ses mères réécrites par cette classe** : `create_window`, `create_content`, `on_stop`, `refresh`, `on_visitor_return`, `create_user_identifier`
+**Méthodes de ses mères réécrites par cette classe** : `create_window`, `create_content`, `on_stop`, `refresh`, `create_notification_manager`, `on_visitor_return`, `create_user_identifier`

@@ -49,8 +49,9 @@ Les pages se lisent dans cet ordre, mais chacune peut se lire seule.
 16. [Accueil et widgets](core/accueil.md) : `HomeApplication`, `ApplicationWidget`, `PagedWindow`
 17. [Comptes des utilisateurs](core/utilisateurs.md) : `User`, `UserManager`, `UserClient`, connexion
 18. [senna dans un navigateur](core/web.md) : `WebApplication`, `WebServer`, `WebWindow`, `WebTool`
-19. [Modifier un appareil](core/modifier-un-appareil.md) : `HomeAutomationDeviceEditor`, tous les réglages d'un appareil
-20. [Modifier les actions d'un scénario](core/modifier-un-scenario.md) : `ScenarioActionsEditor`
+19. [Notifications](core/notifications.md) : `Notification`, `NotificationManager`, `NotificationTool`
+20. [Modifier un appareil](core/modifier-un-appareil.md) : `HomeAutomationDeviceEditor`, tous les réglages d'un appareil
+21. [Modifier les actions d'un scénario](core/modifier-un-scenario.md) : `ScenarioActionsEditor`
 
 ## Aller plus loin
 

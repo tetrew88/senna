@@ -56,6 +56,8 @@ from classes.networks.networkClient import NetworkClient
 from classes.networks.networkServer import NetworkServer
 from classes.networks.hosts.sennaHost import SennaHost
 from classes.networks.serverClient import ServerClient
+from classes.notifications.notification import Notification
+from classes.notifications.notificationManager import NotificationManager
 from classes.scenarios.scenario import Scenario
 from classes.homeAutomation.scenarios.scenarioActions.deviceScenarioAction import DeviceScenarioAction
 from classes.scenarios.scenarioActions.scenarioAction import ScenarioAction
@@ -593,6 +595,45 @@ class ProgrammedTaskManagerTarget(MainClassTarget):
 
 
 """scenario"""
+class NotificationTarget(MainClassTarget):
+    """
+        target: a message for the users
+    """
+    targetClass = Notification
+    setTargetMethods = ["set_target_from_instance", "set_target_from_notification"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetNotificationTitle": "notificationTitle",
+        "targetNotificationCount": "notificationCount",
+        "targetNotificationLevel": "notificationLevel",
+        "targetNotificationSender": "notificationSender"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetNotificationTitle": "",
+        "targetNotificationCount": 0,
+        "targetNotificationLevel": "",
+        "targetNotificationSender": ""
+    }
+    corruptedAttributes = ["_id", "_notificationTitle", "_notificationLevel"]
+
+    def build_source(self):
+        return Notification(**SOURCE_VALUES, notificationTitle="low battery", notificationLevel="warning", notificationSender="house", notificationCount=3)
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), Scenario(id=666), Event(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        manager = NotificationManager.create_computer_manager(directory)
+
+        for count in [1, 2]:
+            assert manager.notify("low battery", "sensor of the corridor", "warning", "house") == True
+            yield f"notification sent {count} times", manager.get_notifications()[0], {"targetNotificationTitle": "low battery", "targetNotificationCount": count, "targetNotificationLevel": "warning", "targetNotificationSender": "house"}
+
+    def get_secret_sources(self, directory: str):
+        yield Notification(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, notificationText="compte-secret")
+
+
 class ScenarioTarget(MainClassTarget):
     """
         target: a scenario

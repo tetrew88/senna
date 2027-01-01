@@ -1,4 +1,5 @@
 """extra import"""
+import os
 import signal
 import threading
 import time
@@ -16,7 +17,10 @@ from globalValues import BASIC_APPLICATION_START_FILE
 from globalValues import BASIC_APPLICATION_VERSION
 from globalValues import BASIC_LOG_LEVEL
 from globalValues import MAX_APPLICATION_DESCRIPTION_LENGTH
+from globalValues import NOTIFICATION_LEVEL_INFORMATION
+from globalValues import NOTIFICATIONS_FOLDER_NAME
 from globalValues import PROCESS_STOP_TIMEOUT
+from globalValues import SENNA_USER_FOLDER_NAME
 from globalValues import UNKNOWN_PROCESS_PID
 from classes.mainClass import *
 from classes.tools.applicationTools.applicationTool import ApplicationTool
@@ -189,6 +193,11 @@ class Application(MainClass):
                     run: method used by launch for execute the application until its end (return: int (exit code of the program))
                     prepare_start: method used by run for do the work of senna before on_start (return: None)
 
+                notifications methods:
+                    send_notification: method used for show a message to the users, on the home page and in the browsers (return: bool (False if a value is not conform or if it can not be saved))
+                    create_notification_manager: method used for choose where the notifications are kept (return: NotificationManager)
+                    get_notification_manager: method used for get the object which keeps the notifications, created the first time (return: NotificationManager)
+
                 widget methods:
                     start_widget: method used for give the widget of the application to the home page, if create_widget gives one (return: bool (False if the application has no widget))
                     receive_widget_change: method called when the user touches the widget on the home page: the element takes the value, then calls its changeMethod (return: None)
@@ -281,6 +290,9 @@ class Application(MainClass):
 
                                         # link with the home page, if the application has a widget
                                         self._widgetServer = None
+
+                                        # notifications shared by the programs of the user, see get_notification_manager
+                                        self._notificationManager = None
 
                                         # used by the program of the application: set when the application must stop
                                         self._stopRequest = threading.Event()
@@ -795,6 +807,53 @@ class Application(MainClass):
                     None
         """
         self.start_widget()
+
+    """notifications methods"""
+    def send_notification(self, title: str, text: str = "", level: str = NOTIFICATION_LEVEL_INFORMATION, timeToLive: int = 0):
+        """
+            method used for show a message to the users, on the home page and in the browsers: the name of the application is written with it
+                - level: see NOTIFICATION_LEVELS
+                - timeToLive: duration in seconds after which the message is useless, 0 for keep it
+
+                example:
+                    self.send_notification("Téléchargement terminé", "Le film est prêt", NOTIFICATION_LEVEL_GOOD)
+
+                return:
+                    bool (False if a value is not conform or if it can not be saved)
+        """
+        manager = self.get_notification_manager()
+        senderName = ""
+
+        # imported here: most of the applications send nothing, they start faster
+        from classes.notifications.notification import Notification
+
+        if Notification.check_name_conformity(self.applicationName):
+            senderName = self.applicationName
+
+        return manager.notify(title, text, level, senderName, timeToLive)
+
+    def create_notification_manager(self):
+        """
+            method used for choose where the notifications are kept: here, in the folder of the user, shared by all its programs
+
+                return:
+                    NotificationManager
+        """
+        from classes.notifications.notificationManager import NotificationManager
+
+        return NotificationManager.create_computer_manager(os.path.join(os.path.expanduser("~"), SENNA_USER_FOLDER_NAME, NOTIFICATIONS_FOLDER_NAME))
+
+    def get_notification_manager(self):
+        """
+            method used for get the object which keeps the notifications, created the first time
+
+                return:
+                    NotificationManager
+        """
+        if self._notificationManager is None:
+            self._notificationManager = self.create_notification_manager()
+
+        return self._notificationManager
 
     """widget methods"""
     def start_widget(self):

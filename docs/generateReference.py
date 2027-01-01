@@ -45,6 +45,7 @@ CLASSES_PAGES = [
     ("temps.md", "Temps et tâches programmées", ["classes/tools/timeTools/", "classes/programmedTasks/", "classes/tools/programmedTaskTools/"]),
     ("systeme.md", "Système", ["classes/systems/", "classes/tools/systemTools/"]),
     ("programmes.md", "Programmes", ["classes/utils/processes/", "classes/tools/processTools/"]),
+    ("notifications.md", "Notifications", ["classes/notifications/", "classes/tools/notificationTools/"]),
     ("scenarios.md", "Scénarios", ["classes/scenarios/", "classes/tools/scenarioTools/"]),
     ("domotique.md", "Domotique : domicile et appareils", ["classes/homeAutomation/", "classes/storages/", "classes/tools/homeAutomationTools/"]),
     ("surveillance.md", "Surveillance", ["classes/monitors/"]),

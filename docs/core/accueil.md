@@ -22,8 +22,9 @@ Un seul accueil peut être ouvert à la fois. Si tu le fermes, les applis contin
 
 | Icône | Page | Ce qu'elle montre |
 | --- | --- | --- |
-| ⌂ | Accueil | l'heure, les widgets, les applis à autoriser |
+| ⌂ | Accueil | l'heure, les notifications non lues, les widgets, les applis à autoriser |
 | ▦ | Applis | les icônes, l'endroit où déposer un dossier, les applis en cours |
+| ✉ | Notifications | les messages des applis et des scénarios, voir [Notifications](notifications.md) |
 | ✦ | Mods | les mods de l'accueil |
 | ⚙ | Réglages | mon compte, plein écran, barre, couleur, quitter |
 

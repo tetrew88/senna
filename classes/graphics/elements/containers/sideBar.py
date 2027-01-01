@@ -114,6 +114,7 @@ class SideBar(GraphicContainer):
                 pages methods:
                     set_pages: method used for create the button which hides the bar, and one button for each page which has an icon (return: None)
                     set_current_page: method used for light the button of the page shown (return: None)
+                    set_page_text: method used for write a short text under the icon of a page (return: bool (False if the page has no button))
 
                 place methods:
                     place_elements: method used for place the buttons from the top: they are square, and smaller if the bar is too short (return: None)
@@ -185,6 +186,25 @@ class SideBar(GraphicContainer):
         for name, button in self.get_elements().items():
             if button.buttonIsMain != (name == currentPage):
                 button.buttonIsMain = name == currentPage
+
+    def set_page_text(self, name: str, text: str):
+        """
+            method used for write a short text under the icon of a page, for example a number of messages ("" for remove it)
+
+                return:
+                    bool (False if the page has no button)
+        """
+        success = False
+        button = self.get_elements().get(name)
+
+        if button is not None and self.check_attribute_type_conformity(text, str):
+            # drawn again only if it changed
+            if button.inputText != text:
+                button.inputText = text
+
+            success = True
+
+        return success
 
     """place methods"""
     def place_elements(self):

@@ -31,5 +31,6 @@ SCENARIO_EDITOR_TEXTS = {
     "removed": "{} action(s) enlev\u00e9e(s)",
     "running": "Sc\u00e9nario en cours : attends sa fin",
     "scenario": "Actions de \u00ab {} \u00bb",
+    "sendNotification": "Envoyer une notification",
     "wait": "Attendre {} s"
 }

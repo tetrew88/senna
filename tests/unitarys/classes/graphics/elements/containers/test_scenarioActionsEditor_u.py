@@ -48,8 +48,8 @@ class Test_scenarioActionsEditor_u(CommonElementTests_u, unittest.TestCase):
             assert [method(value) for value in [print, None, "print"]] == [True, True, False]
 
     def test_texts(self):
-        actions = [WaitScenarioAction(waitScenarioActionDuration=2.5, readOnly=False), LaunchScenarioAction(launchScenarioActionScenarioId="a", readOnly=False), ScenarioAction(readOnly=False), ScenarioAction(scenarioActionName="Music", isActive=False, readOnly=False)]
-        texts = ["Attendre 2.5 s", SCENARIO_EDITOR_TEXTS["launchScenario"], "ScenarioAction", "Music (d\u00e9sactiv\u00e9e)"]
+        actions = [WaitScenarioAction(waitScenarioActionDuration=2.5, readOnly=False), LaunchScenarioAction(launchScenarioActionScenarioId="a", readOnly=False), NotificationScenarioAction(readOnly=False), ScenarioAction(readOnly=False), ScenarioAction(scenarioActionName="Music", isActive=False, readOnly=False)]
+        texts = ["Attendre 2.5 s", SCENARIO_EDITOR_TEXTS["launchScenario"], SCENARIO_EDITOR_TEXTS["sendNotification"], "ScenarioAction", "Music (d\u00e9sactiv\u00e9e)"]
         assert [self.instance.get_action_text(action) for action in actions] == texts
 
         # the program does not know all the actions

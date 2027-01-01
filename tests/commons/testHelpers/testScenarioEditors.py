@@ -6,6 +6,7 @@
 from globalValues import *
 from classes.scenarios.scenario import Scenario
 from classes.scenarios.scenarioActions.launchScenarioAction import LaunchScenarioAction
+from classes.scenarios.scenarioActions.notificationScenarioAction import NotificationScenarioAction
 from classes.scenarios.scenarioActions.scenarioAction import ScenarioAction
 from classes.scenarios.scenarioActions.waitScenarioAction import WaitScenarioAction
 from classes.scenarios.scenarioManager import ScenarioManager

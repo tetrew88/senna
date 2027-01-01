@@ -26,6 +26,7 @@
 | **Méthode statique** | une méthode que l'on appelle sur la classe, sans créer d'objet : `FileTool.read_file(...)` |
 | **Mod** | une modification ou un ajout fait par un utilisateur, qui travaille à l'intérieur d'un programme de senna |
 | **Moniteur** | un objet qui surveille quelque chose à intervalles réguliers |
+| **Notification** | un court message montré aux habitants sur l'accueil |
 | **Objet**, **instance** | une chose créée à partir d'une classe |
 | **Outil** (`Tool`) | une classe qui regroupe des actions |
 | **Port** | un numéro qui désigne un programme précis sur une machine |

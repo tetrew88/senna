@@ -22,6 +22,7 @@ class Test_homeApplicationUsers_s(HomeUsersTests, unittest.TestCase):
                 a closed session of a visitor does not close the one of the screen
                 damaged accounts
                 secrets never saved
+                notifications hidden from a guest
     """
 
     def get_shown(self, page: str, names: list):
@@ -42,7 +43,7 @@ class Test_homeApplicationUsers_s(HomeUsersTests, unittest.TestCase):
     def test_nothing_before_the_login(self):
         home = self.open_home()
 
-        for page in ["home", "applications", "application", "widgets", "mods", "settings", "account", "users", "user"]:
+        for page in ["home", "applications", "application", "widgets", "mods", "settings", "notifications", "notification", "account", "users", "user"]:
             home.show_page(page)
             assert home.get_window().windowPage == "login", page
         home.import_dropped_folders([self.sourcePath])
@@ -53,7 +54,7 @@ class Test_homeApplicationUsers_s(HomeUsersTests, unittest.TestCase):
         self.install()
         assert self.get_all_rights() == ["showAccount"]
 
-        for page in ["users", "user", "widgets"]:
+        for page in ["users", "user", "widgets", "notifications", "notification"]:
             home.show_page(page)
             assert home.get_window().windowPage == "home"
 
@@ -143,3 +144,11 @@ class Test_homeApplicationUsers_s(HomeUsersTests, unittest.TestCase):
                 assert b"motdepasse" not in content, name
                 assert token.encode() not in content or name == HOME_SESSION_FILE_NAME, name
         assert token not in str(home) + home.to_json()
+
+    def test_notifications_of_a_guest(self):
+        home = self.connect("Invited")
+        assert home.get_notification_manager().notify("door", "the code is 4812") == True
+        home.refresh()
+        assert (home.get_shown_notifications(), home.get_unread_notifications(), home.get_window()._sideBar.get_elements()["notifications"].inputText) == ([], [], "")
+        home.show_notification(home.get_notification_manager().get_notifications()[0].uuid)
+        assert home.get_window().windowPage == "home"

@@ -163,3 +163,19 @@ class Test_homeApplicationUsers_f(HomeUsersTests, unittest.TestCase):
             self.wait_message("account", title)
 
         assert home.get_user_identifier().login("tetrew", "motdepasse2") is not False
+
+    def test_functional_notifications(self):
+        # each account has its own unread notifications
+        home = self.connect("SuperUser")
+        manager = home.get_notification_manager()
+        assert manager.notify("motion", "corridor") == True
+        home.refresh()
+        notification = manager.get_notifications()[0]
+        self.touch(f"notification:{notification.uuid}")
+        assert self.wait_for(lambda: home.get_unread_notifications() == []) == True
+        assert manager.get_notification(notification.uuid).notificationReaders == ["lea"]
+        assert len(manager.get_unread_notifications("tetrew")) == 1
+
+        # only an administrator erases all of them
+        home.show_page("notifications")
+        assert home.get_element("eraseNotifications") is None

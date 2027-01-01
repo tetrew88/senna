@@ -21,6 +21,7 @@ class Test_elementStorage_u(CommonClassTests_u, unittest.TestCase):
                 change
                 remove
                 storage not available
+                data version
     """
 
     coreClass = ElementStorage
@@ -104,3 +105,7 @@ class Test_elementStorage_u(CommonClassTests_u, unittest.TestCase):
             assert self.instance.read_elements() is None
             assert self.instance.read_element("a") is None
             assert self.instance.save_element({"uuid": "a"}) == self.instance.remove_element("a") == self.instance.change_element("a", dict) == False
+
+    def test_data_version(self):
+        # in memory: the elements are always read again
+        assert self.instance.get_data_version() is None

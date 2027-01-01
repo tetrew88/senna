@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`Scenario`](#scenario) · [`ScenarioAction`](#scenarioaction) · [`ScenarioCondition`](#scenariocondition) · [`ScenarioTrigger`](#scenariotrigger) · [`LaunchScenarioAction`](#launchscenarioaction) · [`ProgrammedTaskScenarioTrigger`](#programmedtaskscenariotrigger) · [`ScenarioManager`](#scenariomanager) · [`ScenarioTool`](#scenariotool) · [`TimeScenarioCondition`](#timescenariocondition) · [`WaitScenarioAction`](#waitscenarioaction)
+Classes de cette page : [`Scenario`](#scenario) · [`ScenarioAction`](#scenarioaction) · [`ScenarioCondition`](#scenariocondition) · [`ScenarioTrigger`](#scenariotrigger) · [`LaunchScenarioAction`](#launchscenarioaction) · [`NotificationScenarioAction`](#notificationscenarioaction) · [`ProgrammedTaskScenarioTrigger`](#programmedtaskscenariotrigger) · [`ScenarioManager`](#scenariomanager) · [`ScenarioTool`](#scenariotool) · [`TimeScenarioCondition`](#timescenariocondition) · [`WaitScenarioAction`](#waitscenarioaction)
 
 ## Scenario
 
@@ -690,6 +690,38 @@ class which describes the launch of another scenario by a scenario
 | `launchScenarioActionScenarioId` | oui | uuid of the scenario to launch, "" if it is not chosen (str) |
 
 **Méthodes de ses mères réécrites par cette classe** : `execute`, `update`, `to_dict`, `from_dict`
+
+## NotificationScenarioAction
+
+Fichier : [`classes/scenarios/scenarioActions/notificationScenarioAction.py`](../../../classes/scenarios/scenarioActions/notificationScenarioAction.py) · Hérite de : `ScenarioAction`
+
+```text
+class which describes a notification sent by a scenario
+
+    the program gives its manager to the scenarios, with the name NOTIFICATION_MANAGER: see add_program_manager of ScenarioManager
+    the notification has the name of the scenario as sender
+    the text is never in an event, like the one of a notification
+
+    example:
+        scenarioManager.add_program_manager(NOTIFICATION_MANAGER, notificationManager)
+        action = NotificationScenarioAction(notificationScenarioActionTitle="Mouvement détecté", notificationScenarioActionText="Dans le couloir", readOnly=False)
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `notificationScenarioActionTitle: str = ''`
+- `notificationScenarioActionText: str = ''`
+- `notificationScenarioActionLevel: str = 'information'`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `notificationScenarioActionTitle` | oui | short text of the message, nothing is sent without it (str) |
+| `notificationScenarioActionText` | oui | details of the message (str) |
+| `notificationScenarioActionLevel` | oui | importance of the message (str: information, good, warning, error) |
+
+**Méthodes de ses mères réécrites par cette classe** : `get_hidden_attributes_names`, `execute`, `update`, `to_dict`, `from_dict`
 
 ## ProgrammedTaskScenarioTrigger
 
@@ -1386,6 +1418,22 @@ create the action which launches another scenario
 ```
 
 Renvoie : LaunchScenarioAction (None if a value is not conform)
+
+#### `create_notification_action` *(statique)*
+
+```python
+create_notification_action(title: str, text: str = '', level: str = 'information', actionName: str = '')
+```
+
+```text
+create the action which sends a notification to the users
+(the program gives its NotificationManager to the ScenarioManager, see add_program_manager)
+
+    example:
+        ScenarioTool.create_notification_action("Mouvement détecté", "Dans le couloir", NOTIFICATION_LEVEL_WARNING)
+```
+
+Renvoie : NotificationScenarioAction (None if a value is not conform)
 
 #### `create_programmed_task_trigger` *(statique)*
 

@@ -171,3 +171,9 @@ class Test_scenarioTool_u(CommonClassTests_u, unittest.TestCase):
                                                      (1, "different", 2, True), ("a", "different", 2, False), (1, "lower", 2, True), (2, "lower", 2, False), ("1", "lower", 2, False),
                                                      (3, "higher", 2, True), (True, "higher", 0, False), (3, "bigger", 2, False)]:
             assert ScenarioTool.compare_contents(content, comparison, awaited) == answer, (content, comparison, awaited)
+
+    def test_create_notification_action(self):
+        action = ScenarioTool.create_notification_action("motion", "corridor", "warning", "warn")
+        assert (action.notificationScenarioActionTitle, action.notificationScenarioActionText, action.notificationScenarioActionLevel, action.scenarioActionName, action.readOnly) == ("motion", "corridor", "warning", "warn", False)
+        copy = ScenarioTool.build_action(ScenarioTool.get_action_record(action))
+        assert (type(copy), copy.to_dict()) == (type(action), action.to_dict())

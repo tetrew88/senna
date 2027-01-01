@@ -399,3 +399,21 @@ class Test_application_u(CommonClassTests_u, ApplicationTests, unittest.TestCase
 
         self.instance._applicationName = 1
         assert str(self.instance) == NOT_CONFORM_TEXT
+
+    def test_send_notification(self):
+        directory = os.path.join(self.directory, "home user")
+
+        with mock.patch.object(os.path, "expanduser", return_value=directory):
+            assert self.instance.send_notification("finished", "the film is ready", "good", 3600) == True
+            manager = self.instance.get_notification_manager()
+            assert self.instance.get_notification_manager() is manager
+
+        notification = manager.get_notifications()[0]
+        assert (notification.notificationTitle, notification.notificationText, notification.notificationLevel, notification.timeToLive, notification.notificationSender) == ("finished", "the film is ready", "good", 3600, self.instance.applicationName)
+        assert os.path.isdir(os.path.join(directory, ".senna", "notifications"))
+
+        # a name too long is not written, the message is sent
+        self.instance._applicationName = "x" * 101
+        assert self.instance.send_notification("other") == True
+        assert manager.get_notifications()[0].notificationSender == ""
+        assert self.instance.send_notification("other", level="bad") == False
