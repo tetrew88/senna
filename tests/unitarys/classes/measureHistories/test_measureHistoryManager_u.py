@@ -169,6 +169,29 @@ class Test_measureHistoryManager_u(MeasureHistoriesTests, CommonClassTests_u, un
         for values in [(now, now - timedelta(hours=1)), ("yesterday", now), (None, "today")]:
             assert self.manager.get_history("sensorId", "temperature", *values) is None
 
+    def test_period_until_now(self):
+        # the first second of a point of 5 minutes: the measure made right now is already in the history
+        self.currentDatetime = datetime(2027, 1, 1, 12, 0, 0, tzinfo=timezone.utc)
+        currentTime = int(self.currentDatetime.timestamp())
+        startDatetime = self.currentDatetime - timedelta(hours=1)
+        getTimestamp = MeasureHistoryTool.get_timestamp
+
+        def get_timestamp(value=None):
+            return currentTime if value is None else getTimestamp(value)
+
+        with mock.patch.object(MeasureHistoryTool, "get_timestamp", get_timestamp):
+            self.record(20)
+            self.record(18, 10)
+
+            # waiting, then written in the database
+            for _ in range(2):
+                assert self.get_values(self.manager.get_history("sensorId", "temperature")) == [18, 20]
+                assert self.get_values(self.manager.get_place_history("roomId", "temperature")) == [18, 20]
+                assert self.get_values(self.manager.get_history("sensorId", "temperature", startDatetime, self.currentDatetime)) == [18, 20]
+                # the end of a past period is not in it
+                assert self.get_values(self.manager.get_history("sensorId", "temperature", startDatetime, self.currentDatetime - timedelta(minutes=10))) == []
+                self.manager.save_measures()
+
     def test_units(self):
         self.record(20)
         self.record(68, unit="°F", minutes=10)

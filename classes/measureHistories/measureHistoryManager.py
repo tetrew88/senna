@@ -534,6 +534,11 @@ class MeasureHistoryManager(ElementManager):
                 unit = units[-1]
 
             elements = [element for element in elements if element["unit"] == unit]
+
+            # a period until now: the current second is read too, a point which begins right now would be forgotten otherwise
+            if endTime >= MeasureHistoryTool.get_timestamp():
+                endTime += 1
+
             sourcesPoints = self.read_sources_points(elements, startTime, endTime, pointDuration)
 
             if sourcesPoints is not None:
