@@ -12,7 +12,7 @@ import traceback
 try:
     import PySide6
     from PySide6.QtCore import QBuffer, QByteArray, QEvent, QIODevice, QObject, QPoint, QPointF, QRectF, Qt, QThread, QTimer, Signal
-    from PySide6.QtGui import QColor, QFont, QFontDatabase, QFontMetricsF, QImage, QInputDevice, QLinearGradient, QMouseEvent, QPainter, QPen, QPixmap, QPolygonF, QRadialGradient, QRegion
+    from PySide6.QtGui import QColor, QConicalGradient, QFont, QFontDatabase, QFontMetricsF, QImage, QInputDevice, QLinearGradient, QMouseEvent, QPainter, QPen, QPixmap, QPolygonF, QRadialGradient, QRegion
     from PySide6.QtWidgets import QApplication, QFileDialog, QFrame, QLineEdit, QScrollArea, QScroller, QScrollerProperties, QWidget
     QT_IS_INSTALLED = True
 except ImportError:
@@ -161,6 +161,9 @@ if QT_IS_INSTALLED:
             return False
 
         def start_touch(self, point: tuple):
+            if getattr(self.parent(), "sennaKeepsTouch", False):
+                QtTool.stop_touch_scroll(self.parent())
+
             self.startPoint = point
             self.lastPoint = point
             self.startTime = time.monotonic()
@@ -403,6 +406,7 @@ class QtTool(Tool):
                         create_widget: method used for create an empty widget (return: QtDrawnWidget (None if the widget can not be created))
                         create_window: method used for create a window, never bigger than the screen: show_widget shows it (return: QtDrawnWidget (None if the window can not be created))
                         show_widget: method used for show a widget or a window, on all the screen with isFullScreen=True (example: a tablet on a wall) (return: bool)
+                        is_widget_visible: method used for know if a widget is shown (return: bool)
                         hide_widget: method used for hide a widget, show_widget shows it again (return: bool)
                         close_widget: method used for close a window, like the user does (return: bool)
                         delete_widget: method used for remove definitively a widget, Qt deletes it a little later (return: bool)
@@ -426,6 +430,8 @@ class QtTool(Tool):
                         set_scroll_height: method used for choose the height of the content of a scroll area, never lower than the area (return: bool)
                         scroll_to_top: method used for show the beginning of a scroll area (return: bool)
                         enable_touch_scroll: method used for scroll the content of a scroll area with the finger, like on a phone (return: bool)
+                        stop_touch_scroll: method used for stop the movement of the scroll areas which contain a widget: the finger on the screen does not scroll them anymore (return: bool)
+                        keep_touch: method used for keep the finger on a listened widget: a movement which begins on it never scrolls the window (return: bool)
 
                     distant window methods (window shown in a browser, see WebWindow):
                         listen_drawing: method used for follow the changes of a window without screen: draw_window_changes gives them (return: QtDrawingListener (None if the value is not a window))
@@ -436,6 +442,7 @@ class QtTool(Tool):
                         compress_picture: method used for transform a part of a picture in the format jpg (return: bytes (b"" if a value is not conform))
                         resize_widget: method used for change the size of a window (return: bool)
                         give_touch: method used for give to a window the touch of a finger which is on another screen (return: bool (False if a value is not conform))
+                        get_kept_areas: method used for get the places of a window which keep the finger, see keep_touch (return: list of [left, top, width, height])
                         get_text_fields: method used for get the fields of a window where the user can write (return: list of QLineEdit)
                         describe_text_field: method used for get the place and the text of a field, a hidden text (example: a password) is never given (return: dict ({} if a value is not conform))
                         write_text_field: method used for write in a field like the user does: the changeMethod is called (return: bool)
@@ -448,6 +455,7 @@ class QtTool(Tool):
                         draw_text: method used for draw a text on one line, in the middle of the height of an area: a too long text ends with "..." (return: bool)
                         draw_line: method used for draw a line which goes through several points: [(x, y), (x, y)...] (return: bool)
                         draw_circle: method used for draw a full circle (return: bool)
+                        draw_color_wheel: method used for draw a circle with all the colors: pure on the border, white in the center (return: bool)
                         draw_arc: method used for draw the line of a round gauge, open at the bottom (return: bool)
 
                     picture methods:
@@ -1016,6 +1024,16 @@ class QtTool(Tool):
         return success
 
     @staticmethod
+    def is_widget_visible(widget):
+        """
+            method used for know if a widget is shown: False if one of the widgets which contain it is hidden
+
+                return:
+                    bool
+        """
+        return QtTool.is_window_thread() and QtTool.check_widget_conformity(widget) and widget.isVisible()
+
+    @staticmethod
     def hide_widget(widget):
         """
             method used for hide a widget, show_widget shows it again
@@ -1366,6 +1384,47 @@ class QtTool(Tool):
 
         return success
 
+    @staticmethod
+    def stop_touch_scroll(widget):
+        """
+            method used for stop the movement of the scroll areas which contain a widget: the finger on the screen does not scroll them anymore
+            (they can be scrolled again at the next touch)
+
+                return:
+                    bool
+        """
+        success = False
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(widget):
+            parent = widget.parentWidget()
+
+            while parent is not None:
+                if QScroller.hasScroller(parent):
+                    QScroller.scroller(parent).stop()
+
+                parent = parent.parentWidget()
+
+            success = True
+
+        return success
+
+    @staticmethod
+    def keep_touch(widget):
+        """
+            method used for keep the finger on a listened widget: a movement which begins on it never scrolls the window
+            (example: a wheel of colors, where the finger goes in all the directions)
+
+                return:
+                    bool
+        """
+        success = False
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(widget):
+            widget.sennaKeepsTouch = True
+            success = True
+
+        return success
+
     """distant window methods"""
     @staticmethod
     def listen_drawing(window):
@@ -1564,6 +1623,24 @@ class QtTool(Tool):
         return success
 
     @staticmethod
+    def get_kept_areas(window):
+        """
+            method used for get the places of a window which keep the finger, see keep_touch: a browser must not scroll its page from them
+
+                return:
+                    list ([left, top, width, height] of each one, in the window)
+        """
+        areas = []
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(window):
+            for widget in window.findChildren(QWidget):
+                if getattr(widget, "sennaKeepsTouch", False) and widget.isVisible() and widget.isEnabled():
+                    place = widget.mapTo(window, QPoint(0, 0))
+                    areas.append([place.x(), place.y(), widget.width(), widget.height()])
+
+        return areas
+
+    @staticmethod
     def get_text_fields(window):
         """
             method used for get the fields of a window where the user can write
@@ -1622,11 +1699,12 @@ class QtTool(Tool):
 
     """draw methods"""
     @staticmethod
-    def draw_rectangle(painter, area: tuple, color: str, secondColor: str = "", radius=0, opacity=100, borderColor: str = "", borderWidth=1):
+    def draw_rectangle(painter, area: tuple, color: str, secondColor: str = "", radius=0, opacity=100, borderColor: str = "", borderWidth=1, isHorizontal: bool = False):
         """
             method used for draw a full rectangle
                 - secondColor: the color changes softly from color (top) to secondColor (bottom)
                 - radius: size of the rounded corners
+                - isHorizontal: the color changes from the left to the right
 
                 return:
                     bool
@@ -1639,7 +1717,7 @@ class QtTool(Tool):
         if QtTool.check_painter_conformity(painter) and QtTool.check_area_conformity(area) and None not in (firstQtColor, secondQtColor, borderQtColor):
             if QtTool.check_number_conformity(radius) and radius >= 0 and QtTool.check_size_conformity(borderWidth):
                 rectangle = QRectF(*area)
-                gradient = QLinearGradient(rectangle.topLeft(), rectangle.bottomLeft())
+                gradient = QLinearGradient(rectangle.topLeft(), rectangle.topRight() if isHorizontal else rectangle.bottomLeft())
                 gradient.setColorAt(0, firstQtColor)
                 gradient.setColorAt(1, secondQtColor)
 
@@ -1798,6 +1876,41 @@ class QtTool(Tool):
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(circleColor)
             painter.drawEllipse(QPointF(*center), radius, radius)
+            painter.restore()
+            success = True
+
+        return success
+
+    @staticmethod
+    def draw_color_wheel(painter, center: tuple, radius):
+        """
+            method used for draw a circle with all the colors: red on the right, then yellow, green, cyan, blue and pink in the direction opposite to a clock
+            (pure colors on the border, white in the center; it is heavy: draw it in a picture, see create_picture)
+
+                return:
+                    bool
+        """
+        success = False
+
+        if QtTool.check_painter_conformity(painter) and TouchTool.check_point_conformity(center) and QtTool.check_size_conformity(radius):
+            centerPoint = QPointF(*center)
+            colors = QConicalGradient(centerPoint, 0)
+
+            # Qt mixes the colors between two places: the 6 main colors are enough, the last place is the first one
+            for number in range(7):
+                colors.setColorAt(number / 6, QColor.fromHsvF(number % 6 / 6, 1, 1))
+
+            white = QRadialGradient(centerPoint, radius)
+            white.setColorAt(0, QtTool.get_color("#ffffff", 100))
+            white.setColorAt(1, QtTool.get_color("#ffffff", 0))
+
+            painter.save()
+            painter.setPen(Qt.PenStyle.NoPen)
+
+            for brush in [colors, white]:
+                painter.setBrush(brush)
+                painter.drawEllipse(centerPoint, radius, radius)
+
             painter.restore()
             success = True
 

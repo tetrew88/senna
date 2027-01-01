@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`GraphicElement`](#graphicelement) · [`GraphicTheme`](#graphictheme) · [`GraphicContainer`](#graphiccontainer) · [`GraphicDisplay`](#graphicdisplay) · [`GraphicInput`](#graphicinput) · [`GraphicPart`](#graphicpart) · [`QtTool`](#qttool) · [`TouchTool`](#touchtool) · [`ArcPart`](#arcpart) · [`BackgroundPart`](#backgroundpart) · [`Banner`](#banner) · [`Button`](#button) · [`Card`](#card) · [`CirclePart`](#circlepart) · [`Gauge`](#gauge) · [`GraphicWindow`](#graphicwindow) · [`Label`](#label) · [`SideBar`](#sidebar) · [`SideBarHandle`](#sidebarhandle) · [`Slider`](#slider) · [`StatusLight`](#statuslight) · [`TextInput`](#textinput) · [`TextPart`](#textpart) · [`AlertBanner`](#alertbanner) · [`ApplicationWidget`](#applicationwidget) · [`BarGauge`](#bargauge) · [`BorderPart`](#borderpart) · [`ElementGrid`](#elementgrid) · [`IconButton`](#iconbutton) · [`IconPart`](#iconpart) · [`LightPart`](#lightpart) · [`NumberInput`](#numberinput) · [`PagedWindow`](#pagedwindow) · [`PasswordInput`](#passwordinput) · [`RoundGauge`](#roundgauge) · [`ShadowPart`](#shadowpart) · [`SwitchButton`](#switchbutton)
+Classes de cette page : [`GraphicElement`](#graphicelement) · [`GraphicTheme`](#graphictheme) · [`GraphicContainer`](#graphiccontainer) · [`GraphicDisplay`](#graphicdisplay) · [`GraphicInput`](#graphicinput) · [`GraphicPart`](#graphicpart) · [`QtTool`](#qttool) · [`TouchTool`](#touchtool) · [`ArcPart`](#arcpart) · [`BackgroundPart`](#backgroundpart) · [`Banner`](#banner) · [`Button`](#button) · [`Card`](#card) · [`CirclePart`](#circlepart) · [`ColorPicker`](#colorpicker) · [`ColorWheelPart`](#colorwheelpart) · [`Gauge`](#gauge) · [`GraphicWindow`](#graphicwindow) · [`Label`](#label) · [`SideBar`](#sidebar) · [`SideBarHandle`](#sidebarhandle) · [`Slider`](#slider) · [`StatusLight`](#statuslight) · [`TextInput`](#textinput) · [`TextPart`](#textpart) · [`AlertBanner`](#alertbanner) · [`ApplicationWidget`](#applicationwidget) · [`BarGauge`](#bargauge) · [`BorderPart`](#borderpart) · [`ColorLinePart`](#colorlinepart) · [`ElementGrid`](#elementgrid) · [`IconButton`](#iconbutton) · [`IconPart`](#iconpart) · [`LightPart`](#lightpart) · [`NumberInput`](#numberinput) · [`PagedWindow`](#pagedwindow) · [`PasswordInput`](#passwordinput) · [`RoundGauge`](#roundgauge) · [`ShadowPart`](#shadowpart) · [`SwitchButton`](#switchbutton)
 
 ## GraphicElement
 
@@ -1365,6 +1365,18 @@ show a widget or a window, on all the screen with isFullScreen=True (example: a 
 
 Renvoie : bool
 
+#### `is_widget_visible` *(statique)*
+
+```python
+is_widget_visible(widget)
+```
+
+```text
+know if a widget is shown: False if one of the widgets which contain it is hidden
+```
+
+Renvoie : bool
+
 #### `hide_widget` *(statique)*
 
 ```python
@@ -1599,6 +1611,32 @@ scroll the content of a scroll area with the finger, like on a phone
 
 Renvoie : bool
 
+#### `stop_touch_scroll` *(statique)*
+
+```python
+stop_touch_scroll(widget)
+```
+
+```text
+stop the movement of the scroll areas which contain a widget: the finger on the screen does not scroll them anymore
+(they can be scrolled again at the next touch)
+```
+
+Renvoie : bool
+
+#### `keep_touch` *(statique)*
+
+```python
+keep_touch(widget)
+```
+
+```text
+keep the finger on a listened widget: a movement which begins on it never scrolls the window
+(example: a wheel of colors, where the finger goes in all the directions)
+```
+
+Renvoie : bool
+
 #### `listen_drawing` *(statique)*
 
 ```python
@@ -1699,6 +1737,18 @@ give to a window the touch of a finger which is on another screen
 
 Renvoie : bool (False if a value is not conform)
 
+#### `get_kept_areas` *(statique)*
+
+```python
+get_kept_areas(window)
+```
+
+```text
+get the places of a window which keep the finger, see keep_touch: a browser must not scroll its page from them
+```
+
+Renvoie : list (\[left, top, width, height\] of each one, in the window)
+
 #### `get_text_fields` *(statique)*
 
 ```python
@@ -1738,13 +1788,14 @@ Renvoie : bool
 #### `draw_rectangle` *(statique)*
 
 ```python
-draw_rectangle(painter, area: tuple, color: str, secondColor: str = '', radius=0, opacity=100, borderColor: str = '', borderWidth=1)
+draw_rectangle(painter, area: tuple, color: str, secondColor: str = '', radius=0, opacity=100, borderColor: str = '', borderWidth=1, isHorizontal: bool = False)
 ```
 
 ```text
 draw a full rectangle
     - secondColor: the color changes softly from color (top) to secondColor (bottom)
     - radius: size of the rounded corners
+    - isHorizontal: the color changes from the left to the right
 ```
 
 Renvoie : bool
@@ -1819,6 +1870,19 @@ draw_circle(painter, center: tuple, radius, color: str, opacity=100)
 
 ```text
 draw a full circle
+```
+
+Renvoie : bool
+
+#### `draw_color_wheel` *(statique)*
+
+```python
+draw_color_wheel(painter, center: tuple, radius)
+```
+
+```text
+draw a circle with all the colors: red on the right, then yellow, green, cyan, blue and pink in the direction opposite to a clock
+(pure colors on the border, white in the center; it is heavy: draw it in a picture, see create_picture)
 ```
 
 Renvoie : bool
@@ -2172,6 +2236,234 @@ part which draws a full circle in the center of its area:
 
     example: handle of a slider, light of a state
 ```
+
+**Méthodes de ses mères réécrites par cette classe** : `draw_part`
+
+## ColorPicker
+
+Fichier : [`classes/graphics/elements/inputs/colorPicker.py`](../../../classes/graphics/elements/inputs/colorPicker.py) · Hérite de : `GraphicInput`
+
+```text
+palette where the user chooses a color with the finger or the mouse:
+
+    a wheel with all the colors, a line for the brightness, and some ready colors
+    the changeMethod receives the new color ("#ff8800"), during the movement of the finger
+
+    example of use:
+        picker = ColorPicker(elementName="lamp", pickerColor="#ff8800", elementRows=3, readOnly=False)
+        picker.set_change_method(lambda color: print(color))
+
+    a slow device (example: a light bulb) must only receive the last color, when the finger leaves the screen:
+        picker.set_gesture_method(TOUCH_RELEASE, lambda picker: bulb.set_color(picker.pickerColor))
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `pickerColor: str = '#ffffff'`
+- `pickerHasBrightness: bool = True`
+- `pickerColors: list = None`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `pickerColor` | oui | color chosen: #rrggbb (str) |
+| `pickerHasBrightness` | oui | allow to know if the line of the brightness is shown, without it the user only chooses bright colors (bool) |
+| `pickerColors` | oui | ready colors, chosen with only one touch, \[\] for show nothing (list of #rrggbb) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_shade_from_color` *(statique)*
+
+```python
+get_shade_from_color(color: str)
+```
+
+```text
+get the place of a color in the palette
+    - hue: place around the wheel (0: red, 1/3: green, 2/3: blue)
+    - saturation: distance from the center of the wheel (0: white, 1: pure color)
+    - brightness: place on the line (0: black)
+```
+
+Renvoie : tuple ((hue, saturation, brightness), each one from 0 to 1)
+
+#### `get_color_from_shade` *(statique)*
+
+```python
+get_color_from_shade(shade: tuple)
+```
+
+```text
+get the color of a place of the palette
+```
+
+Renvoie : str (#rrggbb)
+
+#### `is_light_color` *(statique)*
+
+```python
+is_light_color(color: str)
+```
+
+```text
+know if a color is light for the eyes: green looks lighter than red, and red lighter than blue
+```
+
+Renvoie : bool
+
+#### `get_shade`
+
+```python
+get_shade()
+```
+
+```text
+get the place of the chosen color in the palette
+(the last place of the finger is kept: all the places of the wheel give the same black, and the circle would jump)
+```
+
+Renvoie : tuple ((hue, saturation, brightness), each one from 0 to 1)
+
+#### `choose_shade`
+
+```python
+choose_shade(shade: tuple)
+```
+
+```text
+choose a color from its place in the palette, and give it to the program if it changed
+```
+
+Renvoie : None
+
+#### `choose_color`
+
+```python
+choose_color(color: str)
+```
+
+```text
+choose a color, and give it to the program if it changed
+```
+
+Renvoie : None
+
+#### `get_places`
+
+```python
+get_places(width, height)
+```
+
+```text
+calculate the places of the wheel, of the line and of the ready colors
+(high element: they are under the wheel, wide element: they are on its right)
+```
+
+Renvoie : dict ({"wheel": \[left, top, width, height\], "line": \[...\], "color0": \[...\]...}, without the line if it is not shown)
+
+#### `get_choices_size`
+
+```python
+get_choices_size(width, size, space)
+```
+
+```text
+method used by get_places for know the place taken by the line and the ready colors
+(size: size of a color, space: space between two of them)
+```
+
+Renvoie : tuple ((number of ready colors on a row, height of all the rows))
+
+#### `place_handle`
+
+```python
+place_handle(name: str, center: tuple, size, color: str, limits: list)
+```
+
+```text
+place the two circles which show the choice: a border, and the color in it
+(limits: area of the element, a circle is never cut by its border)
+```
+
+Renvoie : None
+
+#### `is_touched`
+
+```python
+is_touched()
+```
+
+```text
+know if the finger is on the palette
+(example: the color given by a light bulb must wait, the circle must not leave the finger)
+```
+
+Renvoie : bool
+
+#### `find_touched_part`
+
+```python
+find_touched_part(point: tuple)
+```
+
+```text
+know which part of the palette is under the finger
+```
+
+Renvoie : str ("wheel", "line", name of a ready color, or "" if there is nothing)
+
+#### `touch_wheel`
+
+```python
+touch_wheel(point: tuple)
+```
+
+```text
+choose the color of the wheel under the finger
+(a finger out of the wheel chooses the nearest color, on its border)
+```
+
+Renvoie : None
+
+#### `touch_line`
+
+```python
+touch_line(point: tuple)
+```
+
+```text
+choose the brightness under the finger
+```
+
+Renvoie : None
+
+**Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `get_change_value`, `receive_change`, `on_press`, `on_drag`, `on_release`, `update`, `to_dict`, `from_dict`
+
+## ColorWheelPart
+
+Fichier : [`classes/graphics/elements/parts/colorWheelPart.py`](../../../classes/graphics/elements/parts/colorWheelPart.py) · Hérite de : `GraphicPart`
+
+```text
+part which draws a circle with all the colors in the center of its area: pure colors on the border, white in the center
+
+    example: wheel of a ColorPicker
+    (partColor is not used)
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `draw_wheel`
+
+```python
+draw_wheel(painter, width, height)
+```
+
+```text
+method used by draw_part for draw the wheel in its picture
+```
+
+Renvoie : None
 
 **Méthodes de ses mères réécrites par cette classe** : `draw_part`
 
@@ -2912,6 +3204,18 @@ draw the four luminous corners
 Renvoie : None
 
 **Méthodes de ses mères réécrites par cette classe** : `draw_part`, `update`, `to_dict`, `from_dict`
+
+## ColorLinePart
+
+Fichier : [`classes/graphics/elements/parts/colorLinePart.py`](../../../classes/graphics/elements/parts/colorLinePart.py) · Hérite de : `BackgroundPart`
+
+```text
+part which draws a line whose color changes softly from the left (partColor) to the right (partSecondColor):
+
+    example: brightness of a ColorPicker
+```
+
+**Méthodes de ses mères réécrites par cette classe** : `draw_part`
 
 ## ElementGrid
 

@@ -30,13 +30,13 @@ const door=get("door"),choice=get("choice"),screenBox=get("screen"),canvas=get("
 const pen=canvas.getContext("2d"),fixedPen=fixed.getContext("2d"),ratio=Math.min(2,Math.max(1,devicePixelRatio));
 /* a phone refuses a canvas with too many points */
 const MAX_POINTS=16000000;
-let link=null,inputs=[],lastMove=null,isDown=false,drawing=Promise.resolve(),session="",layout={fixedWidth:0,page:"",fields:[]},scale=1,width=0,height=0,lastWidth=0,application="",isLeaving=false,homeScroll=0,tries=0;
+let link=null,inputs=[],lastMove=null,isDown=false,drawing=Promise.resolve(),session="",layout={fixedWidth:0,page:"",fields:[],keptAreas:[]},scale=1,width=0,height=0,lastWidth=0,application="",isLeaving=false,homeScroll=0,tries=0;
 try{session=sessionStorage.getItem("senna")||""}catch(error){}
 const send=value=>{if(link&&link.readyState===1)link.send(JSON.stringify(value))};
 const barHeight=()=>bar.hidden?0:bar.offsetHeight;
 const sizes=()=>({width:document.documentElement.clientWidth,height:innerHeight-barHeight(),pixelRatio:ratio});
 const keepSession=value=>{session=value;try{value?sessionStorage.setItem("senna",value):sessionStorage.removeItem("senna")}catch(error){}};
-const clean=()=>{layout={fixedWidth:0,page:"",fields:[]};width=height=0;lastWidth=innerWidth;isDown=false;while(inputs.length)inputs.pop().remove()};
+const clean=()=>{layout={fixedWidth:0,page:"",fields:[],keptAreas:[]};width=height=0;lastWidth=innerWidth;isDown=false;while(inputs.length)inputs.pop().remove()};
 const show=part=>{if(part!==screenBox)bar.hidden=true;for(const one of [door,choice,screenBox])one.hidden=one!==part;message.hidden=part===screenBox};
 
 function connect(identity){
@@ -178,6 +178,11 @@ const end=(gesture,event)=>{if(isDown&&event.isPrimary){if(lastMove&&gesture==="
 screenBox.addEventListener("pointerup",event=>end("release",event));
 /* the browser takes the finger for scroll the page: nothing must be touched in the application */
 screenBox.addEventListener("pointercancel",event=>end("cancel",event));
+/* an element like the wheel of colors keeps the finger: the browser must not scroll the page from it */
+canvas.addEventListener("touchstart",event=>{
+  const box=canvas.getBoundingClientRect(),finger=event.changedTouches[0],x=finger.clientX-box.left,y=finger.clientY-box.top;
+  if(event.touches.length===1&&layout.keptAreas.some(([left,top,areaWidth,areaHeight])=>x>=left&&x<left+areaWidth&&y>=top&&y<top+areaHeight))event.preventDefault();
+},{passive:false});
 screenBox.addEventListener("contextmenu",event=>event.preventDefault());
 /* the keyboard of a phone and its hidden address bar change the height only: the application does not move */
 addEventListener("resize",()=>{

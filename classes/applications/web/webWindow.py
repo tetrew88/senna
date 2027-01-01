@@ -130,7 +130,7 @@ class WebWindow(MainClass):
                 window methods:
                     refresh: method called regularly: it sends to the browser what changed in the window (return: None)
                     create_picture_message: method used for gather in one message the parts of the window which changed (return: bytes)
-                    send_layout: method used for send the places of the text fields and of the fixed part, if they changed (return: bool (False if the server is ended))
+                    send_layout: method used for send the places of the text fields, of the fixed part and of the elements which keep the finger, if they changed (return: bool (False if the server is ended))
     """
 
     # window shown to the visitor and its application, never saved
@@ -433,8 +433,8 @@ class WebWindow(MainClass):
 
     def send_layout(self):
         """
-            method used for send the places of the text fields and of the fixed part, if they changed
-            (the browser puts a real field on each one: the keyboard of a phone opens by itself)
+            method used for send the places of the text fields, of the fixed part and of the elements which keep the finger, if they changed
+            (the browser puts a real field on each text field: the keyboard of a phone opens by itself)
 
                 return:
                     bool (False if the server is ended)
@@ -442,7 +442,7 @@ class WebWindow(MainClass):
         success = True
         widget = self._window.get_widget()
         self._fields = QtTool.get_text_fields(widget)
-        layout = self._window.get_visitor_layout() | {"fields": [QtTool.describe_text_field(widget, field) for field in self._fields]}
+        layout = self._window.get_visitor_layout() | {"fields": [QtTool.describe_text_field(widget, field) for field in self._fields], "keptAreas": QtTool.get_kept_areas(widget)}
 
         if layout != self._sentLayout:
             self._sentLayout = layout

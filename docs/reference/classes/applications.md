@@ -1193,8 +1193,8 @@ send_layout()
 ```
 
 ```text
-send the places of the text fields and of the fixed part, if they changed
-(the browser puts a real field on each one: the keyboard of a phone opens by itself)
+send the places of the text fields, of the fixed part and of the elements which keep the finger, if they changed
+(the browser puts a real field on each text field: the keyboard of a phone opens by itself)
 ```
 
 Renvoie : bool (False if the server is ended)

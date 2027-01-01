@@ -119,6 +119,7 @@ class Test_webWindow_u(WebTests, CommonClassTests_u, unittest.TestCase):
         self.instance.refresh()
         layouts, pictures = self.read_output(self.output)
         assert (layouts[0]["fixedWidth"], len(layouts[0]["fields"])) == (0, 1)
+        assert layouts[0]["keptAreas"] == []
         assert struct.unpack("<HHH", pictures[0][:6]) == (400, 600, 1)
         area = struct.unpack("<HHHHI", pictures[0][6:18])
         assert area[:4] == (0, 0, 400, 600)

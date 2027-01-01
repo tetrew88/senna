@@ -16,9 +16,9 @@ flowchart TD
     element --> display["GraphicDisplay<br/>ce qui montre une information"]
     element --> container["GraphicContainer<br/>ce qui contient d'autres éléments"]
     part --> parts["TextPart, BackgroundPart<br/>CirclePart, ArcPart"]
-    parts --> parts2["IconPart, ShadowPart<br/>LightPart, BorderPart"]
+    parts --> parts2["IconPart, ShadowPart<br/>LightPart, BorderPart<br/>ColorWheelPart, ColorLinePart"]
     input --> inputs["Button, Slider, TextInput"]
-    inputs --> inputs2["IconButton, SwitchButton<br/>PasswordInput, NumberInput"]
+    inputs --> inputs2["IconButton, SwitchButton<br/>PasswordInput, NumberInput<br/>ColorPicker"]
     display --> displays["Label, StatusLight<br/>Banner, Gauge"]
     displays --> displays2["AlertBanner<br/>RoundGauge, BarGauge"]
     container --> containers["Card, GraphicWindow, SideBar"]
@@ -30,6 +30,7 @@ flowchart TD
 | `Button`, `IconButton` | un bouton avec un texte, ou avec une icône | le nom du bouton |
 | `SwitchButton` | un interrupteur | `True` ou `False` |
 | `Slider` | une ligne où l'on choisit une valeur au doigt | la valeur |
+| `ColorPicker` | une [palette](#choisir-une-couleur) pour choisir une couleur | la couleur : `"#ff8800"` |
 | `TextInput`, `PasswordInput` | un champ de texte, ou de mot de passe | le texte |
 | `NumberInput` | un champ pour un nombre, entouré de rouge si le nombre est refusé | le nombre, ou `None` si le champ est vide |
 | `Label` | un texte sur une ligne | |
@@ -77,6 +78,41 @@ Change simplement la valeur (`gauge.gaugeValue = 80`) : l'élément se redessine
 Un élément qui ne change pas est gardé en mémoire : seul ce qui change est dessiné de nouveau, ce qui reste léger pour un Raspberry.
 
 > N'oublie pas `readOnly=False`, sinon l'élément est verrouillé et ne change jamais.
+
+## Choisir une couleur
+
+`ColorPicker` montre une roue avec toutes les couleurs, une ligne pour la luminosité, et des couleurs toutes prêtes.
+
+![La palette avec le thème de base et avec le mod spaceship](../images/palette.png)
+
+```python
+from globalValues import TOUCH_RELEASE
+from classes.graphics.elements.containers.graphicWindow import GraphicWindow
+from classes.graphics.elements.inputs.colorPicker import ColorPicker
+from classes.tools.qtTools.qtTool import QtTool
+
+picker = ColorPicker(elementName="lamp", pickerColor="#ff8800", readOnly=False)
+picker.set_change_method(lambda color: print("pendant le mouvement :", color))
+picker.set_gesture_method(TOUCH_RELEASE, lambda element: print("couleur choisie :", element.pickerColor))
+
+window = GraphicWindow(windowTitle="Lampe", windowWidth=400, windowHeight=600, containerColumns=1, readOnly=False)
+window.add_element(picker)
+
+if window.open():
+    QtTool.run_application()
+```
+
+| Attribut | Ce qu'il fait |
+| --- | --- |
+| `pickerColor` | la couleur choisie, toujours écrite `#rrggbb` |
+| `pickerHasBrightness` | `False` cache la ligne de luminosité : utile si la lampe a son propre réglage |
+| `pickerColors` | les couleurs toutes prêtes. `[]` n'en montre aucune |
+
+- Pour une vraie ampoule, envoie la couleur **à la fin du geste**, avec `TOUCH_RELEASE`. Pendant le mouvement, la couleur change trop souvent pour elle.
+- Changer `pickerColor` dans ton programme n'appelle pas ta méthode. Attends que `picker.is_touched()` soit `False`, sinon le rond quitte le doigt.
+- Un doigt posé sur la palette ne fait jamais défiler la fenêtre, même dans un navigateur.
+
+Si tu crées un élément où le doigt va dans tous les sens, écris `keepsTouch = True` dans ta classe : il garde le doigt, lui aussi.
 
 ## Placer les éléments
 

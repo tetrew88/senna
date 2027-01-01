@@ -78,3 +78,18 @@ GRAPHIC_WIDGET_MAX_DEPTH = 10
 
 # duration (in seconds) after a touch during which the values received from the application wait: they are older than the finger
 GRAPHIC_WIDGET_TOUCH_PAUSE = 0.6
+
+# palette of colors: color chosen at the beginning, ready colors under the wheel, and maximum number of ready colors
+GRAPHIC_PICKER_COLOR = "#ffffff"
+GRAPHIC_PICKER_COLORS = ["#ffffff", "#ffd6a0", "#ff8800", "#ff0000", "#ff00aa", "#8000ff", "#0044ff", "#00c8ff", "#00ff66", "#ffee00"]
+GRAPHIC_PICKER_MAX_COLORS = 50
+
+# size of the line and of the ready colors of a palette, space between them, and thickness of the circle around the chosen color, in pixels
+GRAPHIC_PICKER_LINE_SIZE = 32
+GRAPHIC_PICKER_SPACE = 12
+GRAPHIC_PICKER_RING_SIZE = 3
+
+# border of the circle which shows the chosen color: white, or dark around a color lighter than the limit (from 0 to 1)
+GRAPHIC_PICKER_BORDER_COLOR = "#ffffff"
+GRAPHIC_PICKER_DARK_BORDER_COLOR = "#14171c"
+GRAPHIC_PICKER_LIGHT_LIMIT = 0.75

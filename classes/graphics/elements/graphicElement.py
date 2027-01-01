@@ -204,8 +204,9 @@ class GraphicElement(MainClass):
     # size of the letters, margins... compared to their basic size, calculated by the window from its size
     displayScale = 1.0
 
-    # values chosen by the daughters: the user can touch the element, its drawing is kept in memory
+    # values chosen by the daughters: the user can touch the element, the finger on it never scrolls the window, its drawing is kept in memory
     isTouchable = False
+    keepsTouch = False
     keepsPicture = False
 
     # values which only exist in the current program, never saved
@@ -771,6 +772,9 @@ class GraphicElement(MainClass):
 
             if self.isTouchable:
                 QtTool.listen_touch(widget, self.receive_gesture)
+
+                if self.keepsTouch:
+                    QtTool.keep_touch(widget)
 
             self.update_widget()
 

@@ -50,7 +50,9 @@ class Test_qtTool_u(GraphicTests, CommonClassTests_u, unittest.TestCase):
                 draw_shadow and draw_light
                 draw_text
                 draw_line and draw_circle
+                draw_color_wheel
                 draw_arc
+                keep touch
                 pictures
                 other threads
                 Qt not installed
@@ -386,6 +388,25 @@ class Test_qtTool_u(GraphicTests, CommonClassTests_u, unittest.TestCase):
         QTest.mouseClick(widget, Qt.MouseButton.LeftButton)
         assert otherGestures == ["press"]
 
+    def test_keep_touch(self):
+        window = QtTool.create_window("test", 400, 300)
+        widget = QtTool.create_widget(window)
+        QtTool.place_widget(widget, (10, 20, 100, 50))
+        assert QtTool.get_kept_areas(window) == []
+        assert QtTool.keep_touch(widget) == True
+        QtTool.show_widget(window)
+        QtTool.show_widget(widget)
+        assert QtTool.is_widget_visible(widget) == True
+        assert QtTool.get_kept_areas(window) == [[10, 20, 100, 50]]
+        QtTool.hide_widget(widget)
+        assert QtTool.is_widget_visible(widget) == False
+        assert QtTool.get_kept_areas(window) == []
+        assert QtTool.stop_touch_scroll(widget) == True
+        QtTool.close_widget(window)
+
+        for badWidget in [None, "widget"]:
+            assert (QtTool.keep_touch(badWidget), QtTool.stop_touch_scroll(badWidget), QtTool.is_widget_visible(badWidget), QtTool.get_kept_areas(badWidget)) == (False, False, False, [])
+
     def test_touch_scroll(self):
         widget = QtTool.create_widget()
         assert QtTool.enable_touch_scroll(widget) == True
@@ -475,6 +496,21 @@ class Test_qtTool_u(GraphicTests, CommonClassTests_u, unittest.TestCase):
             assert QtTool.draw_circle(painter, (0, 0), 0, "#0000ff") == False
             assert QtTool.draw_circle(painter, None, 5, "#0000ff") == False
             assert QtTool.draw_circle(painter, (0, 0), 5, "blue") == False
+
+        self.draw_in_picture(draw_bad)
+
+    def test_draw_color_wheel(self):
+        image = self.draw_in_picture(lambda painter, width, height: QtTool.draw_color_wheel(painter, (50, 50), 50))
+        assert image.pixelColor(50, 50).lightness() > 245
+        assert image.pixelColor(0, 0).alpha() == 0
+        top, bottom = image.pixelColor(50, 2), image.pixelColor(50, 97)
+        assert top.green() > 240 and top.blue() < 30
+        assert bottom.blue() > 240 and bottom.green() < 30
+
+        def draw_bad(painter, width, height):
+            assert QtTool.draw_color_wheel(painter, None, 50) == False
+            assert QtTool.draw_color_wheel(painter, (50, 50), 0) == False
+            assert QtTool.draw_color_wheel(None, (50, 50), 50) == False
 
         self.draw_in_picture(draw_bad)
 
