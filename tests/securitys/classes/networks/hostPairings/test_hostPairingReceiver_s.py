@@ -13,7 +13,7 @@ class Test_hostPairingReceiver_s(PairingTests, unittest.TestCase):
                 1. After 5 bad codes, the computer stops to wait and the good code does not work anymore
                 2. The code works only one time
                 3. An existing secret key is never replaced, even if it appears during the wait
-                4. A stranger without the code can not give a false secret key
+                4. A stranger without the code can not give a false secret key, even if he sends it without waiting
                 5. The proof of the new computer is never given to a stranger
                 6. Damaged data never stop the wait
                 7. A copied pairing sent again is refused
@@ -70,12 +70,30 @@ class Test_hostPairingReceiver_s(PairingTests, unittest.TestCase):
         # he only knows the public keys: his key is not the one of the new computer
         pairingKey = HostPairingTool.create_pairing_key(privateKey, newHostKey, publicKey, "K7QF-M2XA-9TRW")
         NetworkTool.send_data(connection, HostPairingTool.create_step(HOST_PAIRING_STEP_CENTRAL, pairingKey, {"name": "stranger"}))
-        NetworkTool.send_data(connection, HostPairingTool.create_step(HOST_PAIRING_STEP_SECRET_KEY, pairingKey, {"secretKey": "s" * 64}))
 
         # no proof, no name: only the refusal, then the end of the connection
+        # (the false key is sent after it: a connection closed with a data not read can lose the refusal on Windows)
         assert NetworkTool.receive_data(connection) == HOST_PAIRING_REFUSED_ANSWER
+        NetworkTool.send_data(connection, HostPairingTool.create_step(HOST_PAIRING_STEP_SECRET_KEY, pairingKey, {"secretKey": "s" * 64}))
         assert NetworkTool.receive_data(connection) is None
+        assert self.wait_until(lambda: self.receiver.hostPairingRefusedCodesCount == 1) == True
         assert os.path.exists(self.newHostKeyPath) == False
+
+    def test_security_stranger_who_does_not_wait(self):
+        self.start()
+        connection = NetworkTool.open_connection("127.0.0.1", self.port)
+        self.addCleanup(NetworkTool.close_connection, connection)
+        privateKey = HostPairingTool.create_private_key()
+        publicKey = HostPairingTool.get_public_key(privateKey)
+        pairingKey = HostPairingTool.create_pairing_key(privateKey, HostPairingTool.get_public_key(HostPairingTool.create_private_key()), publicKey, "K7QF-M2XA-9TRW")
+
+        # the false key is sent without waiting for the answers: it is never read
+        NetworkTool.send_data(connection, HostPairingTool.create_hello(publicKey))
+        NetworkTool.send_data(connection, HostPairingTool.create_step(HOST_PAIRING_STEP_CENTRAL, pairingKey, {"name": "stranger"}))
+        NetworkTool.send_data(connection, HostPairingTool.create_step(HOST_PAIRING_STEP_SECRET_KEY, pairingKey, {"secretKey": "s" * 64}))
+        assert self.wait_until(lambda: self.receiver.hostPairingRefusedCodesCount == 1) == True
+        assert os.path.exists(self.newHostKeyPath) == False
+        assert self.receiver.hostPairingIsRunning == True
 
     def test_security_damaged_data(self):
         self.start()
