@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`Domicile`](#domicile) · [`ElementManager`](#elementmanager) · [`ElementStorage`](#elementstorage) · [`HomeAutomationDevice`](#homeautomationdevice) · [`HomeAutomationDeviceValue`](#homeautomationdevicevalue) · [`Place`](#place) · [`Protocol`](#protocol) · [`ProtocolDevice`](#protocoldevice) · [`ControllableDevice`](#controllabledevice) · [`DeviceScenarioAction`](#devicescenarioaction) · [`DeviceScenarioCondition`](#devicescenariocondition) · [`DeviceScenarioTrigger`](#devicescenariotrigger) · [`DomicileTool`](#domiciletool) · [`EncryptedElementStorage`](#encryptedelementstorage) · [`Exterior`](#exterior) · [`HomeAutomationDeviceBooleanValue`](#homeautomationdevicebooleanvalue) · [`HomeAutomationDeviceChoiceValue`](#homeautomationdevicechoicevalue) · [`HomeAutomationDeviceColorValue`](#homeautomationdevicecolorvalue) · [`HomeAutomationDeviceNumberValue`](#homeautomationdevicenumbervalue) · [`HomeAutomationDeviceTextValue`](#homeautomationdevicetextvalue) · [`HomeAutomationDeviceTool`](#homeautomationdevicetool) · [`HomeAutomationManager`](#homeautomationmanager) · [`MultiDevice`](#multidevice) · [`PlaceScenarioCondition`](#placescenariocondition) · [`PlaceScenarioTrigger`](#placescenariotrigger) · [`PlaceTool`](#placetool) · [`Room`](#room) · [`Sensor`](#sensor) · [`ZwaveDevice`](#zwavedevice) · [`BinarySensor`](#binarysensor) · [`ButtonController`](#buttoncontroller) · [`DeviceScenarioTool`](#devicescenariotool) · [`DomicileManager`](#domicilemanager) · [`HomeAutomationDeviceManager`](#homeautomationdevicemanager) · [`MeasureSensor`](#measuresensor) · [`OnOffControllableDevice`](#onoffcontrollabledevice) · [`ProtocolManager`](#protocolmanager) · [`LightController`](#lightcontroller) · [`MultiSensor`](#multisensor) · [`RemoteController`](#remotecontroller) · [`Switch`](#switch) · [`LedStrip`](#ledstrip) · [`LightBulb`](#lightbulb) · [`Relay`](#relay) · [`RgbLightController`](#rgblightcontroller) · [`RgbLedStrip`](#rgbledstrip) · [`RgbLightBulb`](#rgblightbulb)
+Classes de cette page : [`Domicile`](#domicile) · [`ElementManager`](#elementmanager) · [`ElementStorage`](#elementstorage) · [`HomeAutomationDevice`](#homeautomationdevice) · [`HomeAutomationDeviceValue`](#homeautomationdevicevalue) · [`Place`](#place) · [`Protocol`](#protocol) · [`ProtocolDevice`](#protocoldevice) · [`ControllableDevice`](#controllabledevice) · [`DeviceScenarioAction`](#devicescenarioaction) · [`DeviceScenarioCondition`](#devicescenariocondition) · [`DeviceScenarioTrigger`](#devicescenariotrigger) · [`DomicileTool`](#domiciletool) · [`EncryptedElementStorage`](#encryptedelementstorage) · [`Exterior`](#exterior) · [`HomeAutomationDeviceBooleanValue`](#homeautomationdevicebooleanvalue) · [`HomeAutomationDeviceChoiceValue`](#homeautomationdevicechoicevalue) · [`HomeAutomationDeviceColorValue`](#homeautomationdevicecolorvalue) · [`HomeAutomationDeviceNumberValue`](#homeautomationdevicenumbervalue) · [`HomeAutomationDeviceTextValue`](#homeautomationdevicetextvalue) · [`HomeAutomationDeviceTool`](#homeautomationdevicetool) · [`HomeAutomationManager`](#homeautomationmanager) · [`MultiDevice`](#multidevice) · [`PlaceScenarioCondition`](#placescenariocondition) · [`PlaceScenarioTrigger`](#placescenariotrigger) · [`PlaceTool`](#placetool) · [`Room`](#room) · [`Sensor`](#sensor) · [`ZwaveDevice`](#zwavedevice) · [`BinarySensor`](#binarysensor) · [`ButtonController`](#buttoncontroller) · [`CoverController`](#covercontroller) · [`DeviceScenarioTool`](#devicescenariotool) · [`DomicileManager`](#domicilemanager) · [`HomeAutomationDeviceManager`](#homeautomationdevicemanager) · [`LockController`](#lockcontroller) · [`MeasureSensor`](#measuresensor) · [`OnOffControllableDevice`](#onoffcontrollabledevice) · [`ProtocolManager`](#protocolmanager) · [`ThermostatController`](#thermostatcontroller) · [`ValveController`](#valvecontroller) · [`LightController`](#lightcontroller) · [`MultiSensor`](#multisensor) · [`RemoteController`](#remotecontroller) · [`SirenController`](#sirencontroller) · [`Switch`](#switch) · [`LedStrip`](#ledstrip) · [`LightBulb`](#lightbulb) · [`Plug`](#plug) · [`Relay`](#relay) · [`RgbLightController`](#rgblightcontroller) · [`RgbLedStrip`](#rgbledstrip) · [`RgbLightBulb`](#rgblightbulb)
 
 ## Domicile
 
@@ -3246,6 +3246,18 @@ know if the values of a device can be trusted now
 
 Renvoie : bool (False if it is disabled, unreachable, or silent for too long)
 
+#### `is_measuring_device` *(statique)*
+
+```python
+is_measuring_device(device: HomeAutomationDevice)
+```
+
+```text
+know if a device gives informations about its place: a sensor, but also a plug which measures its consumption, a thermostat...
+```
+
+Renvoie : bool
+
 #### `get_place_sensors` *(statique)*
 
 ```python
@@ -3253,7 +3265,7 @@ get_place_sensors(placeId: str, devices: list, silenceLimit: float = 0)
 ```
 
 ```text
-get the sensors of a place, the parts of the MultiDevice included
+get the sensors of a place, the parts of the MultiDevice included, and the other devices which measure something, see is_measuring_device
 (devices: whole devices, given by HomeAutomationDeviceManager.get_devices. A part without place is in the place of its device)
 ```
 
@@ -3360,6 +3372,47 @@ know if something is detected in a place: motion, open window, leak...
 ```
 
 Renvoie : bool (None if it is unknown: no sensor of this type, or no sensor which answers)
+
+#### `get_place_thermostats` *(statique)*
+
+```python
+get_place_thermostats(placeId: str, devices: list)
+```
+
+```text
+get the thermostats of a place, the parts of the MultiDevice included
+(devices: whole devices, given by HomeAutomationDeviceManager.get_devices. A part without place is in the place of its device)
+```
+
+Renvoie : list(ThermostatController)
+
+#### `convert_wanted_temperature` *(statique)*
+
+```python
+convert_wanted_temperature(temperature: float, unit: str)
+```
+
+```text
+convert a temperature in °C in the unit of a thermostat, it is the opposite of convert_measure
+
+    example:
+        20, "°F" -> 68.0
+```
+
+Renvoie : int or float (the same one if the unit is not in MEASURE\_UNIT\_CONVERSIONS)
+
+#### `get_place_wanted_temperature` *(statique)*
+
+```python
+get_place_wanted_temperature(placeId: str, devices: list, silenceLimit: float = 0)
+```
+
+```text
+get the temperature wanted in a place, in °C: the one confirmed by its thermostats, the average if they are different
+(it is never kept in the place, like its measures)
+```
+
+Renvoie : int or float (None if it is unknown: no thermostat, or no thermostat which answers)
 
 ## Room
 
@@ -3582,6 +3635,157 @@ get the last gesture on a button
 Renvoie : str (see BUTTON\_GESTURES in globalValues, None if the button is unknown or was never pressed)
 
 **Méthodes de ses mères réécrites par cette classe** : `create_basic_values`, `is_momentary_value`, `get_state_events`
+
+## CoverController
+
+Fichier : [`classes/homeAutomation/homeAutomationDevices/controllableDevices/coverControllers/coverController.py`](../../../classes/homeAutomation/homeAutomationDevices/controllableDevices/coverControllers/coverController.py) · Hérite de : `ControllableDevice`
+
+```text
+class which describes a cover: shutter, blind, curtain, awning, garage door, gate...
+    (position: 0 % is closed, 100 % is open, the protocol converts it)
+    (a cover which does not know its position: remove its value with remove_value(HOME_AUTOMATION_VALUE_POSITION), it is then opened and closed by its movement)
+    (a garage door and a gate do not have the role of a shutter: an order given to all the shutters never opens them)
+
+    example:
+        shutter = CoverController(homeAutomationDeviceName="bedroom shutter", coverType=COVER_SHUTTER, readOnly=False)
+        shutter.open_cover()                    -> asked by the user
+        shutter.stop_cover()                    -> the order to open is forgotten
+        shutter.set_position(50)                -> half open
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `coverType: str = ''`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `coverType` | oui | kind of cover, see COVER\_TYPES in globalValues (any other text is accepted), "" if it is unknown (str) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_usual_role` *(statique)*
+
+```python
+get_usual_role(coverType: str)
+```
+
+```text
+get the role of a kind of cover: a garage door and a gate are not shutters
+```
+
+Renvoie : str (see HOME\_AUTOMATION\_ROLES in globalValues)
+
+#### `has_position`
+
+```python
+has_position()
+```
+
+```text
+know if the cover knows its position
+```
+
+Renvoie : bool
+
+#### `get_position`
+
+```python
+get_position()
+```
+
+```text
+get the last position given by the cover, in % (0: closed, 100: open)
+```
+
+Renvoie : int or float (None if it is unknown)
+
+#### `is_open`
+
+```python
+is_open()
+```
+
+```text
+know if the cover is open, even a little
+```
+
+Renvoie : bool (False if the position is unknown)
+
+#### `is_closed`
+
+```python
+is_closed()
+```
+
+```text
+know if the cover is completely closed
+```
+
+Renvoie : bool (False if the position is unknown)
+
+#### `is_moving`
+
+```python
+is_moving()
+```
+
+```text
+know if the cover is opening or closing now
+```
+
+Renvoie : bool (False if it is unknown)
+
+#### `open_cover`
+
+```python
+open_cover()
+```
+
+```text
+ask to the cover to open completely
+```
+
+Renvoie : bool (False if the device is locked, or if it does not have the value)
+
+#### `close_cover`
+
+```python
+close_cover()
+```
+
+```text
+ask to the cover to close completely
+```
+
+Renvoie : bool (False if the device is locked, or if it does not have the value)
+
+#### `stop_cover`
+
+```python
+stop_cover()
+```
+
+```text
+ask to the cover to stop where it is
+```
+
+Renvoie : bool (False if the device is locked, or if it does not have the value)
+
+#### `set_position`
+
+```python
+set_position(position: float)
+```
+
+```text
+ask a position to the cover, in % (0: closed, 100: open)
+```
+
+Renvoie : bool (False if the cover is locked, if it does not know its position or if the number is not conform)
+
+**Méthodes de ses mères réécrites par cette classe** : `create_basic_values`, `get_state_events`, `request_value`, `get_attributes_values`, `update`, `to_dict`, `from_dict`
 
 ## DeviceScenarioTool
 
@@ -4316,6 +4520,34 @@ know if something is detected in a place
 
 Renvoie : bool (None if it is unknown)
 
+#### `get_place_wanted_temperature`
+
+```python
+get_place_wanted_temperature(placeId: str)
+```
+
+```text
+get the temperature wanted in a place, in °C: the one confirmed by its thermostats, the average if they are different
+```
+
+Renvoie : int or float (None if it is unknown: no thermostat, or no thermostat which answers)
+
+#### `set_place_wanted_temperature`
+
+```python
+set_place_wanted_temperature(placeId: str, temperature: float)
+```
+
+```text
+ask a temperature to all the thermostats of a place, in °C (converted for a thermostat in °F)
+(nothing is kept in the place: the thermostats know their temperature. A disabled thermostat is ignored)
+
+    example:
+        manager.set_place_wanted_temperature(kitchen.placeId, 19.5)
+```
+
+Renvoie : bool (False if the place has no thermostat, or if at least one of them refuses: the others receive the order)
+
 #### `add_device`
 
 ```python
@@ -4465,6 +4697,7 @@ request_value(deviceUuid: str, key: str, content)
 ```text
 ask a new content for a value of a device: on_event receives HomeAutomationDeviceValueRequested, and the protocol sends it
 (refused if the device does not answer: the order would be done later, when nobody waits for it anymore)
+(a device can forget another order by itself: a cover which must stop forgets the position asked, the event HomeAutomationDeviceValueRequestCancelled says it)
 
     example:
         manager.request_value(lamp.uuid, "brightness", 50)
@@ -4711,6 +4944,75 @@ method used by update_device for create the event of the changed informations, w
 Renvoie : bool (False if on\_event failed)
 
 **Méthodes de ses mères réécrites par cette classe** : `open`, `get_event_classes`, `get_event_text`
+
+## LockController
+
+Fichier : [`classes/homeAutomation/homeAutomationDevices/controllableDevices/lockControllers/lockController.py`](../../../classes/homeAutomation/homeAutomationDevices/controllableDevices/lockControllers/lockController.py) · Hérite de : `ControllableDevice`
+
+```text
+class which describes the lock of a door: it is locked, unlocked, and it can say that it is jammed
+    (lock and unlock, written in MainClass, protect the class against the modifications: for the door, use lock_door and unlock_door)
+    (it has its own role, locking: an order given to the lights or to the relays of a place never unlocks a door)
+    (the codes of the keyboard of a lock are not managed: a mod which adds them must use a secret value)
+
+    example:
+        lock = LockController(homeAutomationDeviceName="front door", readOnly=False)
+        lock.lock_door()                        -> asked by the user
+        lock.confirm_value("doorLocked", True)  -> the lock has answered
+        lock.is_door_locked()                   -> True
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `is_door_locked`
+
+```python
+is_door_locked()
+```
+
+```text
+know if the door is locked, it is the last state given by the lock
+```
+
+Renvoie : bool (False if the state is unknown)
+
+#### `is_jammed`
+
+```python
+is_jammed()
+```
+
+```text
+know if the lock could not finish its movement: the door is perhaps not locked
+```
+
+Renvoie : bool (False if it is unknown)
+
+#### `lock_door`
+
+```python
+lock_door()
+```
+
+```text
+ask to lock the door
+```
+
+Renvoie : bool (False if the device is locked, or if it does not have the value)
+
+#### `unlock_door`
+
+```python
+unlock_door()
+```
+
+```text
+ask to unlock the door
+```
+
+Renvoie : bool (False if the device is locked, or if it does not have the value)
+
+**Méthodes de ses mères réécrites par cette classe** : `create_basic_values`, `get_state_events`
 
 ## MeasureSensor
 
@@ -5383,6 +5685,165 @@ Renvoie : bool (False if on\_event failed)
 
 **Méthodes de ses mères réécrites par cette classe** : `open`, `get_event_classes`, `get_event_text`
 
+## ThermostatController
+
+Fichier : [`classes/homeAutomation/homeAutomationDevices/controllableDevices/thermostatControllers/thermostatController.py`](../../../classes/homeAutomation/homeAutomationDevices/controllableDevices/thermostatControllers/thermostatController.py) · Hérite de : `ControllableDevice`
+
+```text
+class which describes a thermostat: it heats or cools until the wanted temperature
+    (a thermostat without sensor, without mode...: remove the value with remove_value)
+    (other limits than 5 to 30 °C: change them with the value, get_value(HOME_AUTOMATION_VALUE_WANTED_TEMPERATURE).set_limits)
+    (its temperature is used for the one of its place, and the wanted temperature of a place is the one of its thermostats, see HomeAutomationDeviceManager)
+
+    example:
+        thermostat = ThermostatController(homeAutomationDeviceName="living room", readOnly=False)
+        thermostat.set_mode(THERMOSTAT_HEAT)
+        thermostat.set_wanted_temperature(19.5)
+        thermostat.confirm_value("temperature", 18.2)
+        thermostat.get_temperature()            -> 18.2
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `is_heating`
+
+```python
+is_heating()
+```
+
+```text
+know if the heating works now
+```
+
+Renvoie : bool (False if it is unknown)
+
+#### `get_temperature`
+
+```python
+get_temperature()
+```
+
+```text
+get the last temperature measured by the thermostat
+```
+
+Renvoie : int or float (None if it is unknown)
+
+#### `get_wanted_temperature`
+
+```python
+get_wanted_temperature()
+```
+
+```text
+get the wanted temperature, the last one confirmed by the thermostat
+```
+
+Renvoie : int or float (None if it is unknown)
+
+#### `set_wanted_temperature`
+
+```python
+set_wanted_temperature(temperature: float)
+```
+
+```text
+ask a wanted temperature, in the unit of the thermostat
+```
+
+Renvoie : bool (False if the thermostat is locked, if it does not have the value or if the number is out of its limits)
+
+#### `get_mode`
+
+```python
+get_mode()
+```
+
+```text
+get the last mode given by the thermostat
+```
+
+Renvoie : str (see THERMOSTAT\_MODES in globalValues, None if it is unknown)
+
+#### `set_mode`
+
+```python
+set_mode(mode: str)
+```
+
+```text
+ask a mode: off, heat, cool or auto
+```
+
+Renvoie : bool (False if the thermostat is locked, if it does not have modes or if it does not know this one)
+
+**Méthodes de ses mères réécrites par cette classe** : `create_basic_values`, `get_state_events`
+
+## ValveController
+
+Fichier : [`classes/homeAutomation/homeAutomationDevices/controllableDevices/valveControllers/valveController.py`](../../../classes/homeAutomation/homeAutomationDevices/controllableDevices/valveControllers/valveController.py) · Hérite de : `ControllableDevice`
+
+```text
+class which describes a valve: it opens and closes the arrival of the water, of the gas...
+    (it has no role by default: an order given to all the waterings of the domicile must not open the valve of the gas, the user chooses its role)
+
+    example:
+        valve = ValveController(homeAutomationDeviceName="main water", valveType=VALVE_WATER, readOnly=False)
+        valve.close_valve()                     -> asked by the user, or by a scenario after a leak
+        valve.confirm_value("valveOpen", False) -> the valve has answered
+        valve.is_open()                         -> False
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `valveType: str = ''`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `valveType` | oui | what goes through the valve, see VALVE\_TYPES in globalValues (any other text is accepted), "" if it is unknown (str) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `is_open`
+
+```python
+is_open()
+```
+
+```text
+know if the valve is open, it is the last state given by the valve
+```
+
+Renvoie : bool (False if the state is unknown)
+
+#### `open_valve`
+
+```python
+open_valve()
+```
+
+```text
+ask to open the valve
+```
+
+Renvoie : bool (False if the device is locked, or if it does not have the value)
+
+#### `close_valve`
+
+```python
+close_valve()
+```
+
+```text
+ask to close the valve
+```
+
+Renvoie : bool (False if the device is locked, or if it does not have the value)
+
+**Méthodes de ses mères réécrites par cette classe** : `create_basic_values`, `get_state_events`, `get_attributes_values`, `update`, `to_dict`, `from_dict`
+
 ## LightController
 
 Fichier : [`classes/homeAutomation/homeAutomationDevices/controllableDevices/lightControllers/lightController.py`](../../../classes/homeAutomation/homeAutomationDevices/controllableDevices/lightControllers/lightController.py) · Hérite de : `OnOffControllableDevice`
@@ -5514,6 +5975,84 @@ class which describes a remote control: several buttons, each one with its own g
 
 **Méthodes de ses mères réécrites par cette classe** : `get_restored_attributes_names`
 
+## SirenController
+
+Fichier : [`classes/homeAutomation/homeAutomationDevices/controllableDevices/sirenControllers/sirenController.py`](../../../classes/homeAutomation/homeAutomationDevices/controllableDevices/sirenControllers/sirenController.py) · Hérite de : `OnOffControllableDevice`
+
+```text
+class which describes a siren: it is turned on, turned off, and its volume can be changed
+    (the class counts nothing: the program which controls the siren turns it off at the end of its maximum duration)
+    (a siren without volume: remove its value with remove_value(HOME_AUTOMATION_VALUE_VOLUME))
+
+    example:
+        siren = SirenController(homeAutomationDeviceName="garage siren", sirenMaximumDuration=180, readOnly=False)
+        siren.set_volume(80)
+        siren.turn_on()
+        siren.has_maximum_duration()            -> True: the siren must be turned off after 180 seconds
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `sirenMaximumDuration: float = 0.0`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `sirenMaximumDuration` | oui | duration in seconds after which the siren must be turned off, 0 if there is no limit (float) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `has_maximum_duration`
+
+```python
+has_maximum_duration()
+```
+
+```text
+know if the siren must be turned off after some time
+```
+
+Renvoie : bool
+
+#### `has_volume`
+
+```python
+has_volume()
+```
+
+```text
+know if the volume of the siren can be changed
+```
+
+Renvoie : bool
+
+#### `get_volume`
+
+```python
+get_volume()
+```
+
+```text
+get the last volume given by the siren, in %
+```
+
+Renvoie : int or float (None if it is unknown)
+
+#### `set_volume`
+
+```python
+set_volume(volume: float)
+```
+
+```text
+ask a volume to the siren, in % (0 to 100)
+```
+
+Renvoie : bool (False if the siren is locked, if it has no volume or if the number is not conform)
+
+**Méthodes de ses mères réécrites par cette classe** : `create_basic_values`, `get_attributes_values`, `update`, `to_dict`, `from_dict`
+
 ## Switch
 
 Fichier : [`classes/homeAutomation/homeAutomationDevices/controllableDevices/switches/switch.py`](../../../classes/homeAutomation/homeAutomationDevices/controllableDevices/switches/switch.py) · Hérite de : `OnOffControllableDevice`
@@ -5577,6 +6116,62 @@ class which describes a light bulb, or a spot
 | `lightBulbSocket` | oui | socket of the bulb, example: "E27", "GU10", "" if it is unknown (str) |
 
 **Méthodes de ses mères réécrites par cette classe** : `get_attributes_values`, `update`, `to_dict`, `from_dict`
+
+## Plug
+
+Fichier : [`classes/homeAutomation/homeAutomationDevices/controllableDevices/switches/plug.py`](../../../classes/homeAutomation/homeAutomationDevices/controllableDevices/switches/plug.py) · Hérite de : `Switch`
+
+```text
+class which describes a plug: it turns on and turns off what is plugged in it, and it can measure its consumption
+    (a plug which measures nothing: remove its values with remove_value(HOME_AUTOMATION_VALUE_POWER) and remove_value(HOME_AUTOMATION_VALUE_ENERGY))
+    (its consumption is added to the one of its place, see get_place_measures of HomeAutomationDeviceManager)
+
+    example:
+        plug = Plug(homeAutomationDeviceName="washing machine", readOnly=False)
+        plug.turn_on()                          -> asked by the user
+        plug.confirm_value("power", 850)        -> given by the plug
+        plug.get_power()                        -> 850
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `has_measure`
+
+```python
+has_measure()
+```
+
+```text
+know if the plug measures its consumption
+```
+
+Renvoie : bool
+
+#### `get_power`
+
+```python
+get_power()
+```
+
+```text
+get the power used now by what is plugged, in W (see the unit of the value)
+```
+
+Renvoie : int or float (None if it is unknown)
+
+#### `get_energy`
+
+```python
+get_energy()
+```
+
+```text
+get the energy used since the plug counts it, in kWh (see the unit of the value)
+```
+
+Renvoie : int or float (None if it is unknown)
+
+**Méthodes de ses mères réécrites par cette classe** : `create_basic_values`
 
 ## Relay
 

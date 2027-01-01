@@ -1,5 +1,7 @@
 """core imports"""
+from globalValues import HOME_AUTOMATION_VALUE_WANTED_TEMPERATURE
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDevice import HomeAutomationDevice
+from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.homeAutomationDeviceNumberValue import HomeAutomationDeviceNumberValue
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.homeAutomationDeviceValue import HomeAutomationDeviceValue
 from classes.homeAutomation.homeAutomationDevices.multiDevices.multiDevice import MultiDevice
 from classes.homeAutomation.homeAutomationManagers.homeAutomationManager import *
@@ -142,6 +144,8 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
                     get_place_measure: method used for get one measure of a place (return: int or float (None if it is unknown))
                     get_place_detections: method used for get what the sensors of a place detect now: motion, open window... (return: dict (see PlaceTool.get_place_detections))
                     get_place_detection: method used for know if something is detected in a place (return: bool (None if it is unknown))
+                    get_place_wanted_temperature: method used for get the temperature wanted in a place, in °C: the one of its thermostats (return: int or float (None if it is unknown))
+                    set_place_wanted_temperature: method used for ask a temperature to all the thermostats of a place, in °C (return: bool (False if the place has no thermostat, or if at least one of them refuses))
 
                 devices methods:
                     add_device: method used for add a device and save it: the manager uses this instance (return: bool (False if the device is locked or not conform, if it is already known, or if it can not be saved))
@@ -417,6 +421,46 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
                     bool (None if it is unknown)
         """
         return PlaceTool.get_place_detection(placeId, self.get_devices(), detectionType)
+
+    def get_place_wanted_temperature(self, placeId: str):
+        """
+            method used for get the temperature wanted in a place, in °C: the one confirmed by its thermostats, the average if they are different
+
+                return:
+                    int or float (None if it is unknown: no thermostat, or no thermostat which answers)
+        """
+        return PlaceTool.get_place_wanted_temperature(placeId, self.get_devices())
+
+    def set_place_wanted_temperature(self, placeId: str, temperature: float):
+        """
+            method used for ask a temperature to all the thermostats of a place, in °C (converted for a thermostat in °F)
+            (nothing is kept in the place: the thermostats know their temperature. A disabled thermostat is ignored)
+
+                example:
+                    manager.set_place_wanted_temperature(kitchen.placeId, 19.5)
+
+                return:
+                    bool (False if the place has no thermostat, or if at least one of them refuses: the others receive the order)
+        """
+        success = False
+
+        if HomeAutomationDeviceNumberValue.check_value_type_conformity(temperature):
+            with self._managerLock:
+                answers = []
+
+                for thermostat in PlaceTool.get_place_thermostats(placeId, self.get_devices()):
+                    if self.is_device_active(thermostat):
+                        value = thermostat.get_value(HOME_AUTOMATION_VALUE_WANTED_TEMPERATURE)
+                        content = temperature
+
+                        if self.check_attribute_type_conformity(value, HomeAutomationDeviceNumberValue):
+                            content = PlaceTool.convert_wanted_temperature(temperature, value.homeAutomationDeviceNumberValueUnit)
+
+                        answers.append(self.request_value(thermostat.uuid, HOME_AUTOMATION_VALUE_WANTED_TEMPERATURE, content))
+
+                success = answers != [] and all(answers)
+
+        return success
 
     """devices methods"""
     def add_device(self, device: HomeAutomationDevice):
@@ -793,6 +837,7 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
         """
             method used for ask a new content for a value of a device: on_event receives HomeAutomationDeviceValueRequested, and the protocol sends it
             (refused if the device does not answer: the order would be done later, when nobody waits for it anymore)
+            (a device can forget another order by itself: a cover which must stop forgets the position asked, the event HomeAutomationDeviceValueRequestCancelled says it)
 
                 example:
                     manager.request_value(lamp.uuid, "brightness", 50)
@@ -806,6 +851,8 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
             device, value = self.search_value(deviceUuid, key)
 
             if value is not None:
+                otherOrders = [(otherValue, otherValue.homeAutomationDeviceValueRequested) for otherValue in device.get_waiting_values() if otherValue.homeAutomationDeviceValueKey != key]
+
                 if device.homeAutomationDeviceIsReachable == False:
                     self.emit_device_event("notReachable", device, valueKey=key)
                 elif self.is_device_active(device) == False:
@@ -818,6 +865,11 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
                     self.emit_value_event("failedRequest", device, value, value.homeAutomationDeviceValueConfirmed, content, "device or value locked")
                 else:
                     success = True
+
+                    for otherValue, otherContent in otherOrders:
+                        if otherValue.is_waiting() == False:
+                            self.emit_value_event("requestCancelled", device, otherValue, otherContent, None)
+
                     self.emit_value_event("requested", device, value, value.homeAutomationDeviceValueConfirmed, content)
 
         return success
@@ -1083,6 +1135,13 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
         from classes.events.homeAutomationDeviceEvents.homeAutomationDeviceOperationEvents.homeAutomationDeviceTurnedOff import HomeAutomationDeviceTurnedOff
         from classes.events.homeAutomationDeviceEvents.homeAutomationDeviceOperationEvents.homeAutomationDeviceDetectionStarted import HomeAutomationDeviceDetectionStarted
         from classes.events.homeAutomationDeviceEvents.homeAutomationDeviceOperationEvents.homeAutomationDeviceDetectionEnded import HomeAutomationDeviceDetectionEnded
+        from classes.events.homeAutomationDeviceEvents.homeAutomationDeviceOperationEvents.homeAutomationDeviceOpened import HomeAutomationDeviceOpened
+        from classes.events.homeAutomationDeviceEvents.homeAutomationDeviceOperationEvents.homeAutomationDeviceClosed import HomeAutomationDeviceClosed
+        from classes.events.homeAutomationDeviceEvents.homeAutomationDeviceOperationEvents.homeAutomationDeviceDoorLocked import HomeAutomationDeviceDoorLocked
+        from classes.events.homeAutomationDeviceEvents.homeAutomationDeviceOperationEvents.homeAutomationDeviceDoorUnlocked import HomeAutomationDeviceDoorUnlocked
+        from classes.events.homeAutomationDeviceEvents.homeAutomationDeviceOperationEvents.homeAutomationDeviceLockJammed import HomeAutomationDeviceLockJammed
+        from classes.events.homeAutomationDeviceEvents.homeAutomationDeviceOperationEvents.homeAutomationDeviceHeatingStarted import HomeAutomationDeviceHeatingStarted
+        from classes.events.homeAutomationDeviceEvents.homeAutomationDeviceOperationEvents.homeAutomationDeviceHeatingEnded import HomeAutomationDeviceHeatingEnded
         from classes.events.homeAutomationDeviceValueEvents.homeAutomationDeviceValueOperationEvents.homeAutomationDeviceValueRequested import HomeAutomationDeviceValueRequested
         from classes.events.homeAutomationDeviceValueEvents.homeAutomationDeviceValueOperationEvents.homeAutomationDeviceValueRequestCancelled import HomeAutomationDeviceValueRequestCancelled
         from classes.events.homeAutomationDeviceValueEvents.homeAutomationDeviceValueOperationEvents.homeAutomationDeviceValueConfirmed import HomeAutomationDeviceValueConfirmed
@@ -1129,6 +1188,13 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
             "turnedOff": HomeAutomationDeviceTurnedOff,
             "detectionStarted": HomeAutomationDeviceDetectionStarted,
             "detectionEnded": HomeAutomationDeviceDetectionEnded,
+            "deviceOpened": HomeAutomationDeviceOpened,
+            "deviceClosed": HomeAutomationDeviceClosed,
+            "doorLocked": HomeAutomationDeviceDoorLocked,
+            "doorUnlocked": HomeAutomationDeviceDoorUnlocked,
+            "lockJammed": HomeAutomationDeviceLockJammed,
+            "heatingStarted": HomeAutomationDeviceHeatingStarted,
+            "heatingEnded": HomeAutomationDeviceHeatingEnded,
             "requested": HomeAutomationDeviceValueRequested,
             "requestCancelled": HomeAutomationDeviceValueRequestCancelled,
             "confirmed": HomeAutomationDeviceValueConfirmed,
@@ -1299,7 +1365,13 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
         """
         changes = {"oldValues": {}, "newValues": {}}
 
-        for name in updateData.keys():
+        names = list(updateData.keys())
+
+        # the role can follow another information: the type of a cover for example
+        if "homeAutomationDeviceRole" not in names:
+            names.append("homeAutomationDeviceRole")
+
+        for name in names:
             oldValue = oldAttributes.get(f"_{name}")
             newValue = device.__dict__.get(f"_{name}")
 

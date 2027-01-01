@@ -809,7 +809,8 @@ HOME_AUTOMATION_ROLE_WATERING = "watering"
 HOME_AUTOMATION_ROLE_SOCKET = "socket"
 HOME_AUTOMATION_ROLE_ALARM = "alarm"
 HOME_AUTOMATION_ROLE_MEASURE = "measure"
-HOME_AUTOMATION_ROLES = [HOME_AUTOMATION_ROLE_LIGHTING, HOME_AUTOMATION_ROLE_DOOR_OPENING, HOME_AUTOMATION_ROLE_GATE_OPENING, HOME_AUTOMATION_ROLE_SHUTTER, HOME_AUTOMATION_ROLE_HEATING, HOME_AUTOMATION_ROLE_VENTILATION, HOME_AUTOMATION_ROLE_WATERING, HOME_AUTOMATION_ROLE_SOCKET, HOME_AUTOMATION_ROLE_ALARM, HOME_AUTOMATION_ROLE_MEASURE]
+HOME_AUTOMATION_ROLE_LOCKING = "locking"
+HOME_AUTOMATION_ROLES = [HOME_AUTOMATION_ROLE_LIGHTING, HOME_AUTOMATION_ROLE_DOOR_OPENING, HOME_AUTOMATION_ROLE_GATE_OPENING, HOME_AUTOMATION_ROLE_SHUTTER, HOME_AUTOMATION_ROLE_HEATING, HOME_AUTOMATION_ROLE_VENTILATION, HOME_AUTOMATION_ROLE_WATERING, HOME_AUTOMATION_ROLE_SOCKET, HOME_AUTOMATION_ROLE_ALARM, HOME_AUTOMATION_ROLE_MEASURE, HOME_AUTOMATION_ROLE_LOCKING]
 
 # duration (in seconds) given to a device for confirm a content asked, and for give its first answer after the start of the monitor
 HOME_AUTOMATION_ANSWER_LIMIT = 60.0
@@ -828,10 +829,79 @@ HOME_AUTOMATION_VALUE_BRIGHTNESS = "brightness"
 HOME_AUTOMATION_VALUE_COLOR = "color"
 HOME_AUTOMATION_VALUE_DETECTED = "detected"
 HOME_AUTOMATION_VALUE_MEASURE = "measure"
+HOME_AUTOMATION_VALUE_POSITION = "position"
+HOME_AUTOMATION_VALUE_MOVEMENT = "movement"
+HOME_AUTOMATION_VALUE_DOOR_LOCKED = "doorLocked"
+HOME_AUTOMATION_VALUE_JAMMED = "jammed"
+HOME_AUTOMATION_VALUE_WANTED_TEMPERATURE = "wantedTemperature"
+HOME_AUTOMATION_VALUE_THERMOSTAT_MODE = "thermostatMode"
+HOME_AUTOMATION_VALUE_HEATING = "heating"
+HOME_AUTOMATION_VALUE_VALVE_OPEN = "valveOpen"
+HOME_AUTOMATION_VALUE_VOLUME = "volume"
+
+# keys which are also types of measure: a plug and a thermostat measure their place like a sensor, see PlaceTool
+HOME_AUTOMATION_VALUE_POWER = "power"
+HOME_AUTOMATION_VALUE_ENERGY = "energy"
+HOME_AUTOMATION_VALUE_TEMPERATURE = "temperature"
 
 # limits of the brightness of a light, in %: the protocol converts them (0 to 99 for Z-Wave, 0 to 254 for Zigbee...)
 MIN_LIGHT_BRIGHTNESS = 0
 MAX_LIGHT_BRIGHTNESS = 100
+
+# limits of the position of a cover, in %: 0 is closed, 100 is open
+MIN_COVER_POSITION = 0
+MAX_COVER_POSITION = 100
+
+# movements of a cover, and their names shown to the user
+COVER_OPENING = "opening"
+COVER_CLOSING = "closing"
+COVER_STOPPED = "stopped"
+COVER_MOVEMENTS_CHOICES = [
+    {"value": COVER_OPENING, "name": "opening"},
+    {"value": COVER_STOPPED, "name": "stopped"},
+    {"value": COVER_CLOSING, "name": "closing"}
+]
+COVER_MOVEMENTS = [choice["value"] for choice in COVER_MOVEMENTS_CHOICES]
+
+# types proposed for a cover (any other text is accepted)
+COVER_SHUTTER = "shutter"
+COVER_BLIND = "blind"
+COVER_CURTAIN = "curtain"
+COVER_AWNING = "awning"
+COVER_GARAGE_DOOR = "garageDoor"
+COVER_GATE = "gate"
+COVER_TYPES = [COVER_SHUTTER, COVER_BLIND, COVER_CURTAIN, COVER_AWNING, COVER_GARAGE_DOOR, COVER_GATE]
+
+# covers which are not shutters: an order given to all the shutters must not open the domicile
+COVER_ROLES = {COVER_GARAGE_DOOR: HOME_AUTOMATION_ROLE_GATE_OPENING, COVER_GATE: HOME_AUTOMATION_ROLE_GATE_OPENING}
+
+# usual limits of the wanted temperature of a thermostat, in °C (float: the thermostat accepts 19.5)
+MIN_WANTED_TEMPERATURE = 5.0
+MAX_WANTED_TEMPERATURE = 30.0
+
+# modes of a thermostat, and their names shown to the user
+THERMOSTAT_OFF = "off"
+THERMOSTAT_HEAT = "heat"
+THERMOSTAT_COOL = "cool"
+THERMOSTAT_AUTO = "auto"
+THERMOSTAT_MODES_CHOICES = [
+    {"value": THERMOSTAT_OFF, "name": "off"},
+    {"value": THERMOSTAT_HEAT, "name": "heat"},
+    {"value": THERMOSTAT_COOL, "name": "cool"},
+    {"value": THERMOSTAT_AUTO, "name": "auto"}
+]
+THERMOSTAT_MODES = [choice["value"] for choice in THERMOSTAT_MODES_CHOICES]
+
+# types proposed for a valve: what goes through it (any other text is accepted)
+VALVE_WATER = "water"
+VALVE_GAS = "gas"
+VALVE_WATERING = "watering"
+VALVE_HEATING = "heating"
+VALVE_TYPES = [VALVE_WATER, VALVE_GAS, VALVE_WATERING, VALVE_HEATING]
+
+# limits of the volume of a siren, in %
+MIN_SIREN_VOLUME = 0
+MAX_SIREN_VOLUME = 100
 
 # types proposed for a sensor which only answers yes or no: what it detects (any other text is accepted)
 BINARY_SENSOR_MOTION = "motion"
@@ -989,6 +1059,14 @@ DEVICE_EDITOR_WORDS = {
     "color": "Couleur",
     "detected": "D\u00e9tection",
     "measure": "Mesure",
+    "position": "Position",
+    "movement": "Mouvement",
+    "doorLocked": "Verrouill\u00e9e",
+    "jammed": "Bloqu\u00e9e",
+    "wantedTemperature": "Temp\u00e9rature voulue",
+    "thermostatMode": "Mode",
+    "valveOpen": "Ouverte",
+    "volume": "Volume",
     "homeAutomationDeviceName": "Nom",
     "homeAutomationDevicePlaceId": "Pi\u00e8ce",
     "homeAutomationDeviceRole": "R\u00f4le",
@@ -1001,6 +1079,9 @@ DEVICE_EDITOR_WORDS = {
     "relayPulseDuration": "Dur\u00e9e avant l'arr\u00eat",
     "binarySensorType": "Ce qu'il d\u00e9tecte",
     "measureSensorType": "Ce qu'il mesure",
+    "coverType": "Type de fermeture",
+    "valveType": "Ce qui passe dedans",
+    "sirenMaximumDuration": "Dur\u00e9e maximum",
     "unknown": "Inconnu",
     "lighting": "\u00c9clairage",
     "doorOpening": "Porte",
@@ -1011,6 +1092,20 @@ DEVICE_EDITOR_WORDS = {
     "watering": "Arrosage",
     "socket": "Prise",
     "alarm": "Alarme",
+    "locking": "Serrure",
+    "opening": "Ouverture",
+    "closing": "Fermeture",
+    "stopped": "Arr\u00eat",
+    "blind": "Store",
+    "curtain": "Rideau",
+    "awning": "Store banne",
+    "garageDoor": "Porte de garage",
+    "gate": "Portail",
+    "off": "\u00c9teint",
+    "heat": "Chauffer",
+    "cool": "Refroidir",
+    "auto": "Automatique",
+    "water": "Eau",
     "motion": "Mouvement",
     "presence": "Pr\u00e9sence",
     "door": "Porte",

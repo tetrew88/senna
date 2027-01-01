@@ -2,6 +2,12 @@
 import unittest
 
 """core imports"""
+from classes.homeAutomation.homeAutomationDevices.controllableDevices.coverControllers.coverController import CoverController
+from classes.homeAutomation.homeAutomationDevices.controllableDevices.lockControllers.lockController import LockController
+from classes.homeAutomation.homeAutomationDevices.controllableDevices.sirenControllers.sirenController import SirenController
+from classes.homeAutomation.homeAutomationDevices.controllableDevices.switches.plug import Plug
+from classes.homeAutomation.homeAutomationDevices.controllableDevices.thermostatControllers.thermostatController import ThermostatController
+from classes.homeAutomation.homeAutomationDevices.controllableDevices.valveControllers.valveController import ValveController
 from classes.graphics.elements.containers.homeAutomationDeviceEditors.homeAutomationDeviceEditor import *
 from tests.commons.testHelpers.testDeviceEditors import *
 from tests.commons.commonElementTests_u import *
@@ -22,6 +28,7 @@ class Test_homeAutomationDeviceEditor_u(CommonElementTests_u, unittest.TestCase)
                 pages
                 nothing to change
                 refused orders
+                devices of the core
     """
 
     coreClass = HomeAutomationDeviceEditor
@@ -154,3 +161,30 @@ class Test_homeAutomationDeviceEditor_u(CommonElementTests_u, unittest.TestCase)
         self.instance.set_update_method(lambda *values: False)
         assert self.instance.request_value("uuid", "on", True) == False
         assert self.instance.change_attribute("uuid", "isActive", True) == False
+
+    def test_devices_of_the_core(self):
+        self.instance.set_update_method(lambda deviceUuid, updateData: True)
+        controls = {
+            Plug: {"on": "SwitchButton", "power": None, "energy": None},
+            CoverController: {"position": "Slider", "movement": "ChoiceInput", "coverType": "ChoiceInput"},
+            LockController: {"doorLocked": "SwitchButton", "jammed": None},
+            ThermostatController: {"wantedTemperature": "Slider", "thermostatMode": "ChoiceInput", "temperature": None, "heating": None},
+            ValveController: {"valveOpen": "SwitchButton", "valveType": "ChoiceInput"},
+            SirenController: {"on": "SwitchButton", "volume": "Slider", "sirenMaximumDuration": "NumberInput"}
+        }
+
+        for deviceClass, deviceControls in controls.items():
+            device = deviceClass(homeAutomationDeviceName="device", readOnly=False)
+            assert self.instance.show_device(device) == True
+
+            for key, controlName in deviceControls.items():
+                line = self.instance.get_element(f"{device.uuid}:{key}")
+                control = line.get_control()
+                assert (control is None) == (controlName is None), key
+                assert control is None or isinstance(control, GraphicElement.get_element_class(controlName)), key
+
+            # each value and each choice has its text for the user
+            for value in device.homeAutomationDeviceValues + device.get_attributes_values():
+                assert value.homeAutomationDeviceValueKey in DEVICE_EDITOR_WORDS, value.homeAutomationDeviceValueKey
+                for choice in value.homeAutomationDeviceValueChoices:
+                    assert choice["name"] in DEVICE_EDITOR_WORDS, choice["name"]

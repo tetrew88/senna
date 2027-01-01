@@ -7,11 +7,15 @@ from globalValues import BINARY_SENSOR_TYPES
 from globalValues import HOME_AUTOMATION_SILENCE_LIMIT
 from globalValues import HOME_AUTOMATION_VALUE_DETECTED
 from globalValues import HOME_AUTOMATION_VALUE_MEASURE
+from globalValues import HOME_AUTOMATION_VALUE_WANTED_TEMPERATURE
 from globalValues import MEASURE_SENSOR_SUMMED_TYPES
+from globalValues import MEASURE_SENSOR_TEMPERATURE
 from globalValues import MEASURE_SENSOR_TYPES
 from globalValues import MEASURE_SENSOR_UNITS
 from globalValues import MEASURE_UNIT_CONVERSIONS
 from globalValues import PLACE_MEASURE_DECIMALS
+from classes.homeAutomation.homeAutomationDevices.controllableDevices.controllableDevice import ControllableDevice
+from classes.homeAutomation.homeAutomationDevices.controllableDevices.thermostatControllers.thermostatController import ThermostatController
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDevice import HomeAutomationDevice
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.homeAutomationDeviceBooleanValue import HomeAutomationDeviceBooleanValue
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.homeAutomationDeviceNumberValue import HomeAutomationDeviceNumberValue
@@ -124,6 +128,7 @@ class PlaceTool(Tool):
 
                 static methods:
                     is_device_answering: method used for know if the values of a device can be trusted now (return: bool (False if it is disabled, unreachable, or silent for too long))
+                    is_measuring_device: method used for know if a device gives informations about its place: a sensor, a plug which measures its consumption, a thermostat... (return: bool)
                     get_place_sensors: method used for get the sensors of a place, the parts of the MultiDevice included (return: list(dict) ([{"sensor": Sensor, "isAnswering": bool}]))
                     get_sensor_measures: method used for get what a sensor measures (return: list(dict) ([{"type": str, "value": int or float (None: unknown), "unit": str}]))
                     get_sensor_detections: method used for get what a sensor detects (return: list(dict) ([{"type": str, "isDetected": bool (None: unknown)}]))
@@ -133,6 +138,9 @@ class PlaceTool(Tool):
                     get_place_measure: method used for get one measure of a place (return: int or float (None if it is unknown))
                     get_place_detections: method used for get all the detections of a place (return: dict ({type: {"isDetected": bool (None: unknown), "sensorsCount": int, "answeringSensorsCount": int}}))
                     get_place_detection: method used for know if something is detected in a place (return: bool (None if it is unknown))
+                    get_place_thermostats: method used for get the thermostats of a place, the parts of the MultiDevice included (return: list(ThermostatController))
+                    convert_wanted_temperature: method used for convert a temperature in °C in the unit of a thermostat (return: int or float)
+                    get_place_wanted_temperature: method used for get the temperature wanted in a place, in °C (return: int or float (None if it is unknown))
                     __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: PlaceTool)
                     __init_from_json__: method used for initialize the class from json value, written in MainClass (return: PlaceTool)
                     __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: PlaceTool)
@@ -186,9 +194,24 @@ class PlaceTool(Tool):
         return isAnswering
 
     @staticmethod
+    def is_measuring_device(device: HomeAutomationDevice):
+        """
+            method used for know if a device gives informations about its place: a sensor, but also a plug which measures its consumption, a thermostat...
+
+                return:
+                    bool
+        """
+        isMeasuring = PlaceTool.check_attribute_type_conformity(device, Sensor)
+
+        if isMeasuring == False and PlaceTool.check_attribute_type_conformity(device, ControllableDevice):
+            isMeasuring = PlaceTool.get_sensor_measures(device) != [] or PlaceTool.get_sensor_detections(device) != []
+
+        return isMeasuring
+
+    @staticmethod
     def get_place_sensors(placeId: str, devices: list, silenceLimit: float = HOME_AUTOMATION_SILENCE_LIMIT):
         """
-            method used for get the sensors of a place, the parts of the MultiDevice included
+            method used for get the sensors of a place, the parts of the MultiDevice included, and the other devices which measure something, see is_measuring_device
             (devices: whole devices, given by HomeAutomationDeviceManager.get_devices. A part without place is in the place of its device)
 
                 return:
@@ -204,7 +227,7 @@ class PlaceTool(Tool):
                 for sensor in [device] + HomeAutomationDeviceTool.get_device_parts(device):
                     sensorPlaceId = sensor.homeAutomationDevicePlaceId or device.homeAutomationDevicePlaceId
 
-                    if PlaceTool.check_attribute_type_conformity(sensor, Sensor) and sensorPlaceId == placeId:
+                    if sensorPlaceId == placeId and PlaceTool.is_measuring_device(sensor):
                         # there is only one real device: a part answers if its device answers
                         sensors.append({"sensor": sensor, "isAnswering": isDeviceAnswering and sensor.isActive})
 
@@ -395,3 +418,64 @@ class PlaceTool(Tool):
         detection = PlaceTool.get_place_detections(placeId, devices, silenceLimit).get(detectionType, {"isDetected": None})
 
         return detection["isDetected"]
+
+    """thermostats methods"""
+    @staticmethod
+    def get_place_thermostats(placeId: str, devices: list):
+        """
+            method used for get the thermostats of a place, the parts of the MultiDevice included
+            (devices: whole devices, given by HomeAutomationDeviceManager.get_devices. A part without place is in the place of its device)
+
+                return:
+                    list(ThermostatController)
+        """
+        thermostats = []
+
+        if PlaceTool.check_attribute_type_conformity(placeId, str) and placeId != "":
+            for device in devices:
+                for part in [device] + HomeAutomationDeviceTool.get_device_parts(device):
+                    partPlaceId = part.homeAutomationDevicePlaceId or device.homeAutomationDevicePlaceId
+
+                    if PlaceTool.check_attribute_type_conformity(part, ThermostatController) and partPlaceId == placeId:
+                        thermostats.append(part)
+
+        return thermostats
+
+    @staticmethod
+    def convert_wanted_temperature(temperature: float, unit: str):
+        """
+            method used for convert a temperature in °C in the unit of a thermostat, it is the opposite of convert_measure
+
+                example:
+                    20, "°F" -> 68.0
+
+                return:
+                    int or float (the same one if the unit is not in MEASURE_UNIT_CONVERSIONS)
+        """
+        if unit in MEASURE_UNIT_CONVERSIONS:
+            conversion = MEASURE_UNIT_CONVERSIONS[unit]
+            temperature = round((temperature - conversion["offset"]) / conversion["factor"], PLACE_MEASURE_DECIMALS)
+
+        return temperature
+
+    @staticmethod
+    def get_place_wanted_temperature(placeId: str, devices: list, silenceLimit: float = HOME_AUTOMATION_SILENCE_LIMIT):
+        """
+            method used for get the temperature wanted in a place, in °C: the one confirmed by its thermostats, the average if they are different
+            (it is never kept in the place, like its measures)
+
+                return:
+                    int or float (None if it is unknown: no thermostat, or no thermostat which answers)
+        """
+        wantedTemperatures = []
+
+        for device in devices:
+            if PlaceTool.is_device_answering(device, silenceLimit):
+                for thermostat in PlaceTool.get_place_thermostats(placeId, [device]):
+                    value = thermostat.get_value(HOME_AUTOMATION_VALUE_WANTED_TEMPERATURE)
+
+                    if thermostat.isActive and PlaceTool.check_attribute_type_conformity(value, HomeAutomationDeviceNumberValue):
+                        unit = value.homeAutomationDeviceNumberValueUnit or MEASURE_SENSOR_UNITS[MEASURE_SENSOR_TEMPERATURE]
+                        wantedTemperatures.append({"value": value.homeAutomationDeviceValueConfirmed, "unit": unit})
+
+        return PlaceTool.calculate_measure(MEASURE_SENSOR_TEMPERATURE, wantedTemperatures)["value"]

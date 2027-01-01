@@ -3,6 +3,8 @@ import unittest
 from unittest import mock
 
 """core imports"""
+from classes.homeAutomation.homeAutomationDevices.controllableDevices.coverControllers.coverController import CoverController
+from classes.homeAutomation.homeAutomationDevices.controllableDevices.thermostatControllers.thermostatController import ThermostatController
 from globalValues import BUTTON_SHORT_PRESS
 from classes.homeAutomation.homeAutomationDevices.controllableDevices.lightControllers.lightBulb import LightBulb
 from classes.homeAutomation.homeAutomationDevices.sensors.buttonControllers.remoteController import RemoteController
@@ -47,6 +49,10 @@ class Test_homeAutomationDeviceManager_u(DevicesTests, CommonClassTests_u, unitt
                 reachability
                 unknown device and unknown value
                 locked manager
+                forgotten order of a cover
+                role which follows the type of a cover
+                wanted temperature of a place
+                event classes of the mother
                 get_event_classes
                 get_event_text
                 __str__
@@ -476,6 +482,59 @@ class Test_homeAutomationDeviceManager_u(DevicesTests, CommonClassTests_u, unitt
         assert self.manager.remove_device(self.lamp.uuid) == self.manager.request_value(self.lamp.uuid, "brightness", 50) == False
         assert self.manager.load_devices() == False
         assert (self.manager.devicesCount, self.receivedEvents) == (2, [])
+
+    def test_forgotten_order_of_a_cover(self):
+        cover = CoverController(homeAutomationDeviceName="shutter", readOnly=False)
+        assert self.manager.add_device(cover) == self.manager.set_device_reachable(cover.uuid) == True
+        assert self.manager.request_value(cover.uuid, "position", 100) == True
+        self.get_events_names()
+
+        # the protocol learns that the position is not wanted anymore
+        assert self.manager.request_value(cover.uuid, "movement", "stopped") == True
+        assert [event.targetHomeAutomationDeviceValueKey for event in self.receivedEvents] == ["position", "movement"]
+        assert self.get_events_names() == ["HomeAutomationDeviceValueRequestCancelled", "HomeAutomationDeviceValueRequested"]
+
+        # two values which do not depend on each other
+        assert self.manager.request_value(self.lamp.uuid, "brightness", 50) == self.manager.request_value(cover.uuid, "movement", "opening") == True
+        assert self.get_events_names() == ["HomeAutomationDeviceValueRequested"] * 2
+
+    def test_role_which_follows_the_type(self):
+        cover = CoverController(homeAutomationDeviceName="garage", readOnly=False)
+        assert self.manager.add_device(cover) == True
+        self.receivedEvents.clear()
+        assert self.manager.update_device(cover.uuid, {"coverType": "garageDoor"}) == True
+        assert [event.extraData for event in self.receivedEvents if type(event).__name__ == "HomeAutomationDeviceUpdated"] == [{"oldValues": {"coverType": "", "homeAutomationDeviceRole": "shutter"}, "newValues": {"coverType": "garageDoor", "homeAutomationDeviceRole": "gateOpening"}}]
+
+    def test_place_wanted_temperature(self):
+        manager = self.manager
+        assert (manager.get_place_wanted_temperature("kitchen"), manager.set_place_wanted_temperature("kitchen", 20)) == (None, False)
+
+        thermostats = [ThermostatController(homeAutomationDeviceName=name, homeAutomationDevicePlaceId="kitchen", readOnly=False) for name in ("first", "second", "disabled")]
+        for thermostat in thermostats:
+            assert manager.add_device(thermostat) == manager.set_device_reachable(thermostat.uuid) == True
+        thermostats[1].get_value("wantedTemperature").set_limits(41, 86)
+        thermostats[1].get_value("wantedTemperature").homeAutomationDeviceNumberValueUnit = "°F"
+        thermostats[2].isActive = False
+
+        assert manager.set_place_wanted_temperature("kitchen", 20) == True
+        assert [thermostat.get_value("wantedTemperature").homeAutomationDeviceValueRequested for thermostat in thermostats] == [20, 68, None]
+        manager.confirm_value(thermostats[0].uuid, "wantedTemperature", 20)
+        manager.confirm_value(thermostats[1].uuid, "wantedTemperature", 68)
+        assert manager.get_place_wanted_temperature("kitchen") == 20
+
+        for temperature in (99, "20", None, True):
+            assert manager.set_place_wanted_temperature("kitchen", temperature) == False
+
+        # one thermostat does not have the value: the other one receives the order
+        thermostats[1].remove_value("wantedTemperature")
+        assert manager.set_place_wanted_temperature("kitchen", 18) == False
+        assert thermostats[0].get_value("wantedTemperature").homeAutomationDeviceValueRequested == 18
+
+    def test_event_classes_of_the_mother(self):
+        # a state of a device never replaces an event of the manager, like its own opening
+        eventClasses = self.manager.get_event_classes()
+        for operation, eventClass in HomeAutomationManager.get_event_classes(self.manager).items():
+            assert eventClasses[operation] is eventClass, operation
 
     def test_get_event_classes(self):
         eventClasses = self.manager.get_event_classes()

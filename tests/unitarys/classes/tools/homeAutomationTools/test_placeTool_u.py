@@ -4,6 +4,8 @@ import unittest
 
 """core imports"""
 from globalValues import *
+from classes.homeAutomation.homeAutomationDevices.controllableDevices.switches.plug import Plug
+from classes.homeAutomation.homeAutomationDevices.controllableDevices.switches.switch import Switch
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDevice import HomeAutomationDevice
 from classes.homeAutomation.protocolDevices.zwaveDevice import ZwaveDevice
 from classes.tools.homeAutomationTools.placeTool import *
@@ -30,6 +32,9 @@ class Test_placeTool_u(PlacesTests, CommonClassTests_u, unittest.TestCase):
                 calculate measure
                 place measures
                 place detections
+                measuring devices which are not sensors
+                place thermostats
+                wanted temperature
     """
 
     coreClass = PlaceTool
@@ -164,3 +169,50 @@ class Test_placeTool_u(PlacesTests, CommonClassTests_u, unittest.TestCase):
         }
         assert (PlaceTool.get_place_detection(KITCHEN, devices, "motion"), PlaceTool.get_place_detection(KITCHEN, devices, "window")) == (True, False)
         assert PlaceTool.get_place_detection(KITCHEN, devices, "leak") is PlaceTool.get_place_detection(KITCHEN, devices, "smoke") is None
+
+    def create_thermostat(self, wantedTemperature=None, placeId: str = KITCHEN, unit: str = "°C"):
+        thermostat = ThermostatController(homeAutomationDevicePlaceId=placeId, readOnly=False)
+        thermostat.get_value("wantedTemperature").homeAutomationDeviceNumberValueUnit = unit
+        if wantedTemperature is not None:
+            assert thermostat.confirm_value("wantedTemperature", wantedTemperature) == True
+        assert thermostat.set_reachable() == True
+
+        return thermostat
+
+    def test_measuring_devices(self):
+        plugs = [Plug(homeAutomationDevicePlaceId=KITCHEN, readOnly=False) for index in range(2)]
+        for plug in plugs:
+            assert plug.confirm_value("power", 100) == plug.set_reachable() == True
+        thermostat = self.create_thermostat(20)
+        thermostat.confirm_value("temperature", 18)
+        switch = Switch(homeAutomationDevicePlaceId=KITCHEN)
+        devices = plugs + [thermostat, switch, self.create_measure_sensor("temperature", 20)]
+
+        assert [PlaceTool.is_measuring_device(device) for device in devices] == [True, True, True, False, True]
+        assert PlaceTool.is_measuring_device(HomeAutomationDevice()) == PlaceTool.is_measuring_device(None) == False
+        # the wanted temperature is never mixed with the measured one
+        assert PlaceTool.get_place_measure(KITCHEN, devices, "power") == 200
+        assert PlaceTool.get_place_measure(KITCHEN, devices, "temperature") == 19
+
+    def test_place_thermostats(self):
+        thermostat = self.create_thermostat()
+        part = self.create_thermostat(placeId="")
+        multiDevice = MultiDevice(homeAutomationDevicePlaceId=KITCHEN, multiDeviceParts=[part], readOnly=False)
+        devices = [thermostat, multiDevice, self.create_thermostat(placeId=GARDEN), self.create_measure_sensor("temperature", 20)]
+        assert [device.uuid for device in PlaceTool.get_place_thermostats(KITCHEN, devices)] == [thermostat.uuid, part.uuid]
+        assert PlaceTool.get_place_thermostats("", devices) == PlaceTool.get_place_thermostats(None, devices) == []
+
+    def test_wanted_temperature(self):
+        for temperature, unit, newTemperature in [(20, "°F", 68), (20, "°C", 20), (19.5, "", 19.5)]:
+            assert PlaceTool.convert_wanted_temperature(temperature, unit) == newTemperature
+
+        devices = [self.create_thermostat(20), self.create_thermostat(71.6, unit="°F"), self.create_thermostat(), self.create_thermostat(10, GARDEN)]
+        assert PlaceTool.get_place_wanted_temperature(KITCHEN, devices) == 21
+        assert PlaceTool.get_place_wanted_temperature(KITCHEN, [self.create_thermostat(19, unit="")]) == 19
+
+        devices[0].set_unreachable()
+        assert PlaceTool.get_place_wanted_temperature(KITCHEN, devices) == 22
+        devices[1].isActive = False
+        devices[2].remove_value("wantedTemperature")
+        assert PlaceTool.get_place_wanted_temperature(KITCHEN, devices) is None
+        assert PlaceTool.get_place_wanted_temperature(KITCHEN, []) is None
