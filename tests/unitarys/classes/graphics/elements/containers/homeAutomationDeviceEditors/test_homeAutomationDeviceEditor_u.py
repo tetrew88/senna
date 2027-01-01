@@ -80,10 +80,10 @@ class Test_homeAutomationDeviceEditor_u(CommonElementTests_u, unittest.TestCase)
         self.instance.set_update_method(lambda deviceUuid, updateData: True)
         self.instance.refresh()
         attributes = ["homeAutomationDeviceName", "homeAutomationDeviceRole", "homeAutomationDeviceManufacturer", "homeAutomationDeviceModel", "isActive", "lightBulbSocket"]
-        assert self.get_keys()[:7] == attributes + ["on"]
+        assert self.get_keys() == ["on", "brightness", "color", "mode", "code", "power"] + attributes + ["fade", "version"]
         self.instance.set_places(create_rooms())
         self.instance.refresh()
-        assert self.get_keys()[1] == "homeAutomationDevicePlaceId"
+        assert self.get_keys()[7] == "homeAutomationDevicePlaceId"
 
     def test_device_which_does_not_answer(self):
         lamp = create_lamp()

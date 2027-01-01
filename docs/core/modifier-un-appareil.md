@@ -55,7 +55,7 @@ if window.open():
 | valeur secrète | `PasswordInput` : elle n'est jamais affichée |
 | valeur seulement lue (mesure, puissance...) | son contenu |
 
-L'interrupteur **Tous les réglages** montre aussi les réglages avancés (`homeAutomationDeviceValueIsAdvanced`) et les attributs de l'appareil : nom, pièce, rôle... Un appareil Z-Wave peut avoir une centaine de réglages : ils sont alors rangés par pages de 20.
+L'interrupteur **Tous les réglages** montre aussi, sous les autres, les attributs de l'appareil (nom, pièce, rôle...) puis ses réglages avancés (`homeAutomationDeviceValueIsAdvanced`). Un appareil Z-Wave peut avoir une centaine de réglages : ils sont alors rangés par pages de 20.
 
 ## Comment un ordre part
 

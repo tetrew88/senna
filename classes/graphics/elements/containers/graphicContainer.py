@@ -131,6 +131,7 @@ class GraphicContainer(GraphicElement):
                     add_element: method used for add an element at the end of the container, it is shown immediately if the container is shown (return: bool (False if the class is locked, if the element has no name or if the name is already used))
                     remove_element: method used for remove an element from the container (return: bool (False if the class is locked or if the name is unknown))
                     replace_elements: method used for replace all the elements together: they are placed only one time (return: bool (False if the class is locked or if an element is not conform))
+                    change_element: method used for change an attribute of an element only if it is different: a useless change would draw it again (return: bool (True if the element changed))
 
                 place methods:
                     get_content_area: method used for get the area of the elements, written again by the daughters which have a title or a border (return: tuple)
@@ -517,6 +518,22 @@ class GraphicContainer(GraphicElement):
                 success = True
 
         return success
+
+    @staticmethod
+    def change_element(element: GraphicElement, attributeName: str, value):
+        """
+            method used for change an attribute of an element only if it is different: a useless change would draw it again
+
+                return:
+                    bool (True if the element changed)
+        """
+        isChanged = False
+
+        if element is not None and (getattr(element, attributeName) != value or type(getattr(element, attributeName)) is not type(value)):
+            setattr(element, attributeName, value)
+            isChanged = True
+
+        return isChanged
 
     """place methods"""
     def get_content_area(self, width, height):

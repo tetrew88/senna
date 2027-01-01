@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`GraphicElement`](#graphicelement) · [`GraphicTheme`](#graphictheme) · [`GraphicContainer`](#graphiccontainer) · [`GraphicDisplay`](#graphicdisplay) · [`GraphicInput`](#graphicinput) · [`GraphicPart`](#graphicpart) · [`QtTool`](#qttool) · [`TouchTool`](#touchtool) · [`ArcPart`](#arcpart) · [`BackgroundPart`](#backgroundpart) · [`Banner`](#banner) · [`Button`](#button) · [`Card`](#card) · [`ChoiceInput`](#choiceinput) · [`CirclePart`](#circlepart) · [`ColorPicker`](#colorpicker) · [`ColorWheelPart`](#colorwheelpart) · [`Gauge`](#gauge) · [`GraphicWindow`](#graphicwindow) · [`HomeAutomationDeviceValueEditor`](#homeautomationdevicevalueeditor) · [`Label`](#label) · [`SideBar`](#sidebar) · [`SideBarHandle`](#sidebarhandle) · [`Slider`](#slider) · [`StatusLight`](#statuslight) · [`TextInput`](#textinput) · [`TextPart`](#textpart) · [`AlertBanner`](#alertbanner) · [`ApplicationWidget`](#applicationwidget) · [`BarGauge`](#bargauge) · [`BorderPart`](#borderpart) · [`ColorLinePart`](#colorlinepart) · [`ElementGrid`](#elementgrid) · [`IconButton`](#iconbutton) · [`IconPart`](#iconpart) · [`LightPart`](#lightpart) · [`NumberInput`](#numberinput) · [`PagedWindow`](#pagedwindow) · [`PasswordInput`](#passwordinput) · [`RoundGauge`](#roundgauge) · [`ShadowPart`](#shadowpart) · [`SwitchButton`](#switchbutton) · [`HomeAutomationDeviceEditor`](#homeautomationdeviceeditor)
+Classes de cette page : [`GraphicElement`](#graphicelement) · [`GraphicTheme`](#graphictheme) · [`GraphicContainer`](#graphiccontainer) · [`GraphicDisplay`](#graphicdisplay) · [`GraphicInput`](#graphicinput) · [`GraphicPart`](#graphicpart) · [`QtTool`](#qttool) · [`TouchTool`](#touchtool) · [`ArcPart`](#arcpart) · [`BackgroundPart`](#backgroundpart) · [`Banner`](#banner) · [`Button`](#button) · [`Card`](#card) · [`ChoiceInput`](#choiceinput) · [`CirclePart`](#circlepart) · [`ColorPicker`](#colorpicker) · [`ColorWheelPart`](#colorwheelpart) · [`Gauge`](#gauge) · [`GraphicWindow`](#graphicwindow) · [`HomeAutomationDeviceValueEditor`](#homeautomationdevicevalueeditor) · [`Label`](#label) · [`SideBar`](#sidebar) · [`SideBarHandle`](#sidebarhandle) · [`Slider`](#slider) · [`StatusLight`](#statuslight) · [`TextInput`](#textinput) · [`TextPart`](#textpart) · [`AlertBanner`](#alertbanner) · [`ApplicationWidget`](#applicationwidget) · [`BarGauge`](#bargauge) · [`BorderPart`](#borderpart) · [`ColorLinePart`](#colorlinepart) · [`ElementGrid`](#elementgrid) · [`IconButton`](#iconbutton) · [`IconPart`](#iconpart) · [`LightPart`](#lightpart) · [`MultipleChoiceInput`](#multiplechoiceinput) · [`NumberInput`](#numberinput) · [`PagedWindow`](#pagedwindow) · [`PasswordInput`](#passwordinput) · [`RoundGauge`](#roundgauge) · [`ShadowPart`](#shadowpart) · [`SwitchButton`](#switchbutton) · [`HomeAutomationDeviceEditor`](#homeautomationdeviceeditor) · [`ScenarioActionsEditor`](#scenarioactionseditor)
 
 ## GraphicElement
 
@@ -789,6 +789,18 @@ replace all the elements together: they are placed only one time, it is faster t
 ```
 
 Renvoie : bool (False if the class is locked or if an element is not conform: the container does not change)
+
+#### `change_element` *(statique)*
+
+```python
+change_element(element: GraphicElement, attributeName: str, value)
+```
+
+```text
+change an attribute of an element only if it is different: a useless change would draw it again
+```
+
+Renvoie : bool (True if the element changed)
 
 #### `get_content_area`
 
@@ -2321,6 +2333,18 @@ know if a value is one of the choices
 
 Renvoie : bool
 
+#### `is_chosen`
+
+```python
+is_chosen(value)
+```
+
+```text
+know if a choice has the main color
+```
+
+Renvoie : bool
+
 #### `choose_value`
 
 ```python
@@ -3089,18 +3113,6 @@ put a content in the element which changes the value
 ```
 
 Renvoie : None
-
-#### `change_element` *(statique)*
-
-```python
-change_element(element: GraphicElement, attributeName: str, value)
-```
-
-```text
-change an attribute of an element only if it is different: a useless change would draw it again
-```
-
-Renvoie : bool (True if the element changed)
 
 #### `get_own_name`
 
@@ -3878,6 +3890,49 @@ part which draws a light in the center of an area:
 
 **Méthodes de ses mères réécrites par cette classe** : `draw_part`
 
+## MultipleChoiceInput
+
+Fichier : [`classes/graphics/elements/inputs/multipleChoiceInput.py`](../../../classes/graphics/elements/inputs/multipleChoiceInput.py) · Hérite de : `ChoiceInput`
+
+```text
+list where the user chooses several values with the finger:
+
+    each choice is a line, a second touch leaves it
+    the changeMethod receives the list of the chosen values, in the order of the choices
+    the element takes the number of rows that its choices need in a container with columns
+
+    example of use:
+        choices = [{"value": "a", "name": "1. Turn on the lamp"}, {"value": "b", "name": "2. Wait 5 s"}]
+        choiceInput = MultipleChoiceInput(elementName="actions", inputChoices=choices, readOnly=False)
+        choiceInput.set_change_method(lambda values: print(values))
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `chosenValues: list = None`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `chosenValues` | oui | values chosen by the user, a value which is not in the choices is ignored (list) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `choose_values`
+
+```python
+choose_values(values: list)
+```
+
+```text
+choose several values, the others are left, and give them to the program
+```
+
+Renvoie : bool (False if one of them is not one of the choices)
+
+**Méthodes de ses mères réécrites par cette classe** : `is_chosen`, `choose_value`, `get_columns_count`, `get_change_value`, `receive_change`, `update`, `to_dict`, `from_dict`
+
 ## NumberInput
 
 Fichier : [`classes/graphics/elements/inputs/textInputs/numberInput.py`](../../../classes/graphics/elements/inputs/textInputs/numberInput.py) · Hérite de : `TextInput`
@@ -4260,7 +4315,7 @@ get_shown_values(device: HomeAutomationDevice)
 
 ```text
 choose the values of a device to show and their order, a mod can write it again
-(first the attributes, then the values that the user can change, the ones which are only read, and the advanced ones)
+(first the values that the user can change, then the ones which are only read, the attributes, and the advanced values)
 ```
 
 Renvoie : list (tuples (value, True if it is an attribute of the device))
@@ -4422,3 +4477,425 @@ method called by the button which shows all the settings
 Renvoie : None
 
 **Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
+
+## ScenarioActionsEditor
+
+Fichier : [`classes/graphics/elements/containers/scenarioActionsEditor.py`](../../../classes/graphics/elements/containers/scenarioActionsEditor.py) · Hérite de : `ElementGrid`
+
+```text
+card where the user changes the actions of a scenario: the list in its order, and buttons for add, remove, raise and lower them:
+
+    example of use:
+        editor = ScenarioActionsEditor(elementName="actions", elementColumns=2, readOnly=False)
+        editor.set_update_method(manager.update_scenario)
+        editor.set_create_method(lambda: [WaitScenarioAction(waitScenarioActionDuration=5, readOnly=False)])
+        editor.set_text_method(lambda action: "my text" if isinstance(action, MyAction) else "")
+        editor.set_place_method(window.place_elements)
+        window.add_element(editor)
+        editor.show_scenario(scenario)
+
+    call show_scenario again at each event of the scenario (any thread can do it): what the user has chosen stays chosen
+    without scenario, the editor keeps the actions of a new one: get_actions gives them at its creation
+
+    the editor knows nothing of the home automation: the program creates the actions and gives their texts,
+    so the scenarios of the music, of the films... use the same editor
+
+    several actions can be chosen: they are removed or moved together, with only one save
+    the new actions go after the last chosen one, or at the end
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_text` *(statique)*
+
+```python
+get_text(name: str, *values)
+```
+
+```text
+get a text shown to the user, a daughter can write it again (example: other language)
+(values: put in place of the {} of the text)
+```
+
+Renvoie : str
+
+#### `get_action_text`
+
+```python
+get_action_text(action: ScenarioAction)
+```
+
+```text
+get the text of an action: the one of the program, else its name, else its kind
+(the content of an action is never shown by the editor: it can be the code of a door)
+```
+
+Renvoie : str
+
+#### `get_message`
+
+```python
+get_message()
+```
+
+```text
+get the line under the actions: why they can not be changed, the result of the last change, or what to do
+```
+
+Renvoie : str
+
+#### `set_update_method`
+
+```python
+set_update_method(updateMethod)
+```
+
+```text
+choose the method called when the user changes the actions: it receives the uuid of the scenario and {"scenarioActions": new list}
+(example: update_scenario of ScenarioManager; it returns False if the change is refused)
+```
+
+Renvoie : bool (False if the value is not a method)
+
+#### `set_create_method`
+
+```python
+set_create_method(createMethod)
+```
+
+```text
+choose the method called by the button which adds: it returns the list of the new actions, [] if the choices of the user are not complete
+(None: no button, the program uses add_actions)
+```
+
+Renvoie : bool (False if the value is not a method)
+
+#### `set_text_method`
+
+```python
+set_text_method(textMethod)
+```
+
+```text
+choose the method which gives the text of an action: it receives the action and returns "" if it does not know it
+```
+
+Renvoie : bool (False if the value is not a method)
+
+#### `set_place_method`
+
+```python
+set_place_method(placeMethod)
+```
+
+```text
+choose the method called when the editor needs more or fewer rows: the window must place its elements again
+(example: place_elements of GraphicWindow)
+```
+
+Renvoie : bool (False if the value is not a method)
+
+#### `show_scenario`
+
+```python
+show_scenario(scenario: Scenario = None)
+```
+
+```text
+choose the scenario shown, and for show its new actions: call it again at each event of the scenario, any thread can do it
+(None: the actions of a new scenario, they are kept when another scenario is shown)
+```
+
+Renvoie : bool (False if the class is locked or if the value is not a scenario)
+
+#### `get_scenario`
+
+```python
+get_scenario()
+```
+
+```text
+get the scenario shown
+```
+
+Renvoie : Scenario (None if it is a new one)
+
+#### `get_actions`
+
+```python
+get_actions()
+```
+
+```text
+get the actions shown, in their order
+```
+
+Renvoie : list(ScenarioAction)
+
+#### `set_new_actions`
+
+```python
+set_new_actions(actions: list)
+```
+
+```text
+choose the actions of the new scenario, example: [] when the program has created it with the old ones
+```
+
+Renvoie : bool (False if the class is locked or if an action is not good)
+
+#### `can_be_changed`
+
+```python
+can_be_changed()
+```
+
+```text
+know if the actions can be changed now: a scenario in progress keeps its actions until its end
+```
+
+Renvoie : bool
+
+#### `get_chosen_actions`
+
+```python
+get_chosen_actions()
+```
+
+```text
+get the actions chosen by the user, in the order of the scenario
+```
+
+Renvoie : list(ScenarioAction)
+
+#### `choose_actions`
+
+```python
+choose_actions(actionsUuids: list)
+```
+
+```text
+choose actions, the others are left, an unknown uuid is ignored
+```
+
+Renvoie : bool (False if the class is locked)
+
+#### `choose_page_actions`
+
+```python
+choose_page_actions(actionsUuids: list)
+```
+
+```text
+method called by the list when the user touches a line: the choices of the other pages stay
+```
+
+Renvoie : bool (False if the class is locked)
+
+#### `choose_all_actions`
+
+```python
+choose_all_actions()
+```
+
+```text
+method called by the button which chooses all the actions, or none if they are all chosen
+```
+
+Renvoie : bool (False if the class is locked)
+
+#### `is_all_chosen`
+
+```python
+is_all_chosen()
+```
+
+```text
+know if all the actions are chosen
+```
+
+Renvoie : bool
+
+#### `change_actions`
+
+```python
+change_actions(actions: list, resultText: str)
+```
+
+```text
+replace the actions: the ones of the scenario with the method of the program, or the ones of the new scenario
+    - resultText: shown if it is done
+```
+
+Renvoie : bool (False if the change is refused)
+
+#### `add_actions`
+
+```python
+add_actions(actions: list)
+```
+
+```text
+add actions after the last chosen one, or at the end if nothing is chosen (after a chosen one, they become the chosen ones)
+```
+
+Renvoie : bool (False if the change is refused)
+
+#### `add_created_actions`
+
+```python
+add_created_actions()
+```
+
+```text
+method called by the button which adds: the program gives the actions
+```
+
+Renvoie : bool (False if there is nothing to add, or if the change is refused)
+
+#### `remove_chosen_actions`
+
+```python
+remove_chosen_actions()
+```
+
+```text
+method called by the button which removes the chosen actions
+```
+
+Renvoie : bool (False if nothing is chosen, or if the change is refused)
+
+#### `move_chosen_actions`
+
+```python
+move_chosen_actions(isRaised: bool)
+```
+
+```text
+method called by the buttons which raise and lower the chosen actions of one place
+    - isRaised: True for raise them, False for lower them
+```
+
+Renvoie : bool (False if nothing can move, or if the change is refused)
+
+#### `get_moved_actions` *(statique)*
+
+```python
+get_moved_actions(actions: list, chosenUuids: list, isRaised: bool)
+```
+
+```text
+calculate the new order: each chosen action takes one place, the chosen ones stay in the same order
+```
+
+Renvoie : list(ScenarioAction)
+
+#### `get_page_actions`
+
+```python
+get_page_actions()
+```
+
+```text
+get the actions of the page shown
+```
+
+Renvoie : list(ScenarioAction)
+
+#### `change_page`
+
+```python
+change_page(step: int)
+```
+
+```text
+method called by the buttons of the pages
+```
+
+Renvoie : None
+
+#### `show_action`
+
+```python
+show_action(actionUuid: str)
+```
+
+```text
+show the page of an action, example: it was moved to the next page
+```
+
+Renvoie : None
+
+#### `refresh`
+
+```python
+refresh()
+```
+
+```text
+show the actions: the elements which already exist are kept, only their content changes
+```
+
+Renvoie : None
+
+#### `get_actions_list`
+
+```python
+get_actions_list(oldElements: dict)
+```
+
+```text
+get the list of the actions of the page, with their number in the scenario
+```
+
+Renvoie : tuple (MultipleChoiceInput, True if the number of lines changed)
+
+#### `get_page_elements`
+
+```python
+get_page_elements(oldElements: dict, pagesCount: int)
+```
+
+```text
+get the number of the page and its buttons, when the actions are on several pages
+```
+
+Renvoie : list of GraphicElement
+
+#### `get_buttons`
+
+```python
+get_buttons(oldElements: dict)
+```
+
+```text
+get the buttons which change the actions: a button is paler if it has nothing to do
+```
+
+Renvoie : list of Button
+
+#### `get_button`
+
+```python
+get_button(oldElements: dict, name: str, method, isEnabled: bool)
+```
+
+```text
+get a button: the old one is used again if it exists
+```
+
+Renvoie : Button
+
+#### `get_label`
+
+```python
+get_label(oldElements: dict, name: str, text: str, columns: int)
+```
+
+```text
+get a line of text: the old one is used again if it exists
+```
+
+Renvoie : Label
+
+**Méthodes de ses mères réécrites par cette classe** : `get_columns_count`

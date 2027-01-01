@@ -178,7 +178,6 @@ class HomeAutomationDeviceValueEditor(GraphicContainer):
                     create_controls: method used for create the name of the value, its state, and the element which changes it (return: None)
                     update_controls: method used for show the content of the value, except in the element used by the user (return: None)
                     show_content: method used for put a content in the element which changes the value (return: None)
-                    change_element: method used for change an attribute of an element only if it is different: a useless change would draw it again (return: bool (True if the element changed))
                     get_own_name: method used for write the name of an element of the line: it is different in each line (return: str)
                     get_own_element: method used for get an element of the line: "name", "state", "control", "less", "more" or "send" (return: GraphicElement (None if the line does not have it))
                     get_control: method used for get the element which changes the value (return: GraphicInput (None if the value is only read))
@@ -689,22 +688,6 @@ class HomeAutomationDeviceValueEditor(GraphicContainer):
                 content = control.sliderMinimum
 
             self.change_element(control, "sliderValue", content)
-
-    @staticmethod
-    def change_element(element: GraphicElement, attributeName: str, value):
-        """
-            method used for change an attribute of an element only if it is different: a useless change would draw it again
-
-                return:
-                    bool (True if the element changed)
-        """
-        isChanged = False
-
-        if element is not None and (getattr(element, attributeName) != value or type(getattr(element, attributeName)) is not type(value)):
-            setattr(element, attributeName, value)
-            isChanged = True
-
-        return isChanged
 
     def get_own_name(self, name: str):
         """

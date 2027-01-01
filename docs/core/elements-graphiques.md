@@ -129,6 +129,8 @@ mode.set_change_method(lambda value: print("choix :", value))
 
 Dans une carte `ElementGrid`, il prend tout seul le nombre de lignes dont il a besoin. Avec `choiceValue=None`, rien n'est choisi.
 
+Pour choisir **plusieurs** lignes, utilise `MultipleChoiceInput` : un second appui enlève la ligne du choix, et ta méthode reçoit la liste des valeurs choisies (`chosenValues`).
+
 ## Placer les éléments
 
 Avec `containerColumns=3`, le conteneur se remplit de gauche à droite sur 3 colonnes, et s'adapte à la taille de la fenêtre. Un élément peut prendre plus de place avec `elementColumns` et `elementRows`.

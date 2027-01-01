@@ -50,6 +50,7 @@ Les pages se lisent dans cet ordre, mais chacune peut se lire seule.
 17. [Comptes des utilisateurs](core/utilisateurs.md) : `User`, `UserManager`, `UserClient`, connexion
 18. [senna dans un navigateur](core/web.md) : `WebApplication`, `WebServer`, `WebWindow`, `WebTool`
 19. [Modifier un appareil](core/modifier-un-appareil.md) : `HomeAutomationDeviceEditor`, tous les réglages d'un appareil
+20. [Modifier les actions d'un scénario](core/modifier-un-scenario.md) : `ScenarioActionsEditor`
 
 ## Aller plus loin
 

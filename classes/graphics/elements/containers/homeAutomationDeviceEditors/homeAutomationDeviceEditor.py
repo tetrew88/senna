@@ -385,17 +385,18 @@ class HomeAutomationDeviceEditor(ElementGrid):
     def get_shown_values(self, device: HomeAutomationDevice):
         """
             method used for choose the values of a device to show and their order, a mod can write it again
-            (first the attributes, then the values that the user can change, the ones which are only read, and the advanced ones)
+            (first the values that the user can change, then the ones which are only read, the attributes, and the advanced values)
 
                 return:
                     list (tuples (value, True if it is an attribute of the device))
         """
         shownValues = []
 
-        if self.editorIsComplete and self._updateMethod is not None:
-            shownValues = [(value, True) for value in device.get_attributes_values(self._places)]
-
         for isAdvanced in [False, True]:
+            # between the two: the daily values stay at the top
+            if isAdvanced and self.editorIsComplete and self._updateMethod is not None:
+                shownValues += [(value, True) for value in device.get_attributes_values(self._places)]
+
             for isWritable in [True, False]:
                 for value in device.homeAutomationDeviceValues:
                     if value.homeAutomationDeviceValueIsAdvanced == isAdvanced and value.homeAutomationDeviceValueIsWritable == isWritable:

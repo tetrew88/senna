@@ -130,6 +130,7 @@ class ChoiceInput(GraphicInput):
 
                 choice methods:
                     have_choice: method used for know if a value is one of the choices (return: bool)
+                    is_chosen: method used for know if a choice has the main color (return: bool)
                     choose_value: method used for choose a value, and give it to the program (return: bool (False if it is not one of the choices))
 
                 place methods:
@@ -159,6 +160,9 @@ class ChoiceInput(GraphicInput):
                 base methods:
                     __str__: method used for get the text of the class (return: str (NOT_CONFORM_TEXT if the class is not conform))
     """
+
+    # place of the texts in the buttons, a daughter can change it
+    choiceAlignment = "center"
 
     def __init__(self, choiceValue=None, inputChoices: list = None, inputText: str = "", elementName: str = "", elementArea: list = None, elementColumns: int = 1, elementRows: int = 1, elementIsVisible: bool = True, elementIsEnabled: bool = True, id: int = 0, readOnly: bool = True, classType: str = "ChoiceInput", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "ChoiceInput", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
@@ -345,6 +349,15 @@ class ChoiceInput(GraphicInput):
         """
         return any(ChoiceInput.compare_values(choice["value"], value) for choice in self._inputChoices)
 
+    def is_chosen(self, value):
+        """
+            method used for know if a choice has the main color
+
+                return:
+                    bool
+        """
+        return ChoiceInput.compare_values(value, self.choiceValue)
+
     def choose_value(self, value):
         """
             method used for choose a value, and give it to the program
@@ -435,7 +448,7 @@ class ChoiceInput(GraphicInput):
         for number in range(len(self._inputChoices)):
             self.add_part(f"background{number}", "BackgroundPart")
             self.add_part(f"border{number}", "BorderPart")
-            self.add_part(f"text{number}", "TextPart", partAlignment="center")
+            self.add_part(f"text{number}", "TextPart", partAlignment=self.choiceAlignment)
 
     def place_parts(self, width, height):
         """
@@ -451,7 +464,7 @@ class ChoiceInput(GraphicInput):
             backgroundColor = "track"
             textColor = "text"
 
-            if ChoiceInput.compare_values(choice["value"], self.choiceValue):
+            if self.is_chosen(choice["value"]):
                 backgroundColor = "accent"
                 textColor = "accentText"
 
