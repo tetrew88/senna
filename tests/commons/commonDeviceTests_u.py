@@ -32,6 +32,7 @@ class CommonDeviceTests_u(CommonClassTests_u):
                 __str__
                 values given and removed values
                 device found again by the tool
+                attributes that the user can change
     """
 
     mothers = ()
@@ -171,3 +172,27 @@ class CommonDeviceTests_u(CommonClassTests_u):
         device = HomeAutomationDeviceTool.build_device(HomeAutomationDeviceTool.get_device_record(self.instance))
         assert type(device) is self.coreClass
         assert device == self.instance
+
+    def test_attributes_of_the_user(self):
+        attributesValues = self.instance.get_attributes_values()
+        keys = self.get_keys(attributesValues)
+        assert keys[0] == "homeAutomationDeviceName"
+        assert len(set(keys)) == len(keys)
+
+        # the attributes of the class are in the list, except the ones which never change
+        for name in self.attributes:
+            if name not in ["buttonsCount", "multiDeviceParts"]:
+                assert name in keys
+
+        # each content is accepted by the device
+        for value in attributesValues:
+            key = value.homeAutomationDeviceValueKey
+            assert value.homeAutomationDeviceValueConfirmed == getattr(self.instance, key)
+            assert value.check_request_conformity(value.homeAutomationDeviceValueConfirmed) == True
+            assert self.instance.update({key: value.homeAutomationDeviceValueConfirmed}) == True
+
+        # they are never mixed with the values of the device
+        assert set(keys).isdisjoint(self.get_values_keys(self.instance))
+
+    def get_keys(self, values: list):
+        return [value.homeAutomationDeviceValueKey for value in values]

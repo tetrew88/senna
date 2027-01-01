@@ -813,6 +813,61 @@ get the values that the user can change, for example for show them on a page of 
 
 Renvoie : list(HomeAutomationDeviceValue) (\[\] if there is none)
 
+#### `get_attributes_values`
+
+```python
+get_attributes_values(places: list = None)
+```
+
+```text
+get the attributes that the user can change, written like values: the same page can show both
+(the key of each value is the name of the attribute, for update_device of HomeAutomationDeviceManager)
+(written again by the daughters, and by the mods, for add their own attributes)
+    - places: places proposed for the device (list(Place)), None for not propose to move it
+
+    example:
+        device.get_attributes_values(domicile.domicilePlaces)
+```
+
+Renvoie : list(HomeAutomationDeviceValue) (they are not in the values of the device)
+
+#### `create_text_attribute`
+
+```python
+create_text_attribute(attributeName: str)
+```
+
+```text
+method used by get_attributes_values for describe an attribute which is a short text
+```
+
+Renvoie : HomeAutomationDeviceTextValue
+
+#### `create_number_attribute`
+
+```python
+create_number_attribute(attributeName: str, unit: str = '')
+```
+
+```text
+method used by get_attributes_values for describe an attribute which is a positive number
+```
+
+Renvoie : HomeAutomationDeviceNumberValue
+
+#### `create_choice_attribute`
+
+```python
+create_choice_attribute(attributeName: str, proposedTexts: list)
+```
+
+```text
+method used by get_attributes_values for describe an attribute chosen in a list
+(the text of the device is added if it is not in the list: a mod can use its own ones)
+```
+
+Renvoie : HomeAutomationDeviceChoiceValue
+
 #### `get_waiting_values`
 
 ```python
@@ -3447,7 +3502,7 @@ know if the sensor detects something: motion, open door, leak...
 
 Renvoie : bool (False if the state is unknown)
 
-**Méthodes de ses mères réécrites par cette classe** : `create_basic_values`, `get_state_events`, `update`, `to_dict`, `from_dict`
+**Méthodes de ses mères réécrites par cette classe** : `create_basic_values`, `get_state_events`, `get_attributes_values`, `update`, `to_dict`, `from_dict`
 
 ## ButtonController
 
@@ -4706,7 +4761,7 @@ get the unit of the measure
 
 Renvoie : str ("" if it is unknown)
 
-**Méthodes de ses mères réécrites par cette classe** : `create_basic_values`, `update`, `to_dict`, `from_dict`
+**Méthodes de ses mères réécrites par cette classe** : `create_basic_values`, `get_attributes_values`, `update`, `to_dict`, `from_dict`
 
 ## OnOffControllableDevice
 
@@ -5484,7 +5539,7 @@ class which describes a led strip
 | `ledStripLength` | oui | length of the strip in meters, 0 if it is unknown (float) |
 | `ledStripLedCount` | oui | number of leds of the strip, 0 if it is unknown (int) |
 
-**Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
+**Méthodes de ses mères réécrites par cette classe** : `get_attributes_values`, `update`, `to_dict`, `from_dict`
 
 ## LightBulb
 
@@ -5508,7 +5563,7 @@ class which describes a light bulb, or a spot
 | --- | --- | --- |
 | `lightBulbSocket` | oui | socket of the bulb, example: "E27", "GU10", "" if it is unknown (str) |
 
-**Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
+**Méthodes de ses mères réécrites par cette classe** : `get_attributes_values`, `update`, `to_dict`, `from_dict`
 
 ## Relay
 
@@ -5547,7 +5602,7 @@ know if the relay must be turned off just after it was turned on
 
 Renvoie : bool
 
-**Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
+**Méthodes de ses mères réécrites par cette classe** : `get_attributes_values`, `update`, `to_dict`, `from_dict`
 
 ## RgbLightController
 

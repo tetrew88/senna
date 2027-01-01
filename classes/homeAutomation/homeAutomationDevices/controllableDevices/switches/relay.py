@@ -140,6 +140,9 @@ class Relay(Switch):
                 pulse methods:
                     has_pulse: method used for know if the relay must be turned off just after it was turned on (return: bool)
 
+                attributes methods:
+                    get_attributes_values: method used for get the attributes that the user can change, written like values (return: list(HomeAutomationDeviceValue))
+
                 update methods:
                     update: method used for update the class from a dict: the keys are the names of the attributes, the unknown keys are ignored (return: bool)
 
@@ -249,6 +252,17 @@ class Relay(Switch):
                     bool
         """
         return self.relayPulseDuration > 0
+
+    """attributes methods"""
+    def get_attributes_values(self, places: list = None):
+        """
+            method used for get the attributes that the user can change, written like values
+            (places: places proposed for the device, None for not propose to move it)
+
+                return:
+                    list(HomeAutomationDeviceValue)
+        """
+        return Switch.get_attributes_values(self, places) + [self.create_number_attribute("relayPulseDuration", "s")]
 
     """update methods"""
     def update(self, updateData: dict):

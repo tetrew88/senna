@@ -6,6 +6,7 @@ from unittest import mock
 """core imports"""
 from globalValues import HOME_AUTOMATION_ROLE_DOOR_OPENING
 from globalValues import HOME_AUTOMATION_ROLE_LIGHTING
+from classes.homeAutomation.domiciles.places.rooms.room import Room
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDevice import *
 from tests.commons.commonClassTests_u import *
 
@@ -48,6 +49,7 @@ class Test_homeAutomationDevice_u(CommonClassTests_u, unittest.TestCase):
                 to_dict and from_dict
                 refusal of the mother
                 __str__
+                attributes that the user can change
     """
 
     coreClass = HomeAutomationDevice
@@ -517,3 +519,20 @@ class Test_homeAutomationDevice_u(CommonClassTests_u, unittest.TestCase):
 
         self.instance._homeAutomationDeviceName = 1
         assert str(self.instance) == NOT_CONFORM_TEXT
+
+    def test_attributes_of_the_user(self):
+        values = {value.homeAutomationDeviceValueKey: value for value in self.instance.get_attributes_values()}
+        assert list(values) == ["homeAutomationDeviceName", "homeAutomationDeviceRole", "homeAutomationDeviceManufacturer", "homeAutomationDeviceModel", "isActive"]
+        assert values["homeAutomationDeviceRole"].get_choice_name("") == "unknown"
+        assert [choice["value"] for choice in values["homeAutomationDeviceRole"].homeAutomationDeviceValueChoices][1:] == HOME_AUTOMATION_ROLES
+
+        # role of a mod: it is added to the list
+        self.instance.homeAutomationDeviceRole = "aquarium"
+        role = self.instance.get_attributes_values()[1]
+        assert (role.homeAutomationDeviceValueChoices[-1], role.homeAutomationDeviceValueConfirmed) == ({"value": "aquarium", "name": "aquarium"}, "aquarium")
+
+        # places given by the program, a place without name is not proposed
+        rooms = [Room(placeName="Kitchen", readOnly=False), Room(readOnly=False)]
+        place = self.instance.get_attributes_values(rooms)[1]
+        assert place.homeAutomationDeviceValueKey == "homeAutomationDevicePlaceId"
+        assert place.homeAutomationDeviceValueChoices == [{"value": "", "name": "unknown"}, {"value": rooms[0].placeId, "name": "Kitchen"}]

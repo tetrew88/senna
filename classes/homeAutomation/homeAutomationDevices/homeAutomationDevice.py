@@ -4,7 +4,9 @@ import math
 from datetime import datetime, timezone
 
 """core imports"""
+from globalValues import HOME_AUTOMATION_ROLES
 from globalValues import MAX_HOME_AUTOMATION_ADDRESS_LENGTH
+from globalValues import MAX_HOME_AUTOMATION_NAME_LENGTH
 from classes.mainClass import *
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.homeAutomationDeviceValue import HomeAutomationDeviceValue
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.homeAutomationDeviceBooleanValue import HomeAutomationDeviceBooleanValue
@@ -205,6 +207,10 @@ class HomeAutomationDevice(MainClass):
                     get_value: method used for get a value from its key (return: HomeAutomationDeviceValue (None if the device does not have it))
                     get_writable_values: method used for get the values that the user can change (return: list(HomeAutomationDeviceValue))
                     get_waiting_values: method used for get the values asked and not yet confirmed by the device (return: list(HomeAutomationDeviceValue))
+                    get_attributes_values: method used for get the attributes that the user can change, written like values: the same page can show both, written again by the daughters (return: list(HomeAutomationDeviceValue))
+                    create_text_attribute: method used by get_attributes_values for describe an attribute which is a short text (return: HomeAutomationDeviceTextValue)
+                    create_number_attribute: method used by get_attributes_values for describe an attribute which is a positive number (return: HomeAutomationDeviceNumberValue)
+                    create_choice_attribute: method used by get_attributes_values for describe an attribute chosen in a list (return: HomeAutomationDeviceChoiceValue)
                     get_values_contents: method used for get the contents of all the values, the secret ones are hidden (return: dict)
 
                 add methods:
@@ -1074,6 +1080,71 @@ class HomeAutomationDevice(MainClass):
                 foundValues.append(value)
 
         return foundValues
+
+    def get_attributes_values(self, places: list = None):
+        """
+            method used for get the attributes that the user can change, written like values: the same page can show both
+            (the key of each value is the name of the attribute, for update_device of HomeAutomationDeviceManager)
+            (written again by the daughters, and by the mods, for add their own attributes)
+                - places: places proposed for the device (list(Place)), None for not propose to move it
+
+                example:
+                    device.get_attributes_values(domicile.domicilePlaces)
+
+                return:
+                    list(HomeAutomationDeviceValue) (they are not in the values of the device)
+        """
+        attributes = [self.create_text_attribute("homeAutomationDeviceName")]
+
+        if places is not None:
+            choices = [{"value": "", "name": "unknown"}]
+
+            for place in places:
+                if HomeAutomationDeviceValue.check_name_conformity(place.placeName):
+                    choices.append({"value": place.placeId, "name": place.placeName})
+
+            attributes.append(HomeAutomationDeviceChoiceValue(homeAutomationDeviceValueKey="homeAutomationDevicePlaceId", homeAutomationDeviceValueChoices=choices, homeAutomationDeviceValueConfirmed=self.homeAutomationDevicePlaceId, homeAutomationDeviceValueIsWritable=True, readOnly=False))
+
+        attributes.append(self.create_choice_attribute("homeAutomationDeviceRole", HOME_AUTOMATION_ROLES))
+        attributes.append(self.create_text_attribute("homeAutomationDeviceManufacturer"))
+        attributes.append(self.create_text_attribute("homeAutomationDeviceModel"))
+        attributes.append(HomeAutomationDeviceBooleanValue(homeAutomationDeviceValueKey="isActive", homeAutomationDeviceValueConfirmed=self.isActive, homeAutomationDeviceValueIsWritable=True, readOnly=False))
+
+        return attributes
+
+    def create_text_attribute(self, attributeName: str):
+        """
+            method used by get_attributes_values for describe an attribute which is a short text
+
+                return:
+                    HomeAutomationDeviceTextValue
+        """
+        return HomeAutomationDeviceTextValue(homeAutomationDeviceValueKey=attributeName, homeAutomationDeviceTextValueMaximumLength=MAX_HOME_AUTOMATION_NAME_LENGTH, homeAutomationDeviceValueConfirmed=getattr(self, attributeName), homeAutomationDeviceValueIsWritable=True, readOnly=False)
+
+    def create_number_attribute(self, attributeName: str, unit: str = ""):
+        """
+            method used by get_attributes_values for describe an attribute which is a positive number
+
+                return:
+                    HomeAutomationDeviceNumberValue
+        """
+        return HomeAutomationDeviceNumberValue(homeAutomationDeviceValueKey=attributeName, homeAutomationDeviceNumberValueUnit=unit, homeAutomationDeviceNumberValueMinimum=0, homeAutomationDeviceValueConfirmed=getattr(self, attributeName), homeAutomationDeviceValueIsWritable=True, readOnly=False)
+
+    def create_choice_attribute(self, attributeName: str, proposedTexts: list):
+        """
+            method used by get_attributes_values for describe an attribute chosen in a list
+            (the text of the device is added if it is not in the list: a mod can use its own ones)
+
+                return:
+                    HomeAutomationDeviceChoiceValue
+        """
+        content = getattr(self, attributeName)
+        choices = [{"value": "", "name": "unknown"}] + [{"value": text, "name": text} for text in proposedTexts]
+
+        if content != "" and content not in proposedTexts:
+            choices.append({"value": content, "name": content})
+
+        return HomeAutomationDeviceChoiceValue(homeAutomationDeviceValueKey=attributeName, homeAutomationDeviceValueChoices=choices, homeAutomationDeviceValueConfirmed=content, homeAutomationDeviceValueIsWritable=True, readOnly=False)
 
     def get_waiting_values(self):
         """

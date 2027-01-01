@@ -18,11 +18,12 @@ flowchart TD
     part --> parts["TextPart, BackgroundPart<br/>CirclePart, ArcPart"]
     parts --> parts2["IconPart, ShadowPart<br/>LightPart, BorderPart<br/>ColorWheelPart, ColorLinePart"]
     input --> inputs["Button, Slider, TextInput"]
-    inputs --> inputs2["IconButton, SwitchButton<br/>PasswordInput, NumberInput<br/>ColorPicker"]
+    inputs --> inputs2["IconButton, SwitchButton<br/>PasswordInput, NumberInput<br/>ColorPicker, ChoiceInput"]
     display --> displays["Label, StatusLight<br/>Banner, Gauge"]
     displays --> displays2["AlertBanner<br/>RoundGauge, BarGauge"]
     container --> containers["Card, GraphicWindow, SideBar"]
     containers --> containers2["ElementGrid, ApplicationWidget<br/>PagedWindow"]
+    containers2 --> containers3["HomeAutomationDeviceEditor"]
 ```
 
 | Élément | Ce qu'il fait | Ce que reçoit sa méthode |
@@ -30,6 +31,7 @@ flowchart TD
 | `Button`, `IconButton` | un bouton avec un texte, ou avec une icône | le nom du bouton |
 | `SwitchButton` | un interrupteur | `True` ou `False` |
 | `Slider` | une ligne où l'on choisit une valeur au doigt | la valeur |
+| `ChoiceInput` | une liste de [choix](#proposer-des-choix), le choix actuel est en couleur | la valeur du choix |
 | `ColorPicker` | une [palette](#choisir-une-couleur) pour choisir une couleur | la couleur : `"#ff8800"` |
 | `TextInput`, `PasswordInput` | un champ de texte, ou de mot de passe | le texte |
 | `NumberInput` | un champ pour un nombre, entouré de rouge si le nombre est refusé | le nombre, ou `None` si le champ est vide |
@@ -40,6 +42,7 @@ flowchart TD
 | `Card` | une carte arrondie avec un titre | |
 | `ElementGrid` | une carte qui grandit avec le nombre de ses éléments | |
 | `ApplicationWidget` | une carte qui montre le widget d'une autre application, voir [Accueil et widgets](accueil.md) | |
+| `HomeAutomationDeviceEditor` | une carte avec tous les réglages d'un appareil, voir [Modifier un appareil](modifier-un-appareil.md) | |
 | `GraphicWindow` | la fenêtre | |
 | `PagedWindow` | une fenêtre avec des pages et une barre d'icônes (`SideBar`) que l'on peut cacher | |
 
@@ -114,9 +117,23 @@ if window.open():
 
 Si tu crées un élément où le doigt va dans tous les sens, écris `keepsTouch = True` dans ta classe : il garde le doigt, lui aussi.
 
+## Proposer des choix
+
+`ChoiceInput` montre un bouton par choix. Ta méthode reçoit la **valeur** du choix, pas son nom.
+
+```python
+choices = [{"value": 0, "name": "Arrêt"}, {"value": 1, "name": "Clignotant"}]
+mode = ChoiceInput(elementName="mode", inputChoices=choices, choiceValue=0, readOnly=False)
+mode.set_change_method(lambda value: print("choix :", value))
+```
+
+Dans une carte `ElementGrid`, il prend tout seul le nombre de lignes dont il a besoin. Avec `choiceValue=None`, rien n'est choisi.
+
 ## Placer les éléments
 
 Avec `containerColumns=3`, le conteneur se remplit de gauche à droite sur 3 colonnes, et s'adapte à la taille de la fenêtre. Un élément peut prendre plus de place avec `elementColumns` et `elementRows`.
+
+Pour remplacer beaucoup d'éléments d'un coup, `replace_elements([...])` est plus rapide que `add_element` : tout est placé une seule fois.
 
 Avec `containerColumns=0`, chaque élément choisit sa place, en pixels : `elementArea=[gauche, haut, largeur, hauteur]`. Cette place ne s'adapte pas à l'écran : préfère les colonnes.
 

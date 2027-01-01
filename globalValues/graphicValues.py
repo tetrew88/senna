@@ -93,3 +93,9 @@ GRAPHIC_PICKER_RING_SIZE = 3
 GRAPHIC_PICKER_BORDER_COLOR = "#ffffff"
 GRAPHIC_PICKER_DARK_BORDER_COLOR = "#14171c"
 GRAPHIC_PICKER_LIGHT_LIMIT = 0.75
+
+# list of choices: height of a choice, smallest width of a choice and space between them, in pixels, and maximum number of choices
+GRAPHIC_CHOICE_HEIGHT = 40
+GRAPHIC_CHOICE_WIDTH = 130
+GRAPHIC_CHOICE_SPACE = 8
+GRAPHIC_CHOICE_MAX_COUNT = 500

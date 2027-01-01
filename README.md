@@ -41,7 +41,7 @@ flowchart TB
 | Réseau | envoyer des messages et des events entre machines, trouver les machines toutes seules | [Réseau](docs/core/reseau.md) |
 | Sécurité | clé secrète, chiffrement, fichiers chiffrés | [Sécurité](docs/core/securite.md) |
 | Comptes | se connecter, invités, habitants et administrateurs, les mêmes comptes sur toutes les machines | [Comptes des utilisateurs](docs/core/utilisateurs.md) |
-| Domotique | domicile, pièces, lampes, relais, capteurs, télécommandes | [Référence](docs/reference/classes/domotique.md) |
+| Domotique | domicile, pièces, lampes, relais, capteurs, télécommandes | [Modifier un appareil](docs/core/modifier-un-appareil.md), [Référence](docs/reference/classes/domotique.md) |
 | Tâches programmées | faire une action chaque jour à la même heure, ou à intervalles réguliers | [Référence](docs/reference/classes/temps.md) |
 | Registre | retrouver une classe par son nom, ajouter celles d'un mod | [Registre des classes](docs/core/registre.md) |
 | Applications | autoriser, lancer et arrêter les applications des utilisateurs | [Applications](docs/core/applications.md) |

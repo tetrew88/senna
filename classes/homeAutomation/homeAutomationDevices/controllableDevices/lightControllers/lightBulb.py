@@ -137,6 +137,9 @@ class LightBulb(LightController):
                     check_lightBulbSocket_conformity: method used for check the lightBulbSocket attribute conformity (return: bool)
                     check_attributes_conformity: method used for check the conformity of all attributes of the class (return: bool)
 
+                attributes methods:
+                    get_attributes_values: method used for get the attributes that the user can change, written like values (return: list(HomeAutomationDeviceValue))
+
                 update methods:
                     update: method used for update the class from a dict: the keys are the names of the attributes, the unknown keys are ignored (return: bool)
 
@@ -236,6 +239,17 @@ class LightBulb(LightController):
                 attributesAreConform = True
 
         return attributesAreConform
+
+    """attributes methods"""
+    def get_attributes_values(self, places: list = None):
+        """
+            method used for get the attributes that the user can change, written like values
+            (places: places proposed for the device, None for not propose to move it)
+
+                return:
+                    list(HomeAutomationDeviceValue)
+        """
+        return LightController.get_attributes_values(self, places) + [self.create_text_attribute("lightBulbSocket")]
 
     """update methods"""
     def update(self, updateData: dict):

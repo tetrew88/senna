@@ -130,11 +130,14 @@ class GraphicContainer(GraphicElement):
                     contains: method used for know if an element is in the container, or in the containers that it contains (return: bool)
                     add_element: method used for add an element at the end of the container, it is shown immediately if the container is shown (return: bool (False if the class is locked, if the element has no name or if the name is already used))
                     remove_element: method used for remove an element from the container (return: bool (False if the class is locked or if the name is unknown))
+                    replace_elements: method used for replace all the elements together: they are placed only one time (return: bool (False if the class is locked or if an element is not conform))
 
                 place methods:
                     get_content_area: method used for get the area of the elements, written again by the daughters which have a title or a border (return: tuple)
                     get_columns_count: method used for know how many columns can be used in a width (return: int (from 1 to containerColumns, 0 if the container has no columns))
                     get_cells: method used for calculate the column and the row of each visible element: each one takes the first free place (return: dict ({name: (column, row, columns, rows)}))
+                    place_cells: method used by get_cells for place the visible elements one after the other (return: dict ({name: (column, row, columns, rows)}))
+                    get_element_rows: method used for know how many rows an element needs: the spaces between its rows are also used by the element (return: int)
                     place_elements: method used for place all the elements, called when the size or the content changes (return: None)
                     get_content_widget: method used for get the widget which contains the elements (return: QtDrawnWidget (None if the container is not shown))
                     get_content_size: method used for get the size where the elements are placed (return: tuple (width, height))
@@ -162,6 +165,9 @@ class GraphicContainer(GraphicElement):
 
     # a container is behind its elements, and it is drawn again at each of their changes: its picture is kept
     keepsPicture = True
+
+    # value chosen by the daughters: an element which takes all the columns is a title, the next elements stay under it
+    keepsSections = False
 
     # elements of the container ({name: GraphicElement})
     _elements = None
@@ -470,6 +476,48 @@ class GraphicContainer(GraphicElement):
 
         return success
 
+    def replace_elements(self, elements: list):
+        """
+            method used for replace all the elements together: they are placed only one time, it is faster than add_element for a long list
+            (an element which is in the old and in the new list stays in the window)
+
+                return:
+                    bool (False if the class is locked or if an element is not conform: the container does not change)
+        """
+        success = False
+
+        if self.readOnly == False and self.check_attribute_type_conformity(elements, list):
+            newElements = {}
+            elementsAreConform = True
+
+            for element in elements:
+                if self.check_attribute_type_conformity(element, GraphicElement) == False:
+                    elementsAreConform = False
+                elif element is self or (isinstance(element, GraphicContainer) and element.contains(self)):
+                    elementsAreConform = False
+                elif element.elementName == "" or element.elementName in newElements:
+                    elementsAreConform = False
+                else:
+                    newElements[element.elementName] = element
+
+            if elementsAreConform:
+                for name, oldElement in self.get_elements().items():
+                    if newElements.get(name) is not oldElement:
+                        oldElement.remove_widget()
+
+                self._elements = newElements
+
+                if self._widget is not None:
+                    for element in newElements.values():
+                        if element.get_widget() is None:
+                            element.create_widget(self.get_content_widget())
+
+                self.update_update_informations()
+                self.place_elements()
+                success = True
+
+        return success
+
     """place methods"""
     def get_content_area(self, width, height):
         """
@@ -499,20 +547,52 @@ class GraphicContainer(GraphicElement):
     def get_cells(self, columnsCount: int, columnWidth=0):
         """
             method used for calculate the column and the row of each visible element: each one takes the first free place
-            (columnWidth: in pixels, some elements need more rows when they are narrow, see get_rows_count)
+            (columnWidth: in pixels, with the space after the column; some elements need more rows when they are narrow, see get_rows_count)
+
+                return:
+                    dict ({name: (column, row, columns, rows)})
+        """
+        cells = self.place_cells(columnsCount, columnWidth, {})
+        usedCells = {(column + x, row + y) for column, row, columns, rows in cells.values() for x in range(columns) for y in range(rows)}
+        widerColumns = {}
+
+        # fewer columns than wanted: the elements become wider, to not leave a hole on their right
+        if columnsCount < self.containerColumns:
+            for name, (column, row, columns, rows) in cells.items():
+                while column + columns < columnsCount and usedCells.isdisjoint({(column + columns, row + y) for y in range(rows)}):
+                    usedCells.update({(column + columns, row + y) for y in range(rows)})
+                    columns += 1
+                    widerColumns[name] = columns
+
+        # a wider element can need fewer rows: all the elements are placed again
+        if widerColumns != {}:
+            cells = self.place_cells(columnsCount, columnWidth, widerColumns)
+
+        return cells
+
+    def place_cells(self, columnsCount: int, columnWidth, widerColumns: dict):
+        """
+            method used by get_cells for place the visible elements one after the other
+            (widerColumns: {name of an element: number of columns}, only the ones which do not use their elementColumns)
 
                 return:
                     dict ({name: (column, row, columns, rows)})
         """
         cells = {}
         usedCells = set()
+        firstPosition = 0
 
         for name, element in self.get_elements().items():
             if element.elementIsVisible and columnsCount > 0:
                 # a too large element takes all the columns
-                columns = min(element.elementColumns, columnsCount)
-                rows = element.get_rows_count(columns * columnWidth, GraphicElement.scale(self.containerRowHeight))
-                position = 0
+                columns = widerColumns.get(name, min(element.elementColumns, columnsCount))
+                rows = self.get_element_rows(element, max(0, columns * columnWidth - GraphicElement.scale(self.containerSpacing)))
+
+                # a wide element begins a new section: the next ones are never placed above it
+                if self.keepsSections and columns == columnsCount:
+                    firstPosition = max([row + 1 for column, row in usedCells], default=0) * columnsCount
+
+                position = firstPosition
 
                 while name not in cells:
                     column = position % columnsCount
@@ -525,16 +605,24 @@ class GraphicContainer(GraphicElement):
 
                     position += 1
 
-        # fewer columns than wanted: the elements become wider, to not leave a hole on their right
-        if columnsCount < self.containerColumns:
-            for name, (column, row, columns, rows) in cells.items():
-                while column + columns < columnsCount and usedCells.isdisjoint({(column + columns, row + y) for y in range(rows)}):
-                    usedCells.update({(column + columns, row + y) for y in range(rows)})
-                    columns += 1
-
-                cells[name] = (column, row, columns, rows)
-
         return cells
+
+    def get_element_rows(self, element: GraphicElement, width):
+        """
+            method used for know how many rows an element needs: the spaces between its rows are also used by the element
+
+                return:
+                    int
+        """
+        rowHeight = GraphicElement.scale(self.containerRowHeight)
+        spacing = GraphicElement.scale(self.containerSpacing)
+        rows = element.get_rows_count(width, rowHeight)
+
+        # one row less is enough if the spaces give the missing height (the last numbers are for the rounding of python)
+        while rowHeight > 0 and rows > 1 and element.get_rows_count(width, rowHeight + spacing * (rows - 2) / (rows - 1) + 0.001) < rows:
+            rows -= 1
+
+        return rows
 
     def place_elements(self):
         """

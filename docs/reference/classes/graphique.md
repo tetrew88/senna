@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`GraphicElement`](#graphicelement) · [`GraphicTheme`](#graphictheme) · [`GraphicContainer`](#graphiccontainer) · [`GraphicDisplay`](#graphicdisplay) · [`GraphicInput`](#graphicinput) · [`GraphicPart`](#graphicpart) · [`QtTool`](#qttool) · [`TouchTool`](#touchtool) · [`ArcPart`](#arcpart) · [`BackgroundPart`](#backgroundpart) · [`Banner`](#banner) · [`Button`](#button) · [`Card`](#card) · [`CirclePart`](#circlepart) · [`ColorPicker`](#colorpicker) · [`ColorWheelPart`](#colorwheelpart) · [`Gauge`](#gauge) · [`GraphicWindow`](#graphicwindow) · [`Label`](#label) · [`SideBar`](#sidebar) · [`SideBarHandle`](#sidebarhandle) · [`Slider`](#slider) · [`StatusLight`](#statuslight) · [`TextInput`](#textinput) · [`TextPart`](#textpart) · [`AlertBanner`](#alertbanner) · [`ApplicationWidget`](#applicationwidget) · [`BarGauge`](#bargauge) · [`BorderPart`](#borderpart) · [`ColorLinePart`](#colorlinepart) · [`ElementGrid`](#elementgrid) · [`IconButton`](#iconbutton) · [`IconPart`](#iconpart) · [`LightPart`](#lightpart) · [`NumberInput`](#numberinput) · [`PagedWindow`](#pagedwindow) · [`PasswordInput`](#passwordinput) · [`RoundGauge`](#roundgauge) · [`ShadowPart`](#shadowpart) · [`SwitchButton`](#switchbutton)
+Classes de cette page : [`GraphicElement`](#graphicelement) · [`GraphicTheme`](#graphictheme) · [`GraphicContainer`](#graphiccontainer) · [`GraphicDisplay`](#graphicdisplay) · [`GraphicInput`](#graphicinput) · [`GraphicPart`](#graphicpart) · [`QtTool`](#qttool) · [`TouchTool`](#touchtool) · [`ArcPart`](#arcpart) · [`BackgroundPart`](#backgroundpart) · [`Banner`](#banner) · [`Button`](#button) · [`Card`](#card) · [`ChoiceInput`](#choiceinput) · [`CirclePart`](#circlepart) · [`ColorPicker`](#colorpicker) · [`ColorWheelPart`](#colorwheelpart) · [`Gauge`](#gauge) · [`GraphicWindow`](#graphicwindow) · [`HomeAutomationDeviceValueEditor`](#homeautomationdevicevalueeditor) · [`Label`](#label) · [`SideBar`](#sidebar) · [`SideBarHandle`](#sidebarhandle) · [`Slider`](#slider) · [`StatusLight`](#statuslight) · [`TextInput`](#textinput) · [`TextPart`](#textpart) · [`AlertBanner`](#alertbanner) · [`ApplicationWidget`](#applicationwidget) · [`BarGauge`](#bargauge) · [`BorderPart`](#borderpart) · [`ColorLinePart`](#colorlinepart) · [`ElementGrid`](#elementgrid) · [`IconButton`](#iconbutton) · [`IconPart`](#iconpart) · [`LightPart`](#lightpart) · [`NumberInput`](#numberinput) · [`PagedWindow`](#pagedwindow) · [`PasswordInput`](#passwordinput) · [`RoundGauge`](#roundgauge) · [`ShadowPart`](#shadowpart) · [`SwitchButton`](#switchbutton) · [`HomeAutomationDeviceEditor`](#homeautomationdeviceeditor)
 
 ## GraphicElement
 
@@ -777,6 +777,19 @@ remove an element from the container
 
 Renvoie : bool (False if the class is locked or if the name is unknown)
 
+#### `replace_elements`
+
+```python
+replace_elements(elements: list)
+```
+
+```text
+replace all the elements together: they are placed only one time, it is faster than add_element for a long list
+(an element which is in the old and in the new list stays in the window)
+```
+
+Renvoie : bool (False if the class is locked or if an element is not conform: the container does not change)
+
 #### `get_content_area`
 
 ```python
@@ -809,10 +822,35 @@ get_cells(columnsCount: int, columnWidth=0)
 
 ```text
 calculate the column and the row of each visible element: each one takes the first free place
-(columnWidth: in pixels, some elements need more rows when they are narrow, see get_rows_count)
+(columnWidth: in pixels, with the space after the column; some elements need more rows when they are narrow, see get_rows_count)
 ```
 
 Renvoie : dict ({name: (column, row, columns, rows)})
+
+#### `place_cells`
+
+```python
+place_cells(columnsCount: int, columnWidth, widerColumns: dict)
+```
+
+```text
+method used by get_cells for place the visible elements one after the other
+(widerColumns: {name of an element: number of columns}, only the ones which do not use their elementColumns)
+```
+
+Renvoie : dict ({name: (column, row, columns, rows)})
+
+#### `get_element_rows`
+
+```python
+get_element_rows(element: GraphicElement, width)
+```
+
+```text
+know how many rows an element needs: the spaces between its rows are also used by the element
+```
+
+Renvoie : int
 
 #### `place_elements`
 
@@ -2227,6 +2265,114 @@ rounded card with a title, which contains other elements:
 
 **Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `get_content_area`, `update`, `to_dict`, `from_dict`
 
+## ChoiceInput
+
+Fichier : [`classes/graphics/elements/inputs/choiceInput.py`](../../../classes/graphics/elements/inputs/choiceInput.py) · Hérite de : `GraphicInput`
+
+```text
+list where the user chooses one value with the finger:
+
+    each choice is a small button, the chosen one has the main color
+    the changeMethod receives the value of the choice, not its name
+    the element takes the number of rows that its choices need in a container with columns
+
+    example of use:
+        choices = [{"value": 0, "name": "Off"}, {"value": 1, "name": "Blinking"}]
+        choiceInput = ChoiceInput(elementName="mode", inputChoices=choices, choiceValue=0, readOnly=False)
+        choiceInput.set_change_method(lambda value: print(value))
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `choiceValue=None`
+- `inputChoices: list = None`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `choiceValue` | oui | value of the chosen choice, a value which is not in the choices shows no choice (bool, int, float or str (None: nothing is chosen)) |
+| `inputChoices` | oui | choices proposed to the user, example: \[{"value": 0, "name": "Off"}, {"value": 1, "name": "Blinking"}\] (list(dict)) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `compare_values` *(statique)*
+
+```python
+compare_values(firstValue, secondValue)
+```
+
+```text
+know if two values are the same
+(for python True == 1: here they are different)
+```
+
+Renvoie : bool
+
+#### `have_choice`
+
+```python
+have_choice(value)
+```
+
+```text
+know if a value is one of the choices
+```
+
+Renvoie : bool
+
+#### `choose_value`
+
+```python
+choose_value(value)
+```
+
+```text
+choose a value, and give it to the program
+(the value already chosen is given too: a slow device can have lost the first order)
+```
+
+Renvoie : bool (False if it is not one of the choices)
+
+#### `get_columns_count`
+
+```python
+get_columns_count(width)
+```
+
+```text
+know how many choices are on a row: as many as possible, never more than the number of choices
+```
+
+Renvoie : int
+
+#### `get_needed_height`
+
+```python
+get_needed_height(width)
+```
+
+```text
+know the height needed by all the choices
+```
+
+Renvoie : float (in pixels)
+
+#### `get_places`
+
+```python
+get_places(width, height)
+```
+
+```text
+calculate the place of each choice
+(not enough height: the choices become less high, until all of them are visible)
+```
+
+Renvoie : list of \[left, top, width, height\]
+
+**Méthodes de ses mères réécrites par cette classe** : `get_rows_count`, `create_parts`, `place_parts`, `get_change_value`, `receive_change`, `on_tap`, `update`, `to_dict`, `from_dict`
+
 ## CirclePart
 
 Fichier : [`classes/graphics/elements/parts/circlePart.py`](../../../classes/graphics/elements/parts/circlePart.py) · Hérite de : `GraphicPart`
@@ -2667,6 +2813,430 @@ know what the browser of a visitor must do when it scrolls the window
 Renvoie : dict
 
 **Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `on_resize`, `get_content_widget`, `set_content_height`, `get_content_size`, `get_content_area`, `build_widget`, `remove_widget`, `update_widget`, `update`, `to_dict`, `from_dict`
+
+## HomeAutomationDeviceValueEditor
+
+Fichier : [`classes/graphics/elements/containers/homeAutomationDeviceEditors/homeAutomationDeviceValueEditor.py`](../../../classes/graphics/elements/containers/homeAutomationDeviceEditors/homeAutomationDeviceValueEditor.py) · Hérite de : `GraphicContainer`
+
+```text
+line which shows a value of a device, with the element which changes it:
+
+    on or off: SwitchButton
+    list of choices: ChoiceInput
+    color: ColorPicker
+    number: Slider with two buttons, or NumberInput if the limits are unknown or too far
+    text: TextInput, PasswordInput for a secret value
+    value which is only read: its content
+
+    example of use (only the brightness of a lamp):
+        editor = HomeAutomationDeviceValueEditor(elementName="brightness", readOnly=False)
+        editor.set_request_method(lambda key, content: manager.request_value(lamp.uuid, key, content))
+        editor.show_value(lamp.get_value("brightness"))
+
+    the order is only sent when the finger leaves the element, or with the button of a field: never during the movement
+    the content asked is shown as long as the device did not confirm it
+    a mod can choose another element for a value: see get_control_name and create_control
+
+    (see HomeAutomationDeviceEditor for show all the values of a device)
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_text` *(statique)*
+
+```python
+get_text(name: str, *values)
+```
+
+```text
+get a text shown to the user, a daughter can write it again (example: other language)
+(values: put in place of the {} of the text)
+```
+
+Renvoie : str
+
+#### `get_word` *(statique)*
+
+```python
+get_word(word: str)
+```
+
+```text
+get the text of a word written by the core or by a protocol (example: "brightness")
+```
+
+Renvoie : str (the word itself if it has no text)
+
+#### `get_value_name`
+
+```python
+get_value_name()
+```
+
+```text
+get the name of the value for the user
+```
+
+Renvoie : str
+
+#### `get_content_text`
+
+```python
+get_content_text(content)
+```
+
+```text
+write a content of the value for the user (example: "50 %")
+```
+
+Renvoie : str ("" for a color: the palette shows it)
+
+#### `get_number_text` *(statique)*
+
+```python
+get_number_text(number: float)
+```
+
+```text
+write a number without useless decimals
+```
+
+Renvoie : str (example: "21.5", "20" for 20.0)
+
+#### `get_state_text`
+
+```python
+get_state_text()
+```
+
+```text
+write what the user must know about the value, on the right of its name
+```
+
+Renvoie : str ("" if its element already shows everything)
+
+#### `set_request_method`
+
+```python
+set_request_method(requestMethod)
+```
+
+```text
+choose the method called when the user changes the value, it receives the key and the new content
+(it returns False if the order is refused; None: nothing is called, all the orders are refused)
+```
+
+Renvoie : bool (False if the value is not a method)
+
+#### `show_value`
+
+```python
+show_value(deviceValue: HomeAutomationDeviceValue, canBeChanged: bool = True)
+```
+
+```text
+choose the value shown, and for show its new content: call it again at each change
+(what the user is writing or choosing is never replaced)
+    - canBeChanged: False if the device can not receive an order now
+```
+
+Renvoie : bool (True if the elements are not the same: the container must place them again)
+
+#### `get_device_value`
+
+```python
+get_device_value()
+```
+
+```text
+get the value shown
+```
+
+Renvoie : HomeAutomationDeviceValue (None if nothing is shown)
+
+#### `get_content`
+
+```python
+get_content()
+```
+
+```text
+get the content to show: the one asked by the user as long as the device did not confirm it
+```
+
+Renvoie : bool, int, float or str (None if it is unknown or secret)
+
+#### `get_value_description`
+
+```python
+get_value_description()
+```
+
+```text
+know if the elements must be created again: another kind of value, other choices, other limits...
+```
+
+Renvoie : list
+
+#### `get_step`
+
+```python
+get_step()
+```
+
+```text
+know how precise is the choice of a number: 1 if the device only speaks about integers, 0.1 or 0.01 for a temperature...
+```
+
+Renvoie : int or float
+
+#### `has_slider`
+
+```python
+has_slider(value: HomeAutomationDeviceNumberValue)
+```
+
+```text
+know if a finger can choose the number: the two limits are known, and there are not too many steps between them
+```
+
+Renvoie : bool
+
+#### `round_number`
+
+```python
+round_number(number: float)
+```
+
+```text
+put a number of the slider on a step, between the limits
+```
+
+Renvoie : int or float
+
+#### `move_number`
+
+```python
+move_number(stepsCount: int)
+```
+
+```text
+method called by the buttons - and +: the number moves of one step, then it is sent
+```
+
+Renvoie : bool (False if the order is refused)
+
+#### `get_control_name`
+
+```python
+get_control_name(value: HomeAutomationDeviceValue)
+```
+
+```text
+choose the element which changes a value, a mod can write it again
+```
+
+Renvoie : str (name of a class of element, "" if the value is only read)
+
+#### `create_control`
+
+```python
+create_control(controlName: str, name: str)
+```
+
+```text
+create the element which changes the value, a mod can write it again
+    - controlName: name of its class, see get_control_name
+    - name: name of the element
+```
+
+Renvoie : GraphicInput
+
+#### `create_controls`
+
+```python
+create_controls()
+```
+
+```text
+create the name of the value, its state, and the element which changes it
+```
+
+Renvoie : None
+
+#### `update_controls`
+
+```python
+update_controls()
+```
+
+```text
+show the content of the value, except in the element used by the user
+(an element is only drawn again if something changes)
+```
+
+Renvoie : None
+
+#### `show_content`
+
+```python
+show_content(control: GraphicElement, content)
+```
+
+```text
+put a content in the element which changes the value
+(None: the content is unknown or secret)
+```
+
+Renvoie : None
+
+#### `change_element` *(statique)*
+
+```python
+change_element(element: GraphicElement, attributeName: str, value)
+```
+
+```text
+change an attribute of an element only if it is different: a useless change would draw it again
+```
+
+Renvoie : bool (True if the element changed)
+
+#### `get_own_name`
+
+```python
+get_own_name(name: str)
+```
+
+```text
+write the name of an element of the line: it is different in each line
+```
+
+Renvoie : str
+
+#### `get_own_element`
+
+```python
+get_own_element(name: str)
+```
+
+```text
+get an element of the line: "name", "state", "control", "less", "more" or "send"
+```
+
+Renvoie : GraphicElement (None if the line does not have it)
+
+#### `get_control`
+
+```python
+get_control()
+```
+
+```text
+get the element which changes the value
+```
+
+Renvoie : GraphicInput (None if the value is only read)
+
+#### `start_choice`
+
+```python
+start_choice(control: GraphicElement)
+```
+
+```text
+method called when the finger arrives on the element: nothing is sent before its departure
+```
+
+Renvoie : None
+
+#### `end_choice`
+
+```python
+end_choice(control: GraphicElement)
+```
+
+```text
+method called when the finger leaves the element: the last content chosen is sent
+```
+
+Renvoie : None
+
+#### `is_touched`
+
+```python
+is_touched()
+```
+
+```text
+know if the finger is on the element
+```
+
+Renvoie : bool
+
+#### `receive_content`
+
+```python
+receive_content(content)
+```
+
+```text
+method called by the element when the user changes it
+(without finger, in the widget of another program, the content is sent immediately)
+```
+
+Renvoie : None
+
+#### `send_new_content`
+
+```python
+send_new_content()
+```
+
+```text
+send the last content chosen by the user, one time
+```
+
+Renvoie : bool (False if there is nothing to send or if the order is refused)
+
+#### `send_text`
+
+```python
+send_text()
+```
+
+```text
+method called by the button of a field: its text is sent
+(a refused text stays in the field: the user can correct it)
+```
+
+Renvoie : bool (False if the order is refused)
+
+#### `send_content`
+
+```python
+send_content(content)
+```
+
+```text
+give a content to the program, if the value accepts it
+```
+
+Renvoie : bool (False if the order is refused)
+
+#### `get_lines_heights`
+
+```python
+get_lines_heights(width)
+```
+
+```text
+know the height of the line of the name, and the height of the element under it
+```
+
+Renvoie : tuple (in pixels, 0: the element is on the line of the name)
+
+**Méthodes de ses mères réécrites par cette classe** : `get_rows_count`, `place_elements`
 
 ## Label
 
@@ -3566,3 +4136,289 @@ switch: a text, and a button which stays on or off:
 | `switchIsOn` | oui | state of the switch (bool) |
 
 **Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `get_change_value`, `receive_change`, `on_tap`, `update`, `to_dict`, `from_dict`
+
+## HomeAutomationDeviceEditor
+
+Fichier : [`classes/graphics/elements/containers/homeAutomationDeviceEditors/homeAutomationDeviceEditor.py`](../../../classes/graphics/elements/containers/homeAutomationDeviceEditors/homeAutomationDeviceEditor.py) · Hérite de : `ElementGrid`
+
+```text
+card where the user sees and changes all the values of a device, each one with the right element (switch, slider, palette, list...):
+
+    example of use:
+        editor = HomeAutomationDeviceEditor(elementName="device", elementColumns=2, readOnly=False)
+        editor.set_request_method(manager.request_value)
+        editor.set_update_method(manager.update_device)
+        editor.set_places(domicile.domicilePlaces)
+        editor.set_place_method(window.place_elements)
+        window.add_element(editor)
+        editor.show_device(lamp)
+
+    call show_device again at each event of the device (any thread can do it): only what changed is drawn again
+    what the user is choosing or writing is never replaced, and the order is only sent at the end of the movement
+
+    the editor never speaks to the device: the manager checks the order, and its protocol sends it
+    a button shows all the settings: name, place, role... and the advanced values
+    a device with several parts shows the values of each part
+
+    (see HomeAutomationDeviceValueEditor for the line of one value)
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `editorIsComplete: bool = False`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `editorIsComplete` | oui | allow to know if all the settings are shown: the attributes of the device (name, place...) and its advanced values (bool) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `set_request_method`
+
+```python
+set_request_method(requestMethod)
+```
+
+```text
+choose the method called when the user changes a value: it receives the uuid of the device, the key and the new content
+(example: request_value of HomeAutomationDeviceManager; it returns False if the order is refused)
+```
+
+Renvoie : bool (False if the value is not a method)
+
+#### `set_update_method`
+
+```python
+set_update_method(updateMethod)
+```
+
+```text
+choose the method called when the user changes an attribute (name, place...): it receives the uuid of the device and {name of the attribute: new content}
+(example: update_device of HomeAutomationDeviceManager; None: the attributes are not shown)
+```
+
+Renvoie : bool (False if the value is not a method)
+
+#### `set_place_method`
+
+```python
+set_place_method(placeMethod)
+```
+
+```text
+choose the method called when the editor needs more or fewer rows: the window must place its elements again
+(example: place_elements of GraphicWindow)
+```
+
+Renvoie : bool (False if the value is not a method)
+
+#### `set_places`
+
+```python
+set_places(places: list)
+```
+
+```text
+choose the places proposed for the device (example: domicilePlaces of its domicile)
+(None: the editor does not propose to move the device)
+```
+
+Renvoie : bool (False if the value is not a list)
+
+#### `show_device`
+
+```python
+show_device(device: HomeAutomationDevice)
+```
+
+```text
+choose the device shown, and for show its new values: call it again at each event of the device, any thread can do it
+(None: no device is shown)
+```
+
+Renvoie : bool (False if the class is locked or if the value is not a device)
+
+#### `get_device`
+
+```python
+get_device()
+```
+
+```text
+get the device shown
+```
+
+Renvoie : HomeAutomationDevice (None if nothing is shown)
+
+#### `get_shown_values`
+
+```python
+get_shown_values(device: HomeAutomationDevice)
+```
+
+```text
+choose the values of a device to show and their order, a mod can write it again
+(first the attributes, then the values that the user can change, the ones which are only read, and the advanced ones)
+```
+
+Renvoie : list (tuples (value, True if it is an attribute of the device))
+
+#### `has_hidden_values`
+
+```python
+has_hidden_values()
+```
+
+```text
+know if the button which shows all the settings is useful
+```
+
+Renvoie : bool
+
+#### `request_value`
+
+```python
+request_value(deviceUuid: str, key: str, content)
+```
+
+```text
+method called by the line of a value when the user changes it: the order is given to the program
+```
+
+Renvoie : bool (False if the order is refused)
+
+#### `change_attribute`
+
+```python
+change_attribute(deviceUuid: str, attributeName: str, content)
+```
+
+```text
+method called by the line of an attribute when the user changes it: the change is given to the program
+```
+
+Renvoie : bool (False if the change is refused)
+
+#### `refresh`
+
+```python
+refresh()
+```
+
+```text
+show the values of the device: the lines which already exist are kept, only their content changes
+```
+
+Renvoie : None
+
+#### `get_lines`
+
+```python
+get_lines()
+```
+
+```text
+get all the values of the device and of its parts, in the order of the lines
+```
+
+Renvoie : list (tuples (device, value, True if it is an attribute of the device))
+
+#### `get_line_method`
+
+```python
+get_line_method(deviceUuid: str, isAttribute: bool)
+```
+
+```text
+get the method called by a line when the user changes it
+```
+
+Renvoie : method (it receives the key and the new content)
+
+#### `can_be_changed`
+
+```python
+can_be_changed(device: HomeAutomationDevice, isAttribute: bool)
+```
+
+```text
+know if the user can change a line now: an attribute is only in senna, a value needs a device which answers
+```
+
+Renvoie : bool
+
+#### `get_state_elements`
+
+```python
+get_state_elements(oldElements: dict)
+```
+
+```text
+get the line which explains why the device can not receive an order
+```
+
+Renvoie : list (\[\] if the device can receive an order)
+
+#### `get_label`
+
+```python
+get_label(oldElements: dict, name: str, text: str, color: str)
+```
+
+```text
+get a line of text which takes all the width: the old one is used again if it exists
+```
+
+Renvoie : Label
+
+#### `get_all_values_switch`
+
+```python
+get_all_values_switch(oldElements: dict)
+```
+
+```text
+get the button which shows all the settings, always at the same place: above the values
+```
+
+Renvoie : list (\[\] if nothing is hidden)
+
+#### `get_page_buttons`
+
+```python
+get_page_buttons(oldElements: dict, pagesCount: int)
+```
+
+```text
+get the buttons under the values, when they are on several pages
+```
+
+Renvoie : list of GraphicElement
+
+#### `change_page`
+
+```python
+change_page(step: int)
+```
+
+```text
+method called by the buttons of the pages
+```
+
+Renvoie : None
+
+#### `show_all_values`
+
+```python
+show_all_values(isComplete: bool)
+```
+
+```text
+method called by the button which shows all the settings
+```
+
+Renvoie : None
+
+**Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`

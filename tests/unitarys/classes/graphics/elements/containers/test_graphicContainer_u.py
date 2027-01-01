@@ -1,4 +1,5 @@
 """extra import"""
+import math
 import unittest
 
 """core imports"""
@@ -22,6 +23,10 @@ class Test_graphicContainer_u(CommonElementTests_u, unittest.TestCase):
                 locked element is placed
                 restore informations
                 redraw all
+                replace elements
+                rows of an element
+                wider elements
+                sections
     """
 
     coreClass = GraphicContainer
@@ -155,3 +160,57 @@ class Test_graphicContainer_u(CommonElementTests_u, unittest.TestCase):
         child._picture = "old"
         self.instance.redraw_all()
         assert (inside._picture, child._picture) == (None, None)
+
+    def test_replace_elements(self):
+        kept = GraphicElement(elementName="kept", readOnly=False)
+        old = GraphicElement(elementName="old", readOnly=False)
+        new = GraphicElement(elementName="new", readOnly=False)
+        assert self.instance.replace_elements([old, kept]) == True
+        self.instance.create_widget()
+        keptWidget = kept.get_widget()
+        assert self.instance.replace_elements([kept, new]) == True
+        assert list(self.instance.get_elements()) == ["kept", "new"]
+        assert (kept.get_widget() is keptWidget, old.get_widget(), new.get_widget() is not None) == (True, None, True)
+
+        # a bad list: nothing changes
+        parent = self.create(elementName="parent")
+        parent.add_element(self.instance)
+
+        for elements in [None, [5], [new, new], [GraphicElement()], [self.instance], [parent]]:
+            assert self.instance.replace_elements(elements) == False
+
+        assert list(self.instance.get_elements()) == ["kept", "new"]
+        assert self.coreClass().replace_elements([]) == False
+
+    def test_rows_of_an_element(self):
+        class HighElement(GraphicElement):
+            neededHeight = 0
+
+            def get_rows_count(self, width, rowHeight):
+                return max(1, math.ceil(self.neededHeight / rowHeight))
+
+        element = HighElement(elementName="high", readOnly=False)
+
+        # rows of 50 pixels, spaces of 5 pixels: 3 rows give 160 pixels
+        for neededHeight, rows in [(10, 1), (50, 1), (51, 2), (105, 2), (106, 3), (160, 3), (161, 4)]:
+            element.neededHeight = neededHeight
+            assert self.instance.get_element_rows(element, 100) == rows
+
+    def test_wider_elements(self):
+        class TextElement(GraphicElement):
+            def get_rows_count(self, width, rowHeight):
+                return 1 if width > 250 else 3
+
+        # alone on its row, the element becomes wider: it needs fewer rows
+        self.instance.containerColumns = 4
+        self.instance.add_element(TextElement(elementName="text", elementColumns=2, readOnly=False))
+        self.instance.add_element(GraphicElement(elementName="other", elementColumns=3, readOnly=False))
+        assert self.instance.get_cells(3, 100) == {"text": (0, 0, 3, 1), "other": (0, 1, 3, 1)}
+
+    def test_sections(self):
+        for name, columns in [("title", 2), ("first", 1), ("secondTitle", 2), ("second", 1), ("third", 1)]:
+            self.instance.add_element(GraphicElement(elementName=name, elementColumns=columns, readOnly=False))
+
+        assert self.instance.get_cells(2)["second"] == (1, 1, 1, 1)
+        self.instance.keepsSections = True
+        assert [self.instance.get_cells(2)[name][:2] for name in ["first", "secondTitle", "second", "third"]] == [(0, 1), (0, 2), (0, 3), (1, 3)]

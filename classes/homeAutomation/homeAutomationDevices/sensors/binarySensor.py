@@ -1,5 +1,6 @@
 """core imports"""
 from globalValues import HOME_AUTOMATION_VALUE_DETECTED
+from globalValues import BINARY_SENSOR_TYPES
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDevice import *
 from classes.homeAutomation.homeAutomationDevices.sensors.sensor import Sensor
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.homeAutomationDeviceBooleanValue import HomeAutomationDeviceBooleanValue
@@ -142,6 +143,9 @@ class BinarySensor(Sensor):
                     is_detected: method used for know if the sensor detects something: motion, open door, leak... (return: bool (False if the state is unknown))
                     get_state_events: method used by HomeAutomationDeviceManager for know if a detection starts or ends (return: list(str) (["detectionStarted"], ["detectionEnded"], or the events of the mother))
 
+                attributes methods:
+                    get_attributes_values: method used for get the attributes that the user can change, written like values (return: list(HomeAutomationDeviceValue))
+
                 update methods:
                     update: method used for update the class from a dict: the keys are the names of the attributes, the unknown keys are ignored (return: bool)
 
@@ -283,6 +287,17 @@ class BinarySensor(Sensor):
                 stateEvents = stateEvents + ["detectionEnded"]
 
         return stateEvents
+
+    """attributes methods"""
+    def get_attributes_values(self, places: list = None):
+        """
+            method used for get the attributes that the user can change, written like values
+            (places: places proposed for the device, None for not propose to move it)
+
+                return:
+                    list(HomeAutomationDeviceValue)
+        """
+        return Sensor.get_attributes_values(self, places) + [self.create_choice_attribute("binarySensorType", BINARY_SENSOR_TYPES)]
 
     """update methods"""
     def update(self, updateData: dict):

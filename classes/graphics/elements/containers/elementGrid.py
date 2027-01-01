@@ -175,7 +175,7 @@ class ElementGrid(Card):
         columnsCount = self.get_columns_count(contentWidth)
 
         if rowHeight > 0 and columnsCount > 0:
-            cells = self.get_cells(columnsCount, contentWidth / columnsCount)
+            cells = self.get_cells(columnsCount, (contentWidth + GraphicElement.scale(self.containerSpacing)) / columnsCount)
             gridRows = max([row + rows for column, row, columns, rows in cells.values()], default=1)
             # place taken by the title and the margins of the card, whatever its height
             borderHeight = MAX_GRAPHIC_SIZE - self.get_content_area(width, MAX_GRAPHIC_SIZE)[3]

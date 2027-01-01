@@ -2,6 +2,7 @@
 from globalValues import HOME_AUTOMATION_ROLE_MEASURE
 from globalValues import HOME_AUTOMATION_VALUE_MEASURE
 from globalValues import MEASURE_SENSOR_UNITS
+from globalValues import MEASURE_SENSOR_TYPES
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDevice import *
 from classes.homeAutomation.homeAutomationDevices.sensors.sensor import Sensor
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.homeAutomationDeviceNumberValue import HomeAutomationDeviceNumberValue
@@ -145,6 +146,9 @@ class MeasureSensor(Sensor):
                     get_basic_value: method used for get the value which contains the measure (return: HomeAutomationDeviceNumberValue (None if the sensor does not have it, or if it is not a number))
                     get_measure: method used for get the last measure given by the sensor (return: int or float (None if it is unknown))
                     get_unit: method used for get the unit of the measure (return: str ("" if it is unknown))
+
+                attributes methods:
+                    get_attributes_values: method used for get the attributes that the user can change, written like values (return: list(HomeAutomationDeviceValue))
 
                 update methods:
                     update: method used for update the class from a dict: the keys are the names of the attributes, the unknown keys are ignored (return: bool)
@@ -307,6 +311,17 @@ class MeasureSensor(Sensor):
             unit = value.homeAutomationDeviceNumberValueUnit
 
         return unit
+
+    """attributes methods"""
+    def get_attributes_values(self, places: list = None):
+        """
+            method used for get the attributes that the user can change, written like values
+            (places: places proposed for the device, None for not propose to move it)
+
+                return:
+                    list(HomeAutomationDeviceValue)
+        """
+        return Sensor.get_attributes_values(self, places) + [self.create_choice_attribute("measureSensorType", MEASURE_SENSOR_TYPES)]
 
     """update methods"""
     def update(self, updateData: dict):
