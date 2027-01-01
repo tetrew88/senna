@@ -159,6 +159,7 @@ class PagedWindow(GraphicWindow):
                     receive_page: method called when the user touches a button of the bar (return: None)
                     receive_handle: method called when the user touches the handle of the hidden bar (return: None)
                     update_side_bar: method used for give the pages to the bar (return: None)
+                    set_page_text: method used for write a short text under the icon of a page in the bar, for example a number of messages (return: bool (False if the page is not in the bar))
 
                 place methods:
                     on_resize: method called when the size of the window changes: the bar takes its place first, the page takes the rest (return: None)
@@ -527,6 +528,15 @@ class PagedWindow(GraphicWindow):
             success = True
 
         return success
+
+    def set_page_text(self, name: str, text: str):
+        """
+            method used for write a short text under the icon of a page in the bar, for example a number of messages ("" for remove it)
+
+                return:
+                    bool (False if the window is not created, or if the page is not in the bar)
+        """
+        return self._sideBar is not None and self._sideBar.set_page_text(name, text)
 
     def receive_page(self, name: str):
         """

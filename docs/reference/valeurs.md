@@ -607,9 +607,11 @@ HOME_ICON_FILE_NAME = "icon.png"
 HOME_PAGES = {
     "home": "\u2302",
     "applications": "\u25a6",
+    "notifications": "\u2709",
     "mods": "\u2726",
     "settings": "\u2699",
     "application": "",
+    "notification": "",
     "widgets": "",
     "login": "",
     "account": "",
@@ -620,6 +622,13 @@ HOME_PAGES = {
 # pages shown only to a connected user, and only to an administrator
 HOME_ACCOUNT_PAGES = ["account", "users", "user"]
 HOME_ADMIN_PAGES = ["users", "user"]
+
+# pages shown only to an inhabitant of the house (SuperUser) or to an administrator
+HOME_NOTIFICATIONS_PAGES = ["notifications", "notification"]
+
+# maximum number of notifications shown: on the first page, and on their own page
+HOME_UNREAD_NOTIFICATIONS_COUNT = 3
+HOME_NOTIFICATIONS_COUNT = 20
 
 # file of the data folder which keeps the session of the user who wants to stay connected, and duration in seconds between two checks of the session
 HOME_SESSION_FILE_NAME = "session.key"
@@ -639,11 +648,12 @@ HOME_MINIMUM_LINE_HEIGHT = 30
 HOME_LINE_HEIGHT = 48
 
 # icons of the messages
-HOME_MESSAGE_ICONS = {"good": "\u2714", "warning": "\u26a0", "error": "\u26a0"}
+HOME_MESSAGE_ICONS = {"information": "\u2709", "good": "\u2714", "warning": "\u26a0", "error": "\u26a0"}
 
 # length of a line of a long text (short: a phone can show it), and maximum number of lines shown
 HOME_LINE_LENGTH = 36
 HOME_LINES_COUNT = 6
+HOME_NOTIFICATION_LINES_COUNT = 20
 
 # main colors proposed to the user: all are light, the dark text of a button stays readable
 HOME_COLORS = ["#ff8a3d", "#5cc8ff", "#5fd38d", "#ffc857", "#ff7a90", "#c59bff"]
@@ -702,6 +712,16 @@ HOME_TEXTS = {
     "newPassword": "Nouveau, {} caract\u00e8res ou plus",
     "newUser": "Nouveau compte",
     "noAuthor": "inconnu",
+    "noNotification": "Aucune notification",
+    "notificationDate": "Re\u00e7ue : {}",
+    "notificationErase": "Effacer",
+    "notificationFrom": "De : {}",
+    "notificationRepeated": "{} ({} fois)",
+    "notificationTimes": "Re\u00e7ue {} fois",
+    "notifications": "Notifications",
+    "notificationsErase": "Tout effacer",
+    "notificationsMore": "Et {} de plus",
+    "notificationsRead": "Tout marquer comme lu",
     "noInProgress": "Aucune appli en cours",
     "noWidget": "{} n'a pas de widget",
     "oldPassword": "Mot de passe actuel",
@@ -979,6 +999,38 @@ SCENARIO_CONDITION_COMPARISONS = [SCENARIO_COMPARISON_EQUAL, SCENARIO_COMPARISON
 
 # days of the week, used by the conditions: 0 is monday, 6 is sunday
 SCENARIO_WEEK_DAYS = [0, 1, 2, 3, 4, 5, 6]
+```
+
+## notification values
+
+Fichier : [`notificationValues.py`](../../globalValues/notificationValues.py)
+
+```python
+# maximum number of characters of the title, of the name of the sender, and of the text of a notification
+MAX_NOTIFICATION_TITLE_LENGTH = 100
+MAX_NOTIFICATION_TEXT_LENGTH = 500
+
+# levels of a notification, from the quietest to the most important (good: good news, warning: to look at, error: a problem)
+NOTIFICATION_LEVEL_INFORMATION = "information"
+NOTIFICATION_LEVEL_GOOD = "good"
+NOTIFICATION_LEVEL_WARNING = "warning"
+NOTIFICATION_LEVEL_ERROR = "error"
+NOTIFICATION_LEVELS = [NOTIFICATION_LEVEL_INFORMATION, NOTIFICATION_LEVEL_GOOD, NOTIFICATION_LEVEL_WARNING, NOTIFICATION_LEVEL_ERROR]
+
+# maximum number of notifications kept: a new one takes the place of the oldest one
+MAX_NOTIFICATIONS = 100
+
+# name of the NotificationManager given to the scenarios, see add_program_manager of ScenarioManager
+NOTIFICATION_MANAGER = "notificationManager"
+
+# folder of the notifications in the folder .senna of the user: all the programs of this user share it
+NOTIFICATIONS_FOLDER_NAME = "notifications"
+NOTIFICATIONS_FILE_NAME = "notifications.sen"
+NOTIFICATIONS_LOG_FILE_NAME = "notifications.log"
+
+# reasons of the failure of the action which sends a notification, see ScenarioAction
+SCENARIO_FAILURE_NO_NOTIFICATION_MANAGER = "noNotificationManager"
+SCENARIO_FAILURE_NOTIFICATION_NOT_SENT = "notificationNotSent"
 ```
 
 ## domicile values

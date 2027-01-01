@@ -33,18 +33,24 @@ from globalValues import HOME_MESSAGE_ICONS
 from globalValues import HOME_MINIMUM_LINE_HEIGHT
 from globalValues import HOME_MONITOR_INTERVAL
 from globalValues import HOME_MONTHS
+from globalValues import HOME_NOTIFICATION_LINES_COUNT
+from globalValues import HOME_NOTIFICATIONS_COUNT
+from globalValues import HOME_NOTIFICATIONS_PAGES
 from globalValues import HOME_PAGES
 from globalValues import HOME_REFRESH_INTERVAL
 from globalValues import HOME_ROW_HEIGHT
 from globalValues import HOME_SESSION_FILE_NAME
 from globalValues import HOME_SESSION_INTERVAL
 from globalValues import HOME_TEXTS
+from globalValues import HOME_UNREAD_NOTIFICATIONS_COUNT
 from globalValues import HOME_VISITORS_FOLDER_NAME
 from globalValues import HOME_VISITOR_NAME
 from globalValues import HOME_WIDGETS_INTERVAL
 from globalValues import MAX_PASSWORD_LENGTH
 from globalValues import MAX_USER_NAME_LENGTH
 from globalValues import MIN_PASSWORD_LENGTH
+from globalValues import NOTIFICATION_LEVEL_INFORMATION
+from globalValues import NOTIFICATIONS_FOLDER_NAME
 from globalValues import PROCESS_ABANDONED
 from globalValues import PROCESS_RUNNING
 from globalValues import PROCESS_WAITING
@@ -58,6 +64,8 @@ from globalValues import USER_CATEGORY_SUPER_USER
 from classes.applications.graphicApplication import *
 from classes.applications.widgets.widgetClient import WidgetClient
 from classes.monitors.applicationMonitor import ApplicationMonitor
+from classes.notifications.notification import Notification
+from classes.notifications.notificationManager import NotificationManager
 from classes.tools.applicationTools.applicationTool import ApplicationTool
 from classes.tools.fileTools.jsonFileTool import JsonFileTool
 from classes.tools.folderTools.folderTool import FolderTool
@@ -81,9 +89,10 @@ class HomeApplication(GraphicApplication):
             the user opens it with homeLauncher.py
 
             pages:
-                home: clock, widgets chosen by the user, applications which wait for an authorization
+                home: clock, unread notifications, widgets chosen by the user, applications which wait for an authorization
                 applications: icons of the applications, a folder dropped on the window is copied in ~/.senna/applications
                 application: author, version and state of one application, authorization, start and stop
+                notifications, notification: messages of the applications and of the scenarios, for the SuperUser and the Admin
                 widgets: choice of the widgets of the first page
                 mods: mods of the home page (~/.senna/home/data/mods)
                 settings: full screen, side bar, main color
@@ -226,6 +235,18 @@ class HomeApplication(GraphicApplication):
                     create_home_page: method used for create the first page: the clock, the widgets, then the applications which wait for an authorization (return: None)
                     update_clock: method used for show the time, drawn again only if the text changed (return: None)
 
+                notifications methods:
+                    create_notification_manager: method used for choose where the notifications are kept (return: NotificationManager)
+                    get_reader_name: method used for get the name of the person in front of the screen: each account has its own unread notifications (return: str)
+                    get_shown_notifications: method used for get the notifications that this person can see, the newest first (return: list(Notification))
+                    get_unread_notifications: method used for get the ones that this person has not read (return: list(Notification))
+                    update_notifications_count: method used for write the number of unread notifications under their icon in the side bar (return: None)
+                    get_notification_date: method used for write the date of a notification: the hour, with the day if it is not today (return: str)
+                    create_notification_banner: method used for create the banner of a notification, with the color of its level if it is unread (return: Banner)
+                    create_notifications_page: method used for create the page of the notifications (return: None)
+                    show_notification: method used for show a notification, it is read (return: None)
+                    create_notification_page: method used for create the page of a notification: its complete text, its sender, its date (return: None)
+
                 widgets methods:
                     get_shown_widgets: method used for get the widgets of the first page: chosen by the user, and whose application is authorized (return: list of str (names of the applications))
                     refresh_clients: method used for connect the home page to the applications whose widget is shown, and leave the others (return: None)
@@ -334,6 +355,7 @@ class HomeApplication(GraphicApplication):
     _loginStay = False
     _systemUserIsProposed = True
     _shownUser = ""
+    _shownNotification = ""
     _removedUser = ""
     _failedApplication = ""
     _visitorName = HOME_VISITOR_NAME
@@ -685,6 +707,7 @@ class HomeApplication(GraphicApplication):
         if self._isEnded == False:
             self.refresh_clients()
             self.show_allowed_page()
+            self.update_notifications_count()
             self.refresh_page(self.get_window().windowPage)
 
     def refresh_page(self, page: str):
@@ -702,6 +725,9 @@ class HomeApplication(GraphicApplication):
             self.show_page("applications")
         elif page == "user" and self.get_user_identifier().get_user(self._shownUser) is None:
             self.show_page("users")
+        # removed by another user, or too old
+        elif page == "notification" and self.get_notification_manager().get_notification(self._shownNotification) is None:
+            self.show_page("notifications")
         else:
             state = [self.get_page_state(page), self.is_allowed(USER_CATEGORY_SUPER_USER), self.is_allowed(USER_CATEGORY_ADMIN)]
 
@@ -724,6 +750,8 @@ class HomeApplication(GraphicApplication):
             "home": self.create_home_page,
             "applications": self.create_applications_page,
             "application": self.create_application_page,
+            "notifications": self.create_notifications_page,
+            "notification": self.create_notification_page,
             "widgets": self.create_widgets_page,
             "mods": self.create_mods_page,
             "settings": self.create_settings_page,
@@ -747,7 +775,11 @@ class HomeApplication(GraphicApplication):
             message = self._message
 
         if page == "home":
-            state = [self.get_shown_widgets(), self.get_new_applications()]
+            state = [self.get_shown_widgets(), self.get_new_applications(), [(notification.uuid, self.get_notification_date(notification)) for notification in self.get_unread_notifications()]]
+        elif page == "notifications":
+            state = [(notification.uuid, notification.is_read(self.get_reader_name()), self.get_notification_date(notification)) for notification in self.get_shown_notifications()]
+        elif page == "notification":
+            state = [self._shownNotification]
         elif page == "applications":
             state = [applications, message]
         elif page == "application":
@@ -825,6 +857,16 @@ class HomeApplication(GraphicApplication):
         clock = self.create("Card", "clock", cardLightColor="secondAccent", containerColumns=1)
         clock.add_element(self.create("Label", "clockTime", labelSize="bigText", labelIsBold=True, labelAlignment="center"))
         window.add_page_element("home", clock)
+        unreadNotifications = self.get_unread_notifications()
+
+        for notification in unreadNotifications[:HOME_UNREAD_NOTIFICATIONS_COUNT]:
+            window.add_page_element("home", self.create_notification_banner(notification))
+
+        if len(unreadNotifications) > HOME_UNREAD_NOTIFICATIONS_COUNT:
+            button = self.create_button("moreNotifications", self.get_text("notificationsMore", len(unreadNotifications) - HOME_UNREAD_NOTIFICATIONS_COUNT), lambda value: self.show_page("notifications"))
+            card = self.create_list("moreNotificationsCard", cardTitle=self.get_text("notifications"))
+            card.add_element(button)
+            window.add_page_element("home", card)
 
         for name in self.get_shown_widgets():
             card = self.create("ApplicationWidget", f"widget:{name}", cardTitle=name)
@@ -863,6 +905,177 @@ class HomeApplication(GraphicApplication):
 
             if element is not None and getattr(element, attribute) != text:
                 setattr(element, attribute, text)
+
+    """notifications methods"""
+    def create_notification_manager(self):
+        """
+            method used for choose where the notifications are kept: here, in the folder of the user of the computer
+            (the applications, the scenarios and the home pages shown in a browser use the same folder)
+
+                return:
+                    NotificationManager
+        """
+        return NotificationManager.create_computer_manager(HomeApplication.get_user_path(NOTIFICATIONS_FOLDER_NAME))
+
+    def get_reader_name(self):
+        """
+            method used for get the name of the person in front of the screen: each account has its own unread notifications
+            (without account, everybody shares the same name)
+
+                return:
+                    str
+        """
+        return getattr(self._userSession, "userName", HOME_VISITOR_NAME)
+
+    def get_shown_notifications(self):
+        """
+            method used for get the notifications that this person can see, the newest first: an invited only uses the widgets
+
+                return:
+                    list(Notification)
+        """
+        notifications = []
+
+        if self.is_allowed(USER_CATEGORY_SUPER_USER):
+            notifications = self.get_notification_manager().get_notifications()
+
+        return notifications
+
+    def get_unread_notifications(self):
+        """
+            method used for get the notifications that this person has not read, the newest first
+
+                return:
+                    list(Notification)
+        """
+        return [notification for notification in self.get_shown_notifications() if notification.is_read(self.get_reader_name()) == False]
+
+    def update_notifications_count(self):
+        """
+            method used for write the number of unread notifications under their icon in the side bar, visible from all the pages
+
+                return:
+                    None
+        """
+        count = len(self.get_unread_notifications())
+        text = ""
+
+        if count > 0:
+            text = str(count)
+
+        self.get_window().set_page_text("notifications", text)
+
+    def get_notification_date(self, notification: Notification):
+        """
+            method used for write the date of a notification: the hour, with the day if it is not today
+
+                return:
+                    str
+        """
+        date = notification.instantiationDatetime.astimezone()
+        text = date.strftime("%H:%M")
+
+        if date.date() != TimeTool.get_current_datetime().astimezone().date():
+            text = date.strftime("%d/%m %H:%M")
+
+        return text
+
+    def create_notification_banner(self, notification: Notification):
+        """
+            method used for create the banner of a notification: the color of its level if it is unread, a quiet color after
+            (a touch shows its complete text)
+
+                return:
+                    Banner
+        """
+        level = notification.notificationLevel
+        title = notification.notificationTitle
+        values = {"bannerIcon": HOME_MESSAGE_ICONS[level], "displayText": self.get_notification_date(notification), "elementColumns": 2}
+
+        if notification.notificationCount > 1:
+            title = self.get_text("notificationRepeated", title, notification.notificationCount)
+
+        if notification.notificationText != "":
+            # only the first line: the other ones are on the page of the notification
+            values["displayText"] = f"{values['displayText']} - {notification.notificationText.splitlines()[0]}"
+
+        if notification.is_read(self.get_reader_name()):
+            banner = self.create("Banner", f"notification:{notification.uuid}", bannerTitle=title, bannerColor="quietText", **values)
+        elif level == NOTIFICATION_LEVEL_INFORMATION:
+            banner = self.create("Banner", f"notification:{notification.uuid}", bannerTitle=title, **values)
+        else:
+            banner = self.create("AlertBanner", f"notification:{notification.uuid}", bannerTitle=title, alertLevel=level, **values)
+
+        banner.isTouchable = True
+        banner.set_gesture_method(TOUCH_TAP, lambda element: self.show_notification(notification.uuid))
+
+        return banner
+
+    def create_notifications_page(self):
+        """
+            method used for create the page of the notifications, the newest first
+
+                return:
+                    None
+        """
+        window = self.get_window()
+        notifications = self.get_shown_notifications()
+        actions = self.create_list("notificationsActions", cardTitle=self.get_text("notifications"), elementColumns=window.containerColumns)
+
+        if notifications == []:
+            actions.add_element(self.create("Label", "noNotification", displayText=self.get_text("noNotification"), labelColor="quietText"))
+
+        if self.get_unread_notifications() != []:
+            readerName = self.get_reader_name()
+            actions.add_element(self.create_button("readNotifications", self.get_text("notificationsRead"), lambda value: self.execute_in_thread(self.get_notification_manager().read_notifications, readerName), buttonIsMain=True))
+
+        # they disappear for everybody
+        if notifications != [] and self.is_allowed(USER_CATEGORY_ADMIN):
+            actions.add_element(self.create_button("eraseNotifications", self.get_text("notificationsErase"), lambda value: self.execute_in_thread(self.get_notification_manager().remove_notifications)))
+
+        window.add_page_element("notifications", actions)
+
+        for notification in notifications[:HOME_NOTIFICATIONS_COUNT]:
+            banner = self.create_notification_banner(notification)
+            banner.update({"elementName": f"read:{notification.uuid}", "elementColumns": window.containerColumns})
+            window.add_page_element("notifications", banner)
+
+    def show_notification(self, notificationUuid: str):
+        """
+            method used for show a notification: the person in front of the screen has read it
+
+                return:
+                    None
+        """
+        self._shownNotification = notificationUuid
+        self.execute_in_thread(self.get_notification_manager().read_notification, notificationUuid, self.get_reader_name())
+        self.show_page("notification")
+
+    def create_notification_page(self):
+        """
+            method used for create the page of a notification: its complete text, its sender, its date
+
+                return:
+                    None
+        """
+        notification = self.get_notification_manager().get_notification(self._shownNotification)
+        window = self.get_window()
+        card = self.create_list("notificationCard", cardTitle=notification.notificationTitle, elementColumns=2)
+        texts = [self.get_text("notificationDate", self.get_notification_date(notification))]
+
+        if notification.notificationSender != "":
+            texts.append(self.get_text("notificationFrom", notification.notificationSender))
+
+        if notification.notificationCount > 1:
+            texts.append(self.get_text("notificationTimes", notification.notificationCount))
+
+        self.add_texts(card, "notificationText", texts, notification.notificationText, HOME_NOTIFICATION_LINES_COUNT)
+        window.add_page_element("notification", card)
+
+        actions = self.create_list("notificationActions")
+        actions.add_element(self.create_button("notificationBack", self.get_text("back"), lambda value: self.show_page("notifications"), buttonIsMain=True))
+        actions.add_element(self.create_button("eraseNotification", self.get_text("notificationErase"), lambda value: self.execute_in_thread(self.get_notification_manager().remove_notification, notification.uuid)))
+        window.add_page_element("notification", actions)
 
     """widgets methods"""
     def get_shown_widgets(self):
@@ -1186,7 +1399,7 @@ class HomeApplication(GraphicApplication):
                     self._failedApplication = name
                     self.show_application(name)
 
-    def add_texts(self, card, name: str, texts: list, longText: str):
+    def add_texts(self, card, name: str, texts: list, longText: str, linesCount: int = HOME_LINES_COUNT):
         """
             method used for add lines of text to a card, then a long text cut in short lines
 
@@ -1196,7 +1409,7 @@ class HomeApplication(GraphicApplication):
         for index, text in enumerate(texts):
             card.add_element(self.create("Label", f"{name}{index}", displayText=text))
 
-        for index, line in enumerate(textwrap.wrap(longText, HOME_LINE_LENGTH, max_lines=HOME_LINES_COUNT, placeholder=" \u2026")):
+        for index, line in enumerate(textwrap.wrap(longText, HOME_LINE_LENGTH, max_lines=linesCount, placeholder=" \u2026")):
             card.add_element(self.create("Label", f"{name}Long{index}", displayText=line, labelColor="quietText"))
 
     """add methods"""
@@ -1602,7 +1815,7 @@ class HomeApplication(GraphicApplication):
             window.show_page("home")
         elif window.windowPage in HOME_ADMIN_PAGES and self.is_allowed(USER_CATEGORY_ADMIN) == False:
             window.show_page("home")
-        elif window.windowPage == "widgets" and self.is_allowed(USER_CATEGORY_SUPER_USER) == False:
+        elif window.windowPage in ["widgets"] + HOME_NOTIFICATIONS_PAGES and self.is_allowed(USER_CATEGORY_SUPER_USER) == False:
             window.show_page("home")
 
     def get_field_text(self, name: str, isPassword: bool = False):

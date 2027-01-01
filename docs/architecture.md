@@ -115,6 +115,7 @@ senna/
 │   ├── mods/                  Mod, ModManager
 │   ├── monitors/              les moniteurs
 │   ├── networks/              serveur, client, et les machines du réseau dans hosts/
+│   ├── notifications/         Notification, NotificationManager
 │   ├── registries/            ClassRegistry
 │   ├── systems/               l'ordinateur et ses composants
 │   ├── tools/                 tous les outils

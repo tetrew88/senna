@@ -69,6 +69,12 @@ TEST_VALUES = {
     "targetProgrammedTaskManagerRunningTasksCount": (1, 2),
     "targetProgrammedTaskManagerIsRunning": (True, False),
 
+    # target values: notification
+    "targetNotificationTitle": ("testTargetNotificationTitle", "otherTargetNotificationTitle"),
+    "targetNotificationCount": (5, 6),
+    "targetNotificationLevel": ("warning", "error"),
+    "targetNotificationSender": ("testTargetNotificationSender", "otherTargetNotificationSender"),
+
     # target values: scenario and scenario action
     "targetScenarioName": ("testTargetScenarioName", "otherTargetScenarioName"),
     "targetScenarioActionsCount": (5, 6),
@@ -273,6 +279,9 @@ TEST_VALUES = {
     "monitorAction": ("testMonitorAction", "otherMonitorAction"),
 
     # values of the programmed tasks
+    "notificationOperation": ("testNotificationOperation", "otherNotificationOperation"),
+    "notificationValue": ("testNotificationValue", "otherNotificationValue"),
+    "notificationReader": ("testNotificationReader", "otherNotificationReader"),
     "scenarioOperation": ("testScenarioOperation", "otherScenarioOperation"),
     "scenarioValue": ("testScenarioValue", "otherScenarioValue"),
     "scenarioDuration": (2.5, 10.5),

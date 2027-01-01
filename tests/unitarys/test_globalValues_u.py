@@ -167,7 +167,13 @@ class Test_globalValues_u(unittest.TestCase):
         assert globalValues.GRAPHIC_MENU_NAME not in globalValues.HOME_PAGES
         assert all(len(color) == 7 and color[0] == "#" for color in globalValues.HOME_COLORS)
         assert (len(globalValues.HOME_DAYS), len(globalValues.HOME_MONTHS)) == (7, 12)
-        assert list(globalValues.HOME_MESSAGE_ICONS) == globalValues.GRAPHIC_ALERT_LEVELS
+        assert list(globalValues.HOME_MESSAGE_ICONS) == globalValues.NOTIFICATION_LEVELS
+
+    def test_notification_values(self):
+        # the home page shows each level with the color of its banner
+        assert set(globalValues.GRAPHIC_ALERT_LEVELS) == set(globalValues.NOTIFICATION_LEVELS) - {globalValues.NOTIFICATION_LEVEL_INFORMATION}
+        assert set(globalValues.HOME_NOTIFICATIONS_PAGES) <= set(globalValues.HOME_PAGES)
+        assert 0 < globalValues.HOME_UNREAD_NOTIFICATIONS_COUNT < globalValues.HOME_NOTIFICATIONS_COUNT <= globalValues.MAX_NOTIFICATIONS
 
     def test_web_values(self):
         # closed by default: only the computer itself

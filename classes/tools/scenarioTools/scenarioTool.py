@@ -1,4 +1,5 @@
 """core imports"""
+from globalValues import NOTIFICATION_LEVEL_INFORMATION
 from globalValues import SCENARIO_COMPARISON_ANY
 from globalValues import SCENARIO_COMPARISON_DIFFERENT
 from globalValues import SCENARIO_COMPARISON_EQUAL
@@ -9,6 +10,7 @@ from globalValues import SCENARIO_STOPPED
 from classes.scenarios.scenario import Scenario
 # actions, triggers and conditions of the core: a saved one is only found again if its class is imported (the ones of the devices: see DeviceScenarioTool)
 from classes.scenarios.scenarioActions.launchScenarioAction import LaunchScenarioAction
+from classes.scenarios.scenarioActions.notificationScenarioAction import NotificationScenarioAction
 from classes.scenarios.scenarioActions.scenarioAction import ScenarioAction
 from classes.scenarios.scenarioActions.waitScenarioAction import WaitScenarioAction
 from classes.scenarios.scenarioConditions.scenarioCondition import ScenarioCondition
@@ -118,6 +120,7 @@ class ScenarioTool(Tool):
                 static methods:
                     create_wait_action: method used for create the action which waits (return: WaitScenarioAction (None if the duration is not conform))
                     create_launch_action: method used for create the action which launches another scenario (return: LaunchScenarioAction (None if the uuid is not conform))
+                    create_notification_action: method used for create the action which sends a notification to the users (return: NotificationScenarioAction (None if a value is not conform))
                     create_programmed_task_trigger: method used for create a trigger on the execution of a programmed task (return: ProgrammedTaskScenarioTrigger (None if a value is not conform))
                     create_time_condition: method used for create a condition on the hour and on the day (return: TimeScenarioCondition (None if a value is not conform))
                     get_class: method used for get a class from its name: a mother, or one of its daughters (return: class (None if the name is unknown))
@@ -207,6 +210,27 @@ class ScenarioTool(Tool):
 
         try:
             action = LaunchScenarioAction(launchScenarioActionScenarioId=scenarioUuid, scenarioActionName=actionName, readOnly=False)
+        except Exception as error:
+            action = None
+
+        return action
+
+    @staticmethod
+    def create_notification_action(title: str, text: str = "", level: str = NOTIFICATION_LEVEL_INFORMATION, actionName: str = ""):
+        """
+            method used for create the action which sends a notification to the users
+            (the program gives its NotificationManager to the ScenarioManager, see add_program_manager)
+
+                example:
+                    ScenarioTool.create_notification_action("Mouvement détecté", "Dans le couloir", NOTIFICATION_LEVEL_WARNING)
+
+                return:
+                    NotificationScenarioAction (None if a value is not conform)
+        """
+        action = None
+
+        try:
+            action = NotificationScenarioAction(notificationScenarioActionTitle=title, notificationScenarioActionText=text, notificationScenarioActionLevel=level, scenarioActionName=actionName, readOnly=False)
         except Exception as error:
             action = None
 

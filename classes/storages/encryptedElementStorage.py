@@ -126,6 +126,7 @@ class EncryptedElementStorage(ElementStorage):
                     read_data: method used for read all the elements (return: dict ({"elements": list(dict)}, None if they can not be read))
                     try_read_data: method used by read_data for read the file once (return: dict ({"elements": list(dict)}, None if they can not be read))
                     write_data: method used for write all the elements: the previous file stays if the writing fails (return: bool)
+                    get_data_version: method used for know if the elements changed since the last reading (return: str (None if the elements must be read again))
                     change_data: method used for read the data, change it and write it, without another change at the same time, even by another program (return: bool (False if nothing is written))
                     lock_storage: method used for wait the end of the change of another program, then forbid the others (return: file (None if another program is too long))
 
@@ -407,6 +408,24 @@ class EncryptedElementStorage(ElementStorage):
                 SecretKeyTool.protect_secret_key_file(self.storagePath)
 
         return success
+
+    def get_data_version(self):
+        """
+            method used for know if the elements changed since the last reading, without reading them again
+            (each change, even by another program, replaces the file: its informations change)
+
+                return:
+                    str (None if the file does not exist or can not be looked at: the elements must be read again)
+        """
+        version = None
+
+        try:
+            informations = os.stat(self.storagePath)
+            version = f"{informations.st_mtime_ns}-{informations.st_size}-{informations.st_ino}"
+        except OSError as error:
+            version = None
+
+        return version
 
     def change_data(self, method, *values):
         """

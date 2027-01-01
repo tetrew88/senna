@@ -2734,6 +2734,18 @@ light the button of the page shown
 
 Renvoie : None
 
+#### `set_page_text`
+
+```python
+set_page_text(name: str, text: str)
+```
+
+```text
+write a short text under the icon of a page, for example a number of messages ("" for remove it)
+```
+
+Renvoie : bool (False if the page has no button)
+
 **Méthodes de ses mères réécrites par cette classe** : `place_elements`
 
 ## SideBarHandle
@@ -3466,6 +3478,18 @@ show or hide the bar: the page takes the free place
 ```
 
 Renvoie : bool (False if the class is locked or if the value is not a bool)
+
+#### `set_page_text`
+
+```python
+set_page_text(name: str, text: str)
+```
+
+```text
+write a short text under the icon of a page in the bar, for example a number of messages ("" for remove it)
+```
+
+Renvoie : bool (False if the window is not created, or if the page is not in the bar)
 
 #### `receive_page`
 

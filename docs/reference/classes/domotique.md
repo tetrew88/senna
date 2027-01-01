@@ -444,6 +444,19 @@ write all the elements
 
 Renvoie : bool
 
+#### `get_data_version`
+
+```python
+get_data_version()
+```
+
+```text
+know if the elements changed since the last reading, without reading them again
+(a daughter can write it again: the version must be different after each change, even by another program)
+```
+
+Renvoie : str (None if the storage can not know it: the elements must be read again)
+
 #### `change_data`
 
 ```python
@@ -2399,7 +2412,7 @@ wait the end of the change of another program, then forbid the others
 
 Renvoie : file (None if another program is too long)
 
-**Méthodes de ses mères réécrites par cette classe** : `is_ready`, `read_data`, `write_data`, `change_data`, `update`, `to_dict`, `from_dict`
+**Méthodes de ses mères réécrites par cette classe** : `is_ready`, `read_data`, `write_data`, `get_data_version`, `change_data`, `update`, `to_dict`, `from_dict`
 
 ## Exterior
 

@@ -14,6 +14,7 @@ class Test_sideBar_u(CommonElementTests_u, unittest.TestCase):
 
             test list (in addition to the inherited tests):
                 set pages
+                set page text
                 place elements
     """
 
@@ -37,6 +38,13 @@ class Test_sideBar_u(CommonElementTests_u, unittest.TestCase):
         # new pages replace the old ones
         self.instance.set_pages(pages[:1], "home", received.append)
         assert list(self.instance.get_elements()) == [GRAPHIC_MENU_NAME, "home"]
+
+    def test_set_page_text(self):
+        self.instance.set_pages([{"name": "home", "icon": "A", "elements": []}], "home", None)
+        for text in ["3", "3", ""]:
+            assert self.instance.set_page_text("home", text) == True
+            assert self.instance.get_elements()["home"].inputText == text
+        assert self.instance.set_page_text("unknown", "3") == self.instance.set_page_text("home", 3) == False
 
     def test_place_elements(self):
         self.instance.containerSpacing = 10

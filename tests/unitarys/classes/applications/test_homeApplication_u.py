@@ -117,7 +117,7 @@ class Test_homeApplication_u(HomeTests, CommonClassTests_u, unittest.TestCase):
         self.open_home()
 
         for name in HOME_PAGES:
-            if name not in ["application", "login", *HOME_ACCOUNT_PAGES]:
+            if name not in ["application", "notification", "login", *HOME_ACCOUNT_PAGES]:
                 self.home.show_page(name)
                 assert self.home.get_window().get_page(name)["elements"] != []
 
@@ -233,3 +233,64 @@ class Test_homeApplication_u(HomeTests, CommonClassTests_u, unittest.TestCase):
 
     def test_end_without_start(self):
         assert self.home.on_stop() is None
+
+    def test_notifications(self):
+        home = self.open_home()
+        manager = home.get_notification_manager()
+        bar = home.get_window()._sideBar
+        home.show_page("notifications")
+        assert [home.get_element(name) is not None for name in ("noNotification", "readNotifications", "eraseNotifications")] == [True, False, False]
+
+        # the three newest ones are on the first page
+        for index, level in enumerate(["information", "good", "warning", "error", "error"]):
+            assert manager.notify(f"message {index}", f"first line\nsecond {index}", level, "house") == True
+        assert manager.notify("message 4", "first line\nsecond 4", "error", "house") == True
+        home.show_page("home")
+        notifications = manager.get_notifications()
+        assert [home.get_element(f"notification:{notification.uuid}") is not None for notification in notifications] == [True, True, True, False, False]
+        banner = home.get_element(f"notification:{notifications[0].uuid}")
+        assert (banner.bannerTitle, banner.alertLevel, banner.displayText.endswith(" - first line")) == ("message 4 (2 fois)", "error", True)
+        assert bar.get_elements()["notifications"].inputText == "5"
+
+        # all of them are on their page
+        self.touch("moreNotifications")
+        assert home.get_window().windowPage == "notifications"
+        assert all(home.get_element(f"read:{notification.uuid}") is not None for notification in notifications)
+
+        # one touch shows the complete text: it is read
+        self.touch(f"read:{notifications[0].uuid}")
+        assert home.get_window().windowPage == "notification"
+        assert self.wait_for(lambda: len(home.get_unread_notifications()) == 4) == True
+        home.refresh()
+        assert bar.get_elements()["notifications"].inputText == "4"
+        texts = [element.displayText for element in home.get_element("notificationCard").get_elements().values()]
+        assert [text in " ".join(texts) for text in ("second 4", "De : house", "2 fois")] == [True, True, True]
+
+        # removed by another program: the page is closed
+        assert manager.remove_notification(notifications[0].uuid) == True
+        home.refresh()
+        assert home.get_window().windowPage == "notifications"
+        self.touch("readNotifications")
+        assert self.wait_for(lambda: home.get_unread_notifications() == []) == True
+        home.refresh()
+        assert (bar.get_elements()["notifications"].inputText, home.get_element("readNotifications")) == ("", None)
+        assert home.get_element(f"read:{notifications[1].uuid}").bannerColor == "quietText"
+
+        self.touch(f"read:{notifications[1].uuid}")
+        self.touch("eraseNotification")
+        assert self.wait_for(lambda: manager.notificationsCount == 3) == True
+        self.touch("notificationBack")
+        self.touch("eraseNotifications")
+        assert self.wait_for(lambda: manager.notificationsCount == 0) == True
+
+        # without text and without sender
+        assert manager.notify("alone") == True
+        home.refresh()
+        self.touch(f"read:{manager.get_notifications()[0].uuid}")
+        assert home.get_window().windowPage == "notification"
+
+    def test_notification_date(self):
+        notification = Notification(notificationTitle="a")
+        assert len(self.home.get_notification_date(notification)) == 5
+        notification._instantiationDatetime = notification.instantiationDatetime.replace(year=2020, month=3, day=15)
+        assert self.home.get_notification_date(notification)[:5] == "15/03"

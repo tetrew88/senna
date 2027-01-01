@@ -26,9 +26,11 @@ HOME_ICON_FILE_NAME = "icon.png"
 HOME_PAGES = {
     "home": "\u2302",
     "applications": "\u25a6",
+    "notifications": "\u2709",
     "mods": "\u2726",
     "settings": "\u2699",
     "application": "",
+    "notification": "",
     "widgets": "",
     "login": "",
     "account": "",
@@ -39,6 +41,13 @@ HOME_PAGES = {
 # pages shown only to a connected user, and only to an administrator
 HOME_ACCOUNT_PAGES = ["account", "users", "user"]
 HOME_ADMIN_PAGES = ["users", "user"]
+
+# pages shown only to an inhabitant of the house (SuperUser) or to an administrator
+HOME_NOTIFICATIONS_PAGES = ["notifications", "notification"]
+
+# maximum number of notifications shown: on the first page, and on their own page
+HOME_UNREAD_NOTIFICATIONS_COUNT = 3
+HOME_NOTIFICATIONS_COUNT = 20
 
 # file of the data folder which keeps the session of the user who wants to stay connected, and duration in seconds between two checks of the session
 HOME_SESSION_FILE_NAME = "session.key"
@@ -58,11 +67,12 @@ HOME_MINIMUM_LINE_HEIGHT = 30
 HOME_LINE_HEIGHT = 48
 
 # icons of the messages
-HOME_MESSAGE_ICONS = {"good": "\u2714", "warning": "\u26a0", "error": "\u26a0"}
+HOME_MESSAGE_ICONS = {"information": "\u2709", "good": "\u2714", "warning": "\u26a0", "error": "\u26a0"}
 
 # length of a line of a long text (short: a phone can show it), and maximum number of lines shown
 HOME_LINE_LENGTH = 36
 HOME_LINES_COUNT = 6
+HOME_NOTIFICATION_LINES_COUNT = 20
 
 # main colors proposed to the user: all are light, the dark text of a button stays readable
 HOME_COLORS = ["#ff8a3d", "#5cc8ff", "#5fd38d", "#ffc857", "#ff7a90", "#c59bff"]
@@ -121,6 +131,16 @@ HOME_TEXTS = {
     "newPassword": "Nouveau, {} caract\u00e8res ou plus",
     "newUser": "Nouveau compte",
     "noAuthor": "inconnu",
+    "noNotification": "Aucune notification",
+    "notificationDate": "Re\u00e7ue : {}",
+    "notificationErase": "Effacer",
+    "notificationFrom": "De : {}",
+    "notificationRepeated": "{} ({} fois)",
+    "notificationTimes": "Re\u00e7ue {} fois",
+    "notifications": "Notifications",
+    "notificationsErase": "Tout effacer",
+    "notificationsMore": "Et {} de plus",
+    "notificationsRead": "Tout marquer comme lu",
     "noInProgress": "Aucune appli en cours",
     "noWidget": "{} n'a pas de widget",
     "oldPassword": "Mot de passe actuel",

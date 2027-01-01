@@ -106,6 +106,7 @@ class ElementStorage(MainClass):
                     is_ready: method used for know if the elements can be read and written now (return: bool)
                     read_data: method used for read all the elements (return: dict ({"elements": list(dict)}, None if they can not be read))
                     write_data: method used for write all the elements (return: bool)
+                    get_data_version: method used for know if the elements changed since the last reading (return: str (None if the elements must be read again))
                     change_data: method used for read the data, change it and write it, without another change at the same time (return: bool (False if nothing is written))
 
                 elements methods:
@@ -247,6 +248,16 @@ class ElementStorage(MainClass):
         self._storedData = data
 
         return True
+
+    def get_data_version(self):
+        """
+            method used for know if the elements changed since the last reading, without reading them again
+            (a daughter can write it again: the version must be different after each change, even by another program)
+
+                return:
+                    str (None if the storage can not know it: the elements must be read again)
+        """
+        return None
 
     def change_data(self, method, *values):
         """

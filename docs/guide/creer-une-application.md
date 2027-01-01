@@ -167,6 +167,16 @@ class MemoryApplication(Application):
 
 `self.wait_stop()` sans durée attend simplement la demande d'arrêt.
 
+## Prévenir l'utilisateur
+
+Une ligne montre un message sur l'[accueil](../core/accueil.md), à l'écran et dans le navigateur :
+
+```python
+self.send_notification("Mémoire presque pleine", "Ferme une application", "warning")
+```
+
+Voir [Notifications](../core/notifications.md).
+
 ## Aide-mémoire
 
 | Méthode | Effet |
