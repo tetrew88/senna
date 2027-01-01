@@ -69,6 +69,14 @@ TEST_VALUES = {
     "targetProgrammedTaskManagerRunningTasksCount": (1, 2),
     "targetProgrammedTaskManagerIsRunning": (True, False),
 
+    # target values: history of a measure
+    "targetMeasureHistoryType": ("testTargetMeasureHistoryType", "otherTargetMeasureHistoryType"),
+    "targetMeasureHistoryPointsCount": (5, 6),
+    "targetMeasureHistoryUnit": ("testTargetMeasureHistoryUnit", "otherTargetMeasureHistoryUnit"),
+    "targetMeasureHistorySourceId": ("testTargetMeasureHistorySourceId", "otherTargetMeasureHistorySourceId"),
+    "targetMeasureHistorySourceName": ("testTargetMeasureHistorySourceName", "otherTargetMeasureHistorySourceName"),
+    "targetMeasureHistoryPlaceId": ("testTargetMeasureHistoryPlaceId", "otherTargetMeasureHistoryPlaceId"),
+
     # target values: notification
     "targetNotificationTitle": ("testTargetNotificationTitle", "otherTargetNotificationTitle"),
     "targetNotificationCount": (5, 6),
@@ -164,6 +172,7 @@ TEST_VALUES = {
     "targetStorageIsOpen": (True, False),
     "elementStorageAction": ("testElementStorageAction", "otherElementStorageAction"),
     "targetMonitorDomicileCount": (1, 2),
+    "targetMonitorMeasureCount": (5, 6),
     "targetMonitorPlaceCount": (7, 9),
     "targetMonitorSensorCount": (3, 5),
     "targetPlaceName": ("testTargetPlaceName", "otherTargetPlaceName"),
@@ -279,6 +288,8 @@ TEST_VALUES = {
     "monitorAction": ("testMonitorAction", "otherMonitorAction"),
 
     # values of the programmed tasks
+    "measureHistoryOperation": ("testMeasureHistoryOperation", "otherMeasureHistoryOperation"),
+    "measureHistoryValue": ("testMeasureHistoryValue", "otherMeasureHistoryValue"),
     "notificationOperation": ("testNotificationOperation", "otherNotificationOperation"),
     "notificationValue": ("testNotificationValue", "otherNotificationValue"),
     "notificationReader": ("testNotificationReader", "otherNotificationReader"),

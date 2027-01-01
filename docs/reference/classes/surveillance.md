@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`Monitor`](#monitor) · [`DomicileMonitor`](#domicilemonitor) · [`EventMonitor`](#eventmonitor) · [`HomeAutomationDeviceMonitor`](#homeautomationdevicemonitor) · [`ModMonitor`](#modmonitor) · [`NetworkMonitor`](#networkmonitor) · [`PlaceMonitor`](#placemonitor) · [`ProcessMonitor`](#processmonitor) · [`ProgrammedTaskMonitor`](#programmedtaskmonitor) · [`ProtocolMonitor`](#protocolmonitor) · [`ScenarioMonitor`](#scenariomonitor) · [`SystemMonitor`](#systemmonitor) · [`UserMonitor`](#usermonitor) · [`ApplicationMonitor`](#applicationmonitor)
+Classes de cette page : [`Monitor`](#monitor) · [`DomicileMonitor`](#domicilemonitor) · [`EventMonitor`](#eventmonitor) · [`HomeAutomationDeviceMonitor`](#homeautomationdevicemonitor) · [`MeasureMonitor`](#measuremonitor) · [`ModMonitor`](#modmonitor) · [`NetworkMonitor`](#networkmonitor) · [`PlaceMonitor`](#placemonitor) · [`ProcessMonitor`](#processmonitor) · [`ProgrammedTaskMonitor`](#programmedtaskmonitor) · [`ProtocolMonitor`](#protocolmonitor) · [`ScenarioMonitor`](#scenariomonitor) · [`SystemMonitor`](#systemmonitor) · [`UserMonitor`](#usermonitor) · [`ApplicationMonitor`](#applicationmonitor)
 
 ## Monitor
 
@@ -824,6 +824,88 @@ create the event of a request which is not confirmed, and emit it
 Renvoie : bool
 
 **Méthodes de ses mères réécrites par cette classe** : `run_checks`, `execute_check`, `get_event_classes`, `get_event_text`, `update`, `to_dict`, `from_dict`
+
+## MeasureMonitor
+
+Fichier : [`classes/monitors/measureMonitor.py`](../../../classes/monitors/measureMonitor.py) · Hérite de : `Monitor`
+
+```text
+class which looks at the sensors regularly and gives their measures to the history
+
+    the sensors, but also the plugs, the thermostats...: all the devices which measure something, see PlaceTool.is_measuring_device
+    a device which does not answer anymore is not recorded: its curve has a hole, never an old value
+
+    example:
+    monitor = MeasureMonitor(monitorName="measures", readOnly=False)
+    monitor.set_device_manager(deviceManager)
+    monitor.set_history_manager(MeasureHistoryManager.create_computer_manager(historyDirectory))
+    monitor.start()
+
+    at the end of the program, for write the last measures:
+        monitor.stop()
+```
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `deviceManager` | non | manager of the sensors, see set\_device\_manager (HomeAutomationDeviceManager (None: nothing is recorded)) |
+| `historyManager` | non | manager which keeps the measures, see set\_history\_manager (MeasureHistoryManager (None: nothing is recorded)) |
+| `monitorSensorCount` | non | number of devices which gave a measure at the last check (int) |
+| `monitorMeasureCount` | non | number of measures recorded at the last check (int) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `set_device_manager`
+
+```python
+set_device_manager(deviceManager: HomeAutomationDeviceManager)
+```
+
+```text
+give the manager of the sensors, the monitor only reads them
+```
+
+Renvoie : bool (False if the monitor is locked, or if the value is not a manager)
+
+#### `set_history_manager`
+
+```python
+set_history_manager(historyManager: MeasureHistoryManager)
+```
+
+```text
+give the manager which keeps the measures
+```
+
+Renvoie : bool (False if the monitor is locked, or if the value is not a manager)
+
+#### `is_recorded`
+
+```python
+is_recorded(device: HomeAutomationDevice, measureType: str)
+```
+
+```text
+know if a measure must be recorded, written again by a mod for ignore a device or a type of measure
+```
+
+Renvoie : bool
+
+#### `record_sensor`
+
+```python
+record_sensor(sensor: HomeAutomationDevice, device: HomeAutomationDevice)
+```
+
+```text
+method used by execute_check for record the measures of a device, or of a part of a MultiDevice
+(device: the real device, a part without place or without name uses its ones)
+```
+
+Renvoie : tuple (number of recorded measures, False if one of them was refused)
+
+**Méthodes de ses mères réécrites par cette classe** : `stop`, `execute_check`, `get_event_classes`
 
 ## ModMonitor
 

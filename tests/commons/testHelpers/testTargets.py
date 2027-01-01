@@ -38,6 +38,7 @@ from classes.mods.mod import Mod
 from classes.mods.modManager import ModManager
 from classes.monitors.applicationMonitor import ApplicationMonitor
 from classes.monitors.domicileMonitor import DomicileMonitor
+from classes.monitors.measureMonitor import MeasureMonitor
 from classes.monitors.placeMonitor import PlaceMonitor
 from classes.monitors.eventMonitor import EventMonitor
 from classes.monitors.homeAutomationDeviceMonitor import HomeAutomationDeviceMonitor
@@ -56,6 +57,8 @@ from classes.networks.networkClient import NetworkClient
 from classes.networks.networkServer import NetworkServer
 from classes.networks.hosts.sennaHost import SennaHost
 from classes.networks.serverClient import ServerClient
+from classes.measureHistories.measureHistory import MeasureHistory
+from classes.measureHistories.measureHistoryManager import MeasureHistoryManager
 from classes.notifications.notification import Notification
 from classes.notifications.notificationManager import NotificationManager
 from classes.scenarios.scenario import Scenario
@@ -592,6 +595,55 @@ class ProgrammedTaskManagerTarget(MainClassTarget):
         manager = ProgrammedTaskManager(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, programmedTasksFilePath="compte-secret", logFilePath="valeur-secrete")
         manager._programmedTasks = {"jeton-secret": DailyProgrammedTask(programmedTaskName="jeton-secret", programmedTaskActionParameters={"account": "compte-secret"})}
         yield manager
+
+
+class MeasureHistoryTarget(MainClassTarget):
+    """
+        target: the history of a measure
+    """
+    targetClass = MeasureHistory
+    setTargetMethods = ["set_target_from_instance", "set_target_from_measure_history"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetMeasureHistoryType": "measureHistoryType",
+        "targetMeasureHistoryPointsCount": "measureHistoryPointsCount",
+        "targetMeasureHistoryUnit": "measureHistoryUnit",
+        "targetMeasureHistorySourceId": "measureHistorySourceId",
+        "targetMeasureHistorySourceName": "measureHistorySourceName",
+        "targetMeasureHistoryPlaceId": "measureHistoryPlaceId"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetMeasureHistoryType": "",
+        "targetMeasureHistoryPointsCount": 0,
+        "targetMeasureHistoryUnit": "",
+        "targetMeasureHistorySourceId": "",
+        "targetMeasureHistorySourceName": "",
+        "targetMeasureHistoryPlaceId": ""
+    }
+    corruptedAttributes = ["_id", "_measureHistoryType", "_measureHistoryPoints"]
+
+    def build_source(self):
+        points = [{"time": 300, "value": 20.5, "minimum": 20, "maximum": 21}, {"time": 600, "value": 21, "minimum": 21, "maximum": 21}]
+
+        return MeasureHistory(**SOURCE_VALUES, measureHistoryType="temperature", measureHistoryUnit="\u00b0C", measureHistorySourceId="sensorId", measureHistorySourceName="sensor", measureHistoryPlaceId="kitchenId", measureHistoryPoints=points)
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), Scenario(id=666), Event(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        manager = MeasureHistoryManager.create_computer_manager(directory)
+
+        try:
+            assert manager.record_measure("sensorId", "temperature", 20.5, "", "kitchenId", "sensor") == True
+            awaitedValues = {"targetMeasureHistoryType": "temperature", "targetMeasureHistoryUnit": "\u00b0C", "targetMeasureHistorySourceId": "sensorId", "targetMeasureHistorySourceName": "sensor", "targetMeasureHistoryPlaceId": "kitchenId"}
+            yield "history without its points", manager.get_histories()[0], {**awaitedValues, "targetMeasureHistoryPointsCount": 0}
+            yield "history of a sensor", manager.get_history("sensorId", "temperature"), {**awaitedValues, "targetMeasureHistoryPlaceId": "", "targetMeasureHistoryPointsCount": 1}
+        finally:
+            assert manager.close() == True
+
+    def get_secret_sources(self, directory: str):
+        yield MeasureHistory(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, measureHistoryType="temperature")
 
 
 """scenario"""
@@ -1637,6 +1689,32 @@ class PlaceMonitorTarget(MonitorTarget):
         yield monitor
 
         yield from MonitorTarget.get_secret_sources(self, directory)
+
+
+class MeasureMonitorTarget(MonitorTarget):
+    """
+        target: a monitor which records the measures of the sensors
+    """
+    targetClass = MeasureMonitor
+    targetAttributes = {
+        **MonitorTarget.targetAttributes,
+        "targetMonitorSensorCount": "monitorSensorCount",
+        "targetMonitorMeasureCount": "monitorMeasureCount"
+    }
+    defaultValues = {
+        **MonitorTarget.defaultValues,
+        "targetMonitorSensorCount": 0,
+        "targetMonitorMeasureCount": 0
+    }
+
+    def build_source(self):
+        monitor = MonitorTarget.build_source(self)
+
+        # result of a check: two sensors, three measures
+        monitor._sensorCount = 2
+        monitor._measureCount = 3
+
+        return monitor
 
 
 class UserMonitorTarget(MonitorTarget):

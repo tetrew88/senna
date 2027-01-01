@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`GraphicElement`](#graphicelement) · [`GraphicTheme`](#graphictheme) · [`GraphicContainer`](#graphiccontainer) · [`GraphicDisplay`](#graphicdisplay) · [`GraphicInput`](#graphicinput) · [`GraphicPart`](#graphicpart) · [`QtTool`](#qttool) · [`TouchTool`](#touchtool) · [`ArcPart`](#arcpart) · [`BackgroundPart`](#backgroundpart) · [`Banner`](#banner) · [`Button`](#button) · [`Card`](#card) · [`ChoiceInput`](#choiceinput) · [`CirclePart`](#circlepart) · [`ColorPicker`](#colorpicker) · [`ColorWheelPart`](#colorwheelpart) · [`Gauge`](#gauge) · [`GraphicWindow`](#graphicwindow) · [`HomeAutomationDeviceValueEditor`](#homeautomationdevicevalueeditor) · [`Label`](#label) · [`SideBar`](#sidebar) · [`SideBarHandle`](#sidebarhandle) · [`Slider`](#slider) · [`StatusLight`](#statuslight) · [`TextInput`](#textinput) · [`TextPart`](#textpart) · [`AlertBanner`](#alertbanner) · [`ApplicationWidget`](#applicationwidget) · [`BarGauge`](#bargauge) · [`BorderPart`](#borderpart) · [`ColorLinePart`](#colorlinepart) · [`ElementGrid`](#elementgrid) · [`IconButton`](#iconbutton) · [`IconPart`](#iconpart) · [`LightPart`](#lightpart) · [`MultipleChoiceInput`](#multiplechoiceinput) · [`NumberInput`](#numberinput) · [`PagedWindow`](#pagedwindow) · [`PasswordInput`](#passwordinput) · [`RoundGauge`](#roundgauge) · [`ShadowPart`](#shadowpart) · [`SwitchButton`](#switchbutton) · [`HomeAutomationDeviceEditor`](#homeautomationdeviceeditor) · [`ScenarioActionsEditor`](#scenarioactionseditor)
+Classes de cette page : [`GraphicElement`](#graphicelement) · [`GraphicTheme`](#graphictheme) · [`GraphicContainer`](#graphiccontainer) · [`GraphicDisplay`](#graphicdisplay) · [`GraphicInput`](#graphicinput) · [`GraphicPart`](#graphicpart) · [`QtTool`](#qttool) · [`TouchTool`](#touchtool) · [`ArcPart`](#arcpart) · [`BackgroundPart`](#backgroundpart) · [`Banner`](#banner) · [`Button`](#button) · [`Card`](#card) · [`ChoiceInput`](#choiceinput) · [`CirclePart`](#circlepart) · [`ColorPicker`](#colorpicker) · [`ColorWheelPart`](#colorwheelpart) · [`Curve`](#curve) · [`CurvePart`](#curvepart) · [`Gauge`](#gauge) · [`GraphicWindow`](#graphicwindow) · [`HomeAutomationDeviceValueEditor`](#homeautomationdevicevalueeditor) · [`Label`](#label) · [`SideBar`](#sidebar) · [`SideBarHandle`](#sidebarhandle) · [`Slider`](#slider) · [`StatusLight`](#statuslight) · [`TextInput`](#textinput) · [`TextPart`](#textpart) · [`AlertBanner`](#alertbanner) · [`ApplicationWidget`](#applicationwidget) · [`BarGauge`](#bargauge) · [`BorderPart`](#borderpart) · [`ColorLinePart`](#colorlinepart) · [`ElementGrid`](#elementgrid) · [`IconButton`](#iconbutton) · [`IconPart`](#iconpart) · [`LightPart`](#lightpart) · [`MultipleChoiceInput`](#multiplechoiceinput) · [`NumberInput`](#numberinput) · [`PagedWindow`](#pagedwindow) · [`PasswordInput`](#passwordinput) · [`RoundGauge`](#roundgauge) · [`ShadowPart`](#shadowpart) · [`SwitchButton`](#switchbutton) · [`HomeAutomationDeviceEditor`](#homeautomationdeviceeditor) · [`MeasureHistoryCard`](#measurehistorycard) · [`ScenarioActionsEditor`](#scenarioactionseditor)
 
 ## GraphicElement
 
@@ -1912,6 +1912,18 @@ draw a line which goes through several points: [(x, y), (x, y)...]
 
 Renvoie : bool
 
+#### `draw_polygon` *(statique)*
+
+```python
+draw_polygon(painter, points: list, color: str, opacity=100)
+```
+
+```text
+fill the area between several points: [(x, y), (x, y)...]
+```
+
+Renvoie : bool
+
 #### `draw_circle` *(statique)*
 
 ```python
@@ -2636,6 +2648,355 @@ method used by draw_part for draw the wheel in its picture
 Renvoie : None
 
 **Méthodes de ses mères réécrites par cette classe** : `draw_part`
+
+## Curve
+
+Fichier : [`classes/graphics/elements/inputs/curve.py`](../../../classes/graphics/elements/inputs/curve.py) · Hérite de : `GraphicInput`
+
+```text
+curve of a measure: the time from left to right, the values from bottom to top
+
+    the finger on the curve shows the value of a moment, the changeMethod receives its time (number of seconds since 1970, in UTC)
+    a period without measure is a hole in the curve: the curve never invents a value
+    the pale area behind the line goes from the smallest to the biggest measure of each point
+    inputText is shown in the middle when there is no point
+    the hours and the dates are in the local time of the computer
+
+    example of use:
+        curve = Curve(elementName="temperature", elementColumns=3, readOnly=False)
+        curve.show_history(manager.get_history(sensor.uuid, MEASURE_SENSOR_TEMPERATURE))
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `curvePoints: list = None`
+- `curveStart: float = 0`
+- `curveEnd: float = 0`
+- `curvePointDuration: int = 300`
+- `curveUnit: str = ''`
+- `curveColor: str = 'accent'`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `curvePoints` | oui | points of the curve, the oldest first, see MeasureHistory (list) |
+| `curveStart` | oui | beginning of the period, number of seconds since 1970 in UTC (0: the first point) (float) |
+| `curveEnd` | oui | end of the period, number of seconds since 1970 in UTC (0: the last point) (float) |
+| `curvePointDuration` | oui | duration of each point, in seconds: a longer time between two points is a hole (int) |
+| `curveUnit` | oui | unit written after the values: "°C", "%"... (str) |
+| `curveColor` | oui | color of the line: name of a color of the theme, or #rrggbb (str) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_value_step` *(statique)*
+
+```python
+get_value_step(minimum, maximum)
+```
+
+```text
+choose the distance between two horizontal lines: 1, 2 or 5, or these numbers multiplied or divided by 10, 100...
+```
+
+Renvoie : float
+
+#### `get_value_marks` *(statique)*
+
+```python
+get_value_marks(minimum, maximum)
+```
+
+```text
+get the values written on the left of the curve: the first one is under the minimum, the last one over the maximum
+```
+
+Renvoie : list of (value, text) (from 2 to CURVE\_MAX\_LINES values)
+
+#### `get_date_marks` *(statique)*
+
+```python
+get_date_marks(startTime, endTime)
+```
+
+```text
+get the hours or the dates written under the curve, in the local time: round hours, days or months
+```
+
+Renvoie : list of (time, text) (\[\] if the period is not a real one)
+
+#### `get_days_dates` *(statique)*
+
+```python
+get_days_dates(startDate: datetime, endDate: datetime, steps: list)
+```
+
+```text
+method used by get_date_marks for get the round hours or the days of a period, counted from the midnight of the first day
+(steps: durations proposed between two dates, the first one with which there are not too many dates is used)
+```
+
+Renvoie : list(datetime)
+
+#### `get_months_dates` *(statique)*
+
+```python
+get_months_dates(startDate: datetime, endDate: datetime)
+```
+
+```text
+method used by get_date_marks for get the first days of the months of a long period
+```
+
+Renvoie : list(datetime)
+
+#### `get_number_text` *(statique)*
+
+```python
+get_number_text(value)
+```
+
+```text
+write a measure for the user: 2 decimals maximum, without useless zero
+```
+
+Renvoie : str
+
+#### `show_history`
+
+```python
+show_history(history: MeasureHistory, startTime=0, endTime=0)
+```
+
+```text
+show a history in place of the old one, the moment chosen by the user stays chosen if it is still in the period
+```
+
+Renvoie : bool (False if the class is locked or if a value is not conform)
+
+#### `get_period`
+
+```python
+get_period()
+```
+
+```text
+get the period shown: the one chosen by the program, or the one of the points
+```
+
+Renvoie : tuple (beginning, end) (None if there is nothing to show)
+
+#### `get_visible_points`
+
+```python
+get_visible_points()
+```
+
+```text
+get the points which are in the period shown
+```
+
+Renvoie : list(dict)
+
+#### `get_point_time`
+
+```python
+get_point_time(point: dict)
+```
+
+```text
+get the moment where a point is drawn: the middle of its duration, never after the end of the period
+```
+
+Renvoie : int or float
+
+#### `get_chosen_point`
+
+```python
+get_chosen_point()
+```
+
+```text
+get the point chosen with the finger
+```
+
+Renvoie : dict (None if nothing is chosen)
+
+#### `choose_time`
+
+```python
+choose_time(chosenTime)
+```
+
+```text
+choose the point which contains a moment, or the nearest one if the moment is in a hole
+```
+
+Renvoie : bool (False if the class is locked or if there is no point)
+
+#### `get_point_text`
+
+```python
+get_point_text(point: dict)
+```
+
+```text
+get the text of a point: its value, its limits if they are different, and its date
+```
+
+Renvoie : str
+
+#### `get_curve_area`
+
+```python
+get_curve_area(width, height, marks: list)
+```
+
+```text
+get the place of the curve: the values are on its left, the dates under it, and the chosen point over it
+```
+
+Renvoie : tuple
+
+#### `get_value_text`
+
+```python
+get_value_text(text: str)
+```
+
+```text
+add the unit to a value written on the left of the curve
+```
+
+Renvoie : str
+
+#### `get_text_width`
+
+```python
+get_text_width(text: str)
+```
+
+```text
+get the place taken by a small text
+```
+
+Renvoie : int or float
+
+#### `get_place`
+
+```python
+get_place(area: tuple, limits: tuple, pointTime, value)
+```
+
+```text
+calculate the place of a value in the area of the curve
+```
+
+Renvoie : list (\[x, y\], in percentage of the area)
+
+#### `place_value_marks`
+
+```python
+place_value_marks(area: tuple, marks: list)
+```
+
+```text
+place the horizontal lines and their values, a small curve has fewer of them
+```
+
+Renvoie : None
+
+#### `place_date_marks`
+
+```python
+place_date_marks(area: tuple, elementWidth)
+```
+
+```text
+place the dates under the curve: a date which has no place is not written
+```
+
+Renvoie : None
+
+#### `place_curve`
+
+```python
+place_curve(area: tuple, limits: tuple, points: list)
+```
+
+```text
+give the lines to the curve: a new line begins after each hole
+```
+
+Renvoie : None
+
+#### `place_chosen_point`
+
+```python
+place_chosen_point(area: tuple, limits: tuple, elementWidth)
+```
+
+```text
+place the vertical line, the circle and the text of the chosen point, its text stays in the element
+```
+
+Renvoie : None
+
+#### `choose_point`
+
+```python
+choose_point(point: tuple)
+```
+
+```text
+choose the point of the curve which is under the finger
+```
+
+Renvoie : None
+
+**Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `get_change_value`, `receive_change`, `on_press`, `on_drag`, `on_release`, `on_tap`, `update`, `to_dict`, `from_dict`
+
+## CurvePart
+
+Fichier : [`classes/graphics/elements/parts/curvePart.py`](../../../classes/graphics/elements/parts/curvePart.py) · Hérite de : `GraphicPart`
+
+```text
+part which draws the lines of a curve, and pale areas behind them:
+
+    the points are in percentage of the area: [0, 0] is the left top corner, [100, 100] the right bottom one
+    a line with only one point is a small circle
+
+    example: two lines separated by a hole
+        self.add_part("curve", "CurvePart", partLines=[[[0, 50], [20, 40]], [[60, 30], [100, 80]]], partColor="accent")
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `partLines: list = None`
+- `partAreas: list = None`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `partLines` | oui | lines, each one is a list of \[x, y\] in percentage of the area (list) |
+| `partAreas` | oui | areas filled behind the lines, each one is the list of its corners (list) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_places`
+
+```python
+get_places(line: list)
+```
+
+```text
+calculate the places of the points of a line in the element
+```
+
+Renvoie : list of (x, y), in pixels
+
+**Méthodes de ses mères réécrites par cette classe** : `draw_part`, `update`, `to_dict`, `from_dict`
 
 ## Gauge
 
@@ -4501,6 +4862,287 @@ method called by the button which shows all the settings
 Renvoie : None
 
 **Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
+
+## MeasureHistoryCard
+
+Fichier : [`classes/graphics/elements/containers/measureHistoryCard.py`](../../../classes/graphics/elements/containers/measureHistoryCard.py) · Hérite de : `ElementGrid`
+
+```text
+card which shows the past of a sensor or of a room: the curve of a measure, its last value, its minimum, its average and its maximum:
+
+    the user chooses the measure (temperature, humidity...) and the period, and touches the curve for read the value of a moment
+
+    example of use:
+        card = MeasureHistoryCard(elementName="history", elementColumns=2, readOnly=False)
+        card.set_history_manager(historyManager)
+        card.set_place_method(window.place_elements)
+        window.add_element(card)
+        card.show_place(room.placeId, room.placeName)
+
+    while it is shown, the card reads the new measures by itself
+    the card knows nothing of the home automation: a source can be a sensor, but also a program
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_text` *(statique)*
+
+```python
+get_text(name: str, *values)
+```
+
+```text
+get a text shown to the user, a daughter can write it again (example: other language)
+(values: put in place of the {} of the text)
+```
+
+Renvoie : str
+
+#### `get_measure_text` *(statique)*
+
+```python
+get_measure_text(measureType: str)
+```
+
+```text
+get the name of a measure for the user, a daughter can write it again: a type unknown by the core is shown as it is
+```
+
+Renvoie : str
+
+#### `get_periods` *(statique)*
+
+```python
+get_periods()
+```
+
+```text
+get the periods proposed to the user, a daughter can write it again
+```
+
+Renvoie : list of {"value": duration in seconds, "name": text}
+
+#### `set_history_manager`
+
+```python
+set_history_manager(historyManager: MeasureHistoryManager)
+```
+
+```text
+choose the history read by the card
+```
+
+Renvoie : bool (False if the value is not a MeasureHistoryManager)
+
+#### `set_place_method`
+
+```python
+set_place_method(placeMethod)
+```
+
+```text
+choose the method called when the card needs more or fewer rows: the window must place its elements again
+(example: place_elements of GraphicWindow)
+```
+
+Renvoie : bool (False if the value is not a method)
+
+#### `show_source`
+
+```python
+show_source(sourceId: str, name: str = '')
+```
+
+```text
+show the history of a source (example: uuid of a sensor), any thread can do it
+(name: written in the title)
+```
+
+Renvoie : bool (False if the class is locked or if a value is not conform)
+
+#### `show_place`
+
+```python
+show_place(placeId: str, name: str = '')
+```
+
+```text
+show the history of a room or of an exterior, calculated from its sensors, any thread can do it
+(name: written in the title)
+```
+
+Renvoie : bool (False if the class is locked or if a value is not conform)
+
+#### `show_history`
+
+```python
+show_history(sourceId: str, placeId: str, name: str)
+```
+
+```text
+method used by show_source and show_place for choose what is shown: the measure and the period chosen by the user stay chosen
+```
+
+Renvoie : bool (False if the class is locked or if a value is not conform)
+
+#### `get_measures`
+
+```python
+get_measures()
+```
+
+```text
+get the measures of the source or of the place: the ones known by the core first, in the order of their texts
+```
+
+Renvoie : list(str)
+
+#### `get_measure_type`
+
+```python
+get_measure_type()
+```
+
+```text
+get the measure shown: the one chosen by the user, or the first one
+```
+
+Renvoie : str ("" if nothing was measured)
+
+#### `get_period`
+
+```python
+get_period()
+```
+
+```text
+get the duration of the period shown: the one chosen by the user, or the first one
+```
+
+Renvoie : int (in seconds)
+
+#### `read_history`
+
+```python
+read_history(measureType: str, endTime, duration)
+```
+
+```text
+read a period in the history
+```
+
+Renvoie : MeasureHistory (None if it can not be read)
+
+#### `choose_measure`
+
+```python
+choose_measure(measureType: str)
+```
+
+```text
+show another measure, called when the user touches its name
+```
+
+Renvoie : bool (False if the class is locked or if the measure is unknown)
+
+#### `choose_period`
+
+```python
+choose_period(period: int)
+```
+
+```text
+show another period, called when the user touches its name
+(period: duration in seconds, one of get_periods)
+```
+
+Renvoie : bool (False if the class is locked or if the period is not proposed)
+
+#### `refresh_if_needed`
+
+```python
+refresh_if_needed()
+```
+
+```text
+method called by the timer: a hidden card reads nothing, and a long period, which moves slowly, is not read each time
+```
+
+Renvoie : None
+
+#### `refresh`
+
+```python
+refresh()
+```
+
+```text
+read the history and show it: the elements which already exist are kept, any thread can do it
+```
+
+Renvoie : bool (False if the class is locked)
+
+#### `show_elements`
+
+```python
+show_elements()
+```
+
+```text
+method used by refresh for put the title, the choices, the curve and the values in the card
+```
+
+Renvoie : None
+
+#### `get_choices`
+
+```python
+get_choices(oldElements: dict, name: str, choices: list, chosenValue, method)
+```
+
+```text
+get a list of choices: the old one is used again if it exists
+```
+
+Renvoie : ChoiceInput
+
+#### `get_curve`
+
+```python
+get_curve(oldElements: dict, history: MeasureHistory, measures: list, endTime, period)
+```
+
+```text
+get the curve: the old one is used again if it exists, without measure it explains why
+```
+
+Renvoie : Curve
+
+#### `get_values_texts`
+
+```python
+get_values_texts(history: MeasureHistory, measureType: str, endTime, period)
+```
+
+```text
+get the last value, the minimum, the average and the maximum of the period
+```
+
+Renvoie : dict ({name: text})
+
+#### `get_label`
+
+```python
+get_label(oldElements: dict, name: str, text: str)
+```
+
+```text
+get a line of text: the old one is used again if it exists
+```
+
+Renvoie : Label
+
+**Méthodes de ses mères réécrites par cette classe** : `create_widget`, `remove_widget`, `get_columns_count`
 
 ## ScenarioActionsEditor
 

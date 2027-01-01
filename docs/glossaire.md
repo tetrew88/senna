@@ -22,6 +22,7 @@
 | **Event** | un objet qui décrit quelque chose qui vient d'arriver |
 | **Erreur** | un event qui décrit un échec |
 | **Hériter** | être la classe fille d'une autre classe |
+| **Historique** | les mesures passées d'un capteur ou d'une pièce, montrées en courbe |
 | **Journal** (log) | un fichier où un programme écrit ce qu'il fait |
 | **Méthode statique** | une méthode que l'on appelle sur la classe, sans créer d'objet : `FileTool.read_file(...)` |
 | **Mod** | une modification ou un ajout fait par un utilisateur, qui travaille à l'intérieur d'un programme de senna |

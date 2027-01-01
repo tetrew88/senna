@@ -53,6 +53,7 @@ Les pages se lisent dans cet ordre, mais chacune peut se lire seule.
 20. [Les appareils](core/appareils.md) : prise, volet, serrure, thermostat, vanne, sirène, et la température voulue d'une pièce
 21. [Modifier un appareil](core/modifier-un-appareil.md) : `HomeAutomationDeviceEditor`, tous les réglages d'un appareil
 22. [Modifier les actions d'un scénario](core/modifier-un-scenario.md) : `ScenarioActionsEditor`
+23. [Historique des mesures](core/historique.md) : `MeasureHistoryManager`, `MeasureMonitor`, `MeasureHistoryCard`, `Curve`
 
 ## Aller plus loin
 

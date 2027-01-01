@@ -454,6 +454,7 @@ class QtTool(Tool):
                         draw_light: method used for draw a light in the center of an area, it disappears softly before the borders (return: bool)
                         draw_text: method used for draw a text on one line, in the middle of the height of an area: a too long text ends with "..." (return: bool)
                         draw_line: method used for draw a line which goes through several points: [(x, y), (x, y)...] (return: bool)
+                        draw_polygon: method used for fill the area between several points: [(x, y), (x, y)...] (return: bool)
                         draw_circle: method used for draw a full circle (return: bool)
                         draw_color_wheel: method used for draw a circle with all the colors: pure on the border, white in the center (return: bool)
                         draw_arc: method used for draw the line of a round gauge, open at the bottom (return: bool)
@@ -1855,6 +1856,28 @@ class QtTool(Tool):
                 painter.setBrush(Qt.BrushStyle.NoBrush)
                 painter.setPen(QPen(lineColor, width, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
                 painter.drawPolyline(QPolygonF([QPointF(*point) for point in points]))
+                painter.restore()
+                success = True
+
+        return success
+
+    @staticmethod
+    def draw_polygon(painter, points: list, color: str, opacity=100):
+        """
+            method used for fill the area between several points: [(x, y), (x, y)...]
+
+                return:
+                    bool
+        """
+        success = False
+        areaColor = QtTool.get_color(color, opacity)
+
+        if QtTool.check_painter_conformity(painter) and areaColor is not None:
+            if QtTool.check_attribute_type_conformity(points, (list, tuple)) and len(points) >= 3 and all(TouchTool.check_point_conformity(point) for point in points):
+                painter.save()
+                painter.setPen(Qt.PenStyle.NoPen)
+                painter.setBrush(areaColor)
+                painter.drawPolygon(QPolygonF([QPointF(*point) for point in points]))
                 painter.restore()
                 success = True
 

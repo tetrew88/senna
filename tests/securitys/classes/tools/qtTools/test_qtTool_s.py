@@ -41,6 +41,7 @@ class Test_qtTool_s(GraphicTests, CommonToolTests_s, unittest.TestCase):
                 assert QtTool.draw_light(painter, area, "#ffffff", opacity=badValue) == False
                 assert QtTool.draw_text(painter, area, "a", "#ffffff", size=badValue) == False
                 assert QtTool.draw_line(painter, badValue, "#ffffff") == False
+                assert QtTool.draw_polygon(painter, badValue, "#ffffff") == False
                 assert QtTool.draw_circle(painter, badValue, 5, "#ffffff") == False
                 assert QtTool.draw_arc(painter, area, "#ffffff", percentage=badValue) == False
                 assert QtTool.draw_picture(painter, area, badValue) == False

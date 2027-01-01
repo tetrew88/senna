@@ -111,6 +111,7 @@ senna/
 │   ├── mainClass.py           la mère de toutes les classes
 │   ├── applications/          Application
 │   ├── events/                les events, et les erreurs dans events/errors/
+│   ├── measureHistories/      MeasureHistory, MeasureHistoryManager
 │   ├── messages/              Message
 │   ├── mods/                  Mod, ModManager
 │   ├── monitors/              les moniteurs

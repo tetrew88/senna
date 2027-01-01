@@ -50,6 +50,7 @@ class Test_qtTool_u(GraphicTests, CommonClassTests_u, unittest.TestCase):
                 draw_shadow and draw_light
                 draw_text
                 draw_line and draw_circle
+                draw_polygon
                 draw_color_wheel
                 draw_arc
                 keep touch
@@ -498,6 +499,19 @@ class Test_qtTool_u(GraphicTests, CommonClassTests_u, unittest.TestCase):
             assert QtTool.draw_circle(painter, (0, 0), 5, "blue") == False
 
         self.draw_in_picture(draw_bad)
+
+    def test_draw_polygon(self):
+        image = self.draw_in_picture(lambda painter, width, height: QtTool.draw_polygon(painter, [(0, 0), (100, 0), (0, 100)], "#00ff00"))
+        assert image.pixelColor(20, 20).name() == "#00ff00"
+        assert image.pixelColor(80, 80).alpha() == 0
+
+        def draw_bad(painter, width, height):
+            for points in ([(0, 0), (1, 1)], None, [(0, 0), (1, 1), "b"], "abc"):
+                assert QtTool.draw_polygon(painter, points, "#00ff00") == False
+            assert QtTool.draw_polygon(painter, [(0, 0), (1, 1), (0, 1)], "green") == False
+
+        self.draw_in_picture(draw_bad)
+        assert QtTool.draw_polygon(None, [(0, 0), (1, 1), (0, 1)], "#00ff00") == False
 
     def test_draw_color_wheel(self):
         image = self.draw_in_picture(lambda painter, width, height: QtTool.draw_color_wheel(painter, (50, 50), 50))

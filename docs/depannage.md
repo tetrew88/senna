@@ -84,6 +84,15 @@ class MyClient(NetworkClient):
 | Un téléphone ne trouve pas l'adresse | lance avec `--house`, et autorise Python dans le pare-feu, pour le réseau privé |
 | « Cette appli n'a pas de fenêtre, ou elle s'est arrêtée » | regarde son `data/application.log` |
 
+## Historique des mesures
+
+| Problème | Explication |
+| --- | --- |
+| La courbe a un trou | le capteur ne répondait pas, ou le programme était arrêté |
+| Le dernier quart d'heure manque après une coupure de courant | c'est normal : voir [pourquoi](core/historique.md#protéger-la-carte-mémoire-du-raspberry) |
+| « L'historique ne peut pas être lu » | `measures.db` est abîmé, ou son dossier est interdit. Mets le fichier de côté et relance : un nouveau est créé |
+| La courbe est au mauvais moment | l'heure de la machine était fausse. Un Raspberry sans internet au démarrage peut se tromper d'heure |
+
 ## Système
 
 | Problème | Explication |
