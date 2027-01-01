@@ -1,4 +1,6 @@
 """core imports"""
+from globalValues import USER_RIGHT_CONTROL_DEVICES
+from globalValues import USER_RIGHT_CONTROL_LIGHTS
 from globalValues import HOME_AUTOMATION_ROLE_LIGHTING
 from globalValues import HOME_AUTOMATION_VALUE_BRIGHTNESS
 from globalValues import MAX_LIGHT_BRIGHTNESS
@@ -129,6 +131,9 @@ class LightController(OnOffControllableDevice):
                     __init_from_json__: method used for initialize the class from json value, written in MainClass (return: LightController)
                     __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: LightController)
 
+                right methods:
+                    get_control_right: method used for get the right that a user needs for give an order to the device: the one of the lights, except if its role needs another one (return: str (see USER_RIGHTS in globalValues))
+
                 brightness methods:
                     has_brightness: method used for know if the brightness of the light can be changed (return: bool)
                     get_brightness: method used for get the last brightness given by the light, in % (return: int or float (None if it is unknown))
@@ -184,6 +189,21 @@ class LightController(OnOffControllableDevice):
         return OnOffControllableDevice.create_basic_values() + [HomeAutomationDeviceNumberValue(homeAutomationDeviceValueKey=HOME_AUTOMATION_VALUE_BRIGHTNESS, homeAutomationDeviceNumberValueUnit="%", homeAutomationDeviceNumberValueMinimum=MIN_LIGHT_BRIGHTNESS, homeAutomationDeviceNumberValueMaximum=MAX_LIGHT_BRIGHTNESS, homeAutomationDeviceValueIsWritable=True, readOnly=False)]
 
     ###methods###
+    """right methods"""
+    def get_control_right(self):
+        """
+            method used for get the right that a user needs for give an order to the device: the one of the lights, except if its role needs another one
+
+                return:
+                    str (see USER_RIGHTS in globalValues)
+        """
+        right = HomeAutomationDevice.get_control_right(self)
+
+        if right == USER_RIGHT_CONTROL_DEVICES:
+            right = USER_RIGHT_CONTROL_LIGHTS
+
+        return right
+
     """brightness methods"""
     def has_brightness(self):
         """

@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 from globalValues import BYTES_ENCODING
 from globalValues import MAX_WEB_SESSIONS
 from globalValues import MAX_WEB_VISITORS
-from globalValues import USER_CATEGORY_SUPER_USER
+from globalValues import USER_RIGHT_USE_APPLICATIONS
 from globalValues import WEB_ACCOUNTS_IN_USE_MARK
 from globalValues import WEB_ACCOUNTS_MARK
 from globalValues import WEB_ANSWER_TIMEOUT
@@ -590,9 +590,10 @@ class WebServer(MainClass):
 
         return success
 
-    def is_visitor_allowed(self, session: str):
+    def is_visitor_allowed(self, session: str, isAction: bool = False):
         """
-            method used for know if a visitor can open the applications: a guest can not, as on the home page
+            method used for know if a visitor can open the applications: a guest can not by default, as on the home page
+            (isAction: the visitor is opening one, a refusal gives an event)
 
                 return:
                     bool
@@ -600,8 +601,10 @@ class WebServer(MainClass):
         isAllowed = self.check_session(session) != ""
 
         if isAllowed and self._userIdentifier is not None:
-            userSession = self._userIdentifier.check_session(session)
-            isAllowed = userSession is not False and userSession.has_category(USER_CATEGORY_SUPER_USER)
+            if isAction:
+                isAllowed = self._userIdentifier.check_right(session, USER_RIGHT_USE_APPLICATIONS)
+            else:
+                isAllowed = self._userIdentifier.is_allowed(session, USER_RIGHT_USE_APPLICATIONS)
 
         return isAllowed
 
@@ -647,7 +650,7 @@ class WebServer(MainClass):
             if self.identify_visitor(connection):
                 if self._homeDirectory != "":
                     self.show_home(connection)
-                elif self.is_visitor_allowed(self._visitorsSessions[connection]):
+                elif self.is_visitor_allowed(self._visitorsSessions[connection], True):
                     self.show_applications(connection)
                 else:
                     self.refuse(connection, "notAllowed")
@@ -1038,7 +1041,7 @@ class WebServer(MainClass):
         application = None
 
         # checked again here: the home page is modified by the mods of the user
-        if self.check_attribute_type_conformity(name, str) and window["application"] is None and self.is_visitor_allowed(self._visitorsSessions.get(connection, "")):
+        if self.check_attribute_type_conformity(name, str) and window["application"] is None and self.is_visitor_allowed(self._visitorsSessions.get(connection, ""), True):
             title, directory = self.get_applications().get(name, ("", ""))
 
             if directory != "":

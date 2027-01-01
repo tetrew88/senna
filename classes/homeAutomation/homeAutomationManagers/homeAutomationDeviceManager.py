@@ -133,6 +133,7 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
 
                 get methods:
                     get_device: method used for get a device: it is the instance used by the manager, it shows the new values as soon as they are known (return: HomeAutomationDevice (None if the device is unknown))
+                    get_control_right: method used for get the right that a user needs for give an order to a device or to a part (return: str ("" if the device is unknown: nobody has this right))
                     get_multi_device: method used for get the device which contains a part (return: MultiDevice (None if no device has this part))
                     get_devices: method used for get all the devices, in the order of the alphabet (return: list(HomeAutomationDevice))
                     get_devices_and_parts: method used for get all the devices and all the parts of the MultiDevice, in the order of the alphabet (return: list(HomeAutomationDevice))
@@ -313,6 +314,25 @@ class HomeAutomationDeviceManager(HomeAutomationManager):
                     device = multiDevice.get_part(deviceUuid)
 
         return device
+
+    def get_control_right(self, deviceUuid: str):
+        """
+            method used for get the right that a user needs for give an order to a device or to a part
+            (the manager does not know the users: the program checks the right, see execute of UserRightManager)
+
+                example:
+                    rights.execute(session, [manager.get_control_right(lamp.uuid)], manager.request_value, lamp.uuid, "on", True)
+
+                return:
+                    str ("" if the device is unknown: nobody has this right)
+        """
+        right = ""
+        device = self.get_device(deviceUuid)
+
+        if device is not None:
+            right = device.get_control_right()
+
+        return right
 
     def get_multi_device(self, partUuid: str):
         """

@@ -18,16 +18,18 @@ classDiagram
     SuperUser <|-- Admin
 ```
 
-| Sur l'accueil | `Invited` (invité) | `SuperUser` (habitant) | `Admin` (administrateur) |
+Ce que chacune peut faire au départ :
+
+| | `Invited` (invité) | `SuperUser` (habitant) | `Admin` (administrateur) |
 | --- | --- | --- | --- |
-| Utiliser les widgets | oui | oui | oui |
-| Changer son mot de passe | oui | oui | oui |
-| Lancer et arrêter les applis | | oui | oui |
-| Choisir les widgets, plein écran | | oui | oui |
-| Ajouter et autoriser une appli ou un mod | | | oui |
-| Ouvrir une appli dans un [navigateur](web.md) | | oui | oui |
-| Changer la couleur, quitter l'accueil | | | oui |
-| Gérer les comptes | | | oui |
+| Utiliser les widgets, changer son mot de passe | oui | oui | oui |
+| Voir les mesures, commander les lampes | oui | oui | oui |
+| Commander le reste de la maison, lancer et modifier les scénarios | | oui | oui |
+| Lancer les applis, aussi dans un [navigateur](web.md), choisir les widgets | | oui | oui |
+| Régler les appareils, changer la couleur, quitter l'accueil | | | oui |
+| Ajouter et autoriser une appli ou un mod, gérer les comptes | | | oui |
+
+Un administrateur peut changer ces droits pour une seule personne. La liste complète et les vérifications sont dans [Autorisations](autorisations.md).
 
 ## Le premier compte
 
@@ -55,9 +57,11 @@ Dans une application avec une fenêtre :
 ```python
 session = self.get_user_session()
 
-if session is not False and session.has_category("SuperUser"):
-    ...   # un habitant ou un administrateur
+if session is not False:
+    print(session.userName)
 ```
+
+Pour savoir ce que cette personne peut faire, utilise `self.is_allowed` et `self.check_right` : voir [Autorisations](autorisations.md#dans-ton-application).
 
 L'application choisit qui vérifie les comptes en réécrivant `create_user_identifier`. Elle renvoie :
 

@@ -1,5 +1,6 @@
 """core imports"""
 from classes.users.user import User
+from classes.users.userRightManager import UserRightManager
 from classes.users.userSession import UserSession
 from classes.mainClass import *
 
@@ -21,7 +22,7 @@ class UserIdentifier(MainClass):
                 session = identifier.login("tetrew", "my long password")
 
                 if session is not False:
-                    session.has_category("SuperUser")
+                    identifier.check_right(session.userSessionToken, USER_RIGHT_OPEN_DOORS)
                     identifier.check_session(session.userSessionToken)
                     identifier.logout(session.userSessionToken)
 
@@ -97,6 +98,12 @@ class UserIdentifier(MainClass):
                     __init_from_json__: method used for initialize the class from json value, written in MainClass (return: UserIdentifier)
                     __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: UserIdentifier)
 
+                rights methods:
+                    get_right_manager: method used for get the class which knows the rights and checks them (return: UserRightManager)
+                    set_right_manager: method used for choose the class which checks the rights (return: bool)
+                    is_allowed: method used for know if the user of a session has a right now, without event: for choose what is shown (return: bool)
+                    check_right: method used when the user of a session does something which needs a right: a refusal gives an event (return: bool)
+
                 methods written again by the daughters:
                     is_available: method used for know if the accounts can be asked now: if not, a refused login does not mean that the password is wrong (return: bool)
                     login: method used for open a session with a name and a password (return: UserSession (with its token, False if the login is refused))
@@ -126,10 +133,63 @@ class UserIdentifier(MainClass):
                                timeToLive=timeToLive,
                                priority=priority
                                )
+
+            # value which only exists in the current program, never saved
+            self._rightManager = None
+
         except Exception as error:
             raise error
 
     ###methods###
+    """rights methods"""
+    def get_right_manager(self):
+        """
+            method used for get the class which knows the rights and checks them
+            (created at the first use, with the rights of the core)
+
+                return:
+                    UserRightManager
+        """
+        if self._rightManager is None:
+            self._rightManager = UserRightManager(managerName="rights", readOnly=False)
+
+        return self._rightManager
+
+    def set_right_manager(self, rightManager: UserRightManager):
+        """
+            method used for choose the class which checks the rights (log, daughter written by the program...)
+
+                return:
+                    bool
+        """
+        success = False
+
+        if self.readOnly == False and self.check_attribute_type_conformity(rightManager, UserRightManager):
+            self._rightManager = rightManager
+            success = True
+
+        return success
+
+    def is_allowed(self, sessionToken: str, rightName: str):
+        """
+            method used for know if the user of a session has a right now, without event: for choose what is shown
+            (the session is asked again to the computer which keeps the accounts: a right which was just removed is refused)
+
+                return:
+                    bool
+        """
+        return self.get_right_manager().is_allowed(self.check_session(sessionToken), rightName)
+
+    def check_right(self, sessionToken: str, rightName: str):
+        """
+            method used when the user of a session does something which needs a right: a refusal gives an event, see on_event of the UserRightManager
+            (the session is asked again to the computer which keeps the accounts: a right which was just removed is refused)
+
+                return:
+                    bool
+        """
+        return self.get_right_manager().check_right(self.check_session(sessionToken), rightName)
+
     """methods written again by the daughters"""
     def is_available(self):
         """

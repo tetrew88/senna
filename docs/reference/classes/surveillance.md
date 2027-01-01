@@ -2580,6 +2580,18 @@ method used by signal_users_changes for signal what changed in one account
 
 Renvoie : None
 
+#### `get_right_state`
+
+```python
+get_right_state(user: User, rightName: str)
+```
+
+```text
+method used by signal_user_changes for know if an administrator changed a right for a person
+```
+
+Renvoie : str (USER\_RIGHT\_ALLOWED, USER\_RIGHT\_REFUSED or USER\_RIGHT\_DEFAULT)
+
 #### `signal_sessions_changes`
 
 ```python
@@ -2608,12 +2620,13 @@ Renvoie : bool (False if a pause is in progress)
 #### `emit_user_event`
 
 ```python
-emit_user_event(eventClass, user: User = None, subEvent: str = '')
+emit_user_event(eventClass, user: User = None, subEvent: str = '', **values)
 ```
 
 ```text
 create an event about a user and emit it
 (user: None if the name is not the one of an account, some people write their password in place of their name)
+(values: attributes which only exist in this event, for example changedUserRightName)
 ```
 
 Renvoie : bool

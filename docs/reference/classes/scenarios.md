@@ -514,6 +514,31 @@ get the names of the attributes which are never written in an event
 
 Renvoie : list(str)
 
+#### `get_needed_rights`
+
+```python
+get_needed_rights(programManagers: dict)
+```
+
+```text
+get the rights that a user needs for write this action in a scenario, or for launch it by hand
+(written again by a daughter or a mod whose action needs a right. A scenario launched by its trigger checks nothing)
+```
+
+Renvoie : list(str) (see USER\_RIGHTS in globalValues, \[\] if no right is needed)
+
+#### `get_launched_scenarios_ids`
+
+```python
+get_launched_scenarios_ids()
+```
+
+```text
+get the scenarios launched by the action: their rights are needed too
+```
+
+Renvoie : list(str) (uuids)
+
 #### `execute`
 
 ```python
@@ -689,7 +714,7 @@ class which describes the launch of another scenario by a scenario
 | --- | --- | --- |
 | `launchScenarioActionScenarioId` | oui | uuid of the scenario to launch, "" if it is not chosen (str) |
 
-**Méthodes de ses mères réécrites par cette classe** : `execute`, `update`, `to_dict`, `from_dict`
+**Méthodes de ses mères réécrites par cette classe** : `get_launched_scenarios_ids`, `execute`, `update`, `to_dict`, `from_dict`
 
 ## NotificationScenarioAction
 
@@ -1141,6 +1166,49 @@ method used by treat_event for know if all the conditions of a scenario are fulf
 ```
 
 Renvoie : bool (True if there is no condition)
+
+#### `get_actions_rights`
+
+```python
+get_actions_rights(actions: list)
+```
+
+```text
+get the rights needed by actions, with the ones of the scenarios that they launch
+```
+
+Renvoie : list(str) (each right only one time)
+
+#### `get_launch_rights`
+
+```python
+get_launch_rights(scenarioUuid: str)
+```
+
+```text
+get the rights that a user needs for launch a scenario by hand: a guest can not open the garage with a scenario
+(the manager does not know the users: the program checks the rights. A trigger launches the scenario without them)
+
+    example:
+        rights.execute(session, manager.get_launch_rights(scenarioUuid), manager.run_scenario, scenarioUuid)
+```
+
+Renvoie : list(str) (\[\] if the scenario is unknown: check\_rights refuses it)
+
+#### `get_writing_rights`
+
+```python
+get_writing_rights(actions: list)
+```
+
+```text
+get the rights that a user needs for write actions in a scenario: nobody can write what he is not allowed to do
+
+    example:
+        rights.execute(session, manager.get_writing_rights([action]), manager.add_action, scenarioUuid, action)
+```
+
+Renvoie : list(str)
 
 #### `run_scenario`
 

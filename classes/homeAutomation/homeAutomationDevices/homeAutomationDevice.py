@@ -5,8 +5,10 @@ from datetime import datetime, timezone
 
 """core imports"""
 from globalValues import HOME_AUTOMATION_ROLES
+from globalValues import HOME_AUTOMATION_ROLES_RIGHTS
 from globalValues import MAX_HOME_AUTOMATION_ADDRESS_LENGTH
 from globalValues import MAX_HOME_AUTOMATION_NAME_LENGTH
+from globalValues import USER_RIGHT_CONTROL_DEVICES
 from classes.mainClass import *
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.homeAutomationDeviceValue import HomeAutomationDeviceValue
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDeviceValues.homeAutomationDeviceBooleanValue import HomeAutomationDeviceBooleanValue
@@ -197,6 +199,7 @@ class HomeAutomationDevice(MainClass):
                 state methods:
                     is_usable: method used for know if an order can be sent to the device: it is active and it answers (return: bool)
                     has_role: method used for know if the device has a role (return: bool)
+                    get_control_right: method used for get the right that a user needs for give an order to the device, chosen by its role (return: str (see USER_RIGHTS in globalValues))
                     get_state_events: method used by HomeAutomationDeviceManager for know which other events describe the change of a content (return: list(str))
                     is_momentary_value: method used by HomeAutomationDeviceManager for know if a value is an action and not a state, a button pressed for example (return: bool)
 
@@ -1010,6 +1013,16 @@ class HomeAutomationDevice(MainClass):
                     bool (False if the role of the device is unknown)
         """
         return self.homeAutomationDeviceRole != "" and self.homeAutomationDeviceRole == role
+
+    def get_control_right(self):
+        """
+            method used for get the right that a user needs for give an order to the device, chosen by its role
+            (written again by the devices whose class is enough: a lock always needs the right to open the doors)
+
+                return:
+                    str (see USER_RIGHTS in globalValues)
+        """
+        return HOME_AUTOMATION_ROLES_RIGHTS.get(self.homeAutomationDeviceRole, USER_RIGHT_CONTROL_DEVICES)
 
     def get_state_events(self, key: str, oldContent, newContent):
         """

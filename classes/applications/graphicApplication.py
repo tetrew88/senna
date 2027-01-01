@@ -10,6 +10,8 @@ from globalValues import BASIC_APPLICATION_VERSION
 from globalValues import GRAPHIC_MODS_FOLDER_NAME
 from globalValues import GRAPHIC_THEME_FILE_NAME
 from globalValues import SENNA_USER_FOLDER_NAME
+from globalValues import USER_CATEGORY_BASIC
+from globalValues import USER_CATEGORY_SUPER_USER
 from classes.applications.application import *
 from classes.graphics.elements.containers.graphicWindow import GraphicWindow
 from classes.graphics.elements.graphicElement import GraphicElement
@@ -17,6 +19,7 @@ from classes.mods.modManager import ModManager
 from classes.tools.fileTools.fileTool import FileTool
 from classes.tools.qtTools.qtTool import QtTool
 from classes.tools.userTools.userTool import UserTool
+from classes.users.userRightManager import UserRightManager
 from classes.users.userSession import UserSession
 
 """basic values"""
@@ -162,7 +165,13 @@ class GraphicApplication(Application):
                     create_user_identifier: method written again by an application which asks a login: the object which checks the accounts (return: UserIdentifier (None: the application does not ask a login))
                     get_user_identifier: method used for get the object which checks the accounts, created the first time (return: UserIdentifier (None: the application does not ask a login))
                     set_user_session_token: method used before run by the program which shows the application to a visitor of the network: the visitor is already connected (return: bool)
-                    get_user_session: method used for get the session of the connected user, with its current category (return: UserSession (False if nobody is connected))
+                    get_user_session: method used for get the session of the connected user, with its current category and rights (return: UserSession (False if nobody is connected))
+
+                rights methods:
+                    get_right_manager: method used for get the class which knows the rights and checks them, with the ones of the mods (return: UserRightManager)
+                    get_right_user: method used for get the person whose rights are checked (return: UserSession (None: nobody has to login here, everything is allowed. False: nobody is connected))
+                    is_allowed: method used for know if the connected user has a right, without event: for choose what is shown (return: bool)
+                    check_right: method used when the connected user does something which needs a right: a refusal gives an event (return: bool)
 
                 tools methods:
                     get_user_theme_path: method used for get the path of the theme chosen by the user for all the applications (return: str)
@@ -173,6 +182,7 @@ class GraphicApplication(Application):
     _userIdentifier = None
     _userSessionToken = ""
     _userIsVisitor = False
+    _rightManager = None
     _modManager = None
     _webWindow = None
 
@@ -525,13 +535,15 @@ class GraphicApplication(Application):
 
     def get_user_session(self):
         """
-            method used for get the session of the connected user, with its current category
+            method used for get the session of the connected user, with its current category and rights
 
                 example:
                     session = self.get_user_session()
 
-                    if session is not False and session.has_category("SuperUser"):
-                        ...
+                    if session is not False:
+                        session.userName
+
+                for know what this user can do, see is_allowed and check_right
 
                 return:
                     UserSession (False if nobody is connected)
@@ -542,6 +554,76 @@ class GraphicApplication(Application):
             session = self.get_user_identifier().check_session(self._userSessionToken)
 
         return session
+
+    """rights methods"""
+    def get_right_manager(self):
+        """
+            method used for get the class which knows the rights and checks them, with the ones of the mods
+
+                return:
+                    UserRightManager
+        """
+        if self._rightManager is None:
+            identifier = self.get_user_identifier()
+
+            if identifier is None:
+                self._rightManager = UserRightManager(managerName="rights", readOnly=False)
+            else:
+                self._rightManager = identifier.get_right_manager()
+
+            self._rightManager.set_class_registry(self.get_class_registry())
+
+        return self._rightManager
+
+    def get_right_user(self):
+        """
+            method used for get the person whose rights are checked
+            (without login, everything is allowed on the screen. A visitor who entered with the password of the house has the rights of an inhabitant, never the ones of an administrator)
+
+                return:
+                    UserSession (None: nobody has to login here, everything is allowed. False: nobody is connected)
+        """
+        if self.get_user_identifier() is not None:
+            rightUser = self.get_user_session()
+        elif self._userIsVisitor:
+            # the visitor has an account but the application can not read it, see create_user_identifier: nothing is allowed
+            rightUser = False
+        elif self._webWindow is not None:
+            rightUser = UserSession(userCategories=[USER_CATEGORY_SUPER_USER, USER_CATEGORY_BASIC])
+        else:
+            rightUser = None
+
+        return rightUser
+
+    def is_allowed(self, rightName: str):
+        """
+            method used for know if the connected user has a right, without event: for choose what is shown
+
+                example:
+                    if self.is_allowed(USER_RIGHT_CONTROL_LIGHTS):
+                        window.add_element(button)
+
+                return:
+                    bool
+        """
+        rightUser = self.get_right_user()
+
+        return rightUser is None or self.get_right_manager().is_allowed(rightUser, rightName)
+
+    def check_right(self, rightName: str):
+        """
+            method used when the connected user does something which needs a right: a refusal gives an event, see on_event of the UserRightManager
+
+                example:
+                    if self.check_right(USER_RIGHT_OPEN_DOORS):
+                        deviceManager.request_value(garage.uuid, "movement", "opening")
+
+                return:
+                    bool
+        """
+        rightUser = self.get_right_user()
+
+        return rightUser is None or self.get_right_manager().check_right(rightUser, rightName)
 
     """tools methods"""
     def get_user_theme_path(self):

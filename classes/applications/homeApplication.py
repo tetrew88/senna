@@ -60,7 +60,18 @@ from globalValues import TOUCH_TAP
 from globalValues import UNKNOWN_PROCESS_PID
 from globalValues import USERS_FOLDER_NAME
 from globalValues import USER_CATEGORY_ADMIN
+from globalValues import USER_CATEGORY_BASIC
 from globalValues import USER_CATEGORY_SUPER_USER
+from globalValues import USER_RIGHT_ALLOWED
+from globalValues import USER_RIGHT_CHANGE_SETTINGS
+from globalValues import USER_RIGHT_CUSTOMIZE_HOME
+from globalValues import USER_RIGHT_ERASE_NOTIFICATIONS
+from globalValues import USER_RIGHT_MANAGE_APPLICATIONS
+from globalValues import USER_RIGHT_MANAGE_MODS
+from globalValues import USER_RIGHT_MANAGE_USERS
+from globalValues import USER_RIGHT_REFUSED
+from globalValues import USER_RIGHT_SEE_NOTIFICATIONS
+from globalValues import USER_RIGHT_USE_APPLICATIONS
 from classes.applications.graphicApplication import *
 from classes.applications.widgets.widgetClient import WidgetClient
 from classes.monitors.applicationMonitor import ApplicationMonitor
@@ -100,7 +111,7 @@ class HomeApplication(GraphicApplication):
                 account: password and logout of the connected user
                 users, user: management of the accounts, only for an administrator
 
-            rights (see User): everybody uses the widgets, a SuperUser starts the applications, an Admin adds and authorizes them
+            rights (see UserRightManager): by default, everybody uses the widgets, a SuperUser starts the applications, an Admin adds and authorizes them
 
             nothing dropped by the user is executed before his authorization, and each application stays in its own program
             the choices of the user are in data/home.json: they come back at the next start
@@ -293,7 +304,8 @@ class HomeApplication(GraphicApplication):
                     create_user_identifier: method used for choose who checks the accounts: here, the accounts are kept on this computer (return: UserIdentifier (None: the home page does not ask a login))
                     is_login_needed: method used for know if the login page must hide the others (return: bool)
                     has_house_password: method used for know if the visitor entered with the password of the house: there are no accounts, see get_user_identifier of the WebApplication (return: bool)
-                    is_allowed: method used for know if the person in front of the screen has the rights of a category of users (return: bool)
+                    get_right_user: method used for get the person whose rights are checked: the one in front of the screen (return: UserSession (None: nobody has to login here, everything is allowed. False: nobody is connected))
+                    execute_with_right: method used by the buttons for execute in a thread a work which needs a right (return: None)
                     load_session: method used at the start for find again the user who wanted to stay connected (return: None)
                     check_user_session: method used for follow the account of the connected user: closed session, new category... (return: None)
                     watch_user_session: method called regularly: a thread checks the session, the answer can come from another computer (return: None)
@@ -330,6 +342,8 @@ class HomeApplication(GraphicApplication):
                     create_new_user: method used for create an account: it is Invited, its page allows to change its category (return: None)
                     show_user: method used for show the page of an account (return: None)
                     create_user_page: method used for create the page of an account: its category, its password, its removal (return: None)
+                    create_user_rights_page: method used for create the page of the rights of an account: one switch for each right (return: None)
+                    change_right: method called when the administrator touches the switch of a right (return: None)
                     ask_user_removal: method called by the button which removes an account: the first touch asks a confirmation (return: None)
                     ask_password_reset: method called by the button which gives a new password to an account (return: None)
                     manage_user: method used for change the account shown (return: None)
@@ -723,13 +737,13 @@ class HomeApplication(GraphicApplication):
         # the application shown was removed from the computer
         if page == "application" and self._homeMonitor.get_application(self._shownApplication) is None:
             self.show_page("applications")
-        elif page == "user" and self.get_user_identifier().get_user(self._shownUser) is None:
+        elif page in ["user", "userRights"] and self.get_user_identifier().get_user(self._shownUser) is None:
             self.show_page("users")
         # removed by another user, or too old
         elif page == "notification" and self.get_notification_manager().get_notification(self._shownNotification) is None:
             self.show_page("notifications")
         else:
-            state = [self.get_page_state(page), self.is_allowed(USER_CATEGORY_SUPER_USER), self.is_allowed(USER_CATEGORY_ADMIN)]
+            state = [self.get_page_state(page), [right.userRightName for right in self.get_right_manager().get_rights() if self.is_allowed(right.userRightName)]]
 
             if self._pagesStates.get(page) != state:
                 self._pagesStates[page] = state
@@ -758,7 +772,8 @@ class HomeApplication(GraphicApplication):
             "login": self.create_login_page,
             "account": self.create_account_page,
             "users": self.create_users_page,
-            "user": self.create_user_page
+            "user": self.create_user_page,
+            "userRights": self.create_user_rights_page
         }
 
     def get_page_state(self, page: str):
@@ -796,7 +811,7 @@ class HomeApplication(GraphicApplication):
             state = [getattr(self._userSession, "userName", ""), getattr(self._userSession, "userCategory", ""), self._accountMessage]
         elif page == "users":
             state = [[(user.userName, user.userCategory) for user in self.get_user_identifier().get_users() or []], self._accountMessage]
-        elif page == "user":
+        elif page in ["user", "userRights"]:
             state = [self.get_user_identifier().get_user(self._shownUser).to_dict(), self._removedUser, self._accountMessage]
         else:
             state = [self.get_window().windowIsFullScreen, self.get_window().sideBarIsVisible, GraphicElement.get_graphic_theme().get_color("accent"), message]
@@ -881,7 +896,7 @@ class HomeApplication(GraphicApplication):
             banner.set_gesture_method(TOUCH_TAP, lambda element, name=name: self.show_application(name))
             window.add_page_element("home", banner)
 
-        if self.is_allowed(USER_CATEGORY_SUPER_USER):
+        if self.is_allowed(USER_RIGHT_CUSTOMIZE_HOME):
             card = self.create("Card", "addWidgetCard", containerColumns=1)
             button = self.create("IconButton", "addWidget", buttonIcon="+", inputText=self.get_text("addWidget"))
             button.set_change_method(lambda value: self.show_page("widgets"))
@@ -929,14 +944,14 @@ class HomeApplication(GraphicApplication):
 
     def get_shown_notifications(self):
         """
-            method used for get the notifications that this person can see, the newest first: an invited only uses the widgets
+            method used for get the notifications that this person can see, the newest first: none without the right to see them
 
                 return:
                     list(Notification)
         """
         notifications = []
 
-        if self.is_allowed(USER_CATEGORY_SUPER_USER):
+        if self.is_allowed(USER_RIGHT_SEE_NOTIFICATIONS):
             notifications = self.get_notification_manager().get_notifications()
 
         return notifications
@@ -1030,8 +1045,8 @@ class HomeApplication(GraphicApplication):
             actions.add_element(self.create_button("readNotifications", self.get_text("notificationsRead"), lambda value: self.execute_in_thread(self.get_notification_manager().read_notifications, readerName), buttonIsMain=True))
 
         # they disappear for everybody
-        if notifications != [] and self.is_allowed(USER_CATEGORY_ADMIN):
-            actions.add_element(self.create_button("eraseNotifications", self.get_text("notificationsErase"), lambda value: self.execute_in_thread(self.get_notification_manager().remove_notifications)))
+        if notifications != [] and self.is_allowed(USER_RIGHT_ERASE_NOTIFICATIONS):
+            actions.add_element(self.create_button("eraseNotifications", self.get_text("notificationsErase"), lambda value: self.execute_with_right(USER_RIGHT_ERASE_NOTIFICATIONS, self.get_notification_manager().remove_notifications)))
 
         window.add_page_element("notifications", actions)
 
@@ -1140,7 +1155,7 @@ class HomeApplication(GraphicApplication):
         name = card.cardTitle
 
         # the widget is the one of the application in progress on the computer, not of a window opened in a browser
-        if self.is_in_browser() and self.is_allowed(USER_CATEGORY_SUPER_USER) and self.get_application_state(name) in ["stopped", "crashed"]:
+        if self.is_in_browser() and self.is_allowed(USER_RIGHT_USE_APPLICATIONS) and self.get_application_state(name) in ["stopped", "crashed"]:
             self.execute_in_thread(self._homeMonitor.start_application, name)
         elif self.is_in_browser():
             self.show_application(name)
@@ -1179,12 +1194,14 @@ class HomeApplication(GraphicApplication):
                 return:
                     None
         """
-        widgets = [widgetName for widgetName in self.get_choices()["widgets"] if widgetName != name]
+        if self.check_right(USER_RIGHT_CUSTOMIZE_HOME):
+            widgets = [widgetName for widgetName in self.get_choices()["widgets"] if widgetName != name]
 
-        if isShown:
-            widgets.append(name)
+            if isShown:
+                widgets.append(name)
 
-        self.set_choice("widgets", widgets)
+            self.set_choice("widgets", widgets)
+
         self.ask_refresh()
 
     """applications methods"""
@@ -1319,10 +1336,10 @@ class HomeApplication(GraphicApplication):
                 return:
                     None
         """
-        if self.is_in_browser() and self.get_application_state(name) not in ["", "unauthorized"] and self.is_allowed(USER_CATEGORY_SUPER_USER):
+        if self.is_in_browser() and self.get_application_state(name) not in ["", "unauthorized"] and self.is_allowed(USER_RIGHT_USE_APPLICATIONS):
             self._failedApplication = ""
             self.ask_server({"kind": "open", "application": os.path.basename(self._homeMonitor.get_application(name).applicationDirectory)})
-        elif self.get_application_state(name) in ["stopped", "crashed"] and self.is_allowed(USER_CATEGORY_SUPER_USER):
+        elif self.get_application_state(name) in ["stopped", "crashed"] and self.is_allowed(USER_RIGHT_USE_APPLICATIONS):
             self.execute_in_thread(self._homeMonitor.start_application, name)
         else:
             self.show_application(name)
@@ -1362,11 +1379,11 @@ class HomeApplication(GraphicApplication):
 
         actions = self.create_list("applicationActions")
 
-        if state == "unauthorized" and self.is_allowed(USER_CATEGORY_ADMIN):
+        if state == "unauthorized" and self.is_allowed(USER_RIGHT_MANAGE_APPLICATIONS):
             # checksum: the files seen by the user now, refused if they change before the touch
             checksum = application.applicationChecksum
-            actions.add_element(self.create_button("authorize", self.get_text("authorize"), lambda value: self.execute_in_thread(self._homeMonitor.authorize_application, name, checksum), buttonIsMain=True))
-        elif state != "unauthorized" and self.is_allowed(USER_CATEGORY_SUPER_USER):
+            actions.add_element(self.create_button("authorize", self.get_text("authorize"), lambda value: self.execute_with_right(USER_RIGHT_MANAGE_APPLICATIONS, self._homeMonitor.authorize_application, name, checksum), buttonIsMain=True))
+        elif state != "unauthorized" and self.is_allowed(USER_RIGHT_USE_APPLICATIONS):
             startText = self.get_text("start")
 
             if self.is_in_browser():
@@ -1374,14 +1391,15 @@ class HomeApplication(GraphicApplication):
                 actions.add_element(self.create_button("openApplication", self.get_text("openApplication"), lambda value: self.open_application(name)))
 
             if state in ["running", "waiting"]:
-                actions.add_element(self.create_button("stop", self.get_text("stop"), lambda value: self.execute_in_thread(self._homeMonitor.stop_application, name), buttonIsMain=True))
+                actions.add_element(self.create_button("stop", self.get_text("stop"), lambda value: self.execute_with_right(USER_RIGHT_USE_APPLICATIONS, self._homeMonitor.stop_application, name), buttonIsMain=True))
             else:
-                actions.add_element(self.create_button("start", startText, lambda value: self.execute_in_thread(self._homeMonitor.start_application, name), buttonIsMain=True))
+                actions.add_element(self.create_button("start", startText, lambda value: self.execute_with_right(USER_RIGHT_USE_APPLICATIONS, self._homeMonitor.start_application, name), buttonIsMain=True))
 
+        if state != "unauthorized" and self.is_allowed(USER_RIGHT_CUSTOMIZE_HOME):
             actions.add_element(self.create_widget_switch(name, self.get_text("widget")))
 
-            if self.is_allowed(USER_CATEGORY_ADMIN):
-                actions.add_element(self.create_button("revoke", self.get_text("revoke"), lambda value: self.execute_in_thread(self._homeMonitor.revoke_application_authorization, name)))
+        if state != "unauthorized" and self.is_allowed(USER_RIGHT_MANAGE_APPLICATIONS):
+            actions.add_element(self.create_button("revoke", self.get_text("revoke"), lambda value: self.execute_with_right(USER_RIGHT_MANAGE_APPLICATIONS, self._homeMonitor.revoke_application_authorization, name)))
 
         actions.add_element(self.create_button("applicationBack", self.get_text("back"), lambda value: self.show_page("applications")))
         window.add_page_element("application", actions)
@@ -1421,7 +1439,7 @@ class HomeApplication(GraphicApplication):
                 return:
                     bool
         """
-        return self.is_allowed(USER_CATEGORY_ADMIN) and self.is_in_browser() == False
+        return self.is_allowed(USER_RIGHT_MANAGE_APPLICATIONS) and self.is_allowed(USER_RIGHT_MANAGE_MODS) and self.is_in_browser() == False
 
     def choose_folder(self):
         """
@@ -1527,7 +1545,7 @@ class HomeApplication(GraphicApplication):
             card = self.create_list(f"mod:{name}", cardTitle=name)
             self.add_texts(card, f"modText:{name}:", [self.get_text("author", mod.modAuthor or self.get_text("noAuthor")), self.get_text("version", mod.modVersion)], mod.modDescription)
 
-            if self.is_allowed(USER_CATEGORY_ADMIN):
+            if self.is_allowed(USER_RIGHT_MANAGE_MODS):
                 # checksum: the files seen by the user now
                 card.add_element(self.create_switch(f"modSwitch:{name}", self.get_text("modAuthorized"), name not in unauthorizedMods, lambda isOn, name=name, checksum=mod.modChecksum: self.authorize_mod(name, checksum, isOn)))
 
@@ -1548,7 +1566,7 @@ class HomeApplication(GraphicApplication):
                 return:
                     None
         """
-        if self.is_allowed(USER_CATEGORY_ADMIN):
+        if self.check_right(USER_RIGHT_MANAGE_MODS):
             if isAuthorized:
                 self.get_mod_manager().authorize_mod(name, modChecksum)
             else:
@@ -1573,19 +1591,19 @@ class HomeApplication(GraphicApplication):
         if session is not False:
             display.add_element(self.create_button("showAccount", self.get_text("account", session.userName), lambda value: self.show_account_page("account"), buttonIsMain=True))
 
-        if self.is_allowed(USER_CATEGORY_SUPER_USER) and self.is_in_browser() == False:
+        if self.is_allowed(USER_RIGHT_CUSTOMIZE_HOME) and self.is_in_browser() == False:
             display.add_element(self.create_switch("fullScreen", self.get_text("fullScreen"), window.windowIsFullScreen, self.set_full_screen))
 
         display.add_element(self.create_switch("barVisible", self.get_text("barVisible"), window.sideBarIsVisible, self.set_side_bar))
 
         if self.is_in_browser():
             display.add_element(self.create_button("quit", self.get_text("logout"), lambda value: self.ask_server({"kind": "logout"})))
-        elif self.is_allowed(USER_CATEGORY_ADMIN):
+        elif self.is_allowed(USER_RIGHT_CHANGE_SETTINGS):
             display.add_element(self.create_button("quit", self.get_text("quit"), lambda value: QtTool.call_in_window(self.close_window)))
 
         window.add_page_element("settings", display)
 
-        if self.is_allowed(USER_CATEGORY_ADMIN):
+        if self.is_allowed(USER_RIGHT_CHANGE_SETTINGS):
             window.add_page_element("settings", self.create_colors_card())
 
         if self._messageTime is not None:
@@ -1691,20 +1709,34 @@ class HomeApplication(GraphicApplication):
         """
         return self.is_in_browser() and self._userIsVisitor == False
 
-    def is_allowed(self, category: str):
+    def get_right_user(self):
         """
-            method used for know if the person in front of the screen has the rights of a category of users
+            method used for get the person whose rights are checked: the one in front of the screen, its session is already known
             (without account, everybody has all the rights on the screen, but nobody is an administrator from the network)
 
                 return:
-                    bool
+                    UserSession (None: nobody has to login here, everything is allowed. False: nobody is connected)
         """
         if self.has_house_password():
-            isAllowed = category != USER_CATEGORY_ADMIN
+            rightUser = UserSession(userCategories=[USER_CATEGORY_SUPER_USER, USER_CATEGORY_BASIC])
+        elif self.get_user_identifier() is None:
+            rightUser = None
         else:
-            isAllowed = self.get_user_identifier() is None or (self._userSession is not False and self._userSession.has_category(category))
+            rightUser = self._userSession
 
-        return isAllowed
+        return rightUser
+
+    def execute_with_right(self, rightName: str, method, *values):
+        """
+            method used by the buttons for execute in a thread a work which needs a right: checked again, it can have been removed since the creation of the page
+
+                return:
+                    None
+        """
+        if self.check_right(rightName):
+            self.execute_in_thread(method, *values)
+        else:
+            self.ask_refresh()
 
     def load_session(self):
         """
@@ -1813,9 +1845,11 @@ class HomeApplication(GraphicApplication):
         elif window.windowPage in HOME_ACCOUNT_PAGES and self._userSession is False:
             # home page without accounts
             window.show_page("home")
-        elif window.windowPage in HOME_ADMIN_PAGES and self.is_allowed(USER_CATEGORY_ADMIN) == False:
+        elif window.windowPage in HOME_ADMIN_PAGES and self.is_allowed(USER_RIGHT_MANAGE_USERS) == False:
             window.show_page("home")
-        elif window.windowPage in ["widgets"] + HOME_NOTIFICATIONS_PAGES and self.is_allowed(USER_CATEGORY_SUPER_USER) == False:
+        elif window.windowPage == "widgets" and self.is_allowed(USER_RIGHT_CUSTOMIZE_HOME) == False:
+            window.show_page("home")
+        elif window.windowPage in HOME_NOTIFICATIONS_PAGES and self.is_allowed(USER_RIGHT_SEE_NOTIFICATIONS) == False:
             window.show_page("home")
 
     def get_field_text(self, name: str, isPassword: bool = False):
@@ -2119,7 +2153,7 @@ class HomeApplication(GraphicApplication):
                 return:
                     bool
         """
-        return self.is_allowed(USER_CATEGORY_ADMIN) and self.check_attribute_type_conformity(self.get_user_identifier(), UserManager)
+        return self.is_allowed(USER_RIGHT_MANAGE_USERS) and self.check_attribute_type_conformity(self.get_user_identifier(), UserManager)
 
     def logout_user(self):
         """
@@ -2200,7 +2234,7 @@ class HomeApplication(GraphicApplication):
                 return:
                     None
         """
-        if self.is_manager_shown() and self.get_user_identifier().create_user(userName, password):
+        if self.check_right(USER_RIGHT_MANAGE_USERS) and self.is_manager_shown() and self.get_user_identifier().create_user(userName, password):
             self._shownUser = userName
             self.show_account_message("userCreated", "userCreatedText", "good")
         else:
@@ -2230,6 +2264,10 @@ class HomeApplication(GraphicApplication):
         for category in self.get_user_identifier().get_categories():
             card.add_element(self.create_button(f"category:{category}", self.get_category_text(category), lambda value, category=category: self.manage_user("set_user_category", category), buttonIsMain=category == user.userCategory))
 
+        # an administrator has all the rights
+        if USER_CATEGORY_ADMIN not in user.userCategories:
+            card.add_element(self.create_button("showUserRights", self.get_text("userRights"), lambda value: self.show_account_page("userRights")))
+
         card.add_element(self.create_switch("userIsActive", self.get_text("userIsActive"), user.isActive, lambda isOn: self.manage_user("set_user_active", isOn)))
         text = "removeUser"
 
@@ -2245,6 +2283,53 @@ class HomeApplication(GraphicApplication):
         card.add_element(self.create("PasswordInput", "resetPasswordAgain", inputText=self.get_text("passwordAgain"), inputMaxLength=MAX_PASSWORD_LENGTH))
         card.add_element(self.create_button("resetButton", self.get_text("resetPassword"), lambda value: self.ask_password_reset()))
         self.get_window().add_page_element("user", card)
+
+    def create_user_rights_page(self):
+        """
+            method used for create the page of the rights of an account: one switch for each right, a right different from the one of its category is marked
+
+                return:
+                    None
+        """
+        self.add_account_message("userRights")
+        manager = self.get_user_identifier()
+        user = manager.get_user(self._shownUser)
+        userRights = manager.get_user_rights(user)
+        card = self.create_list("rightsActions", cardTitle=self.get_text("userRightsOf", user.userName), elementColumns=2)
+        card.add_element(self.create("Label", "rightsCategory", displayText=self.get_category_text(user.userCategory)))
+
+        if user.userAllowedRights + user.userRefusedRights != []:
+            card.add_element(self.create_button("resetRights", self.get_text("resetRights"), lambda value: self.manage_user("reset_user_rights")))
+
+        card.add_element(self.create_button("rightsBack", self.get_text("back"), lambda value: self.show_account_page("user"), buttonIsMain=True))
+        self.get_window().add_page_element("userRights", card)
+
+        card = self.create_list("rightsCard", cardTitle=self.get_text("userRights"), elementColumns=2)
+
+        for right in manager.get_changeable_rights(user):
+            name = right.userRightName
+            text = right.get_shown_text()
+
+            if name in user.userAllowedRights + user.userRefusedRights:
+                text = self.get_text("rightChanged", text)
+
+            card.add_element(self.create_switch(f"right:{name}", text, userRights[name], lambda isOn, name=name: self.change_right(name, isOn)))
+
+        self.get_window().add_page_element("userRights", card)
+
+    def change_right(self, rightName: str, isAllowed: bool):
+        """
+            method called when the administrator touches the switch of a right
+
+                return:
+                    None
+        """
+        state = USER_RIGHT_REFUSED
+
+        if isAllowed:
+            state = USER_RIGHT_ALLOWED
+
+        self.manage_user("set_user_right", rightName, state)
 
     def ask_user_removal(self):
         """
@@ -2289,7 +2374,7 @@ class HomeApplication(GraphicApplication):
                 return:
                     None
         """
-        if self.is_manager_shown() and getattr(self.get_user_identifier(), action)(userName, *values):
+        if self.check_right(USER_RIGHT_MANAGE_USERS) and self.is_manager_shown() and getattr(self.get_user_identifier(), action)(userName, *values):
             self.show_account_message("userChanged", "userChangedText", "good")
         else:
             self.show_account_message("userFailed", "userRefused", "error")

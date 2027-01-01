@@ -15,6 +15,7 @@ class Test_userIdentifier_u(CommonClassTests_u, unittest.TestCase):
             test list:
                 nobody is accepted
                 bad creation
+                rights
     """
 
     coreClass = UserIdentifier
@@ -29,3 +30,11 @@ class Test_userIdentifier_u(CommonClassTests_u, unittest.TestCase):
     def test_bad_creation(self):
         with self.assertRaises(TypeError):
             UserIdentifier(id="bad")
+
+    def test_rights(self):
+        manager = UserRightManager(readOnly=False)
+        assert self.instance.get_right_manager() is self.instance.get_right_manager()
+        assert self.instance.set_right_manager("bad") == UserIdentifier().set_right_manager(manager) == False
+        assert self.instance.set_right_manager(manager) == True
+        assert self.instance.get_right_manager() is manager
+        assert self.instance.is_allowed("token", "controlLights") == self.instance.check_right("token", "controlLights") == False

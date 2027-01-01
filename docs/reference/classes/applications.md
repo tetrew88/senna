@@ -741,11 +741,12 @@ Renvoie : bool (False if the session is unknown)
 #### `is_visitor_allowed`
 
 ```python
-is_visitor_allowed(session: str)
+is_visitor_allowed(session: str, isAction: bool = False)
 ```
 
 ```text
-know if a visitor can open the applications: a guest can not, as on the home page
+know if a visitor can open the applications: a guest can not by default, as on the home page
+(isAction: the visitor is opening one, a refusal gives an event)
 ```
 
 Renvoie : bool
@@ -2099,16 +2100,75 @@ get_user_session()
 ```
 
 ```text
-get the session of the connected user, with its current category
+get the session of the connected user, with its current category and rights
 
     example:
         session = self.get_user_session()
 
-        if session is not False and session.has_category("SuperUser"):
-            ...
+        if session is not False:
+            session.userName
+
+    for know what this user can do, see is_allowed and check_right
 ```
 
 Renvoie : UserSession (False if nobody is connected)
+
+#### `get_right_manager`
+
+```python
+get_right_manager()
+```
+
+```text
+get the class which knows the rights and checks them, with the ones of the mods
+```
+
+Renvoie : UserRightManager
+
+#### `get_right_user`
+
+```python
+get_right_user()
+```
+
+```text
+get the person whose rights are checked
+(without login, everything is allowed on the screen. A visitor who entered with the password of the house has the rights of an inhabitant, never the ones of an administrator)
+```
+
+Renvoie : UserSession (None: nobody has to login here, everything is allowed. False: nobody is connected)
+
+#### `is_allowed`
+
+```python
+is_allowed(rightName: str)
+```
+
+```text
+know if the connected user has a right, without event: for choose what is shown
+
+    example:
+        if self.is_allowed(USER_RIGHT_CONTROL_LIGHTS):
+            window.add_element(button)
+```
+
+Renvoie : bool
+
+#### `check_right`
+
+```python
+check_right(rightName: str)
+```
+
+```text
+method used when the connected user does something which needs a right: a refusal gives an event, see on_event of the UserRightManager
+
+    example:
+        if self.check_right(USER_RIGHT_OPEN_DOORS):
+            deviceManager.request_value(garage.uuid, "movement", "opening")
+```
+
+Renvoie : bool
 
 #### `get_user_theme_path`
 
@@ -2833,7 +2893,7 @@ home page of senna, like the one of a phone: applications, widgets, mods and set
         account: password and logout of the connected user
         users, user: management of the accounts, only for an administrator
 
-    rights (see User): everybody uses the widgets, a SuperUser starts the applications, an Admin adds and authorizes them
+    rights (see UserRightManager): by default, everybody uses the widgets, a SuperUser starts the applications, an Admin adds and authorizes them
 
     nothing dropped by the user is executed before his authorization, and each application stays in its own program
     the choices of the user are in data/home.json: they come back at the next start
@@ -3179,7 +3239,7 @@ get_shown_notifications()
 ```
 
 ```text
-get the notifications that this person can see, the newest first: an invited only uses the widgets
+get the notifications that this person can see, the newest first: none without the right to see them
 ```
 
 Renvoie : list(Notification)
@@ -3671,18 +3731,17 @@ know if the visitor entered with the password of the house: there are no account
 
 Renvoie : bool
 
-#### `is_allowed`
+#### `execute_with_right`
 
 ```python
-is_allowed(category: str)
+execute_with_right(rightName: str, method, *values)
 ```
 
 ```text
-know if the person in front of the screen has the rights of a category of users
-(without account, everybody has all the rights on the screen, but nobody is an administrator from the network)
+method used by the buttons for execute in a thread a work which needs a right: checked again, it can have been removed since the creation of the page
 ```
 
-Renvoie : bool
+Renvoie : None
 
 #### `load_session`
 
@@ -4092,6 +4151,30 @@ create the page of an account: its category, its password, its removal
 
 Renvoie : None
 
+#### `create_user_rights_page`
+
+```python
+create_user_rights_page()
+```
+
+```text
+create the page of the rights of an account: one switch for each right, a right different from the one of its category is marked
+```
+
+Renvoie : None
+
+#### `change_right`
+
+```python
+change_right(rightName: str, isAllowed: bool)
+```
+
+```text
+method called when the administrator touches the switch of a right
+```
+
+Renvoie : None
+
 #### `ask_user_removal`
 
 ```python
@@ -4153,4 +4236,4 @@ a work which can be long (start, stop, copy): the window continues, and shows th
 
 Renvoie : None
 
-**Méthodes de ses mères réécrites par cette classe** : `create_window`, `create_content`, `on_stop`, `refresh`, `create_notification_manager`, `on_visitor_return`, `create_user_identifier`
+**Méthodes de ses mères réécrites par cette classe** : `create_window`, `create_content`, `on_stop`, `refresh`, `create_notification_manager`, `on_visitor_return`, `create_user_identifier`, `get_right_user`

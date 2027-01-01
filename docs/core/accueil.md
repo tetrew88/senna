@@ -28,7 +28,7 @@ Un seul accueil peut être ouvert à la fois. Si tu le fermes, les applis contin
 | ✦ | Mods | les mods de l'accueil |
 | ⚙ | Réglages | mon compte, plein écran, barre, couleur, quitter |
 
-Ce que tu vois dépend de [ta catégorie](utilisateurs.md#les-catégories) : un invité n'utilise que les widgets.
+Ce que tu vois dépend de [tes droits](autorisations.md) : au départ, un invité n'utilise que les widgets.
 
 Le bouton ≡, en haut de la barre, la cache. Pour la revoir, touche la languette au bord gauche, ou glisse le doigt vers la droite depuis ce bord.
 
@@ -46,7 +46,7 @@ flowchart TD
     authorize --> start["Lancer"]
 ```
 
-- Seul un administrateur peut ajouter et autoriser.
+- Seul un administrateur peut ajouter et autoriser : ce [droit](autorisations.md) ne se donne pas à une seule personne.
 - Rien n'est exécuté avant ton autorisation.
 - Si les fichiers changent ensuite, l'appli doit être autorisée de nouveau.
 - Un dossier déjà installé n'est jamais remplacé : enlève d'abord l'ancien de `.senna/applications`.

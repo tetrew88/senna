@@ -102,6 +102,9 @@ class LaunchScenarioAction(ScenarioAction):
                     check_launchScenarioActionScenarioId_conformity: method used for check the conformity of the launchScenarioActionScenarioId attribute (return: bool)
                     check_attributes_conformity: method used for check the conformity of all attributes of the class (return: bool)
 
+                rights methods:
+                    get_launched_scenarios_ids: method used for get the scenarios launched by the action: their rights are needed too (return: list(str))
+
                 execution methods:
                     execute: method used for launch the other scenario and wait for its end (return: list(dict) ([] if it has succeeded))
 
@@ -192,6 +195,16 @@ class LaunchScenarioAction(ScenarioAction):
                 attributesAreConform = True
 
         return attributesAreConform
+
+    """rights methods"""
+    def get_launched_scenarios_ids(self):
+        """
+            method used for get the scenarios launched by the action: their rights are needed too
+
+                return:
+                    list(str) (uuids)
+        """
+        return [self.launchScenarioActionScenarioId]
 
     """execution methods"""
     def execute(self, scenario, programManagers):

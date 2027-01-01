@@ -35,14 +35,15 @@ HOME_PAGES = {
     "login": "",
     "account": "",
     "users": "",
-    "user": ""
+    "user": "",
+    "userRights": ""
 }
 
 # pages shown only to a connected user, and only to an administrator
-HOME_ACCOUNT_PAGES = ["account", "users", "user"]
-HOME_ADMIN_PAGES = ["users", "user"]
+HOME_ACCOUNT_PAGES = ["account", "users", "user", "userRights"]
+HOME_ADMIN_PAGES = ["users", "user", "userRights"]
 
-# pages shown only to an inhabitant of the house (SuperUser) or to an administrator
+# pages shown only to a user who has the right to see the notifications
 HOME_NOTIFICATIONS_PAGES = ["notifications", "notification"]
 
 # maximum number of notifications shown: on the first page, and on their own page
@@ -158,7 +159,9 @@ HOME_TEXTS = {
     "quit": "Quitter l'accueil",
     "removeUser": "Supprimer le compte",
     "resetPassword": "Donner un mot de passe",
+    "resetRights": "Droits de sa cat\u00e9gorie",
     "revoke": "Retirer l'autorisation",
+    "rightChanged": "{} (chang\u00e9)",
     "running": "En cours",
     "start": "Lancer",
     "startOnComputer": "Lancer sur la machine",
@@ -185,6 +188,8 @@ HOME_TEXTS = {
     "userIsActive": "Peut se connecter",
     "userLine": "{} ({})",
     "userName": "Nom",
+    "userRights": "Droits",
+    "userRightsOf": "Droits : {}",
     "userRefused": "Impossible, dernier admin ?",
     "users": "Comptes",
     "version": "Version : {}",

@@ -237,6 +237,7 @@ print(monitor.get_connected_users())   # par exemple ["lea", "tetrew"]
 | `UserLoginPaused` | trop de mots de passe faux : une pause commence, ou s'allonge |
 | `UserRegistered`, `UserUnregistered` | un compte est ajouté, ou supprimé |
 | `UserCategoryChanged`, `UserPasswordChanged` | la catégorie ou le mot de passe a changé |
+| `UserRightsChanged` | un [droit](autorisations.md) a changé pour une personne |
 | `UserActivated`, `UserDisabled` | un compte est réactivé, ou désactivé |
 
 - La première vérification apprend les comptes et les sessions, sans rien signaler.

@@ -49,6 +49,7 @@ class Test_userMonitor_u(UsersTests, CommonClassTests_u, unittest.TestCase):
                 event text and log level
                 to_dict and from_dict
                 __str__
+                changed rights
     """
 
     coreClass = UserMonitor
@@ -275,3 +276,13 @@ class Test_userMonitor_u(UsersTests, CommonClassTests_u, unittest.TestCase):
         assert "monitorConnectedUserCount: 0" in str(self.monitor)
         self.monitor._monitorName = 1
         assert str(self.monitor) == NOT_CONFORM_TEXT
+
+    def test_changed_rights(self):
+        self.check()
+        assert self.manager.set_user_right("lea", "openDoors", "allowed") == self.manager.set_user_right("lea", "controlLights", "refused") == True
+        self.check()
+        assert [(type(event), event.targetUserName, event.changedUserRightName, event.changedUserRightState) for event in self.events] == [(UserRightsChanged, "lea", "controlLights", "refused"), (UserRightsChanged, "lea", "openDoors", "allowed")]
+        assert self.check() == []
+        assert self.manager.reset_user_rights("lea") == True
+        self.check()
+        assert [event.changedUserRightState for event in self.events] == ["default", "default"]

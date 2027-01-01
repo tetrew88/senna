@@ -65,6 +65,7 @@ class MyClient(NetworkClient):
 | « Trop d'essais » | attends le temps indiqué : un redémarrage de l'accueil n'est pas nécessaire |
 | Mot de passe oublié | un administrateur en donne un nouveau dans **Comptes** |
 | Mot de passe du seul administrateur oublié | sur la machine qui garde les comptes : `python userLauncher.py password NOM` |
+| Un bouton ou un réglage a disparu, ou reste gris | la personne n'a pas ce [droit](core/autorisations.md). Les refus sont dans `.senna/users/rights.log` |
 | Les comptes ne peuvent pas être lus | `users.sen` et `users.key` doivent être tous les deux dans `.senna/users`. Remets ta sauvegarde |
 
 ## Programmes, applications et mods

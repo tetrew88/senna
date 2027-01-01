@@ -761,6 +761,19 @@ know if the device has a role
 
 Renvoie : bool (False if the role of the device is unknown)
 
+#### `get_control_right`
+
+```python
+get_control_right()
+```
+
+```text
+get the right that a user needs for give an order to the device, chosen by its role
+(written again by the devices whose class is enough: a lock always needs the right to open the doors)
+```
+
+Renvoie : str (see USER\_RIGHTS in globalValues)
+
 #### `get_state_events`
 
 ```python
@@ -2147,7 +2160,7 @@ get the devices which must receive the order, now: a lamp added in the kitchen i
 
 Renvoie : list(HomeAutomationDevice) (\[\] if there is none)
 
-**Méthodes de ses mères réécrites par cette classe** : `get_hidden_attributes_names`, `execute`, `update`, `to_dict`, `from_dict`
+**Méthodes de ses mères réécrites par cette classe** : `get_hidden_attributes_names`, `get_needed_rights`, `execute`, `update`, `to_dict`, `from_dict`
 
 ## DeviceScenarioCondition
 
@@ -3115,7 +3128,7 @@ build again the parts from their records (given by to_dict), an exception is rai
 
 Renvoie : bool
 
-**Méthodes de ses mères réécrites par cette classe** : `get_hidden_attributes_names`, `get_restored_attributes_names`, `set_reachable`, `set_unreachable`, `restore_informations`, `update`, `to_dict`
+**Méthodes de ses mères réécrites par cette classe** : `get_hidden_attributes_names`, `get_restored_attributes_names`, `get_control_right`, `set_reachable`, `set_unreachable`, `restore_informations`, `update`, `to_dict`
 
 ## PlaceScenarioCondition
 
@@ -3785,7 +3798,7 @@ ask a position to the cover, in % (0: closed, 100: open)
 
 Renvoie : bool (False if the cover is locked, if it does not know its position or if the number is not conform)
 
-**Méthodes de ses mères réécrites par cette classe** : `create_basic_values`, `get_state_events`, `request_value`, `get_attributes_values`, `update`, `to_dict`, `from_dict`
+**Méthodes de ses mères réécrites par cette classe** : `create_basic_values`, `get_control_right`, `get_state_events`, `request_value`, `get_attributes_values`, `update`, `to_dict`, `from_dict`
 
 ## DeviceScenarioTool
 
@@ -4405,6 +4418,22 @@ get a device, or a part of a MultiDevice: it is the instance used by the manager
 
 Renvoie : HomeAutomationDevice (None if the device is unknown)
 
+#### `get_control_right`
+
+```python
+get_control_right(deviceUuid: str)
+```
+
+```text
+get the right that a user needs for give an order to a device or to a part
+(the manager does not know the users: the program checks the right, see execute of UserRightManager)
+
+    example:
+        rights.execute(session, [manager.get_control_right(lamp.uuid)], manager.request_value, lamp.uuid, "on", True)
+```
+
+Renvoie : str ("" if the device is unknown: nobody has this right)
+
 #### `get_multi_device`
 
 ```python
@@ -5012,7 +5041,7 @@ ask to unlock the door
 
 Renvoie : bool (False if the device is locked, or if it does not have the value)
 
-**Méthodes de ses mères réécrites par cette classe** : `create_basic_values`, `get_state_events`
+**Méthodes de ses mères réécrites par cette classe** : `create_basic_values`, `get_control_right`, `get_state_events`
 
 ## MeasureSensor
 
@@ -5777,7 +5806,7 @@ ask a mode: off, heat, cool or auto
 
 Renvoie : bool (False if the thermostat is locked, if it does not have modes or if it does not know this one)
 
-**Méthodes de ses mères réécrites par cette classe** : `create_basic_values`, `get_state_events`
+**Méthodes de ses mères réécrites par cette classe** : `create_basic_values`, `get_control_right`, `get_state_events`
 
 ## ValveController
 
@@ -5891,7 +5920,7 @@ ask a brightness to the light, in % (0 to 100)
 
 Renvoie : bool (False if the light is locked, if it has no brightness or if the number is not conform)
 
-**Méthodes de ses mères réécrites par cette classe** : `create_basic_values`
+**Méthodes de ses mères réécrites par cette classe** : `create_basic_values`, `get_control_right`
 
 ## MultiSensor
 
@@ -6051,7 +6080,7 @@ ask a volume to the siren, in % (0 to 100)
 
 Renvoie : bool (False if the siren is locked, if it has no volume or if the number is not conform)
 
-**Méthodes de ses mères réécrites par cette classe** : `create_basic_values`, `get_attributes_values`, `update`, `to_dict`, `from_dict`
+**Méthodes de ses mères réécrites par cette classe** : `create_basic_values`, `get_control_right`, `get_attributes_values`, `update`, `to_dict`, `from_dict`
 
 ## Switch
 

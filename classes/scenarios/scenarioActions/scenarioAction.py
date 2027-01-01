@@ -112,6 +112,10 @@ class ScenarioAction(MainClass):
                     check_scenarioActionName_conformity: method used for check the conformity of the scenarioActionName attribute (return: bool)
                     check_attributes_conformity: method used for check the conformity of all attributes of the class (return: bool)
 
+                rights methods:
+                    get_needed_rights: method used for get the rights that a user needs for write or launch this action by hand (return: list(str))
+                    get_launched_scenarios_ids: method used for get the scenarios launched by the action: their rights are needed too (return: list(str))
+
                 execution methods:
                     execute: method written by each daughter, do the action (return: list(dict) ([] if everything has succeeded))
 
@@ -271,6 +275,26 @@ class ScenarioAction(MainClass):
                 attributesAreConform = True
 
         return attributesAreConform
+
+    """rights methods"""
+    def get_needed_rights(self, programManagers: dict):
+        """
+            method used for get the rights that a user needs for write this action in a scenario, or for launch it by hand
+            (written again by a daughter or a mod whose action needs a right. A scenario launched by its trigger checks nothing)
+
+                return:
+                    list(str) (see USER_RIGHTS in globalValues, [] if no right is needed)
+        """
+        return []
+
+    def get_launched_scenarios_ids(self):
+        """
+            method used for get the scenarios launched by the action: their rights are needed too
+
+                return:
+                    list(str) (uuids)
+        """
+        return []
 
     """execution methods"""
     def execute(self, scenario, programManagers):

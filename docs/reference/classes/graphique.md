@@ -4596,6 +4596,7 @@ card where the user sees and changes all the values of a device, each one with t
     call show_device again at each event of the device (any thread can do it): only what changed is drawn again
     what the user is choosing or writing is never replaced, and the order is only sent at the end of the movement
 
+    the user only changes what it is allowed to change: editor.set_right_method(application.is_allowed), see UserRightManager
     the editor never speaks to the device: the manager checks the order, and its protocol sends it
     a button shows all the settings: name, place, role... and the advanced values
     a device with several parts shows the values of each part
@@ -4637,6 +4638,19 @@ set_update_method(updateMethod)
 ```text
 choose the method called when the user changes an attribute (name, place...): it receives the uuid of the device and {name of the attribute: new content}
 (example: update_device of HomeAutomationDeviceManager; None: the attributes are not shown)
+```
+
+Renvoie : bool (False if the value is not a method)
+
+#### `set_right_method`
+
+```python
+set_right_method(rightMethod)
+```
+
+```text
+choose the method which says if the user has a right: it receives the name of the right
+(example: is_allowed of the application; None: the user can change everything. It must answer True, another answer is a refusal)
 ```
 
 Renvoie : bool (False if the value is not a method)
@@ -4776,6 +4790,30 @@ get the method called by a line when the user changes it
 ```
 
 Renvoie : method (it receives the key and the new content)
+
+#### `get_shown_device`
+
+```python
+get_shown_device(deviceUuid: str)
+```
+
+```text
+find the device of a line: the device shown or one of its parts
+```
+
+Renvoie : HomeAutomationDevice (None if another device is shown now)
+
+#### `is_allowed`
+
+```python
+is_allowed(device: HomeAutomationDevice, isAttribute: bool)
+```
+
+```text
+know if the user has the right to change a line: the right depends on the device, its name and its place need another right
+```
+
+Renvoie : bool
 
 #### `can_be_changed`
 

@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`User`](#user) · [`UserConsole`](#userconsole) · [`UserIdentifier`](#useridentifier) · [`UserServer`](#userserver) · [`UserSession`](#usersession) · [`UserStorage`](#userstorage) · [`EncryptedUserStorage`](#encrypteduserstorage) · [`Invited`](#invited) · [`PasswordTool`](#passwordtool) · [`SuperUser`](#superuser) · [`UserClient`](#userclient) · [`UserManager`](#usermanager) · [`UserTool`](#usertool) · [`Admin`](#admin)
+Classes de cette page : [`User`](#user) · [`UserConsole`](#userconsole) · [`UserIdentifier`](#useridentifier) · [`UserRight`](#userright) · [`UserServer`](#userserver) · [`UserSession`](#usersession) · [`UserStorage`](#userstorage) · [`EncryptedUserStorage`](#encrypteduserstorage) · [`Invited`](#invited) · [`PasswordTool`](#passwordtool) · [`SuperUser`](#superuser) · [`UserClient`](#userclient) · [`UserManager`](#usermanager) · [`UserRightManager`](#userrightmanager) · [`UserTool`](#usertool) · [`Admin`](#admin)
 
 ## User
 
@@ -25,6 +25,9 @@ class which describes the account of a user, without its password
             SuperUser(User): person who lives in the house: starts and stops the applications, chooses the widgets
                 Admin(SuperUser): adds applications and mods, manages the accounts
 
+    what a category can do by default is in USER_RIGHTS of globalValues, and an administrator can change a right for one person:
+        userAllowedRights and userRefusedRights only keep these changes, UserRightManager gives the answer (see its check_right)
+
     a mod can add its own category: a daughter of one of these classes, registered in the ClassRegistry
 
     an account with isActive False can not login
@@ -34,6 +37,8 @@ class which describes the account of a user, without its password
 
 - `userName: str = ''`
 - `userPasswordHash: str = ''`
+- `userAllowedRights: list = None`
+- `userRefusedRights: list = None`
 
 **Attributs ajoutés par cette classe**
 
@@ -41,6 +46,8 @@ class which describes the account of a user, without its password
 | --- | --- | --- |
 | `userName` | oui | name of the account, "" if it is not chosen (str) |
 | `userPasswordHash` | oui | fingerprint of the password, "" if it is not known by this instance (str) |
+| `userAllowedRights` | oui | names of the rights given to this person, which its category does not have (list(str)) |
+| `userRefusedRights` | oui | names of the rights taken from this person, which its category has (list(str)) |
 | `userCategory` | non | category of the user: name of its class (str) |
 | `userCategories` | non | category of the user, then its mothers: the user has the rights of all of them (list(str)) |
 | `userHasPassword` | non | allow to know if the fingerprint of the password is known by this instance (bool) |
@@ -62,6 +69,19 @@ know if the user has the rights of a category
 
 Renvoie : bool (False if the account is disabled)
 
+#### `set_right`
+
+```python
+set_right(rightName: str, state: str)
+```
+
+```text
+change a right for this person, or give back the one of its category
+(state: USER_RIGHT_ALLOWED, USER_RIGHT_REFUSED or USER_RIGHT_DEFAULT)
+```
+
+Renvoie : bool (False if the class is locked or if a value is not conform)
+
 #### `change_category`
 
 ```python
@@ -69,7 +89,7 @@ change_category(userClass: type)
 ```
 
 ```text
-create the same account in another category: same name, same password
+create the same account in another category: same name, same password, same rights changed for this person
 ```
 
 Renvoie : instance of userClass (False if it is not a class of user)
@@ -122,7 +142,7 @@ method used by the class which saves the accounts: take back the fingerprint of 
 
 Renvoie : bool (False if the data is not conform)
 
-**Méthodes de ses mères réécrites par cette classe** : `get_restored_attributes_names`, `clone`, `update`, `to_dict`, `from_dict`
+**Méthodes de ses mères réécrites par cette classe** : `get_restored_attributes_names`, `restore_informations`, `clone`, `update`, `to_dict`, `from_dict`
 
 ## UserConsole
 
@@ -244,7 +264,7 @@ mother of the classes which login the users: the interfaces only know these meth
         session = identifier.login("tetrew", "my long password")
 
         if session is not False:
-            session.has_category("SuperUser")
+            identifier.check_right(session.userSessionToken, USER_RIGHT_OPEN_DOORS)
             identifier.check_session(session.userSessionToken)
             identifier.logout(session.userSessionToken)
 
@@ -253,6 +273,57 @@ mother of the classes which login the users: the interfaces only know these meth
 ```
 
 **Méthodes ajoutées par cette classe**
+
+#### `get_right_manager`
+
+```python
+get_right_manager()
+```
+
+```text
+get the class which knows the rights and checks them
+(created at the first use, with the rights of the core)
+```
+
+Renvoie : UserRightManager
+
+#### `set_right_manager`
+
+```python
+set_right_manager(rightManager: UserRightManager)
+```
+
+```text
+choose the class which checks the rights (log, daughter written by the program...)
+```
+
+Renvoie : bool
+
+#### `is_allowed`
+
+```python
+is_allowed(sessionToken: str, rightName: str)
+```
+
+```text
+know if the user of a session has a right now, without event: for choose what is shown
+(the session is asked again to the computer which keeps the accounts: a right which was just removed is refused)
+```
+
+Renvoie : bool
+
+#### `check_right`
+
+```python
+check_right(sessionToken: str, rightName: str)
+```
+
+```text
+method used when the user of a session does something which needs a right: a refusal gives an event, see on_event of the UserRightManager
+(the session is asked again to the computer which keeps the accounts: a right which was just removed is refused)
+```
+
+Renvoie : bool
 
 #### `is_available`
 
@@ -326,6 +397,87 @@ method used by a connected user for change its own password: its other sessions 
 ```
 
 Renvoie : bool (False if the current password is wrong or if the new one is not conform)
+
+## UserRight
+
+Fichier : [`classes/users/userRight.py`](../../../classes/users/userRight.py) · Hérite de : `MainClass`
+
+```text
+class which describes something that a user can be allowed to do: control the lights, open the doors...
+
+    who has the right, in this order:
+        1. an administrator has all the rights
+        2. nobody else has a right reserved to the administrators (userRightIsForAdmin)
+        3. the administrator can refuse or allow a right to one person: userRefusedRights and userAllowedRights of its account
+        4. else, the categories of userRightCategories have the right, with their daughters
+
+    the rights of the core are in USER_RIGHTS of globalValues, UserRightManager knows them all and checks them
+
+    a mod adds its own right: a daughter of this class, which only changes the basic values of its __init__, registered in the ClassRegistry
+    it can also write again is_allowed_for, for example for a right which is only given during the day
+
+    example:
+        right = UserRight(userRightName="playMusic", userRightText="Ecouter la musique", userRightCategories=["Invited", "SuperUser"])
+        right.is_allowed_for(session)
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `userRightName: str = ''`
+- `userRightText: str = ''`
+- `userRightCategories: list = None`
+- `userRightIsForAdmin: bool = False`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `userRightName` | oui | name of the right, used by the programs and kept in the accounts (str) |
+| `userRightText` | oui | short text shown to the administrator, the name is shown if it is empty (str) |
+| `userRightCategories` | oui | categories of users which have the right by default, with their daughters (list(str)) |
+| `userRightIsForAdmin` | oui | allow to know if the right is reserved to the administrators: it can not be given to one person (bool) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_shown_text`
+
+```python
+get_shown_text()
+```
+
+```text
+get the text shown to the administrator
+```
+
+Renvoie : str (the name of the right if it has no text)
+
+#### `is_default_for`
+
+```python
+is_default_for(user)
+```
+
+```text
+know if the category of a user has the right, without the changes made for this person
+(user: User or UserSession, a disabled account and an expired session have no right)
+```
+
+Renvoie : bool
+
+#### `is_allowed_for`
+
+```python
+is_allowed_for(user)
+```
+
+```text
+know if a user has the right, see the order at the beginning of the class
+(user: User or UserSession, a disabled account and an expired session have no right)
+```
+
+Renvoie : bool
+
+**Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
 
 ## UserServer
 
@@ -455,6 +607,8 @@ class which describes the connection of a user to a program, from its login to i
 - `userName: str = ''`
 - `userCategories: list = None`
 - `userAddress: str = ''`
+- `userAllowedRights: list = None`
+- `userRefusedRights: list = None`
 
 **Attributs ajoutés par cette classe**
 
@@ -464,6 +618,8 @@ class which describes the connection of a user to a program, from its login to i
 | `userName` | oui | name of the connected user (str) |
 | `userCategories` | oui | category of the user at the last check, then its mothers: the user has the rights of all of them (list) |
 | `userAddress` | oui | where the user is connected, "" for the screen of this computer (str) |
+| `userAllowedRights` | oui | names of the rights given to this person, which its category does not have, at the last check (list(str)) |
+| `userRefusedRights` | oui | names of the rights taken from this person, which its category has, at the last check (list(str)) |
 | `userSessionFingerprint` | non | fingerprint of the token, it allows to recognize the session without show the token (str) |
 | `userCategory` | non | category of the user, "" if it is not known (str) |
 
@@ -836,7 +992,7 @@ Fichier : [`classes/users/invited.py`](../../../classes/users/invited.py) · Hé
 ```text
 class which describes the account of a guest
 
-    the guest looks at the home page and uses the widgets, for more rights see SuperUser
+    the guest looks at the home page and uses the widgets, sees the measures and controls the lights, see USER_RIGHTS of globalValues
 ```
 
 ## PasswordTool
@@ -1033,7 +1189,7 @@ class which manages the accounts: creation, login, sessions, categories
         an unknown name and a wrong password give the same answer, after the same duration
         the last administrator can not be removed, disabled, or lose its category
 
-    the methods of the accounts (create_user, set_user_category...) do not check who calls them: the interface must check it with session.has_category
+    the methods of the accounts (create_user, set_user_category...) do not check who calls them: the interface must check it with check_right and USER_RIGHT_MANAGE_USERS
 
     example:
         manager = UserManager(readOnly=False)
@@ -1178,6 +1334,60 @@ change the rights of an account, its sessions receive them immediately
 ```
 
 Renvoie : bool (False if it does not exist, or if it is the last administrator)
+
+#### `set_user_right`
+
+```python
+set_user_right(userName: str, rightName: str, state: str)
+```
+
+```text
+change a right for one person, its sessions receive it immediately
+(state: USER_RIGHT_ALLOWED, USER_RIGHT_REFUSED, or USER_RIGHT_DEFAULT for take back the one of its category)
+(the account only keeps what is different from its category: the other rights follow it if it changes)
+
+    example:
+        manager.set_user_right("lea", USER_RIGHT_OPEN_DOORS, USER_RIGHT_ALLOWED)
+```
+
+Renvoie : bool (False if the account or the right is unknown, or if the right can not be changed for this person)
+
+#### `reset_user_rights`
+
+```python
+reset_user_rights(userName: str)
+```
+
+```text
+give back to a person all the rights of its category
+```
+
+Renvoie : bool (False if the account does not exist)
+
+#### `get_user_rights`
+
+```python
+get_user_rights(user: User)
+```
+
+```text
+get the rights of a person, without regard to the state of its account: for show them to the administrator
+(a disabled account has no right, but the administrator must see the ones it will have)
+```
+
+Renvoie : dict ({name of the right: bool})
+
+#### `get_changeable_rights`
+
+```python
+get_changeable_rights(user: User)
+```
+
+```text
+get the rights that an administrator can change for a person
+```
+
+Renvoie : list(UserRight) (\[\] for an administrator: it has all the rights)
 
 #### `set_user_active`
 
@@ -1409,12 +1619,13 @@ Renvoie : dict ({operation: class})
 #### `emit_user_event`
 
 ```python
-emit_user_event(operation: str, user: User = None, subEvent: str = '')
+emit_user_event(operation: str, user: User = None, subEvent: str = '', **values)
 ```
 
 ```text
 create an event, write it in the log and give it to on_event
 (without user, the name written by the visitor is not kept: some people write their password in place of their name)
+(values: attributes which only exist in this event, for example changedUserRightName)
 ```
 
 Renvoie : bool (False if on\_event failed)
@@ -1433,6 +1644,211 @@ write a message in the log of the manager
 Renvoie : bool (False if the manager has no log, or if the log can not be written)
 
 **Méthodes de ses mères réécrites par cette classe** : `is_available`, `login`, `change_password`, `get_waiting_time`, `check_session`, `logout`, `update`, `to_dict`, `from_dict`
+
+## UserRightManager
+
+Fichier : [`classes/users/userRightManager.py`](../../../classes/users/userRightManager.py) · Hérite de : `ElementManager`
+
+```text
+class which knows all the rights, and says if a user has one of them
+
+    it is the only place which decides: the screen, the browser and the programs of the network ask it
+        is_allowed: for choose what is shown, without event
+        check_right, check_rights and execute: when somebody does something, a refusal gives the event UserRightRefused and a line in the log
+
+    it keeps nothing on the disk: the rights changed for one person are in its account, see set_user_right of UserManager
+    a right which is unknown is always refused
+
+    only a person needs a right: a scenario launched by its trigger, a programmed task or a remote control has no connected user
+        the program then calls the manager of the devices directly: the right was checked when a person wrote the scenario or the task
+        see get_actions_rights of ScenarioManager: nobody can write in a scenario what he is not allowed to do
+
+    example:
+        rights = identifier.get_right_manager()
+
+        rights.is_allowed(session, USER_RIGHT_CONTROL_LIGHTS)
+        rights.execute(session, [deviceManager.get_control_right(lamp.uuid)], deviceManager.request_value, lamp.uuid, "on", True)
+
+        # right of a program or of a mod
+        rights.add_right(UserRight(userRightName="playMusic", userRightText="Ecouter la musique", userRightCategories=["Invited", "SuperUser"]))
+```
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `rightsCount` | non | number of known rights, with the ones of the mods (int) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `create_computer_manager` *(statique)*
+
+```python
+create_computer_manager(usersDirectory: str)
+```
+
+```text
+method used by the class which manages the accounts of a folder: the refusals are written in a log of this folder
+```
+
+Renvoie : UserRightManager
+
+#### `create_core_rights` *(statique)*
+
+```python
+create_core_rights()
+```
+
+```text
+create the rights of the core, see USER_RIGHTS of globalValues
+```
+
+Renvoie : dict ({name: UserRight})
+
+#### `set_class_registry`
+
+```python
+set_class_registry(registry: ClassRegistry)
+```
+
+```text
+give the registry of the mods, if one of them adds a right
+
+    example:
+        manager.set_class_registry(modManager.classRegistry)
+```
+
+Renvoie : bool
+
+#### `get_mods_rights`
+
+```python
+get_mods_rights()
+```
+
+```text
+get the rights added by the mods: daughters of UserRight written in the registry
+(a mod can never replace a right of the core or of a program: this right would be given to everybody)
+```
+
+Renvoie : dict ({name: UserRight})
+
+#### `get_rights`
+
+```python
+get_rights()
+```
+
+```text
+get all the rights: the ones of the core, then the ones of the programs and of the mods
+```
+
+Renvoie : list(UserRight)
+
+#### `get_right`
+
+```python
+get_right(rightName: str)
+```
+
+```text
+get a right
+```
+
+Renvoie : UserRight (None if it is unknown)
+
+#### `add_right`
+
+```python
+add_right(right: UserRight)
+```
+
+```text
+method used by a program for add its own right
+```
+
+Renvoie : bool (False if it is not conform or if its name is already used)
+
+#### `remove_right`
+
+```python
+remove_right(rightName: str)
+```
+
+```text
+remove a right added by add_right
+```
+
+Renvoie : bool (False if it is unknown or if it is a right of the core)
+
+#### `is_allowed`
+
+```python
+is_allowed(user, rightName: str)
+```
+
+```text
+know if a user has a right, without event: for choose what is shown
+(user: User or UserSession, False or None if nobody is connected)
+```
+
+Renvoie : bool (False if the right is unknown)
+
+#### `check_right`
+
+```python
+check_right(user, rightName: str)
+```
+
+```text
+method used when a user does something which needs a right: a refusal gives an event
+(user: User or UserSession, False or None if nobody is connected)
+```
+
+Renvoie : bool (False if the right is unknown)
+
+#### `check_rights`
+
+```python
+check_rights(user, rightsNames: list)
+```
+
+```text
+method used when a user does something which needs several rights, for example launch a scenario
+```
+
+Renvoie : bool (False if one of them is refused, or without right: a forgotten right never gives an access)
+
+#### `execute`
+
+```python
+execute(user, rightsNames: list, method, *values)
+```
+
+```text
+do something for a user, only if it has all the needed rights
+
+    example:
+        rights.execute(session, scenarioManager.get_launch_rights(scenarioUuid), scenarioManager.run_scenario, scenarioUuid)
+```
+
+Renvoie : answer of the method (False if a right is refused)
+
+#### `emit_right_event`
+
+```python
+emit_right_event(operation: str, right: UserRight = None, subEvent: str = '', **values)
+```
+
+```text
+create an event about a right and emit it: it is written in the log and given to on_event
+    - right: None if it is unknown
+    - values: attributes which only exist in this event, for example refusedUserName
+```
+
+Renvoie : bool (False if on\_event failed)
+
+**Méthodes de ses mères réécrites par cette classe** : `is_available`, `get_event_classes`, `get_event_text`
 
 ## UserTool
 

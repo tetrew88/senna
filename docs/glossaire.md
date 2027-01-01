@@ -18,6 +18,7 @@
 | **Core** | le cœur commun à tous les programmes : senna |
 | **Découverte** | la recherche automatique des machines du réseau |
 | **Descripteur** | le texte au début d'une classe, qui explique ce qu'elle contient |
+| **Droit** | une chose qu'une personne peut faire : ouvrir les portes, lancer une appli... |
 | **Empreinte** (`checksum`, `fingerprint`) | un code court calculé à partir d'un contenu : si le contenu change, le code change |
 | **Event** | un objet qui décrit quelque chose qui vient d'arriver |
 | **Erreur** | un event qui décrit un échec |

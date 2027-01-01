@@ -4,6 +4,14 @@ from datetime import datetime, timedelta, timezone
 from unittest import mock
 
 """core imports"""
+from globalValues import COVER_GARAGE_DOOR
+from globalValues import COVER_GATE
+from classes.homeAutomation.homeAutomationDevices.controllableDevices.coverControllers.coverController import CoverController
+from classes.homeAutomation.homeAutomationDevices.controllableDevices.lightControllers.lightBulb import LightBulb
+from classes.homeAutomation.homeAutomationDevices.controllableDevices.lockControllers.lockController import LockController
+from classes.homeAutomation.homeAutomationDevices.controllableDevices.sirenControllers.sirenController import SirenController
+from classes.homeAutomation.homeAutomationDevices.controllableDevices.thermostatControllers.thermostatController import ThermostatController
+from classes.homeAutomation.homeAutomationDevices.multiDevices.multiDevice import MultiDevice
 from globalValues import HOME_AUTOMATION_ROLE_DOOR_OPENING
 from globalValues import HOME_AUTOMATION_ROLE_LIGHTING
 from classes.homeAutomation.domiciles.places.rooms.room import Room
@@ -50,6 +58,7 @@ class Test_homeAutomationDevice_u(CommonClassTests_u, unittest.TestCase):
                 refusal of the mother
                 __str__
                 attributes that the user can change
+                right needed by each kind of device
     """
 
     coreClass = HomeAutomationDevice
@@ -536,3 +545,20 @@ class Test_homeAutomationDevice_u(CommonClassTests_u, unittest.TestCase):
         place = self.instance.get_attributes_values(rooms)[1]
         assert place.homeAutomationDeviceValueKey == "homeAutomationDevicePlaceId"
         assert place.homeAutomationDeviceValueChoices == [{"value": "", "name": "unknown"}, {"value": rooms[0].placeId, "name": "Kitchen"}]
+
+    def test_get_control_right(self):
+        rights = {
+            "": {HomeAutomationDevice: "controlDevices", LightBulb: "controlLights", ThermostatController: "controlHeating", LockController: "openDoors", SirenController: "controlAlarm"},
+            "doorOpening": {HomeAutomationDevice: "openDoors", LightBulb: "openDoors", ThermostatController: "openDoors", LockController: "openDoors", SirenController: "controlAlarm"},
+            # a wrong role never makes a lock or a siren easier to control
+            "lighting": {HomeAutomationDevice: "controlLights", LockController: "openDoors", SirenController: "controlAlarm"},
+            "role of a mod": {HomeAutomationDevice: "controlDevices"}
+        }
+
+        for role, classes in rights.items():
+            for deviceClass, right in classes.items():
+                assert deviceClass(homeAutomationDeviceRole=role).get_control_right() == right, (role, deviceClass)
+
+        assert [CoverController(homeAutomationDeviceRole="shutter", coverType=coverType).get_control_right() for coverType in ["", COVER_GARAGE_DOOR, COVER_GATE]] == ["controlShutters", "openDoors", "openDoors"]
+        assert MultiDevice(homeAutomationDeviceRole="lighting", multiDeviceParts=[LightBulb()]).get_control_right() == "controlLights"
+        assert MultiDevice(homeAutomationDeviceRole="lighting", multiDeviceParts=[LightBulb(), LockController()]).get_control_right() == "openDoors"

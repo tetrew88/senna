@@ -1,4 +1,6 @@
 """core imports"""
+from globalValues import USER_RIGHT_CONTROL_DEVICES
+from globalValues import USER_RIGHT_CONTROL_HEATING
 from globalValues import HOME_AUTOMATION_ROLE_HEATING
 from globalValues import HOME_AUTOMATION_VALUE_HEATING
 from globalValues import HOME_AUTOMATION_VALUE_TEMPERATURE
@@ -145,6 +147,9 @@ class ThermostatController(ControllableDevice):
                     __init_from_json__: method used for initialize the class from json value, written in MainClass (return: ThermostatController)
                     __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: ThermostatController)
 
+                right methods:
+                    get_control_right: method used for get the right that a user needs for give an order to the device: the one of the heating, except if its role needs another one (return: str (see USER_RIGHTS in globalValues))
+
                 state methods:
                     is_heating: method used for know if the heating works now (return: bool (False if it is unknown))
                     get_state_events: method used by HomeAutomationDeviceManager for know if the heating started or ended (return: list(str) (["heatingStarted"], ["heatingEnded"], or the events of the mother))
@@ -213,6 +218,21 @@ class ThermostatController(ControllableDevice):
         ]
 
     ###methods###
+    """right methods"""
+    def get_control_right(self):
+        """
+            method used for get the right that a user needs for give an order to the device: the one of the heating, except if its role needs another one
+
+                return:
+                    str (see USER_RIGHTS in globalValues)
+        """
+        right = HomeAutomationDevice.get_control_right(self)
+
+        if right == USER_RIGHT_CONTROL_DEVICES:
+            right = USER_RIGHT_CONTROL_HEATING
+
+        return right
+
     """state methods"""
     def is_heating(self):
         """

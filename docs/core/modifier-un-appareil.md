@@ -40,6 +40,7 @@ if window.open():
 | `show_device(appareil)` | choisir l'appareil, puis montrer ses nouvelles valeurs. Rappelle-la à chaque event de l'appareil |
 | `set_request_method(methode)` | la méthode appelée quand une valeur change : elle reçoit l'uuid de l'appareil, la clé et le contenu |
 | `set_update_method(methode)` | la méthode appelée quand le nom, la pièce ou le rôle change. Sans elle, ils ne sont pas montrés |
+| `set_right_method(methode)` | la méthode qui dit si la personne a un [droit](autorisations.md), par exemple `self.is_allowed` de ton application. Sans elle, tout peut être changé |
 | `set_places(pieces)` | les pièces proposées, par exemple `domicile.domicilePlaces` |
 | `set_place_method(methode)` | la méthode appelée quand la carte a besoin de plus de place, par exemple `window.place_elements` |
 

@@ -202,6 +202,8 @@ class RamMod(Mod):
 
 La nouvelle classe est utilisée partout où le programme demande `Ram` au [registre](../core/registre.md#remplacer-une-classe-du-core), et l'ancienne revient quand le mod est désactivé. Un programme qui fait un `import` direct garde la classe d'origine.
 
+Un mod peut aussi ajouter un droit, par exemple « Écouter la musique » : voir [Ajouter un droit](../core/autorisations.md#ajouter-un-droit).
+
 ## Utiliser un autre mod
 
 Le mod `jardin` a besoin de l'event ajouté par `meteo`. Sa fiche le dit :

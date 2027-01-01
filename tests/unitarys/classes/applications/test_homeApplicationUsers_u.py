@@ -25,6 +25,8 @@ class Test_homeApplicationUsers_u(HomeUsersTests, unittest.TestCase):
                 account removed by another program
                 check of the session
                 accounts of another computer
+                page of the rights
+                right removed since the creation of the page
     """
 
     def test_page_without_accounts(self):
@@ -33,7 +35,7 @@ class Test_homeApplicationUsers_u(HomeUsersTests, unittest.TestCase):
         home = self.open_home()
         home.load_session()
         home.show_page("account")
-        assert (home.get_window().windowPage, home.is_login_needed(), home.is_allowed("Admin")) == ("home", False, True)
+        assert (home.get_window().windowPage, home.is_login_needed(), home.is_allowed("manageUsers")) == ("home", False, True)
 
     def test_user_of_the_computer(self):
         # password good for the computer, but too short for senna
@@ -141,3 +143,46 @@ class Test_homeApplicationUsers_u(HomeUsersTests, unittest.TestCase):
         home.refresh()
         home.show_account_page("account")
         assert home.get_element("showUsers") is None
+
+    def test_page_of_the_rights(self):
+        home = self.connect("Admin")
+        manager = home.get_user_identifier()
+        assert manager.create_user("tom", "motdepasse3") == True
+        home.show_user("tetrew")
+        assert home.get_element("showUserRights") is None
+        home.show_user("tom")
+        home.get_element("showUserRights")
+        home.show_account_page("userRights")
+        assert home.get_window().windowPage == "userRights"
+        assert (home.get_element("right:controlLights").switchIsOn, home.get_element("right:openDoors").switchIsOn) == (True, False)
+        assert (home.get_element("right:manageUsers"), home.get_element("resetRights")) == (None, None)
+
+        assert manager.set_user_right("tom", "openDoors", "allowed") == True
+        home.refresh()
+        assert (home.get_element("right:openDoors").switchIsOn, home.get_element("resetRights") is not None) == (True, True)
+
+        # removed by another program
+        assert manager.remove_user("tom") == True
+        home.refresh()
+        assert home.get_window().windowPage == "users"
+
+    def test_right_removed_since_the_creation_of_the_page(self):
+        home = self.connect("SuperUser")
+        manager = home.get_user_identifier()
+
+        with mock.patch.object(home, "execute_in_thread") as execute:
+            home.execute_with_right("useApplications", print, 1)
+            execute.assert_called_once_with(print, 1)
+            assert manager.set_user_right("lea", "useApplications", "refused") == True
+            home.check_user_session()
+            home.execute_with_right("useApplications", print, 1)
+            assert execute.call_count == 1
+
+        assert manager.set_user_right("lea", "customizeHome", "refused") == manager.set_user_right("lea", "seeNotifications", "refused") == True
+        home.check_user_session()
+        home.show_widget("music", True)
+        assert home.get_choices()["widgets"] == []
+
+        for page in ("widgets", "notifications"):
+            home.show_page(page)
+            assert home.get_window().windowPage == "home"

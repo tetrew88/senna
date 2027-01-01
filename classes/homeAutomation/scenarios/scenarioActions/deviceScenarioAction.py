@@ -1,4 +1,7 @@
 """core imports"""
+from globalValues import HOME_AUTOMATION_ROLES_RIGHTS
+from globalValues import USER_RIGHT_CONTROL_DEVICES
+from globalValues import USER_RIGHTS_OF_CONTROL
 from globalValues import HOME_AUTOMATION_DEVICE_MANAGER
 from globalValues import HOME_AUTOMATION_ROLE_LIGHTING
 from globalValues import HOME_AUTOMATION_VALUE_ON
@@ -135,6 +138,9 @@ class DeviceScenarioAction(ScenarioAction):
                 target methods:
                     is_target: method used for know if a device of a place or of the domicile must receive the order (return: bool)
                     get_target_devices: method used for get the devices which must receive the order (return: list(HomeAutomationDevice))
+
+                rights methods:
+                    get_needed_rights: method used for get the rights that a user needs for write or launch this action by hand: the ones of its devices (return: list(str))
 
                 execution methods:
                     execute: method used for give the order to each device (return: list(dict) ([] if all the orders are accepted))
@@ -416,6 +422,29 @@ class DeviceScenarioAction(ScenarioAction):
                     devices.append(device)
 
         return devices
+
+    """rights methods"""
+    def get_needed_rights(self, programManagers: dict):
+        """
+            method used for get the rights that a user needs for write or launch this action by hand: the ones of its devices
+            (place or domicile: a device can be added later, the right of the role is needed too. Without role, the order can touch everything: it needs all the rights of control)
+
+                return:
+                    list(str) (all the rights of control if the device is unknown: nobody can know what it does)
+        """
+        deviceManager = programManagers.get(HOME_AUTOMATION_DEVICE_MANAGER)
+        rights = []
+
+        if deviceManager is not None:
+            rights = [device.get_control_right() for device in self.get_target_devices(deviceManager)]
+
+        if self.deviceScenarioActionTargetType != SCENARIO_TARGET_DEVICE and self.deviceScenarioActionRole != "":
+            rights.append(HOME_AUTOMATION_ROLES_RIGHTS.get(self.deviceScenarioActionRole, USER_RIGHT_CONTROL_DEVICES))
+        elif self.deviceScenarioActionTargetType != SCENARIO_TARGET_DEVICE or rights == []:
+            rights += USER_RIGHTS_OF_CONTROL
+
+        # dict: each right only one time, in the same order
+        return list(dict.fromkeys(rights))
 
     """execution methods"""
     def execute(self, scenario, programManagers):

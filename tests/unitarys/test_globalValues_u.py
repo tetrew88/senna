@@ -39,6 +39,7 @@ class Test_globalValues_u(unittest.TestCase):
                 monitor values
                 values shared by the classes
                 files of the values
+                user right values
     """
 
     def test_language_and_encoding_values(self):
@@ -280,3 +281,17 @@ class Test_globalValues_u(unittest.TestCase):
 
         # the same name in two files: the last one would replace the other
         assert len(names) == len(set(names))
+
+    def test_user_right_values(self):
+        for name, values in globalValues.USER_RIGHTS.items():
+            assert name.isidentifier() and 0 < len(values["text"]) <= globalValues.MAX_USER_RIGHT_TEXT_LENGTH, name
+            assert set(values["categories"]) <= {"Invited", "SuperUser"}, name
+            # what a guest can do, an inhabitant can do it too
+            assert "Invited" not in values["categories"] or "SuperUser" in values["categories"], name
+
+        # each constant has its right
+        constants = [getattr(globalValues, name) for name in dir(globalValues) if name.startswith("USER_RIGHT_") and name not in ["USER_RIGHT_ALLOWED", "USER_RIGHT_REFUSED", "USER_RIGHT_DEFAULT"]]
+        assert sorted(constants) == sorted(globalValues.USER_RIGHTS)
+        assert all(globalValues.USER_RIGHTS[name]["categories"] == [] for name in globalValues.USER_RIGHTS_FOR_ADMIN)
+        assert set(globalValues.USER_RIGHTS_OF_CONTROL) | set(globalValues.HOME_AUTOMATION_ROLES_RIGHTS.values()) == set(globalValues.USER_RIGHTS_OF_CONTROL)
+        assert set(globalValues.HOME_AUTOMATION_ROLES_RIGHTS) <= set(globalValues.HOME_AUTOMATION_ROLES)

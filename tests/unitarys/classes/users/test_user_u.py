@@ -31,6 +31,8 @@ class Test_user_u(UsersTests, CommonClassTests_u, unittest.TestCase):
                 str
                 clone
                 mod keeps its own class
+                changed rights
+                account saved before the rights
     """
 
     coreClass = User
@@ -149,3 +151,45 @@ class Test_user_u(UsersTests, CommonClassTests_u, unittest.TestCase):
             assert type(rebuilt) is ModClass
             assert rebuilt.to_dict(excludeChecksum=True) == {**self.instance.to_dict(excludeChecksum=True), "userCategory": "ModClass"}
             assert rebuilt.userCategories == ["ModClass"] + self.instance.userCategories
+
+    def test_changed_rights(self):
+        assert (self.instance.userAllowedRights, self.instance.userRefusedRights) == ([], [])
+
+        for name in ["userAllowedRights", "userRefusedRights"]:
+            setattr(self.instance, name, ["openDoors"])
+            assert getattr(self.instance, name) == ["openDoors"]
+            assert self.instance.update({name: ["controlLights"]}) == True
+            assert getattr(self.coreClass(**{name: ["openDoors"]}), name) == ["openDoors"]
+
+            for badValue in ["openDoors", ["a", "a"], [1], None]:
+                with self.assertRaises(TypeError):
+                    setattr(self.instance, name, badValue)
+            with self.assertRaises(TypeError):
+                self.coreClass(**{name: "openDoors"})
+            with self.assertRaises(PermissionError):
+                setattr(self.coreClass(), name, [])
+
+            value = getattr(self.instance, name)
+            setattr(self.instance, f"_{name}", "bad")
+            assert (getattr(self.instance, f"check_{name}_conformity")(), self.instance.check_attributes_conformity()) == (False, False)
+            setattr(self.instance, f"_{name}", value)
+
+        assert self.instance.set_right("openDoors", "allowed") == True
+        assert (self.instance.userAllowedRights, self.instance.userRefusedRights) == (["controlLights", "openDoors"], ["controlLights"])
+        assert self.instance.set_right("controlLights", "default") == self.instance.set_right("openDoors", "refused") == True
+        assert (self.instance.userAllowedRights, self.instance.userRefusedRights) == ([], ["openDoors"])
+        assert self.instance.set_right("open doors", "allowed") == self.instance.set_right("openDoors", "maybe") == self.coreClass().set_right("openDoors", "allowed") == False
+
+        # too many changed rights
+        self.instance.userAllowedRights = [f"right{number}" for number in range(500)]
+        assert self.instance.set_right("openDoors", "allowed") == False
+        assert self.instance.userRefusedRights == ["openDoors"]
+
+    def test_account_saved_before_the_rights(self):
+        data = self.instance.get_saved_data()
+        del data["userAllowedRights"], data["userRefusedRights"]
+        rebuilt = self.coreClass.__init_from_dict__(data)
+        assert (rebuilt.userName, rebuilt.userAllowedRights, rebuilt.userRefusedRights) == ("tetrew", [], [])
+
+        with self.assertRaises(TypeError):
+            self.coreClass.__init_from_dict__({**data, "userAllowedRights": "openDoors"})

@@ -59,6 +59,15 @@ TEST_VALUES = {
     "targetUserName": ("testUser", "otherUser"),
     "targetUserCategory": ("SuperUser", "Invited"),
 
+    # target values: right of the users
+    "targetUserRightName": ("playMusic", "openGarage"),
+    "targetUserRightText": ("testRightText", "otherRightText"),
+    "changedUserRightName": ("openDoors", "controlLights"),
+    "changedUserRightState": ("allowed", "refused"),
+    "refusedUserName": ("testRefusedUser", "otherRefusedUser"),
+    "refusedUserCategory": ("Invited", "SuperUser"),
+    "userRightAction": ("testUserRightAction", "otherUserRightAction"),
+
     # target values: programmed task
     "targetProgrammedTaskName": ("testTargetProgrammedTaskName", "otherTargetProgrammedTaskName"),
     "targetProgrammedTaskAction": ("testTargetProgrammedTaskAction", "otherTargetProgrammedTaskAction"),

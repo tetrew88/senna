@@ -15,6 +15,7 @@ class Test_userClient_f(UsersTests, unittest.TestCase):
             test list:
                 login by the network
                 server stopped
+                rights by the network
     """
 
     def test_scenario_login_by_the_network(self):
@@ -32,3 +33,15 @@ class Test_userClient_f(UsersTests, unittest.TestCase):
         userServer, userClient = self.start_network(manager)
         assert self.networkClient.stop() == True
         assert userClient.is_available() == userClient.login("tetrew", PASSWORD) == False
+
+    def test_scenario_rights_by_the_network(self):
+        manager = self.create_manager()
+        userServer, userClient = self.start_network(manager)
+        token = userClient.login("lea", OTHER_PASSWORD, "phone").userSessionToken
+        assert (userClient.is_allowed(token, "controlLights"), userClient.is_allowed(token, "openDoors")) == (True, False)
+
+        # changed on homeAutomationSystem: the other computers know it at the next check
+        assert manager.set_user_right("lea", "openDoors", "allowed") == manager.set_user_right("lea", "controlLights", "refused") == True
+        assert (userClient.check_right(token, "controlLights"), userClient.check_right(token, "openDoors")) == (False, True)
+        assert manager.remove_user("lea") == True
+        assert userClient.check_right(token, "openDoors") == False

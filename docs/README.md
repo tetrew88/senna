@@ -54,6 +54,7 @@ Les pages se lisent dans cet ordre, mais chacune peut se lire seule.
 21. [Modifier un appareil](core/modifier-un-appareil.md) : `HomeAutomationDeviceEditor`, tous les réglages d'un appareil
 22. [Modifier les actions d'un scénario](core/modifier-un-scenario.md) : `ScenarioActionsEditor`
 23. [Historique des mesures](core/historique.md) : `MeasureHistoryManager`, `MeasureMonitor`, `MeasureHistoryCard`, `Curve`
+24. [Autorisations](core/autorisations.md) : `UserRight`, `UserRightManager`, ce que chaque personne peut faire
 
 ## Aller plus loin
 

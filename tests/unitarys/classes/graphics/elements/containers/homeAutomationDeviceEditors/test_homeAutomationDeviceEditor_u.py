@@ -1,5 +1,6 @@
 """extra import"""
 import unittest
+from unittest import mock
 
 """core imports"""
 from classes.homeAutomation.homeAutomationDevices.controllableDevices.coverControllers.coverController import CoverController
@@ -29,6 +30,7 @@ class Test_homeAutomationDeviceEditor_u(CommonElementTests_u, unittest.TestCase)
                 nothing to change
                 refused orders
                 devices of the core
+                rights of the user
     """
 
     coreClass = HomeAutomationDeviceEditor
@@ -188,3 +190,25 @@ class Test_homeAutomationDeviceEditor_u(CommonElementTests_u, unittest.TestCase)
                 assert value.homeAutomationDeviceValueKey in DEVICE_EDITOR_WORDS, value.homeAutomationDeviceValueKey
                 for choice in value.homeAutomationDeviceValueChoices:
                     assert choice["name"] in DEVICE_EDITOR_WORDS, choice["name"]
+
+    def test_rights_of_the_user(self):
+        assert [self.instance.set_right_method(value) for value in ["bad", print, None]] == [False, True, True]
+        lamp = create_lamp()
+        lamp.set_reachable()
+        request, update = mock.Mock(return_value=True), mock.Mock(return_value=True)
+        rights = []
+        self.instance.set_request_method(request)
+        self.instance.set_update_method(update)
+        self.instance.set_right_method(lambda name: name in rights)
+        self.instance.show_device(lamp)
+
+        for right, key, isAttribute in [("controlLights", "on", False), ("manageDevices", "homeAutomationDeviceName", True)]:
+            assert self.instance.can_be_changed(lamp, isAttribute) == False
+            rights.append(right)
+            assert self.instance.can_be_changed(lamp, isAttribute) == True
+        assert self.instance.request_value(lamp.uuid, "on", True) == self.instance.change_attribute(lamp.uuid, "homeAutomationDeviceName", "a") == True
+
+        # checked again when the user touches the line
+        rights.clear()
+        assert self.instance.request_value(lamp.uuid, "on", True) == self.instance.change_attribute(lamp.uuid, "homeAutomationDeviceName", "b") == False
+        assert (request.call_count, update.call_count) == (1, 1)

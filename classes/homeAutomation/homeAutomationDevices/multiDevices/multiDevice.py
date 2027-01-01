@@ -1,4 +1,6 @@
 """core imports"""
+from globalValues import USER_RIGHT_CONTROL_ALARM
+from globalValues import USER_RIGHT_OPEN_DOORS
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDevice import *
 
 """basic values"""
@@ -139,6 +141,9 @@ class MultiDevice(HomeAutomationDevice):
                     __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: MultiDevice)
                     __init_from_json__: method used for initialize the class from json value, written in MainClass (return: MultiDevice)
                     __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: MultiDevice)
+
+                right methods:
+                    get_control_right: method used for get the right that a user needs for give an order to the device: the one of its most sensitive part if it has a door or an alarm (return: str (see USER_RIGHTS in globalValues))
 
                 check methods:
                     check_multiDeviceParts_conformity: method used for check the multiDeviceParts attribute conformity (return: bool)
@@ -309,6 +314,24 @@ class MultiDevice(HomeAutomationDevice):
             raise PermissionError("readOnly class")
 
     ###methods###
+    """right methods"""
+    def get_control_right(self):
+        """
+            method used for get the right that a user needs for give an order to the device
+            (its own values can act on all its parts: if one of them opens a door or is a part of the alarm, this right is needed. Each part has its own right)
+
+                return:
+                    str (see USER_RIGHTS in globalValues)
+        """
+        right = HomeAutomationDevice.get_control_right(self)
+        partsRights = [part.get_control_right() for part in self.multiDeviceParts]
+
+        for sensitiveRight in [USER_RIGHT_CONTROL_ALARM, USER_RIGHT_OPEN_DOORS]:
+            if sensitiveRight in partsRights:
+                right = sensitiveRight
+
+        return right
+
     """check methods"""
     def check_multiDeviceParts_conformity(self):
         """

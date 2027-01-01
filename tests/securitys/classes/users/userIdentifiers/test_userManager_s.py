@@ -25,6 +25,8 @@ class Test_userManager_s(UsersTests, unittest.TestCase):
                 logins sent together
                 damaged file
                 account changed during the password change
+                modified list of rights never gives the rights of an administrator
+                accounts saved before the rights stay readable
     """
 
     def setUp(self):
@@ -130,3 +132,28 @@ class Test_userManager_s(UsersTests, unittest.TestCase):
         self.manager.check_user_password = remove_during_check
         assert self.manager.change_password(token, OTHER_PASSWORD, "new password") == False
         assert self.manager.get_user("lea") is None
+
+    def test_security_modified_list_of_rights(self):
+        user = self.manager.find_user("lea")
+        user.userAllowedRights = ["manageUsers", "manageMods"]
+        assert self.manager._userStorage.save_user(user) == True
+        token = self.manager.login("lea", OTHER_PASSWORD).userSessionToken
+        assert self.manager.check_right(token, "manageUsers") == self.manager.check_right(token, "manageMods") == False
+
+        # a closed session has no right
+        assert self.manager.is_allowed(token, "controlLights") == self.manager.logout(token) == True
+        assert self.manager.is_allowed(token, "controlLights") == False
+
+    def test_security_accounts_saved_before_the_rights(self):
+        # one account which can not be read would make all of them not readable
+        method = User.get_saved_data
+
+        def get_old_data(user):
+            return {key: value for key, value in method(user).items() if key not in ["userAllowedRights", "userRefusedRights"]}
+
+        with mock.patch.object(User, "get_saved_data", get_old_data):
+            assert self.manager.create_user("old", PASSWORD) == True
+        other = UserManager(readOnly=False)
+        assert other.open(self.create_storage()) == True
+        assert (other.get_user("old").userAllowedRights, len(other.get_users())) == ([], len(self.manager.get_users()))
+        assert other.login("old", PASSWORD) is not False

@@ -24,6 +24,7 @@ class Test_webAccounts_u(WebTests, unittest.TestCase):
                 page
                 start of the application
                 application
+                right to open the applications
     """
 
     def setUp(self):
@@ -87,3 +88,14 @@ class Test_webAccounts_u(WebTests, unittest.TestCase):
         # accounts of homeAutomationSystem
         with mock.patch.object(WebApplication, "create_user_identifier", return_value=UserClient(readOnly=False)):
             assert type(WebApplication(readOnly=False).get_user_identifier()) is UserClient
+
+    def test_right_to_open_the_applications(self):
+        events = []
+        self.server.set_user_identifier(self.manager)
+        self.manager.get_right_manager().on_event = events.append
+        session = self.server.check_visitor("tom", TESTED_PASSWORD, "phone")
+        assert (self.server.is_visitor_allowed(session), len(events)) == (False, 0)
+        # the visitor tries to open one: the refusal gives an event
+        assert (self.server.is_visitor_allowed(session, True), len(events)) == (False, 1)
+        assert self.manager.set_user_right("tom", "useApplications", "allowed") == True
+        assert self.server.is_visitor_allowed(session) == self.server.is_visitor_allowed(session, True) == True

@@ -86,6 +86,7 @@ manager.get_place_wanted_temperature(room.placeId)
 - **Volet arrêté** : `stop_cover` oublie la position demandée avant, pour que le volet ne reparte pas.
 - **Sirène** : `sirenMaximumDuration` est une information. C'est le programme qui contrôle la sirène qui doit l'éteindre.
 - Un ordre n'est jamais enregistré : une vieille demande n'ouvre pas une porte après un redémarrage.
+- **Qui peut commander** : chaque appareil demande un droit, voir [Autorisations](autorisations.md#les-appareils-et-les-scénarios).
 
 ## Dans un mod
 

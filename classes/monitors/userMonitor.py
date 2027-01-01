@@ -1,4 +1,7 @@
 """core imports"""
+from globalValues import USER_RIGHT_ALLOWED
+from globalValues import USER_RIGHT_DEFAULT
+from globalValues import USER_RIGHT_REFUSED
 from classes.monitors.monitor import *
 from classes.tools.passwordTools.passwordTool import PasswordTool
 from classes.tools.userTools.userTool import UserTool
@@ -9,6 +12,7 @@ from classes.events.userEvents.userOperationEvents.userCategoryChanged import Us
 from classes.events.userEvents.userOperationEvents.userLoggedIn import UserLoggedIn
 from classes.events.userEvents.userOperationEvents.userLoggedOut import UserLoggedOut
 from classes.events.userEvents.userOperationEvents.userPasswordChanged import UserPasswordChanged
+from classes.events.userEvents.userOperationEvents.userRightsChanged import UserRightsChanged
 from classes.events.userEvents.userOperationEvents.userSessionExpired import UserSessionExpired
 from classes.events.userEvents.userStateEvents.userActivated import UserActivated
 from classes.events.userEvents.userStateEvents.userDisabled import UserDisabled
@@ -122,7 +126,7 @@ class UserMonitor(Monitor):
                 UserSessionExpired: a session has reached its end
                 UserLoginPaused: too many wrong passwords, a pause starts (without name if the name is not the one of an account)
                 UserRegistered, UserUnregistered: new account, removed account
-                UserCategoryChanged, UserPasswordChanged, UserActivated, UserDisabled: changed account
+                UserCategoryChanged, UserRightsChanged, UserPasswordChanged, UserActivated, UserDisabled: changed account
 
             limits:
                 - the first check only learns the accounts and the sessions: what existed before is not signaled
@@ -154,6 +158,7 @@ class UserMonitor(Monitor):
                     get_open_sessions: method used by check_users for keep the sessions which can still be used: not expired, and whose account is active (return: dict ({fingerprint of the session: UserSession}))
                     signal_users_changes: method used by check_users for signal the new accounts, the removed ones and the changed ones (return: None)
                     signal_user_changes: method used by signal_users_changes for signal what changed in one account (return: None)
+                    get_right_state: method used by signal_user_changes for know if an administrator changed a right for a person (return: str (USER_RIGHT_ALLOWED, USER_RIGHT_REFUSED or USER_RIGHT_DEFAULT))
                     signal_sessions_changes: method used by check_users for signal the opened sessions, the closed ones and the expired ones (return: None)
                     check_logins: method used for signal the repeated wrong passwords: the manager started a pause, or made it longer after a new error (return: bool (False if a pause is in progress))
 
@@ -378,6 +383,10 @@ class UserMonitor(Monitor):
         if newUser.userCategory != oldUser.userCategory:
             self.emit_user_event(UserCategoryChanged, newUser)
 
+        for rightName in sorted({*oldUser.userAllowedRights, *oldUser.userRefusedRights, *newUser.userAllowedRights, *newUser.userRefusedRights}):
+            if self.get_right_state(newUser, rightName) != self.get_right_state(oldUser, rightName):
+                self.emit_user_event(UserRightsChanged, newUser, changedUserRightName=rightName, changedUserRightState=self.get_right_state(newUser, rightName))
+
         # an old fingerprint is replaced by a stronger one at the login: the password is the same
         if newUser.userPasswordHash != oldUser.userPasswordHash and PasswordTool.is_password_hash_old(oldUser.userPasswordHash) == False:
             self.emit_user_event(UserPasswordChanged, newUser)
@@ -387,6 +396,22 @@ class UserMonitor(Monitor):
 
         if newUser.isActive == False and oldUser.isActive:
             self.emit_user_event(UserDisabled, newUser)
+
+    def get_right_state(self, user: User, rightName: str):
+        """
+            method used by signal_user_changes for know if an administrator changed a right for a person
+
+                return:
+                    str (USER_RIGHT_ALLOWED, USER_RIGHT_REFUSED or USER_RIGHT_DEFAULT)
+        """
+        state = USER_RIGHT_DEFAULT
+
+        if rightName in user.userRefusedRights:
+            state = USER_RIGHT_REFUSED
+        elif rightName in user.userAllowedRights:
+            state = USER_RIGHT_ALLOWED
+
+        return state
 
     def signal_sessions_changes(self, oldSessions: dict, newSessions: dict, users: dict):
         """
@@ -468,15 +493,16 @@ class UserMonitor(Monitor):
 
         return text
 
-    def emit_user_event(self, eventClass, user: User = None, subEvent: str = ""):
+    def emit_user_event(self, eventClass, user: User = None, subEvent: str = "", **values):
         """
             method used for create an event about a user and emit it
             (user: None if the name is not the one of an account, some people write their password in place of their name)
+            (values: attributes which only exist in this event, for example changedUserRightName)
 
                 return:
                     bool
         """
-        event = eventClass(subEvent=subEvent, sourceName=self.sourceName, readOnly=False)
+        event = eventClass(subEvent=subEvent, sourceName=self.sourceName, readOnly=False, **values)
 
         if user is not None:
             event.set_target_from_user(user)

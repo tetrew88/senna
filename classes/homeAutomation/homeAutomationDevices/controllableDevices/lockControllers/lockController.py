@@ -1,4 +1,5 @@
 """core imports"""
+from globalValues import USER_RIGHT_OPEN_DOORS
 from globalValues import HOME_AUTOMATION_ROLE_LOCKING
 from globalValues import HOME_AUTOMATION_VALUE_DOOR_LOCKED
 from globalValues import HOME_AUTOMATION_VALUE_JAMMED
@@ -135,6 +136,9 @@ class LockController(ControllableDevice):
                     __init_from_json__: method used for initialize the class from json value, written in MainClass (return: LockController)
                     __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: LockController)
 
+                right methods:
+                    get_control_right: method used for get the right that a user needs for give an order to the device: a lock always opens a door, whatever its role (return: str (see USER_RIGHTS in globalValues))
+
                 state methods:
                     is_door_locked: method used for know if the door is locked, it is the last state given by the lock (return: bool (False if the state is unknown))
                     is_jammed: method used for know if the lock could not finish its movement: the door is perhaps not locked (return: bool (False if it is unknown))
@@ -197,6 +201,16 @@ class LockController(ControllableDevice):
         ]
 
     ###methods###
+    """right methods"""
+    def get_control_right(self):
+        """
+            method used for get the right that a user needs for give an order to the device: a lock always opens a door, whatever its role
+
+                return:
+                    str (see USER_RIGHTS in globalValues)
+        """
+        return USER_RIGHT_OPEN_DOORS
+
     """state methods"""
     def is_door_locked(self):
         """

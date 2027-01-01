@@ -16,6 +16,7 @@ class Test_homeAutomationDeviceEditor_s(CommonElementTests_s, unittest.TestCase)
             test list (in addition to the inherited tests):
                 private informations never saved
                 error of the program
+                unclear answer about a right
     """
 
     coreClass = HomeAutomationDeviceEditor
@@ -42,3 +43,18 @@ class Test_homeAutomationDeviceEditor_s(CommonElementTests_s, unittest.TestCase)
         assert line.get_own_element("state").displayText == DEVICE_EDITOR_TEXTS["refused"]
         assert [type(error) for error in self.receivedErrors] == [ZeroDivisionError, ZeroDivisionError]
         self.receivedErrors.clear()
+
+    def test_unclear_right(self):
+        lamp = create_lamp()
+        lamp.set_reachable()
+        orders = []
+        self.instance.set_request_method(lambda *values: orders.append(values) is None)
+        self.instance.show_device(lamp)
+
+        for answer in ["False", 1, None]:
+            self.instance.set_right_method(lambda name: answer)
+            assert self.instance.request_value(lamp.uuid, "on", True) == False
+        # device which is not shown
+        self.instance.set_right_method(lambda name: True)
+        assert self.instance.request_value("other device", "on", True) == False
+        assert orders == []

@@ -75,6 +75,8 @@ Sans lui, l'action échoue et le scénario le dit. Le nom du scénario est écri
 | effacer une notification | non | oui | oui |
 | tout effacer | non | non | oui |
 
+Un administrateur peut changer ces [droits](autorisations.md) pour une personne.
+
 Chaque [compte](utilisateurs.md) a ses propres « non lues ». Une notification effacée disparaît pour tout le monde.
 
 ## Ce qui évite d'être noyé

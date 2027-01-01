@@ -1,4 +1,5 @@
 """core imports"""
+from globalValues import USER_RIGHT_OPEN_DOORS
 from globalValues import COVER_CLOSING
 from globalValues import COVER_MOVEMENTS_CHOICES
 from globalValues import COVER_OPENING
@@ -150,6 +151,9 @@ class CoverController(ControllableDevice):
                     __init_from_json__: method used for initialize the class from json value, written in MainClass (return: CoverController)
                     __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: CoverController)
 
+                right methods:
+                    get_control_right: method used for get the right that a user needs for give an order to the device: a garage door and a gate open the domicile, whatever their role (return: str (see USER_RIGHTS in globalValues))
+
                 check methods:
                     check_coverType_conformity: method used for check the coverType attribute conformity (return: bool)
                     check_attributes_conformity: method used for check the conformity of all attributes of the class (return: bool)
@@ -279,6 +283,21 @@ class CoverController(ControllableDevice):
             raise PermissionError("readOnly class")
 
     ###methods###
+    """right methods"""
+    def get_control_right(self):
+        """
+            method used for get the right that a user needs for give an order to the device: a garage door and a gate open the domicile, whatever their role
+
+                return:
+                    str (see USER_RIGHTS in globalValues)
+        """
+        right = HomeAutomationDevice.get_control_right(self)
+
+        if self.coverType in COVER_ROLES:
+            right = USER_RIGHT_OPEN_DOORS
+
+        return right
+
     """check methods"""
     def check_coverType_conformity(self):
         """

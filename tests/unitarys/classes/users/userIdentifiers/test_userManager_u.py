@@ -36,6 +36,10 @@ class Test_userManager_u(UsersTests, CommonClassTests_u, unittest.TestCase):
                 old fingerprint becomes stronger
                 category of a mod
                 log
+                rights of a person
+                failed change of the rights
+                rights given back
+                rights shown to the administrator
     """
 
     coreClass = UserManager
@@ -246,3 +250,51 @@ class Test_userManager_u(UsersTests, CommonClassTests_u, unittest.TestCase):
 
         with mock.patch.object(FolderTool, "create_folder", return_value=False):
             assert UserManager(logFilePath=os.path.join(self.directory, "unknown", "a.log")).write_log("a") == False
+
+    def test_rights_of_a_person(self):
+        token = self.instance.login("lea", OTHER_PASSWORD).userSessionToken
+        self.receivedEvents.clear()
+        assert (self.instance.is_allowed(token, "openDoors"), self.instance.is_allowed(token, "controlLights")) == (False, True)
+        assert self.instance.set_user_right("lea", "openDoors", "allowed") == self.instance.set_user_right("lea", "controlLights", "refused") == True
+
+        # the session receives the change immediately
+        assert (self.instance.check_right(token, "openDoors"), self.instance.check_right(token, "controlLights")) == (True, False)
+        assert [(type(event).__name__, event.targetUserName, event.changedUserRightName, event.changedUserRightState) for event in self.receivedEvents] == [("UserRightsChanged", "lea", "openDoors", "allowed"), ("UserRightsChanged", "lea", "controlLights", "refused")]
+
+        # only the differences with the category are kept
+        for state in ("refused", "default"):
+            assert self.instance.set_user_right("lea", "openDoors", state) == True
+            assert self.instance.get_user("lea").userAllowedRights + self.instance.get_user("lea").userRefusedRights == ["controlLights"]
+        assert self.instance.set_user_right("lea", "controlLights", "allowed") == True
+        assert self.instance.get_user("lea").userRefusedRights == []
+
+    def test_failed_change_of_the_rights(self):
+        for values in [("unknown", "openDoors", "allowed"), ("lea", "unknownRight", "allowed"), ("lea", "openDoors", "maybe"), ("tetrew", "openDoors", "refused"), ("lea", "manageUsers", "allowed")]:
+            assert self.instance.set_user_right(*values) == False
+        assert [event.subEvent for event in self.receivedEvents] == ["", "right unknown", "value not conform", "an administrator has all the rights", "right reserved to the administrators"]
+        assert "unknownRight" not in "".join(str(event) for event in self.receivedEvents)
+        self.receivedEvents.clear()
+        assert self.instance.set_user_right("lea", "openDoors", "allowed") == True
+
+        with mock.patch.object(self.instance._userStorage, "save_user", return_value=False):
+            assert self.instance.set_user_right("lea", "controlLights", "refused") == self.instance.reset_user_rights("lea") == False
+        assert self.instance.reset_user_rights("unknown") == False
+        assert self.get_events_names() == ["UserRightsChanged", "FailedChangeUserRights", "FailedChangeUserRights", "UserNotFound"]
+        assert self.instance.get_user("lea").userAllowedRights == ["openDoors"]
+
+    def test_rights_given_back(self):
+        assert self.instance.set_user_right("lea", "openDoors", "allowed") == self.instance.set_user_right("lea", "controlLights", "refused") == True
+        self.receivedEvents.clear()
+        assert self.instance.reset_user_rights("lea") == True
+        assert [(event.changedUserRightName, event.changedUserRightState) for event in self.receivedEvents] == [("openDoors", "default"), ("controlLights", "default")]
+        assert (self.instance.get_user("lea").userAllowedRights, self.instance.get_user("lea").userRefusedRights) == ([], [])
+
+    def test_rights_shown_to_the_administrator(self):
+        names = [right.userRightName for right in self.instance.get_changeable_rights(self.instance.get_user("lea"))]
+        assert ("openDoors" in names, "manageUsers" in names) == (True, False)
+        assert self.instance.get_changeable_rights(self.instance.get_user("tetrew")) == []
+
+        # a disabled account shows the rights that it will have
+        assert self.instance.set_user_active("lea", False) == True
+        rights = self.instance.get_user_rights(self.instance.get_user("lea"))
+        assert (rights["controlLights"], rights["openDoors"]) == (True, False)

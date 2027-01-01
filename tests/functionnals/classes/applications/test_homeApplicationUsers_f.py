@@ -18,6 +18,7 @@ class Test_homeApplicationUsers_f(HomeUsersTests, unittest.TestCase):
                 4. Change of its own password
                 5. First account with the user of the computer
                 6. Password that the computer can not check
+                rights of a person
     """
 
     def test_scenario_first_start(self):
@@ -179,3 +180,22 @@ class Test_homeApplicationUsers_f(HomeUsersTests, unittest.TestCase):
         # only an administrator erases all of them
         home.show_page("notifications")
         assert home.get_element("eraseNotifications") is None
+
+    def test_scenario_rights_of_a_person(self):
+        home = self.connect("Admin")
+        manager = home.get_user_identifier()
+        assert manager.create_user("tom", "motdepasse3") == True
+        home.show_user("tom")
+        self.touch("showUserRights")
+        self.touch("right:openDoors")
+        self.wait_message("userRights", "userChanged")
+        assert manager.get_user("tom").userAllowedRights == ["openDoors"]
+        assert self.wait_for(lambda: home.get_element("resetRights") is not None) == True
+        self.touch("right:controlLights")
+        assert self.wait_for(lambda: manager.get_user("tom").userRefusedRights == ["controlLights"]) == True
+        assert self.wait_for(lambda: home._accountWorkInProgress == False) == True
+        self.touch("resetRights")
+        assert self.wait_for(lambda: manager.get_user("tom").userAllowedRights + manager.get_user("tom").userRefusedRights == []) == True
+        assert self.wait_for(lambda: home._accountWorkInProgress == False) == True
+        self.touch("rightsBack")
+        assert home.get_window().windowPage == "user"

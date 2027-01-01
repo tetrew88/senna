@@ -15,6 +15,7 @@ class Test_launchScenarioAction_u(CommonClassTests_u, unittest.TestCase):
                 launchScenarioActionScenarioId
                 execute
                 update and from_dict
+                launched scenarios
     """
 
     coreClass = LaunchScenarioAction
@@ -84,3 +85,6 @@ class Test_launchScenarioAction_u(CommonClassTests_u, unittest.TestCase):
             assert str(other) == text
 
         assert self.coreClass().from_dict(self.instance.to_dict()) == False
+
+    def test_launched_scenarios(self):
+        assert self.instance.get_launched_scenarios_ids() == [self.instance.launchScenarioActionScenarioId]

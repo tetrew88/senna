@@ -15,6 +15,7 @@ class Test_scenarioAction_u(CommonClassTests_u, unittest.TestCase):
                 check_failures_conformity
                 execute of the mother
                 update and from_dict
+                needed rights
     """
 
     coreClass = ScenarioAction
@@ -77,3 +78,6 @@ class Test_scenarioAction_u(CommonClassTests_u, unittest.TestCase):
             assert str(other) == text
 
         assert self.coreClass().from_dict(self.instance.to_dict()) == False
+
+    def test_needed_rights(self):
+        assert (self.instance.get_needed_rights({}), self.instance.get_launched_scenarios_ids()) == ([], [])

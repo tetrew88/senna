@@ -21,6 +21,9 @@ from globalValues import USER_CATEGORY_ADMIN
 from globalValues import USER_CATEGORY_INVITED
 from globalValues import USER_LONG_SESSION_DURATION
 from globalValues import USER_SESSION_DURATION
+from globalValues import USER_RIGHT_ALLOWED
+from globalValues import USER_RIGHT_DEFAULT
+from globalValues import USER_RIGHT_REFUSED
 from classes.events.errors.error import Error
 from classes.events.event import Event
 from classes.tools.fileTools.logFileTools.logFileTool import LogFileTool
@@ -29,6 +32,7 @@ from classes.tools.passwordTools.passwordTool import PasswordTool
 from classes.tools.userTools.userTool import UserTool
 from classes.users.userStorages.encryptedUserStorage import EncryptedUserStorage
 from classes.users.userStorages.userStorage import UserStorage
+from classes.users.userRightManager import UserRightManager
 from classes.users.userIdentifiers.userIdentifier import *
 
 """basic values"""
@@ -48,7 +52,7 @@ class UserManager(UserIdentifier):
                 an unknown name and a wrong password give the same answer, after the same duration
                 the last administrator can not be removed, disabled, or lose its category
 
-            the methods of the accounts (create_user, set_user_category...) do not check who calls them: the interface must check it with session.has_category
+            the methods of the accounts (create_user, set_user_category...) do not check who calls them: the interface must check it with check_right and USER_RIGHT_MANAGE_USERS
 
             example:
                 manager = UserManager(readOnly=False)
@@ -152,9 +156,13 @@ class UserManager(UserIdentifier):
                     create_user: method used for create an account (return: bool (False if the name is already used, or if a value is not conform))
                     remove_user: method used for remove an account and close its sessions (return: bool (False if it does not exist, or if it is the last administrator))
                     set_user_category: method used for change the rights of an account, its sessions receive them immediately (return: bool (False if it does not exist, or if it is the last administrator))
+                    set_user_right: method used for change a right for one person, its sessions receive it immediately (return: bool (False if the account or the right is unknown, or if the right can not be changed for this person))
+                    reset_user_rights: method used for give back to a person all the rights of its category (return: bool (False if the account does not exist))
                     set_user_active: method used for allow or forbid the login of an account without remove it, the sessions of a disabled account are closed (return: bool (False if it does not exist, or if it is the last administrator))
                     reset_password: method used by an administrator when a user has lost its password: all the sessions of this user are closed (return: bool)
                     get_categories: method used for get the categories proposed for an account: the ones of the core, then the ones of the mods (return: list(str))
+                    get_changeable_rights: method used for get the rights that an administrator can change for a person (return: list(UserRight) ([] for an administrator: it has all the rights))
+                    get_user_rights: method used for get the rights of a person, without regard to the state of its account (return: dict ({name of the right: bool}))
                     get_category_class: method used for get the class of a category (return: type (None if it is not one of get_categories))
                     hide_password: method used for get the copy of an account that an interface can receive, without the fingerprint of the password (return: User (in the class of its category))
                     is_last_administrator: method used for know if nobody could manage the accounts without this user (return: bool)
@@ -177,7 +185,7 @@ class UserManager(UserIdentifier):
                 sessions methods:
                     open_session: method used by login for create and save a session (return: UserSession (with its token, False if it can not be saved))
                     read_sessions: method used for read all the sessions, without their tokens: never give them to an interface (return: list(UserSession) (None if they can not be read))
-                    check_session: method used for find again the session of a token, with the current category of its user (return: UserSession (False if the session is expired, closed, or if the account is removed or disabled))
+                    check_session: method used for find again the session of a token, with the current category and rights of its user (return: UserSession (False if the session is expired, closed, or if the account is removed or disabled))
                     logout: method used for close a session (return: bool (False if the session does not exist))
                     close_sessions: method used for close the sessions of an account (return: None)
 
@@ -250,6 +258,7 @@ class UserManager(UserIdentifier):
         manager = UserManager(logFilePath=os.path.join(usersDirectory, USERS_LOG_FILE_NAME), readOnly=False)
         storage.open()
         manager.open(storage)
+        manager.set_right_manager(UserRightManager.create_computer_manager(usersDirectory))
 
         return manager
 
@@ -475,6 +484,106 @@ class UserManager(UserIdentifier):
                     self.emit_user_event("failedChangeCategory", user, "account not saved")
 
         return success
+
+    def set_user_right(self, userName: str, rightName: str, state: str):
+        """
+            method used for change a right for one person, its sessions receive it immediately
+            (state: USER_RIGHT_ALLOWED, USER_RIGHT_REFUSED, or USER_RIGHT_DEFAULT for take back the one of its category)
+            (the account only keeps what is different from its category: the other rights follow it if it changes)
+
+                example:
+                    manager.set_user_right("lea", USER_RIGHT_OPEN_DOORS, USER_RIGHT_ALLOWED)
+
+                return:
+                    bool (False if the account or the right is unknown, or if the right can not be changed for this person)
+        """
+        success = False
+
+        with self._changeLock:
+            user = self.find_user(userName)
+            right = self.get_right_manager().get_right(rightName)
+
+            if user is None:
+                self.emit_user_event("notFound")
+            elif right is None:
+                # the name is not given: it can be anything
+                self.emit_user_event("failedChangeRights", user, "right unknown")
+            elif state not in [USER_RIGHT_ALLOWED, USER_RIGHT_REFUSED, USER_RIGHT_DEFAULT]:
+                self.emit_user_event("failedChangeRights", user, "value not conform", changedUserRightName=rightName)
+            elif USER_CATEGORY_ADMIN in user.userCategories:
+                self.emit_user_event("failedChangeRights", user, "an administrator has all the rights", changedUserRightName=rightName, changedUserRightState=state)
+            elif right.userRightIsForAdmin:
+                self.emit_user_event("failedChangeRights", user, "right reserved to the administrators", changedUserRightName=rightName, changedUserRightState=state)
+            else:
+                # isActive does not change the right of the category: the account can be disabled now
+                isDefault = any(category in user.userCategories for category in right.userRightCategories)
+                savedState = state
+
+                if (state == USER_RIGHT_ALLOWED) == isDefault:
+                    savedState = USER_RIGHT_DEFAULT
+
+                success = user.set_right(rightName, savedState) and self._userStorage.save_user(user)
+
+                if success:
+                    self.emit_user_event("rightsChanged", user, changedUserRightName=rightName, changedUserRightState=state)
+                else:
+                    self.emit_user_event("failedChangeRights", user, "account not saved", changedUserRightName=rightName, changedUserRightState=state)
+
+        return success
+
+    def reset_user_rights(self, userName: str):
+        """
+            method used for give back to a person all the rights of its category
+
+                return:
+                    bool (False if the account does not exist)
+        """
+        success = False
+
+        with self._changeLock:
+            user = self.find_user(userName)
+
+            if user is None:
+                self.emit_user_event("notFound")
+            else:
+                changedRights = user.userAllowedRights + user.userRefusedRights
+                user.userAllowedRights = []
+                user.userRefusedRights = []
+                success = self._userStorage.save_user(user)
+
+                for rightName in changedRights:
+                    if success:
+                        self.emit_user_event("rightsChanged", user, changedUserRightName=rightName, changedUserRightState=USER_RIGHT_DEFAULT)
+                    else:
+                        self.emit_user_event("failedChangeRights", user, "account not saved", changedUserRightName=rightName, changedUserRightState=USER_RIGHT_DEFAULT)
+
+        return success
+
+    def get_user_rights(self, user: User):
+        """
+            method used for get the rights of a person, without regard to the state of its account: for show them to the administrator
+            (a disabled account has no right, but the administrator must see the ones it will have)
+
+                return:
+                    dict ({name of the right: bool})
+        """
+        activeUser = type(user).__init_from_dict__({**user.to_dict(), "isActive": True})
+
+        return {right.userRightName: self.get_right_manager().is_allowed(activeUser, right.userRightName) for right in self.get_right_manager().get_rights()}
+
+    def get_changeable_rights(self, user: User):
+        """
+            method used for get the rights that an administrator can change for a person
+
+                return:
+                    list(UserRight) ([] for an administrator: it has all the rights)
+        """
+        rights = []
+
+        if USER_CATEGORY_ADMIN not in user.userCategories:
+            rights = [right for right in self.get_right_manager().get_rights() if right.userRightIsForAdmin == False]
+
+        return rights
 
     def set_user_active(self, userName: str, isActive: bool):
         """
@@ -809,7 +918,7 @@ class UserManager(UserIdentifier):
         if stayConnected:
             duration = USER_LONG_SESSION_DURATION
 
-        session = UserSession(userSessionToken=UserTool.create_session_token(), userName=user.userName, userCategories=user.userCategories, userAddress=userAddress, timeToLive=duration)
+        session = UserSession(userSessionToken=UserTool.create_session_token(), userName=user.userName, userCategories=user.userCategories, userAddress=userAddress, userAllowedRights=user.userAllowedRights, userRefusedRights=user.userRefusedRights, timeToLive=duration)
 
         if self._userStorage.save_session(session):
             self.emit_user_event("loggedIn", user)
@@ -835,7 +944,7 @@ class UserManager(UserIdentifier):
 
     def check_session(self, sessionToken: str):
         """
-            method used for find again the session of a token, with the current category of its user
+            method used for find again the session of a token, with the current category and rights of its user
 
                 return:
                     UserSession (False if the session is expired, closed, or if the account is removed or disabled)
@@ -849,7 +958,7 @@ class UserManager(UserIdentifier):
                     user = self.find_user(session.userName)
 
                     if user is not None and user.isActive:
-                        foundSession = UserSession.__init_from_dict__({**session.to_dict(), "userCategories": user.userCategories})
+                        foundSession = UserSession.__init_from_dict__({**session.to_dict(), "userCategories": user.userCategories, "userAllowedRights": user.userAllowedRights, "userRefusedRights": user.userRefusedRights})
                         foundSession._userSessionToken = sessionToken
 
         return foundSession
@@ -899,12 +1008,14 @@ class UserManager(UserIdentifier):
         from classes.events.userEvents.userOperationEvents.userLoggedOut import UserLoggedOut
         from classes.events.userEvents.userOperationEvents.userPasswordChanged import UserPasswordChanged
         from classes.events.userEvents.userOperationEvents.userCategoryChanged import UserCategoryChanged
+        from classes.events.userEvents.userOperationEvents.userRightsChanged import UserRightsChanged
         from classes.events.userEvents.userStateEvents.userActivated import UserActivated
         from classes.events.userEvents.userStateEvents.userDisabled import UserDisabled
         from classes.events.userEvents.userStorageEvents.userRegistered import UserRegistered
         from classes.events.userEvents.userStorageEvents.userUnregistered import UserUnregistered
         from classes.events.errors.userErrors.userOperationErrors.failedChangeUserPassword import FailedChangeUserPassword
         from classes.events.errors.userErrors.userOperationErrors.failedChangeUserCategory import FailedChangeUserCategory
+        from classes.events.errors.userErrors.userOperationErrors.failedChangeUserRights import FailedChangeUserRights
         from classes.events.errors.userErrors.userOperationErrors.failedLoginUser import FailedLoginUser
         from classes.events.errors.userErrors.userOperationErrors.userAlreadyExists import UserAlreadyExists
         from classes.events.errors.userErrors.userOperationErrors.userLoginPaused import UserLoginPaused
@@ -918,12 +1029,14 @@ class UserManager(UserIdentifier):
             "loggedOut": UserLoggedOut,
             "passwordChanged": UserPasswordChanged,
             "categoryChanged": UserCategoryChanged,
+            "rightsChanged": UserRightsChanged,
             "activated": UserActivated,
             "disabled": UserDisabled,
             "registered": UserRegistered,
             "unregistered": UserUnregistered,
             "failedChangePassword": FailedChangeUserPassword,
             "failedChangeCategory": FailedChangeUserCategory,
+            "failedChangeRights": FailedChangeUserRights,
             "failedLogin": FailedLoginUser,
             "alreadyExists": UserAlreadyExists,
             "loginPaused": UserLoginPaused,
@@ -933,16 +1046,17 @@ class UserManager(UserIdentifier):
             "failedUnregister": FailedUnregisterUser
         }
 
-    def emit_user_event(self, operation: str, user: User = None, subEvent: str = ""):
+    def emit_user_event(self, operation: str, user: User = None, subEvent: str = "", **values):
         """
             method used for create an event, write it in the log and give it to on_event
             (without user, the name written by the visitor is not kept: some people write their password in place of their name)
+            (values: attributes which only exist in this event, for example changedUserRightName)
 
                 return:
                     bool (False if on_event failed)
         """
         success = False
-        event = self.get_event_classes()[operation](subEvent=subEvent, sourceName=self.sourceName, readOnly=False)
+        event = self.get_event_classes()[operation](subEvent=subEvent, sourceName=self.sourceName, readOnly=False, **values)
         level = BASIC_LOG_LEVEL
 
         if user is not None:
@@ -951,7 +1065,7 @@ class UserManager(UserIdentifier):
         if self.check_attribute_type_conformity(event, Error):
             level = "ERROR"
 
-        self.write_log(": ".join(text for text in [event.event, event.targetUserName, event.subEvent] if text != ""), level)
+        self.write_log(": ".join(text for text in [event.event, event.targetUserName, getattr(event, "changedUserRightName", ""), getattr(event, "changedUserRightState", ""), event.subEvent] if text != ""), level)
 
         try:
             self.on_event(event)

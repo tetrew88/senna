@@ -5,6 +5,7 @@ import math
 from globalValues import DEVICE_EDITOR_COLUMN_WIDTH
 from globalValues import DEVICE_EDITOR_MAX_VALUES
 from globalValues import DEVICE_EDITOR_ROW_HEIGHT
+from globalValues import USER_RIGHT_MANAGE_DEVICES
 from classes.graphics.elements.containers.elementGrid import *
 from classes.homeAutomation.homeAutomationDevices.homeAutomationDevice import HomeAutomationDevice
 from classes.tools.homeAutomationTools.homeAutomationDeviceTool import HomeAutomationDeviceTool
@@ -29,6 +30,7 @@ class HomeAutomationDeviceEditor(ElementGrid):
             call show_device again at each event of the device (any thread can do it): only what changed is drawn again
             what the user is choosing or writing is never replaced, and the order is only sent at the end of the movement
 
+            the user only changes what it is allowed to change: editor.set_right_method(application.is_allowed), see UserRightManager
             the editor never speaks to the device: the manager checks the order, and its protocol sends it
             a button shows all the settings: name, place, role... and the advanced values
             a device with several parts shows the values of each part
@@ -147,6 +149,7 @@ class HomeAutomationDeviceEditor(ElementGrid):
                 program methods:
                     set_request_method: method used for choose the method called when the user changes a value: it receives the uuid of the device, the key and the new content (return: bool (False if the value is not a method))
                     set_update_method: method used for choose the method called when the user changes an attribute (name, place...): it receives the uuid of the device and {name of the attribute: new content} (return: bool (False if the value is not a method))
+                    set_right_method: method used for choose the method which says if the user has a right: it receives the name of the right (return: bool (False if the value is not a method))
                     set_place_method: method used for choose the method called when the editor needs more or fewer rows: the window must place its elements again (return: bool (False if the value is not a method))
                     set_places: method used for choose the places proposed for the device (example: domicilePlaces of its domicile) (return: bool (False if the value is not a list))
 
@@ -162,6 +165,8 @@ class HomeAutomationDeviceEditor(ElementGrid):
                     refresh: method used for show the values of the device: the lines which already exist are kept, only their content changes (return: None)
                     get_lines: method used for get all the values of the device and of its parts, in the order of the lines (return: list (tuples (device, value, True if it is an attribute of the device)))
                     get_line_method: method used for get the method called by a line when the user changes it (return: method (it receives the key and the new content))
+                    get_shown_device: method used for find the device of a line: the device shown or one of its parts (return: HomeAutomationDevice (None if another device is shown now))
+                    is_allowed: method used for know if the user has the right to change a line (return: bool)
                     can_be_changed: method used for know if the user can change a line now: an attribute is only in senna, a value needs a device which answers (return: bool)
                     get_state_elements: method used for get the line which explains why the device can not receive an order (return: list ([] if the device can receive an order))
                     get_label: method used for get a line of text which takes all the width: the old one is used again if it exists (return: Label)
@@ -189,6 +194,7 @@ class HomeAutomationDeviceEditor(ElementGrid):
     _places = None
     _requestMethod = None
     _updateMethod = None
+    _rightMethod = None
     _placeMethod = None
 
     # page of values shown (0: first one), never saved
@@ -316,6 +322,22 @@ class HomeAutomationDeviceEditor(ElementGrid):
 
         return success
 
+    def set_right_method(self, rightMethod):
+        """
+            method used for choose the method which says if the user has a right: it receives the name of the right
+            (example: is_allowed of the application; None: the user can change everything. It must answer True, another answer is a refusal)
+
+                return:
+                    bool (False if the value is not a method)
+        """
+        success = False
+
+        if rightMethod is None or callable(rightMethod):
+            self._rightMethod = rightMethod
+            success = True
+
+        return success
+
     def set_place_method(self, placeMethod):
         """
             method used for choose the method called when the editor needs more or fewer rows: the window must place its elements again
@@ -425,7 +447,7 @@ class HomeAutomationDeviceEditor(ElementGrid):
         """
         success = False
 
-        if self._requestMethod is not None:
+        if self._requestMethod is not None and self.is_allowed(self.get_shown_device(deviceUuid), False):
             success = self._requestMethod(deviceUuid, key, content) is not False
 
         return success
@@ -439,7 +461,7 @@ class HomeAutomationDeviceEditor(ElementGrid):
         """
         success = False
 
-        if self._updateMethod is not None:
+        if self._updateMethod is not None and self.is_allowed(self.get_shown_device(deviceUuid), True):
             success = self._updateMethod(deviceUuid, {attributeName: content}) is not False
 
         # the name of the device is also the title of the card
@@ -536,6 +558,42 @@ class HomeAutomationDeviceEditor(ElementGrid):
 
         return lineMethod
 
+    def get_shown_device(self, deviceUuid: str):
+        """
+            method used for find the device of a line: the device shown or one of its parts
+
+                return:
+                    HomeAutomationDevice (None if another device is shown now)
+        """
+        shownDevice = None
+
+        if self._device is not None:
+            for device in [self._device] + HomeAutomationDeviceTool.get_device_parts(self._device):
+                if device.uuid == deviceUuid:
+                    shownDevice = device
+
+        return shownDevice
+
+    def is_allowed(self, device: HomeAutomationDevice, isAttribute: bool):
+        """
+            method used for know if the user has the right to change a line: the right depends on the device, its name and its place need another right
+
+                return:
+                    bool
+        """
+        isAllowed = self._rightMethod is None
+
+        if isAllowed == False and device is not None:
+            rightName = device.get_control_right()
+
+            if isAttribute:
+                rightName = USER_RIGHT_MANAGE_DEVICES
+
+            # is True: an answer which is not clear never gives an access
+            isAllowed = self._rightMethod(rightName) is True
+
+        return isAllowed
+
     def can_be_changed(self, device: HomeAutomationDevice, isAttribute: bool):
         """
             method used for know if the user can change a line now: an attribute is only in senna, a value needs a device which answers
@@ -543,7 +601,7 @@ class HomeAutomationDeviceEditor(ElementGrid):
                 return:
                     bool
         """
-        return device.readOnly == False and (isAttribute or self._device.is_usable())
+        return device.readOnly == False and (isAttribute or self._device.is_usable()) and self.is_allowed(device, isAttribute)
 
     def get_state_elements(self, oldElements: dict):
         """

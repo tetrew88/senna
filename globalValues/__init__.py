@@ -39,3 +39,4 @@ from globalValues.webValues import *
 from globalValues.storageValues import *
 from globalValues.monitorValues import *
 from globalValues.userValues import *
+from globalValues.userRightValues import *

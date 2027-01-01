@@ -1,5 +1,6 @@
 """core imports"""
 from classes.tools.userTools.userTool import UserTool
+from classes.users.userRight import UserRight
 from classes.mainClass import *
 
 """basic values"""
@@ -41,6 +42,8 @@ class UserSession(MainClass):
                 userName: str
                 userCategories: list
                 userAddress: str
+                userAllowedRights: list
+                userRefusedRights: list
 
             properties:
                 readOnly: allow to know if the class is locked, a locked class can not be modified (bool)
@@ -75,6 +78,8 @@ class UserSession(MainClass):
                     userName: name of the connected user (str)
                     userCategories: category of the user at the last check, then its mothers: the user has the rights of all of them (list)
                     userAddress: where the user is connected, "" for the screen of this computer (str)
+                    userAllowedRights: names of the rights given to this person, which its category does not have, at the last check (list(str))
+                    userRefusedRights: names of the rights taken from this person, which its category has, at the last check (list(str))
                     userSessionFingerprint: fingerprint of the token, it allows to recognize the session without show the token (str) (readonly)
                     userCategory: category of the user, "" if it is not known (str) (readonly)
 
@@ -105,6 +110,8 @@ class UserSession(MainClass):
                     check_userName_conformity: method used for check the conformity of the userName attribute (return: bool)
                     check_userCategories_conformity: method used for check the conformity of the userCategories attribute (return: bool)
                     check_userAddress_conformity: method used for check the conformity of the userAddress attribute (return: bool)
+                    check_userAllowedRights_conformity: method used for check the conformity of the userAllowedRights attribute (return: bool)
+                    check_userRefusedRights_conformity: method used for check the conformity of the userRefusedRights attribute (return: bool)
                     check_userSessionFingerprint_conformity: method used for check the conformity of the userSessionFingerprint attribute (return: bool)
                     check_userCategory_conformity: method used for check the conformity of the userCategory attribute (return: bool)
                     check_attributes_conformity: method used for check the conformity of all attributes of the class (return: bool)
@@ -114,7 +121,7 @@ class UserSession(MainClass):
                     has_category: method used for know if the connected user has the rights of a category (return: bool (False if the session is expired))
 
                 restore methods:
-                    restore_informations: method used for restore the fingerprint of the token, called by __init_from_dict__ and from_dict (return: bool)
+                    restore_informations: method used for restore the fingerprint of the token and the rights changed for this person, called by __init_from_dict__ and from_dict (return: bool)
 
                 clone methods:
                     clone: method used for clone the class, with the token (return: class instance (False if the class is not conform))
@@ -130,7 +137,7 @@ class UserSession(MainClass):
                     __str__: method used for get the text of the class (return: str (NOT_CONFORM_TEXT if the class is not conform))
     """
 
-    def __init__(self, userSessionToken: str = "", userName: str = "", userCategories: list = None, userAddress: str = "", id: int = 0, readOnly: bool = True, classType: str = "UserSession", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "UserSession", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
+    def __init__(self, userSessionToken: str = "", userName: str = "", userCategories: list = None, userAddress: str = "", userAllowedRights: list = None, userRefusedRights: list = None, id: int = 0, readOnly: bool = True, classType: str = "UserSession", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "UserSession", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             MainClass.__init__(self,
                                id=id,
@@ -155,10 +162,18 @@ class UserSession(MainClass):
                 if UserTool.check_user_name_conformity(userName):
                     if UserSession.check_categories_conformity(userCategories):
                         if UserTool.check_user_address_conformity(userAddress):
-                            self.set_session_token(userSessionToken)
-                            self._userName = userName
-                            self._userCategories = list(userCategories or [])
-                            self._userAddress = userAddress
+                            if userAllowedRights is None or UserRight.check_names_conformity(userAllowedRights):
+                                if userRefusedRights is None or UserRight.check_names_conformity(userRefusedRights):
+                                    self.set_session_token(userSessionToken)
+                                    self._userName = userName
+                                    self._userCategories = list(userCategories or [])
+                                    self._userAddress = userAddress
+                                    self._userAllowedRights = list(userAllowedRights or [])
+                                    self._userRefusedRights = list(userRefusedRights or [])
+                                else:
+                                    raise TypeError("userRefusedRights must be a list of different names of rights")
+                            else:
+                                raise TypeError("userAllowedRights must be a list of different names of rights")
                         else:
                             raise TypeError("userAddress must be a str of MAX_USER_ADDRESS_LENGTH characters or less")
                     else:
@@ -193,7 +208,7 @@ class UserSession(MainClass):
                 return:
                     list(str)
         """
-        return ["userSessionToken"]
+        return ["userSessionToken", "userAllowedRights", "userRefusedRights"]
 
     ###Properties###
     @property
@@ -253,6 +268,38 @@ class UserSession(MainClass):
                 self.update_update_informations()
             else:
                 raise TypeError("userAddress must be a str of MAX_USER_ADDRESS_LENGTH characters or less")
+        else:
+            raise PermissionError("readOnly class")
+
+    @property
+    def userAllowedRights(self):
+        # copy: only the setter changes the list
+        return self._userAllowedRights.copy()
+
+    @userAllowedRights.setter
+    def userAllowedRights(self, value):
+        if self.readOnly == False:
+            if UserRight.check_names_conformity(value):
+                self._userAllowedRights = value.copy()
+                self.update_update_informations()
+            else:
+                raise TypeError("userAllowedRights must be a list of different names of rights")
+        else:
+            raise PermissionError("readOnly class")
+
+    @property
+    def userRefusedRights(self):
+        # copy: only the setter changes the list
+        return self._userRefusedRights.copy()
+
+    @userRefusedRights.setter
+    def userRefusedRights(self, value):
+        if self.readOnly == False:
+            if UserRight.check_names_conformity(value):
+                self._userRefusedRights = value.copy()
+                self.update_update_informations()
+            else:
+                raise TypeError("userRefusedRights must be a list of different names of rights")
         else:
             raise PermissionError("readOnly class")
 
@@ -330,6 +377,34 @@ class UserSession(MainClass):
 
         return userAddressIsConform
 
+    def check_userAllowedRights_conformity(self):
+        """
+            method used for check the userAllowedRights attribute conformity
+
+                return:
+                    bool
+        """
+        userAllowedRightsIsConform = False
+
+        if UserRight.check_names_conformity(self._userAllowedRights):
+            userAllowedRightsIsConform = True
+
+        return userAllowedRightsIsConform
+
+    def check_userRefusedRights_conformity(self):
+        """
+            method used for check the userRefusedRights attribute conformity
+
+                return:
+                    bool
+        """
+        userRefusedRightsIsConform = False
+
+        if UserRight.check_names_conformity(self._userRefusedRights):
+            userRefusedRightsIsConform = True
+
+        return userRefusedRightsIsConform
+
     def check_userSessionFingerprint_conformity(self):
         """
             method used for check the userSessionFingerprint attribute conformity
@@ -365,6 +440,8 @@ class UserSession(MainClass):
             if (self.check_userSessionToken_conformity()
                     and self.check_userName_conformity()
                     and self.check_userCategories_conformity()
+                    and self.check_userAllowedRights_conformity()
+                    and self.check_userRefusedRights_conformity()
                     and self.check_userAddress_conformity()
                     and self.check_userSessionFingerprint_conformity()
                     and self.check_userCategory_conformity()):
@@ -392,11 +469,18 @@ class UserSession(MainClass):
     """restore methods"""
     def restore_informations(self, data: dict):
         """
-            method used for restore the fingerprint of the token, called by __init_from_dict__ and from_dict
+            method used for restore the fingerprint of the token and the rights changed for this person, called by __init_from_dict__ and from_dict
 
                 return:
                     bool
         """
+        # a session saved before the rights does not have these lists
+        allowedRights = data.get("userAllowedRights", [])
+        refusedRights = data.get("userRefusedRights", [])
+
+        if UserRight.check_names_conformity(allowedRights) == False or UserRight.check_names_conformity(refusedRights) == False:
+            raise TypeError("userAllowedRights and userRefusedRights must be lists of different names of rights")
+
         if self.check_attribute_type_conformity(data["userSessionFingerprint"], str) == False:
             raise TypeError("userSessionFingerprint must be str")
 
@@ -405,6 +489,8 @@ class UserSession(MainClass):
             self._userSessionToken = ""
 
         self._userSessionFingerprint = data["userSessionFingerprint"]
+        self._userAllowedRights = allowedRights.copy()
+        self._userRefusedRights = refusedRights.copy()
 
         return True
 
@@ -445,6 +531,14 @@ class UserSession(MainClass):
                     self.userAddress = updateData["userAddress"]
                     success = True
 
+                if "userAllowedRights" in updateData.keys():
+                    self.userAllowedRights = updateData["userAllowedRights"]
+                    success = True
+
+                if "userRefusedRights" in updateData.keys():
+                    self.userRefusedRights = updateData["userRefusedRights"]
+                    success = True
+
                 # the mother updates its own attributes
                 if MainClass.update(self, updateData):
                     success = True
@@ -464,6 +558,8 @@ class UserSession(MainClass):
                     'userName': self.userName,
                     'userCategories': self.userCategories,
                     'userAddress': self.userAddress,
+                    'userAllowedRights': self.userAllowedRights,
+                    'userRefusedRights': self.userRefusedRights,
                     'userSessionFingerprint': self.userSessionFingerprint
                 }
 
@@ -504,6 +600,8 @@ class UserSession(MainClass):
                 userName: {self.userName}\n\
                 userCategories: {self.userCategories}\n\
                 userAddress: {self.userAddress}\n\
+                userAllowedRights: {self.userAllowedRights}\n\
+                userRefusedRights: {self.userRefusedRights}\n\
                 userSessionFingerprint: {self.userSessionFingerprint}\n")
         else:
             return NOT_CONFORM_TEXT

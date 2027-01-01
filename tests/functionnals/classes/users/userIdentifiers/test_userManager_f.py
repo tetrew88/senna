@@ -19,6 +19,7 @@ class Test_userManager_f(UsersTests, unittest.TestCase):
                 life of an account
                 expired session
                 pause
+                rights after a restart
     """
 
     def test_scenario_life_of_an_account(self):
@@ -78,3 +79,14 @@ class Test_userManager_f(UsersTests, unittest.TestCase):
             now += 100000
             manager.login("lea", PASSWORD)
             assert manager.get_waiting_time("lea") == 0
+
+    def test_scenario_rights_after_a_restart(self):
+        manager = self.create_manager()
+        assert manager.set_user_right("lea", "openDoors", "allowed") == True
+        assert manager.set_user_category("lea", "SuperUser") == manager.set_user_right("lea", "controlAlarm", "refused") == True
+
+        other = UserManager(readOnly=False)
+        assert other.open(self.create_storage()) == True
+        user = other.get_user("lea")
+        assert (user.userCategory, user.userAllowedRights, user.userRefusedRights) == ("SuperUser", ["openDoors"], ["controlAlarm"])
+        assert [other.get_user_rights(user)[name] for name in ["openDoors", "controlAlarm", "controlLights"]] == [True, False, True]

@@ -113,6 +113,8 @@ from classes.utils.secretKeys.secretKey import SecretKey
 from classes.users.admin import Admin
 from classes.users.superUser import SuperUser
 from classes.users.user import User
+from classes.users.userRight import UserRight
+from classes.users.userRightManager import UserRightManager
 from classes.users.userSession import UserSession
 from tests.commons.testHelpers.testPrograms import *
 
@@ -904,6 +906,39 @@ class UserTarget(MainClassTarget):
 
     def get_secret_sources(self, directory: str):
         yield User(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, userName="tetrew", userPasswordHash=USER_PASSWORD_HASH)
+
+
+"""user right"""
+class UserRightTarget(MainClassTarget):
+    """
+        target: a right of the users
+    """
+    targetClass = UserRight
+    setTargetMethods = ["set_target_from_instance", "set_target_from_userRight"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetUserRightName": "userRightName",
+        "targetUserRightText": "userRightText"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetUserRightName": "",
+        "targetUserRightText": ""
+    }
+    corruptedAttributes = ["_id", "_userRightName", "_userRightText"]
+
+    def build_source(self):
+        return UserRight(**SOURCE_VALUES, userRightName="playMusic", userRightText="Ecouter la musique")
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), User(id=666), Message(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        yield "right without name", UserRight(), {"targetUserRightName": "", "targetUserRightText": ""}
+        yield "right of the core", UserRightManager.create_core_rights()["openDoors"], {"targetUserRightName": "openDoors", "targetUserRightText": "Ouvrir portes et portails"}
+
+    def get_secret_sources(self, directory: str):
+        yield UserRight(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, userRightName="playMusic")
 
 
 """network client"""

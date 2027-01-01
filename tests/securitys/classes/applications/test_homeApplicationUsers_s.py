@@ -23,6 +23,8 @@ class Test_homeApplicationUsers_s(HomeUsersTests, unittest.TestCase):
                 damaged accounts
                 secrets never saved
                 notifications hidden from a guest
+                right given to a guest
+                refused action gives an event
     """
 
     def get_shown(self, page: str, names: list):
@@ -152,3 +154,28 @@ class Test_homeApplicationUsers_s(HomeUsersTests, unittest.TestCase):
         assert (home.get_shown_notifications(), home.get_unread_notifications(), home.get_window()._sideBar.get_elements()["notifications"].inputText) == ([], [], "")
         home.show_notification(home.get_notification_manager().get_notifications()[0].uuid)
         assert home.get_window().windowPage == "home"
+
+    def test_right_given_to_a_guest(self):
+        home = self.connect("Invited")
+        self.install()
+        assert home.get_user_identifier().set_user_right("lea", "useApplications", "allowed") == True
+        home.check_user_session()
+        home.show_application("music")
+        # only this right: nothing of an administrator, nor the choice of the widgets
+        assert home.get_element("start") is not None
+        assert [name for name in ["authorize", "revoke", "widget:music"] if home.get_element(name) is not None] == []
+
+        # a guest never changes its own rights
+        home.show_account_page("userRights")
+        assert home.get_window().windowPage == "home"
+        home.manage_user("set_user_right", "openDoors", "allowed")
+        home.change_user("set_user_right", "lea", "openDoors", "allowed")
+        assert home.get_user_identifier().get_user("lea").userAllowedRights == ["useApplications"]
+
+    def test_refused_action_gives_an_event(self):
+        home = self.connect("Invited")
+        events = []
+        home.get_right_manager().on_event = events.append
+        home.create_new_user("thief", "motdepasse3")
+        home.authorize_mod("spaceship", "", True)
+        assert [(type(event).__name__, event.targetUserRightName, event.refusedUserName) for event in events] == [("UserRightRefused", "manageUsers", "lea"), ("UserRightRefused", "manageMods", "lea")]

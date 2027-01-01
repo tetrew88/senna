@@ -17,6 +17,7 @@ class Test_deviceScenarioAction_u(DevicesTests, CommonClassTests_u, unittest.Tes
                 target devices
                 execute
                 update and from_dict
+                needed rights
     """
 
     coreClass = DeviceScenarioAction
@@ -191,3 +192,18 @@ class Test_deviceScenarioAction_u(DevicesTests, CommonClassTests_u, unittest.Tes
             assert str(other) == text
 
         assert self.coreClass().from_dict(self.instance.to_dict()) == False
+
+    def test_needed_rights(self):
+        programManagers = {HOME_AUTOMATION_DEVICE_MANAGER: self.create_domicile()}
+
+        def get_rights(targetType, targetId="", role=""):
+            return DeviceScenarioAction(deviceScenarioActionTargetType=targetType, deviceScenarioActionTargetId=targetId, deviceScenarioActionRole=role).get_needed_rights(programManagers)
+
+        assert get_rights("device", self.lamp.uuid) == ["controlLights"]
+        assert get_rights("device", self.relay.uuid) == ["openDoors"]
+        # place without device now: one can be added later
+        assert get_rights("place", "garage", "lighting") == get_rights("place", "kitchen", "lighting") == ["controlLights"]
+        assert get_rights("domicile", "", "doorOpening") == ["openDoors"]
+        assert get_rights("domicile", "", "role of a mod")[-1] == "controlDevices"
+        # everything can be touched, or nobody knows what is touched
+        assert sorted(get_rights("domicile")) == sorted(get_rights("device", "unknown")) == sorted(DeviceScenarioAction().get_needed_rights({})) == sorted(USER_RIGHTS_OF_CONTROL)

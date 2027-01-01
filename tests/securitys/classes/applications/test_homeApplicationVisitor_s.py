@@ -26,7 +26,7 @@ class Test_homeApplicationVisitor_s(HomeUsersTests, unittest.TestCase):
         home = self.open_home()
         assert (home._userSessionToken, home.is_login_needed(), home.is_first_start()) == ("", False, False)
         assert home.get_window().windowPage == "home"
-        assert [home.is_allowed(category) for category in ("Invited", "SuperUser", "Admin")] == [True, True, False]
+        assert [home.is_allowed(name) for name in ("controlLights", "useApplications", "manageUsers")] == [True, True, False]
         assert (home.can_add_folders(), home.is_manager_shown()) == (False, False)
 
         with mock.patch.object(home, "execute_in_thread") as execute:
@@ -52,9 +52,9 @@ class Test_homeApplicationVisitor_s(HomeUsersTests, unittest.TestCase):
         assert manager.create_first_administrator("tetrew", "motdepasse1") == True
         assert self.home.set_user_session_token(manager.login("tetrew", "motdepasse1", "phone").userSessionToken) == True
         home = self.open_home()
-        assert (home.is_allowed("Admin"), home.can_add_folders()) == (True, False)
+        assert (home.is_allowed("manageUsers"), home.can_add_folders()) == (True, False)
         home.logout_user()
         home.refresh()
         # the rights of the password of the house are not given to a finished session
-        assert (home.is_login_needed(), home.is_allowed("Invited"), home.is_allowed("SuperUser")) == (True, False, False)
+        assert (home.is_login_needed(), home.is_allowed("controlLights"), home.is_allowed("useApplications")) == (True, False, False)
         assert self.webWindow.ask_server.call_args.args == ({"kind": "logout"},)

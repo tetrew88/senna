@@ -1,4 +1,5 @@
 """core imports"""
+from globalValues import USER_RIGHT_CONTROL_ALARM
 from globalValues import HOME_AUTOMATION_ROLE_ALARM
 from globalValues import HOME_AUTOMATION_VALUE_VOLUME
 from globalValues import MAX_SIREN_VOLUME
@@ -141,6 +142,9 @@ class SirenController(OnOffControllableDevice):
                     __init_from_json__: method used for initialize the class from json value, written in MainClass (return: SirenController)
                     __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: SirenController)
 
+                right methods:
+                    get_control_right: method used for get the right that a user needs for give an order to the device: a siren is always a part of the alarm, whatever its role (return: str (see USER_RIGHTS in globalValues))
+
                 check methods:
                     check_sirenMaximumDuration_conformity: method used for check the sirenMaximumDuration attribute conformity (return: bool)
                     check_attributes_conformity: method used for check the conformity of all attributes of the class (return: bool)
@@ -239,6 +243,16 @@ class SirenController(OnOffControllableDevice):
             raise PermissionError("readOnly class")
 
     ###methods###
+    """right methods"""
+    def get_control_right(self):
+        """
+            method used for get the right that a user needs for give an order to the device: a siren is always a part of the alarm, whatever its role
+
+                return:
+                    str (see USER_RIGHTS in globalValues)
+        """
+        return USER_RIGHT_CONTROL_ALARM
+
     """check methods"""
     def check_sirenMaximumDuration_conformity(self):
         """

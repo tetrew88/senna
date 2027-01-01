@@ -3,6 +3,8 @@ import threading
 import time
 
 """core imports"""
+from globalValues import USER_RIGHT_LAUNCH_SCENARIOS
+from globalValues import USER_RIGHT_MANAGE_SCENARIOS
 from globalValues import SCENARIO_STOPPED
 from globalValues import SCENARIO_SUCCEEDED
 from classes.scenarios.scenario import Scenario
@@ -179,6 +181,11 @@ class ScenarioManager(ElementManager):
                     treat_event: method used for give an event to the triggers of all the scenarios (return: int (number of launched scenarios))
                     get_fired_trigger: method used by treat_event for get the trigger of a scenario which accepts an event (return: ScenarioTrigger (None if there is none))
                     check_conditions: method used by treat_event for know if all the conditions of a scenario are fulfilled (return: bool)
+
+                rights methods:
+                    get_actions_rights: method used for get the rights needed by actions, with the ones of the scenarios that they launch (return: list(str))
+                    get_launch_rights: method used for get the rights that a user needs for launch a scenario by hand (return: list(str) ([] if the scenario is unknown: nobody can launch it))
+                    get_writing_rights: method used for get the rights that a user needs for write actions in a scenario (return: list(str))
 
                 execution methods:
                     run_scenario: method used for launch a scenario in its own thread: it does not wait for its end (return: bool (False if the scenario is unknown or can not be launched))
@@ -938,6 +945,63 @@ class ScenarioManager(ElementManager):
                     self.emit_part_event("failedCheckCondition", scenario, condition, type(error).__name__)
 
         return conditionsAreFulfilled
+
+    """rights methods"""
+    def get_actions_rights(self, actions: list):
+        """
+            method used for get the rights needed by actions, with the ones of the scenarios that they launch
+
+                return:
+                    list(str) (each right only one time)
+        """
+        rights = []
+        waitingActions = list(actions)
+        knownScenariosIds = []
+
+        while waitingActions != []:
+            action = waitingActions.pop(0)
+            rights += action.get_needed_rights(self.programManagers)
+
+            for scenarioId in action.get_launched_scenarios_ids():
+                scenario = self.get_scenario(scenarioId)
+
+                # two scenarios which launch each other: each one is read only one time
+                if scenario is not None and scenarioId not in knownScenariosIds:
+                    knownScenariosIds.append(scenarioId)
+                    waitingActions += scenario.scenarioActions
+
+        return list(dict.fromkeys(rights))
+
+    def get_launch_rights(self, scenarioUuid: str):
+        """
+            method used for get the rights that a user needs for launch a scenario by hand: a guest can not open the garage with a scenario
+            (the manager does not know the users: the program checks the rights. A trigger launches the scenario without them)
+
+                example:
+                    rights.execute(session, manager.get_launch_rights(scenarioUuid), manager.run_scenario, scenarioUuid)
+
+                return:
+                    list(str) ([] if the scenario is unknown: check_rights refuses it)
+        """
+        rights = []
+        scenario = self.get_scenario(scenarioUuid)
+
+        if scenario is not None:
+            rights = [USER_RIGHT_LAUNCH_SCENARIOS] + self.get_actions_rights(scenario.scenarioActions)
+
+        return rights
+
+    def get_writing_rights(self, actions: list):
+        """
+            method used for get the rights that a user needs for write actions in a scenario: nobody can write what he is not allowed to do
+
+                example:
+                    rights.execute(session, manager.get_writing_rights([action]), manager.add_action, scenarioUuid, action)
+
+                return:
+                    list(str)
+        """
+        return [USER_RIGHT_MANAGE_SCENARIOS] + self.get_actions_rights(actions)
 
     """execution methods"""
     def run_scenario(self, scenarioUuid: str):

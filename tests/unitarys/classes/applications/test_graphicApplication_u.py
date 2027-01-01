@@ -30,6 +30,7 @@ class Test_graphicApplication_u(GraphicApplicationTests, CommonClassTests_u, uni
                 get_user_theme_path
                 user session
                 run_for_visitor
+                rights of the user
     """
 
     coreClass = GraphicApplication
@@ -150,3 +151,27 @@ class Test_graphicApplication_u(GraphicApplicationTests, CommonClassTests_u, uni
             assert self.instance.run_for_visitor(mock.Mock()) == APPLICATION_FAILURE_CODE
 
         assert all(text in self.read_log(self.instance) for text in ("first", "second"))
+
+    def test_rights_of_the_user(self):
+        application = self.instance
+        # no login asked on the screen: everything is allowed
+        assert (application.get_right_user(), application.is_allowed("openDoors"), application.check_right("manageUsers")) == (None, True, True)
+
+        # visitor who entered with the password of the house: an inhabitant, never an administrator
+        application._webWindow = mock.Mock()
+        assert [application.is_allowed(name) for name in ["openDoors", "manageUsers", "changeSettings"]] == [True, False, False]
+
+        manager = UserManager(readOnly=False)
+        assert manager.open(UserStorage()) == True
+        assert manager.create_first_administrator("tetrew", "motdepasse") == manager.create_user("lea", "motdepasse") == True
+        assert application.set_user_session_token(manager.login("lea", "motdepasse").userSessionToken) == True
+        # the visitor has an account, but this application does not read the accounts
+        assert (application.get_right_user(), application.is_allowed("controlLights")) == (False, False)
+
+        application._rightManager = None
+        with mock.patch.object(application, "create_user_identifier", return_value=manager):
+            assert [application.is_allowed(name) for name in ["controlLights", "openDoors"]] == [True, False]
+            assert application.get_right_manager() is manager.get_right_manager()
+            assert application.check_right("openDoors") == False
+            assert manager.set_user_right("lea", "openDoors", "allowed") == True
+            assert application.check_right("openDoors") == True

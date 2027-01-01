@@ -52,7 +52,7 @@ L'accueil est le même que sur l'écran, avec quelques différences :
 
 Une appli sans fenêtre ne peut pas s'ouvrir dans le navigateur : l'accueil te propose de la lancer sur la machine.
 
-Tes droits dépendent de [ta catégorie](utilisateurs.md#les-catégories), comme sur l'écran. Avec le mot de passe unique de la maison, tu as ceux d'un habitant : autoriser une appli ou un mod demande un compte d'administrateur.
+Tu as les mêmes [droits](autorisations.md) que sur l'écran. Avec le mot de passe unique de la maison, tu as ceux d'un habitant : autoriser une appli ou un mod demande un compte d'administrateur.
 
 ## Comment ça marche
 

@@ -3,6 +3,8 @@ import unittest
 from unittest import mock
 
 """core imports"""
+from classes.homeAutomation.scenarios.scenarioActions.deviceScenarioAction import DeviceScenarioAction
+from classes.scenarios.scenarioActions.launchScenarioAction import LaunchScenarioAction
 from classes.scenarios.scenarioConditions.timeScenarioCondition import TimeScenarioCondition
 from classes.scenarios.scenarioManager import *
 from tests.commons.commonClassTests_u import *
@@ -49,6 +51,7 @@ class Test_scenarioManager_u(ScenariosTests, CommonClassTests_u, unittest.TestCa
                 check_conditions
                 restart_scenario
                 restart of a scenario which has just ended
+                needed rights
     """
 
     coreClass = ScenarioManager
@@ -493,3 +496,16 @@ class Test_scenarioManager_u(ScenariosTests, CommonClassTests_u, unittest.TestCa
         assert "scenariosCount: 1" in str(self.manager)
         self.manager._managerName = 1
         assert str(self.manager) == NOT_CONFORM_TEXT
+
+    def test_needed_rights(self):
+        opening = self.create_scenario("opening", [DeviceScenarioAction(deviceScenarioActionTargetId=self.relay.uuid, deviceScenarioActionValueKey="open")])
+        assert self.manager.add_scenario(opening) == True
+        launch = LaunchScenarioAction(launchScenarioActionScenarioId=opening.uuid)
+        assert self.manager.get_actions_rights([]) == self.manager.get_actions_rights([LaunchScenarioAction(launchScenarioActionScenarioId="unknown")]) == []
+        assert self.manager.get_launch_rights(opening.uuid) == ["launchScenarios", "openDoors"]
+        assert self.manager.get_writing_rights([launch, launch]) == ["manageScenarios", "openDoors"]
+        assert self.manager.get_launch_rights("unknown") == []
+
+        # two scenarios which launch each other
+        assert opening.add_action(LaunchScenarioAction(launchScenarioActionScenarioId=opening.uuid, readOnly=False)) == True
+        assert self.manager.get_launch_rights(opening.uuid) == ["launchScenarios", "openDoors"]

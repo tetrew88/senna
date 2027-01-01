@@ -24,6 +24,7 @@ class Test_userSession_u(CommonClassTests_u, unittest.TestCase):
                 from dict
                 clone
                 str
+                changed rights
     """
 
     coreClass = UserSession
@@ -103,3 +104,30 @@ class Test_userSession_u(CommonClassTests_u, unittest.TestCase):
 
     def test__str__(self):
         assert "userName: tetrew" in str(self.instance)
+
+    def test_changed_rights(self):
+        for name in ["userAllowedRights", "userRefusedRights"]:
+            assert getattr(self.instance, name) == []
+            setattr(self.instance, name, ["openDoors"])
+            assert getattr(self.instance, name) == ["openDoors"]
+            assert getattr(self.instance.clone(), name) == ["openDoors"]
+            assert self.instance.update({name: ["controlLights"]}) == True
+
+            with self.assertRaises(TypeError):
+                setattr(self.instance, name, "openDoors")
+            with self.assertRaises(TypeError):
+                UserSession(**{name: [1]})
+            with self.assertRaises(PermissionError):
+                setattr(UserSession(), name, [])
+            with self.assertRaises(TypeError):
+                UserSession.__init_from_dict__({**self.instance.to_dict(), name: "openDoors"})
+
+            value = getattr(self.instance, name)
+            setattr(self.instance, f"_{name}", "bad")
+            assert (getattr(self.instance, f"check_{name}_conformity")(), self.instance.check_attributes_conformity()) == (False, False)
+            setattr(self.instance, f"_{name}", value)
+
+        # session sent by a program which does not know the rights
+        data = self.instance.to_dict()
+        del data["userAllowedRights"], data["userRefusedRights"]
+        assert UserSession.__init_from_dict__(data).userAllowedRights == []

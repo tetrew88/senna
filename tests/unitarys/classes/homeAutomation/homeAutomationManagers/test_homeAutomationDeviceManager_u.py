@@ -56,6 +56,7 @@ class Test_homeAutomationDeviceManager_u(DevicesTests, CommonClassTests_u, unitt
                 get_event_classes
                 get_event_text
                 __str__
+                right needed by an order
     """
 
     coreClass = HomeAutomationDeviceManager
@@ -559,3 +560,8 @@ class Test_homeAutomationDeviceManager_u(DevicesTests, CommonClassTests_u, unitt
         assert "devicesCount: 2" in str(self.manager)
         self.manager._logFilePath = 1
         assert str(self.manager) == NOT_CONFORM_TEXT
+
+    def test_get_control_right(self):
+        assert self.manager.get_control_right(self.lamp.uuid) == "controlLights"
+        assert self.manager.get_control_right(self.relay.uuid) == "openDoors"
+        assert self.manager.get_control_right("unknown") == ""
