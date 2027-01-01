@@ -18,6 +18,8 @@ flowchart TB
 
 ## Installer la clé sur tes machines
 
+> **Le plus simple :** pour un nouveau Raspberry Pi, suis le guide [Ajouter un Raspberry Pi](../guide/ajouter-un-raspberry.md). La clé est envoyée toute seule, chiffrée, après un code. La méthode ci-dessous reste possible, par exemple sans réseau commun.
+
 La clé se crée **une seule fois, sur une seule machine**. On copie ensuite son fichier sur les autres.
 
 ```mermaid

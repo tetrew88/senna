@@ -101,6 +101,7 @@ Chaque branche a son propre dessin dans sa page.
 senna/
 ├── globalValues/              valeurs partagées (durées, limites, ports...), un fichier par thème
 ├── userLauncher.py            gère les comptes dans un terminal
+├── pairingLauncher.py         ajoute un nouveau Raspberry Pi
 ├── homeLauncher.py            ouvre l'accueil : applis, widgets, mods, réglages
 ├── webLauncher.py             montre l'accueil et les applis dans un navigateur
 ├── launchers/                 programmes lancés par senna lui-même, jamais par toi
@@ -115,7 +116,7 @@ senna/
 │   ├── messages/              Message
 │   ├── mods/                  Mod, ModManager
 │   ├── monitors/              les moniteurs
-│   ├── networks/              serveur, client, et les machines du réseau dans hosts/
+│   ├── networks/              serveur, client, les machines du réseau dans hosts/, l'ajout d'une machine dans hostPairings/
 │   ├── notifications/         Notification, NotificationManager
 │   ├── registries/            ClassRegistry
 │   ├── systems/               l'ordinateur et ses composants

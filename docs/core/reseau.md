@@ -25,6 +25,7 @@ flowchart TB
 | `ServerClient` | la fiche d'un client, gardée par le serveur |
 | `Host`, `SennaHost`, `ExternalHost` | la fiche d'une machine du réseau |
 | `NetworkDiscoveryTool` | trouve les machines du réseau |
+| `HostPairingReceiver`, `HostPairingSender` | envoient la clé secrète à une nouvelle machine : [Ajouter un Raspberry Pi](../guide/ajouter-un-raspberry.md) |
 | `NetworkTool` | les opérations de base (ouvrir, envoyer, recevoir). Il ne chiffre rien : préfère le serveur et le client |
 
 ## Un premier échange
@@ -97,6 +98,7 @@ Pour que cela marche :
 | --- | --- | --- |
 | 25050 | TCP | les messages (`networkServerPort` pour le changer) |
 | 25051 | UDP | les annonces, pour trouver les machines |
+| 25052 | TCP | l'[ajout d'un Raspberry Pi](../guide/ajouter-un-raspberry.md), ouvert seulement pendant que la nouvelle machine attend |
 
 ## La vie d'une connexion
 

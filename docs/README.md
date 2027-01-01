@@ -25,6 +25,7 @@ flowchart TD
 
 - [Créer une application](guide/creer-une-application.md) : un petit programme à part
 - [Créer une application avec une fenêtre](guide/creer-une-application-graphique.md) : boutons, jauges, écran tactile
+- [Ajouter un Raspberry Pi](guide/ajouter-un-raspberry.md) : relier une nouvelle machine, sans copier la clé secrète
 - [Créer un mod](guide/creer-un-mod.md) : ajouter ou changer quelque chose dans un programme de senna
 
 ## Comprendre le core

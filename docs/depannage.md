@@ -50,6 +50,15 @@ class MyClient(NetworkClient):
 | Un câble débranché n'est pas vu tout de suite | c'est normal : il faut environ une minute |
 | `start()` du serveur renvoie `False` | le port est peut-être déjà pris par un autre programme, ou la clé fait moins de 32 caractères |
 
+## Ajouter un Raspberry Pi
+
+| Problème | À vérifier |
+| --- | --- |
+| Aucun nouveau Raspberry trouvé | `pairingLauncher.py wait` tourne-t-il encore dessus ? Les deux machines sont-elles sur le même réseau, et pas sur un wifi invité ? Sinon, tape l'adresse affichée sur le Raspberry |
+| La machine est introuvable à cette adresse | le pare-feu du Raspberry laisse-t-il passer le port 25052 (TCP) ? |
+| Cet ordinateur a déjà une clé secrète | si l'[empreinte](core/securite.md#installer-la-clé-sur-tes-machines) est la même sur les deux machines, il n'y a rien à faire. Sinon, range d'abord l'ancien fichier `.senna/secret.key` ailleurs, **sans l'effacer** : lui seul peut lire les fichiers chiffrés avec lui |
+| Trop de mauvais codes | relance `wait` : il donne un nouveau code |
+
 ## Clé secrète et fichiers chiffrés
 
 | Problème | Explication |

@@ -54,6 +54,8 @@ from classes.monitors.userMonitor import UserMonitor
 from classes.networks.hosts.externalHost import ExternalHost
 from classes.networks.hosts.host import Host
 from classes.networks.networkClient import NetworkClient
+from classes.networks.hostPairings.hostPairing import HostPairing
+from classes.networks.hostPairings.hostPairingReceiver import HostPairingReceiver
 from classes.networks.networkServer import NetworkServer
 from classes.networks.hosts.sennaHost import SennaHost
 from classes.networks.serverClient import ServerClient
@@ -1035,6 +1037,51 @@ class NetworkServerTarget(MainClassTarget):
 
     def get_secret_sources(self, directory: str):
         yield NetworkServer(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, networkServerAddress="198.51.100.7", logFilePath="compte-secret")
+
+
+"""host pairing"""
+class HostPairingTarget(MainClassTarget):
+    """
+        target: a pairing, which sends the secret key to a new computer
+    """
+    targetClass = HostPairing
+    setTargetMethods = ["set_target_from_instance", "set_target_from_hostPairing"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetHostPairingName": "hostPairingName",
+        "targetHostPairingPort": "hostPairingPort",
+        "targetHostPairingRefusedCodesCount": "hostPairingRefusedCodesCount",
+        "targetHostPairingIsRunning": "hostPairingIsRunning"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetHostPairingName": "",
+        "targetHostPairingPort": 0,
+        "targetHostPairingRefusedCodesCount": 0,
+        "targetHostPairingIsRunning": False
+    }
+    corruptedAttributes = ["_id", "_hostPairingName", "_hostPairingPort"]
+
+    def build_source(self):
+        return HostPairing(**SOURCE_VALUES, hostPairingName="homeAutomationSystem", hostPairingPort=6060)
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), NetworkServer(id=666), Message(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        receiver = HostPairingReceiver(hostPairingName="homeAutomationEngine", hostPairingAddress="127.0.0.1", hostPairingPort=0, secretKeyFilePath=os.path.join(directory, "pairing.key"), readOnly=False)
+        yield "pairing not started", receiver, {"targetHostPairingName": "homeAutomationEngine", "targetHostPairingPort": 0, "targetHostPairingRefusedCodesCount": 0, "targetHostPairingIsRunning": False}
+
+        try:
+            assert receiver.start() == True
+            yield "pairing started", receiver, {"targetHostPairingIsRunning": True}
+        finally:
+            assert receiver.stop() == True
+
+        yield "pairing stopped", receiver, {"targetHostPairingIsRunning": False}
+
+    def get_secret_sources(self, directory: str):
+        yield HostPairing(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, secretKeyFilePath="compte-secret")
 
 
 """application"""

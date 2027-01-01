@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`Host`](#host) · [`Message`](#message) · [`NetworkClient`](#networkclient) · [`NetworkServer`](#networkserver) · [`ServerClient`](#serverclient) · [`ExternalHost`](#externalhost) · [`NetworkTool`](#networktool) · [`SennaHost`](#sennahost) · [`NetworkDiscoveryTool`](#networkdiscoverytool)
+Classes de cette page : [`Host`](#host) · [`HostPairing`](#hostpairing) · [`HostPairingConsole`](#hostpairingconsole) · [`Message`](#message) · [`NetworkClient`](#networkclient) · [`NetworkServer`](#networkserver) · [`ServerClient`](#serverclient) · [`ExternalHost`](#externalhost) · [`HostPairingReceiver`](#hostpairingreceiver) · [`HostPairingSender`](#hostpairingsender) · [`NetworkTool`](#networktool) · [`SennaHost`](#sennahost) · [`HostPairingTool`](#hostpairingtool) · [`NetworkDiscoveryTool`](#networkdiscoverytool)
 
 ## Host
 
@@ -109,6 +109,269 @@ note that the computer has not answered: the datetime of its last answer is kept
 Renvoie : bool (False if the class is locked or if a value is not conform)
 
 **Méthodes de ses mères réécrites par cette classe** : `get_restored_attributes_names`, `restore_informations`, `update`, `to_dict`, `from_dict`
+
+## HostPairing
+
+Fichier : [`classes/networks/hostPairings/hostPairing.py`](../../../classes/networks/hostPairings/hostPairing.py) · Hérite de : `MainClass`
+
+```text
+class contained all basic information/functionality of a host pairing: the sending of the secret key to a new computer
+
+    two daughters, one for each computer:
+        HostPairingReceiver: on the new computer. It shows a code, then it waits for the secret key
+        HostPairingSender: on the central computer. It finds the new computers, and it sends the secret key to the one which has the good code
+
+    steps of a pairing:
+        1. the two computers exchange public keys, and create a key from them and from the code
+        2. the central computer proves that it knows the code, then the new computer does it too
+        3. only then, the central computer sends the secret key, encrypted
+        4. the new computer saves it and confirms it with its fingerprint
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `hostPairingName: str = ''`
+- `hostPairingPort: int = 25052`
+- `secretKeyFilePath: str = ''`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `hostPairingName` | oui | name of this computer, shown on the other one (str) |
+| `hostPairingPort` | oui | port on which the new computer waits (int) |
+| `secretKeyFilePath` | oui | path of the secret key file of this computer, "" for the usual place, see SecretKeyTool (str) |
+| `hostPairingIsRunning` | non | allow to know if a pairing is waiting or in progress (bool) |
+| `hostPairingRefusedCodesCount` | non | number of bad codes since the beginning of the pairing (int) |
+| `hostPairingFailure` | non | reason of the last failure, see the HOST\_PAIRING values (str ("" if there is no failure)) |
+| `pairedHostName` | non | name of the other computer, when the pairing has succeeded (str ("" before)) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_used_secret_key_file_path`
+
+```python
+get_used_secret_key_file_path()
+```
+
+```text
+get the path of the secret key file: secretKeyFilePath, or the usual place if it is ""
+```
+
+Renvoie : str ("" if the home folder is unknown)
+
+#### `get_secret_key_fingerprint`
+
+```python
+get_secret_key_fingerprint()
+```
+
+```text
+get the fingerprint of the secret key of this computer: the two computers must show the same one after the pairing
+```
+
+Renvoie : str ("" if there is no conform secret key)
+
+#### `on_event`
+
+```python
+on_event(event: Event)
+```
+
+```text
+method called for each event of the pairing: by default it does nothing
+
+    example:
+        class MyReceiver(HostPairingReceiver):
+            def on_event(self, event):
+                print(event.event)
+```
+
+Renvoie : None
+
+#### `get_event_classes`
+
+```python
+get_event_classes()
+```
+
+```text
+get the classes of the events of the pairing: written again by a daughter which has its own events
+(imported here and not at the beginning of the file: these events import the class HostPairing)
+```
+
+Renvoie : dict ({name of the operation: class of the event})
+
+#### `emit_event`
+
+```python
+emit_event(event: Event)
+```
+
+```text
+give an event to on_event
+    - an error in the on_event of a mod never stops the pairing
+    - an event created by the work of on_event is not given: on_event would call itself without end
+```
+
+Renvoie : bool (False if on\_event is not called or failed)
+
+#### `emit_host_pairing_event`
+
+```python
+emit_host_pairing_event(operation: str, subEvent: str = '', hostName: str = '')
+```
+
+```text
+create an event about the pairing and emit it
+    - operation: key of get_event_classes, example: "started"
+    - hostName: name of the other computer, "" if it is not known
+```
+
+Renvoie : bool
+
+**Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
+
+## HostPairingConsole
+
+Fichier : [`classes/networks/hostPairings/hostPairingConsole.py`](../../../classes/networks/hostPairings/hostPairingConsole.py) · Hérite de : `MainClass`
+
+```text
+class which adds a new computer to senna in a terminal: the secret key is sent to it, nothing is copied by hand
+
+    used by pairingLauncher.py
+
+        python pairingLauncher.py wait    on the new Raspberry Pi: shows a code and waits
+        python pairingLauncher.py add     on the central computer: finds the Raspberry Pi and asks its code
+
+    the code is asked by the program, it is never written in the command: the commands stay in the history of the terminal
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `run`
+
+```python
+run(arguments: list, secretKeyFilePath: str = '')
+```
+
+```text
+method used by pairingLauncher.py for execute a command
+(secretKeyFilePath: "" for the usual place)
+```
+
+Renvoie : int (exit code of the program, 0: success)
+
+#### `wait_secret_key`
+
+```python
+wait_secret_key(receiver: HostPairingReceiver)
+```
+
+```text
+method used on the new computer for show the code and wait for the secret key
+```
+
+Renvoie : bool
+
+#### `add_host`
+
+```python
+add_host(sender: HostPairingSender)
+```
+
+```text
+method used on the central computer for send the secret key to a new computer
+```
+
+Renvoie : bool
+
+#### `prepare_secret_key`
+
+```python
+prepare_secret_key(sender: HostPairingSender)
+```
+
+```text
+method used by add_host for check the secret key of the central computer, or create the first one if the user accepts
+```
+
+Renvoie : bool (True if there is a secret key to send)
+
+#### `choose_host`
+
+```python
+choose_host(sender: HostPairingSender)
+```
+
+```text
+method used by add_host for choose the new computer: the only one found, or the one chosen in the list
+(if nothing is found, the user can type the address shown by the new computer)
+```
+
+Renvoie : dict ({"name": str, "address": str, "port": int (None: usual port)}, None if the user stops)
+
+#### `try_codes`
+
+```python
+try_codes(sender: HostPairingSender, host: dict)
+```
+
+```text
+method used by add_host for ask the code and send the secret key: the user has a few tries
+(only a bad code is asked again: another failure would come back)
+```
+
+Renvoie : bool
+
+#### `get_computer_name`
+
+```python
+get_computer_name()
+```
+
+```text
+get the name of this computer, shown on the other one
+```
+
+Renvoie : str ("senna" if the name of the computer can not be used)
+
+#### `ask`
+
+```python
+ask(name: str, *values)
+```
+
+```text
+ask a text to the user
+```
+
+Renvoie : str
+
+#### `write`
+
+```python
+write(name: str, *values)
+```
+
+```text
+write a text in the terminal
+```
+
+Renvoie : None
+
+#### `write_failure`
+
+```python
+write_failure(failure: str)
+```
+
+```text
+explain a failure to the user
+(failure: see the HOST_PAIRING values)
+```
+
+Renvoie : None
 
 ## Message
 
@@ -1573,6 +1836,211 @@ internet box, television, phone, printer... It is created by NetworkDiscoveryToo
 
 **Méthodes de ses mères réécrites par cette classe** : `get_hidden_attributes_names`, `update`, `to_dict`, `from_dict`
 
+## HostPairingReceiver
+
+Fichier : [`classes/networks/hostPairings/hostPairingReceiver.py`](../../../classes/networks/hostPairings/hostPairingReceiver.py) · Hérite de : `HostPairing`
+
+```text
+class used by a new computer for receive the secret key of the central computer: it works in the background
+
+    example:
+        receiver = HostPairingReceiver(hostPairingName="homeAutomationEngine", readOnly=False)
+
+        if receiver.start():
+            print(receiver.hostPairingCode)
+            receiver.wait()
+
+        print(receiver.pairedHostName)
+
+    the wait ends when:
+        the secret key is received and saved
+        too many bad codes were given
+        nobody gave the code in time
+        the stop method is called
+    the code never works again after it: a new start gives a new one
+
+    an existing secret key is never replaced: the files encrypted with it could not be read anymore
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `hostPairingAddress: str = '0.0.0.0'`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `hostPairingAddress` | oui | address of this computer on which the port is opened, used at the next start (str ("0.0.0.0": all the computers of the network)) |
+| `hostPairingCode` | non | code to type on the central computer (str ("" if the computer does not wait)) |
+| `hostPairingListenedPort` | non | port really opened (int (UNKNOWN\_NETWORK\_PORT: the computer does not wait)) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `start`
+
+```python
+start(duration: float = 600)
+```
+
+```text
+create a code and wait for the secret key in the background
+(duration: maximum duration of the wait in seconds, the code does not work anymore after it)
+```
+
+Renvoie : bool (False if it is not started: the reason is in hostPairingFailure and in the event)
+
+#### `stop`
+
+```python
+stop(timeout: float = 20)
+```
+
+```text
+stop to wait: the code does not work anymore, a pairing in progress is finished before
+(timeout: maximum duration in seconds given to the pairing in progress)
+```
+
+Renvoie : bool (True if the wait is ended, False if the class is locked, not started, or if the pairing in progress is too long)
+
+#### `wait`
+
+```python
+wait(timeout: float = None)
+```
+
+```text
+wait for the end of the pairing
+(timeout: maximum duration in seconds, None for wait until the end)
+```
+
+Renvoie : bool (True if the pairing is ended)
+
+#### `listen_central`
+
+```python
+listen_central(listener: socket, stopRequest: Event, duration: float)
+```
+
+```text
+method executed in the background: it waits for the central computer until the end of the pairing
+```
+
+Renvoie : None
+
+#### `forget_code`
+
+```python
+forget_code(listener: socket, stopRequest: Event)
+```
+
+```text
+method used at the end of a pairing: the code does not work anymore, the port is closed and the announcements end
+```
+
+Renvoie : None
+
+#### `answer_central`
+
+```python
+answer_central(connection: socket)
+```
+
+```text
+do all the steps of a pairing with a computer which connects
+(this computer proves that it knows the code only after the other one: a stranger learns nothing)
+```
+
+Renvoie : str (reason of the failure, "" if the secret key is saved)
+
+#### `receive_secret_key`
+
+```python
+receive_secret_key(connection: socket, pairingKey: str)
+```
+
+```text
+method used by answer_central for receive the secret key, save it and confirm it
+(if the confirmation is lost, the pairing has succeeded anyway: the secret key is saved)
+```
+
+Renvoie : str (reason of the failure, "" if it is saved)
+
+**Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
+
+## HostPairingSender
+
+Fichier : [`classes/networks/hostPairings/hostPairingSender.py`](../../../classes/networks/hostPairings/hostPairingSender.py) · Hérite de : `HostPairing`
+
+```text
+class used by the central computer for send the secret key to a new computer
+
+    example:
+        sender = HostPairingSender(hostPairingName="homeAutomationSystem", readOnly=False)
+
+        for host in sender.find_waiting_hosts():
+            print(host.hostName, host.hostAddress)
+
+        if sender.pair_host(host.hostAddress, "K7QF-M2XA-9TRW", host.hostPort) == False:
+            print(sender.hostPairingFailure)
+
+    the code is read by the user on the screen of the new computer: it proves that the secret key goes to the good one
+    the secret key is sent only after this proof: a computer which pretends to be the new one receives nothing useful
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `find_waiting_hosts` *(statique)*
+
+```python
+find_waiting_hosts(duration: float = 0)
+```
+
+```text
+find the new computers which wait for the secret key, see HostPairingTool.find_waiting_hosts
+(anybody can send a false announcement: only the code proves that a computer is the good one)
+```
+
+Renvoie : list of SennaHost (in alphabetical order, \[\] if nothing is found)
+
+#### `pair_host`
+
+```python
+pair_host(address: str, code: str, port: int = None)
+```
+
+```text
+send the secret key to a new computer: the method waits for the end of the pairing
+    - address: address of the new computer, given by find_waiting_hosts or read on its screen
+    - code: code shown by the new computer
+    - port: port of the new computer, None for hostPairingPort
+```
+
+Renvoie : bool (False if it fails: the reason is in hostPairingFailure and in the event)
+
+#### `speak_to_new_host`
+
+```python
+speak_to_new_host(connection: socket, code: str, secretKey: str)
+```
+
+```text
+method used by pair_host for do all the steps of the pairing
+```
+
+Renvoie : dict ({"failure": str (reason of the failure, "" if it succeeds), "name": str (name of the new computer, "" if it is not proved)})
+
+#### `send_secret_key`
+
+```python
+send_secret_key(connection: socket, pairingKey: str, secretKey: str)
+```
+
+```text
+method used by speak_to_new_host for send the secret key and wait for its confirmation
+```
+
+Renvoie : str (reason of the failure, "" if the secret key is saved by the new computer)
+
 ## NetworkTool
 
 Fichier : [`classes/tools/networkTools/networkTool.py`](../../../classes/tools/networkTools/networkTool.py) · Hérite de : `Tool`
@@ -1886,6 +2354,212 @@ it is created by NetworkDiscoveryTool when it receives the announcement of a Net
 | `sennaHostComputerName` | oui | name of the computer which executes the program, "" if it is unknown (str) |
 
 **Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
+
+## HostPairingTool
+
+Fichier : [`classes/tools/networkTools/hostPairingTool.py`](../../../classes/tools/networkTools/hostPairingTool.py) · Hérite de : `NetworkTool`
+
+```text
+class contained all basic information/functionality of a host pairing tool: it protects the sending of the secret key to a new computer
+
+    the new computer does not have the secret key: the usual messages of senna can not be used
+    it shows a code, and the user types it on the central computer: this code never travels on the network
+
+        example:
+            code = HostPairingTool.create_pairing_code() -> "K7QF-M2XA-9TRW"
+
+    protection, each pairing has its own key, mix of two things:
+        1. a key created by the two computers from public keys (X25519): somebody who only listens can not find it, even if he knows the code later
+        2. the code (Scrypt): somebody who takes the place of one of the computers does not know it, his key is then different
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `create_pairing_code` *(statique)*
+
+```python
+create_pairing_code()
+```
+
+```text
+create the code shown by a new computer, it must be used for only one pairing
+
+    example:
+        HostPairingTool.create_pairing_code() -> "K7QF-M2XA-9TRW"
+```
+
+Renvoie : str
+
+#### `clean_pairing_code` *(statique)*
+
+```python
+clean_pairing_code(code: str)
+```
+
+```text
+remove the spaces and the dashes of a code typed by the user, and write it in capital letters
+
+    example:
+        HostPairingTool.clean_pairing_code("k7qf m2xa 9trw") -> "K7QFM2XA9TRW"
+```
+
+Renvoie : str ("" if the value is not a text)
+
+#### `create_private_key` *(statique)*
+
+```python
+create_private_key()
+```
+
+```text
+create the private key of a computer: a new one for each pairing, it never leaves the memory
+```
+
+Renvoie : X25519PrivateKey (None if it is not created)
+
+#### `get_public_key` *(statique)*
+
+```python
+get_public_key(privateKey: X25519PrivateKey)
+```
+
+```text
+get the public key given to the other computer: everybody can see it
+```
+
+Renvoie : bytes (b"" if the private key is not conform)
+
+#### `create_pairing_key` *(statique)*
+
+```python
+create_pairing_key(privateKey: X25519PrivateKey, newHostPublicKey: bytes, centralPublicKey: bytes, code: str)
+```
+
+```text
+create the key which encrypts a pairing: the two computers find the same one, only if they have the same code
+    - privateKey: private key of this computer, given by create_private_key
+    - newHostPublicKey, centralPublicKey: public keys of the two computers, one of them is the one of this computer
+    - the method lasts a fraction of second, on purpose: a program which tries codes is very slow
+```
+
+Renvoie : str (key used by EncryptionTool, "" if a value is not conform)
+
+#### `create_hello` *(statique)*
+
+```python
+create_hello(publicKey: bytes)
+```
+
+```text
+write the first data of a computer, with its public key: it is not encrypted
+```
+
+Renvoie : bytes (b"" if the public key is not conform)
+
+#### `read_hello` *(statique)*
+
+```python
+read_hello(data: bytes)
+```
+
+```text
+read the first data of the other computer
+```
+
+Renvoie : bytes (its public key, b"" if the data is refused)
+
+#### `create_step` *(statique)*
+
+```python
+create_step(step: str, pairingKey: str, content: dict = None)
+```
+
+```text
+write an encrypted data of a pairing
+    - step: see the HOST_PAIRING_STEP values, the other computer awaits a precise step
+    - content: informations of the step, they must be accepted by json
+```
+
+Renvoie : bytes (b"" if a value is not conform)
+
+#### `read_step` *(statique)*
+
+```python
+read_step(data: bytes, step: str, pairingKey: str)
+```
+
+```text
+read an encrypted data of a pairing
+(refused: other code, other pairing, data modified, or other step than the awaited one)
+```
+
+Renvoie : dict (content of the step, None if the data is refused)
+
+#### `send_waiting_announcement` *(statique)*
+
+```python
+send_waiting_announcement(name: str, port: int, address: str = '0')
+```
+
+```text
+announce a new computer to all the computers of the local network, one time
+    - name: name of the new computer
+    - port: port on which it waits for the central computer
+    - address: address of this computer used by the pairing, "0.0.0.0" for announce it on all its networks
+(the code is never in the announcement)
+```
+
+Renvoie : bool (True if the announcement is sent on a network or more, it does not mean that somebody has received it)
+
+#### `repeat_waiting_announcements` *(statique)*
+
+```python
+repeat_waiting_announcements(name: str, port: int, address: str, stopRequest: Event)
+```
+
+```text
+method executed in the background by HostPairingReceiver: it announces the new computer every few seconds until its stop
+```
+
+Renvoie : None
+
+#### `find_waiting_hosts` *(statique)*
+
+```python
+find_waiting_hosts(duration: float = 0)
+```
+
+```text
+find the new computers which wait for the secret key: it listens to their announcements during all the duration
+(a computer connected with a cable and with the wifi can be in the list two times, with two addresses: the two are good)
+```
+
+Renvoie : list of SennaHost (in alphabetical order, \[\] if nothing is found or if the duration is not conform)
+
+#### `create_waiting_announcement` *(statique)*
+
+```python
+create_waiting_announcement(name: str, port: int)
+```
+
+```text
+method used by send_waiting_announcement for write an announcement: it can not be encrypted, the new computer has no key
+```
+
+Renvoie : bytes (b"" if a value is not conform)
+
+#### `read_waiting_announcement` *(statique)*
+
+```python
+read_waiting_announcement(data: bytes, address: str)
+```
+
+```text
+method used by find_waiting_hosts for read an announcement
+(address: address from which the data was received. The encrypted announcements of the other programs are ignored)
+```
+
+Renvoie : SennaHost (None if the announcement is refused)
 
 ## NetworkDiscoveryTool
 

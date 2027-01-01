@@ -41,6 +41,7 @@ flowchart TB
 | Surveillance | être prévenu si un programme plante, si un disque est plein, si une machine ne répond plus | [Surveillance](docs/core/surveillance.md) |
 | Réseau | envoyer des messages et des events entre machines, trouver les machines toutes seules | [Réseau](docs/core/reseau.md) |
 | Sécurité | clé secrète, chiffrement, fichiers chiffrés | [Sécurité](docs/core/securite.md) |
+| Nouvelle machine | relier un Raspberry Pi avec un code, sans copier la clé secrète | [Ajouter un Raspberry Pi](docs/guide/ajouter-un-raspberry.md) |
 | Comptes | se connecter, invités, habitants et administrateurs, les mêmes comptes sur toutes les machines | [Comptes des utilisateurs](docs/core/utilisateurs.md) |
 | Autorisations | choisir ce que chaque personne peut faire, sur l'écran, dans le navigateur et par le réseau | [Autorisations](docs/core/autorisations.md) |
 | Domotique | domicile, pièces, lampes, relais, capteurs, télécommandes | [Modifier un appareil](docs/core/modifier-un-appareil.md), [Référence](docs/reference/classes/domotique.md) |
