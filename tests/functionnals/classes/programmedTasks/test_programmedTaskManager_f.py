@@ -48,9 +48,12 @@ class Test_programmedTaskManager_f(ProgrammedTasksTests, unittest.TestCase):
             assert line in text, line
 
     def test_scenario_two_days_of_a_house(self):
+        # the shutters are always before the save, at any hour of the real day
+        now = datetime.now()
+        shuttersTime, saveTime = [(now + timedelta(hours=hours)).strftime("%H:%M") for hours in (1, 2)]
         manager = self.create_manager()
-        shutters = DailyProgrammedTask(dailyProgrammedTaskTime="22:00", programmedTaskName="shutters", programmedTaskAction="write", programmedTaskActionParameters={"room": "kitchen"}, readOnly=False)
-        save = DailyProgrammedTask(dailyProgrammedTaskTime="23:00", programmedTaskName="save", programmedTaskAction="write", programmedTaskIsCaughtUp=True, readOnly=False)
+        shutters = DailyProgrammedTask(dailyProgrammedTaskTime=shuttersTime, programmedTaskName="shutters", programmedTaskAction="write", programmedTaskActionParameters={"room": "kitchen"}, readOnly=False)
+        save = DailyProgrammedTask(dailyProgrammedTaskTime=saveTime, programmedTaskName="save", programmedTaskAction="write", programmedTaskIsCaughtUp=True, readOnly=False)
         assert manager.add_programmed_task(shutters) == manager.add_programmed_task(save) == True
 
         # first evening: the shutters are closed, then a power cut before the save
