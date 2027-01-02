@@ -1,4 +1,5 @@
 """core imports"""
+from globalValues import UNKNOWN_AGE
 from classes.tools.userTools.userTool import UserTool
 from classes.users.userRight import UserRight
 from classes.mainClass import *
@@ -17,6 +18,8 @@ class UserSession(MainClass):
 
             the end of the session is given by timeToLive (see isExpired)
             a locked session (userSessionIsLocked) stays open but gives no right: its user must write its password again, see lock_session of the UserManager
+
+            the other programs receive the age of the user in its session, never its birth date
 
             heritage:
                 MainClass
@@ -46,6 +49,7 @@ class UserSession(MainClass):
                 userAllowedRights: list
                 userRefusedRights: list
                 userSessionIsLocked: bool
+                userAge: int
 
             properties:
                 readOnly: allow to know if the class is locked, a locked class can not be modified (bool)
@@ -83,6 +87,7 @@ class UserSession(MainClass):
                     userAllowedRights: names of the rights given to this person, which its category does not have, at the last check (list(str))
                     userRefusedRights: names of the rights taken from this person, which its category has, at the last check (list(str))
                     userSessionIsLocked: allow to know if the session waits the password of its user, it has no right before (bool)
+                    userAge: age of the user at the last check, -1 if it is not known (int)
                     userSessionFingerprint: fingerprint of the token, it allows to recognize the session without show the token (str) (readonly)
                     userCategory: category of the user, "" if it is not known (str) (readonly)
 
@@ -116,6 +121,7 @@ class UserSession(MainClass):
                     check_userAllowedRights_conformity: method used for check the conformity of the userAllowedRights attribute (return: bool)
                     check_userRefusedRights_conformity: method used for check the conformity of the userRefusedRights attribute (return: bool)
                     check_userSessionIsLocked_conformity: method used for check the conformity of the userSessionIsLocked attribute (return: bool)
+                    check_userAge_conformity: method used for check the conformity of the userAge attribute (return: bool)
                     check_userSessionFingerprint_conformity: method used for check the conformity of the userSessionFingerprint attribute (return: bool)
                     check_userCategory_conformity: method used for check the conformity of the userCategory attribute (return: bool)
                     check_attributes_conformity: method used for check the conformity of all attributes of the class (return: bool)
@@ -123,9 +129,10 @@ class UserSession(MainClass):
                 session methods:
                     set_session_token: method used for set the token and its fingerprint (return: None)
                     has_category: method used for know if the connected user has the rights of a category (return: bool (False if the session is expired or locked))
+                    is_old_enough: method used for know if the connected user has at least an age (return: bool (False if its age is not known, or if the session is expired or locked))
 
                 restore methods:
-                    restore_informations: method used for restore the fingerprint of the token, the rights changed for this person and the lock, called by __init_from_dict__ and from_dict (return: bool)
+                    restore_informations: method used for restore the fingerprint of the token, the rights changed for this person, the lock and the age, called by __init_from_dict__ and from_dict (return: bool)
 
                 clone methods:
                     clone: method used for clone the class, with the token (return: class instance (False if the class is not conform))
@@ -141,7 +148,7 @@ class UserSession(MainClass):
                     __str__: method used for get the text of the class (return: str (NOT_CONFORM_TEXT if the class is not conform))
     """
 
-    def __init__(self, userSessionToken: str = "", userName: str = "", userCategories: list = None, userAddress: str = "", userAllowedRights: list = None, userRefusedRights: list = None, userSessionIsLocked: bool = False, id: int = 0, readOnly: bool = True, classType: str = "UserSession", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "UserSession", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
+    def __init__(self, userSessionToken: str = "", userName: str = "", userCategories: list = None, userAddress: str = "", userAllowedRights: list = None, userRefusedRights: list = None, userSessionIsLocked: bool = False, userAge: int = UNKNOWN_AGE, id: int = 0, readOnly: bool = True, classType: str = "UserSession", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "UserSession", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             MainClass.__init__(self,
                                id=id,
@@ -169,13 +176,17 @@ class UserSession(MainClass):
                             if userAllowedRights is None or UserRight.check_names_conformity(userAllowedRights):
                                 if userRefusedRights is None or UserRight.check_names_conformity(userRefusedRights):
                                     if self.check_attribute_type_conformity(userSessionIsLocked, bool):
-                                        self.set_session_token(userSessionToken)
-                                        self._userName = userName
-                                        self._userCategories = list(userCategories or [])
-                                        self._userAddress = userAddress
-                                        self._userAllowedRights = list(userAllowedRights or [])
-                                        self._userRefusedRights = list(userRefusedRights or [])
-                                        self._userSessionIsLocked = userSessionIsLocked
+                                        if UserTool.check_age_conformity(userAge):
+                                            self.set_session_token(userSessionToken)
+                                            self._userName = userName
+                                            self._userCategories = list(userCategories or [])
+                                            self._userAddress = userAddress
+                                            self._userAllowedRights = list(userAllowedRights or [])
+                                            self._userRefusedRights = list(userRefusedRights or [])
+                                            self._userSessionIsLocked = userSessionIsLocked
+                                            self._userAge = userAge
+                                        else:
+                                            raise TypeError("userAge must be a number of years, or -1")
                                     else:
                                         raise TypeError("userSessionIsLocked must be bool")
                                 else:
@@ -216,7 +227,7 @@ class UserSession(MainClass):
                 return:
                     list(str)
         """
-        return ["userSessionToken", "userAllowedRights", "userRefusedRights", "userSessionIsLocked"]
+        return ["userSessionToken", "userAllowedRights", "userRefusedRights", "userSessionIsLocked", "userAge"]
 
     ###Properties###
     @property
@@ -323,6 +334,21 @@ class UserSession(MainClass):
                 self.update_update_informations()
             else:
                 raise TypeError("userSessionIsLocked must be bool")
+        else:
+            raise PermissionError("readOnly class")
+
+    @property
+    def userAge(self):
+        return self._userAge
+
+    @userAge.setter
+    def userAge(self, value):
+        if self.readOnly == False:
+            if UserTool.check_age_conformity(value):
+                self._userAge = value
+                self.update_update_informations()
+            else:
+                raise TypeError("userAge must be a number of years, or -1")
         else:
             raise PermissionError("readOnly class")
 
@@ -442,6 +468,20 @@ class UserSession(MainClass):
 
         return userSessionIsLockedIsConform
 
+    def check_userAge_conformity(self):
+        """
+            method used for check the userAge attribute conformity
+
+                return:
+                    bool
+        """
+        userAgeIsConform = False
+
+        if UserTool.check_age_conformity(self.userAge):
+            userAgeIsConform = True
+
+        return userAgeIsConform
+
     def check_userSessionFingerprint_conformity(self):
         """
             method used for check the userSessionFingerprint attribute conformity
@@ -481,6 +521,7 @@ class UserSession(MainClass):
                     and self.check_userRefusedRights_conformity()
                     and self.check_userAddress_conformity()
                     and self.check_userSessionIsLocked_conformity()
+                    and self.check_userAge_conformity()
                     and self.check_userSessionFingerprint_conformity()
                     and self.check_userCategory_conformity()):
                 attributesAreConform = True
@@ -504,10 +545,19 @@ class UserSession(MainClass):
         """
         return self.isExpired == False and self.userSessionIsLocked == False and category in self.userCategories
 
+    def is_old_enough(self, minimumAge: int):
+        """
+            method used for know if the connected user has at least an age (example: a film)
+
+                return:
+                    bool (False if its age is not known, or if the session is expired or locked)
+        """
+        return self.isExpired == False and self.userSessionIsLocked == False and self.userAge != UNKNOWN_AGE and self.userAge >= minimumAge
+
     """restore methods"""
     def restore_informations(self, data: dict):
         """
-            method used for restore the fingerprint of the token, the rights changed for this person and the lock, called by __init_from_dict__ and from_dict
+            method used for restore the fingerprint of the token, the rights changed for this person, the lock and the age, called by __init_from_dict__ and from_dict
 
                 return:
                     bool
@@ -517,12 +567,17 @@ class UserSession(MainClass):
         refusedRights = data.get("userRefusedRights", [])
         # a session saved before the lock is not locked
         isLocked = data.get("userSessionIsLocked", False)
+        # a session saved before the persons does not know the age
+        age = data.get("userAge", UNKNOWN_AGE)
 
         if UserRight.check_names_conformity(allowedRights) == False or UserRight.check_names_conformity(refusedRights) == False:
             raise TypeError("userAllowedRights and userRefusedRights must be lists of different names of rights")
 
         if self.check_attribute_type_conformity(isLocked, bool) == False:
             raise TypeError("userSessionIsLocked must be bool")
+
+        if UserTool.check_age_conformity(age) == False:
+            raise TypeError("userAge must be a number of years, or -1")
 
         if self.check_attribute_type_conformity(data["userSessionFingerprint"], str) == False:
             raise TypeError("userSessionFingerprint must be str")
@@ -535,6 +590,7 @@ class UserSession(MainClass):
         self._userAllowedRights = allowedRights.copy()
         self._userRefusedRights = refusedRights.copy()
         self._userSessionIsLocked = isLocked
+        self._userAge = age
 
         return True
 
@@ -587,6 +643,10 @@ class UserSession(MainClass):
                     self.userSessionIsLocked = updateData["userSessionIsLocked"]
                     success = True
 
+                if "userAge" in updateData.keys():
+                    self.userAge = updateData["userAge"]
+                    success = True
+
                 # the mother updates its own attributes
                 if MainClass.update(self, updateData):
                     success = True
@@ -609,6 +669,7 @@ class UserSession(MainClass):
                     'userAllowedRights': self.userAllowedRights,
                     'userRefusedRights': self.userRefusedRights,
                     'userSessionIsLocked': self.userSessionIsLocked,
+                    'userAge': self.userAge,
                     'userSessionFingerprint': self.userSessionFingerprint
                 }
 
@@ -652,6 +713,7 @@ class UserSession(MainClass):
                 userAllowedRights: {self.userAllowedRights}\n\
                 userRefusedRights: {self.userRefusedRights}\n\
                 userSessionIsLocked: {self.userSessionIsLocked}\n\
+                userAge: {self.userAge}\n\
                 userSessionFingerprint: {self.userSessionFingerprint}\n")
         else:
             return NOT_CONFORM_TEXT

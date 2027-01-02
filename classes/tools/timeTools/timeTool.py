@@ -2,7 +2,7 @@
 import calendar
 import math
 import time
-from datetime import MAXYEAR, MINYEAR, datetime, timedelta, timezone
+from datetime import MAXYEAR, MINYEAR, date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo, available_timezones
 
 from babel.dates import format_datetime, format_timedelta
@@ -114,6 +114,8 @@ class TimeTool(Tool):
                         check_number_conformity: method used for check if a value is a real number: int or float, but not bool, nan or infinite (return: bool)
                         check_iso_format_conformity: method used for check if a text is a usable iso datetime ("2026-12-26T14:30:00") (return: bool)
                         check_timezone_conformity: method used for check if a timezone is known by the computer ("UTC", "Europe/Paris") (return: bool)
+                    check_date_conformity: method used for check if a text is a real day written like 2019-03-08 (return: bool)
+                    get_age: method used for get the number of full years since a day (return: int (-1 if a day is not conform))
 
                     now methods:
                         get_current_datetime: method used for get the current datetime, in the local time of the computer, without timezone: used for show a datetime to a user (return: datetime)
@@ -252,6 +254,25 @@ class TimeTool(Tool):
 
         return timezoneIsConform
 
+    @staticmethod
+    def check_date_conformity(isoDate: str):
+        """
+            method used for check if a text is a real day written like 2019-03-08 (example: 2019-02-30 is refused)
+
+                return:
+                    bool
+        """
+        dateIsConform = False
+
+        if TimeTool.check_attribute_type_conformity(isoDate, str) and len(isoDate) == 10:
+            try:
+                # python also accepts other ways to write a day: only this one is accepted here
+                dateIsConform = date.fromisoformat(isoDate).isoformat() == isoDate
+            except ValueError:
+                dateIsConform = False
+
+        return dateIsConform
+
     """now methods"""
     @staticmethod
     def get_current_datetime():
@@ -282,6 +303,37 @@ class TimeTool(Tool):
                     float
         """
         return time.time()
+
+    """age methods"""
+    @staticmethod
+    def get_age(birthDate: str, currentDate: str = ""):
+        """
+            method used for get the number of full years since a day, in the local time of the computer
+            (somebody born a February 29 is one year older on March 1 if the year has no February 29)
+
+                example:
+                    TimeTool.get_age("2019-03-08", "2027-01-02")     # 7
+
+                return:
+                    int (-1 if a day is not conform, or if the first one is after the other)
+        """
+        age = -1
+
+        if currentDate == "":
+            currentDate = TimeTool.get_current_datetime().date().isoformat()
+
+        if TimeTool.check_date_conformity(birthDate) and TimeTool.check_date_conformity(currentDate):
+            birth = date.fromisoformat(birthDate)
+            current = date.fromisoformat(currentDate)
+
+            if birth <= current:
+                age = current.year - birth.year
+
+                # the birthday of this year is not passed
+                if (current.month, current.day) < (birth.month, birth.day):
+                    age = age - 1
+
+        return age
 
     """timezone methods"""
     @staticmethod

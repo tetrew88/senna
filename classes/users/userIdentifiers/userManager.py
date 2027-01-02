@@ -15,6 +15,8 @@ from globalValues import MAX_LOGIN_PAUSE_DURATION
 from globalValues import MAX_LOG_SIZE
 from globalValues import MAX_NAME_LOGIN_ERRORS
 from globalValues import MAX_PIN_ERRORS
+from globalValues import PERSON_AUTHORIZATION_KIND_APPLICATION
+from globalValues import UNKNOWN_AGE
 from globalValues import USERS_FILE_NAME
 from globalValues import USERS_LOG_FILE_NAME
 from globalValues import USER_CATEGORIES
@@ -25,8 +27,12 @@ from globalValues import USER_SESSION_DURATION
 from globalValues import USER_RIGHT_ALLOWED
 from globalValues import USER_RIGHT_DEFAULT
 from globalValues import USER_RIGHT_REFUSED
+from globalValues import USER_PERSON_LINKED
+from globalValues import USER_PERSON_UNLINKED
 from classes.events.errors.error import Error
 from classes.events.event import Event
+from classes.persons.personAuthorization import PersonAuthorization
+from classes.persons.personManager import PersonManager
 from classes.tools.fileTools.logFileTools.logFileTool import LogFileTool
 from classes.tools.folderTools.folderTool import FolderTool
 from classes.tools.passwordTools.passwordTool import PasswordTool
@@ -52,6 +58,8 @@ class UserManager(UserIdentifier):
                 after too many wrong passwords, the next tries are refused during a pause, longer at each new error
                 an unknown name and a wrong password give the same answer, after the same duration
                 the last administrator can not be removed, disabled, or lose its category
+
+            an account can be linked to a person, see set_user_person: its age is given to the other programs with its session, never its birth date
 
             the methods of the accounts (create_user, set_user_category...) do not check who calls them: the interface must check it with check_right and USER_RIGHT_MANAGE_USERS
 
@@ -171,6 +179,22 @@ class UserManager(UserIdentifier):
                     find_user: method used for find an account with the fingerprint of its password, never give it to an interface (return: User (which can be modified, None if it does not exist))
                     save_password: method used for change the password of an account, then close its sessions (return: bool)
 
+                persons methods:
+                    get_person_manager: method used for get the class which keeps the persons (return: PersonManager)
+                    set_person_manager: method used for choose the class which keeps the persons (return: bool)
+                    set_user_person: method used for link an account to a person, or remove this link (return: bool (False if the account or the person is unknown, or if the person already has another account))
+                    remove_person: method used for remove a person, and its link with its account: the account stays (return: bool (False if the person is unknown or can not be removed))
+                    save_user_person: method used by set_user_person for save the link, with its event (return: bool)
+                    get_user_person: method used for get the person linked to an account (return: Person (None without person))
+                    get_person_user: method used for get the account linked to a person, without the fingerprint of its password (return: User (None without account))
+                    get_user_age: method used for get the age of the person linked to an account (return: int (-1 if it is not known))
+                    set_own_preference: method used by the interface when a connected user changes one of its own preferences (return: bool)
+                    get_session_person: method used for get the uuid of the person of a session (return: str ("" without person, or if the session is closed or locked))
+                    get_person_information: method used by a program for read an information or a preference of the connected person (return: value (None if it is not known, or if the access is refused))
+                    set_person_preference: method used by a program for write a preference of the connected person, only one that it added itself (return: bool)
+                    ask_person_access: method used by a program for ask to read informations: the administrator chooses in the interface (return: bool)
+                    add_person_preference: method used by a program for add its own preference, shown to the users with the others (return: bool)
+
                 login methods:
                     login: method used for open a session with a name and a password (return: UserSession (with its token, False if the login is refused))
                     check_user_password: method used for check the password of an account, and count the errors (return: User (None if it is refused))
@@ -185,6 +209,7 @@ class UserManager(UserIdentifier):
 
                 sessions methods:
                     open_session: method used by login for create and save a session (return: UserSession (with its token, False if it can not be saved))
+                    get_session_values: method used for get what a session receives from its account: category, rights, age (return: dict)
                     read_sessions: method used for read all the sessions, without their tokens: never give them to an interface (return: list(UserSession) (None if they can not be read))
                     check_session: method used for find again the session of a token, with the current category and rights of its user (return: UserSession (False if the session is expired, closed, or if the account is removed or disabled))
                     logout: method used for close a session (return: bool (False if the session does not exist))
@@ -243,6 +268,7 @@ class UserManager(UserIdentifier):
                 self._logFilePath = logFilePath
                 # values which only exist in the current program, never saved
                 self._userStorage = None
+                self._personManager = None
                 self._falseHash = ""
                 self._loginErrors = {}
                 # number of wrong PIN codes by user, since the last right one
@@ -271,6 +297,7 @@ class UserManager(UserIdentifier):
         storage.open()
         manager.open(storage)
         manager.set_right_manager(UserRightManager.create_computer_manager(usersDirectory))
+        manager.set_person_manager(PersonManager.create_computer_manager(usersDirectory))
 
         return manager
 
@@ -531,7 +558,11 @@ class UserManager(UserIdentifier):
                 isDefault = any(category in user.userCategories for category in right.userRightCategories)
                 savedState = state
 
-                if (state == USER_RIGHT_ALLOWED) == isDefault:
+                # refused by its category: no need to write it, even if the person is too young
+                if state == USER_RIGHT_REFUSED and isDefault == False:
+                    savedState = USER_RIGHT_DEFAULT
+                # too young for this right: it is written, the person receives it in spite of its age
+                elif state == USER_RIGHT_ALLOWED and isDefault and self.get_right_manager().get_minimum_age(rightName) <= max(user.userAge, 0):
                     savedState = USER_RIGHT_DEFAULT
 
                 success = user.set_right(rightName, savedState) and self._userStorage.save_user(user)
@@ -580,6 +611,7 @@ class UserManager(UserIdentifier):
                     dict ({name of the right: bool})
         """
         activeUser = type(user).__init_from_dict__({**user.to_dict(), "isActive": True})
+        activeUser.set_user_age(user.userAge)
 
         return {right.userRightName: self.get_right_manager().is_allowed(activeUser, right.userRightName) for right in self.get_right_manager().get_rights()}
 
@@ -685,7 +717,10 @@ class UserManager(UserIdentifier):
                 return:
                     User (in the class of its category)
         """
-        return type(user).__init_from_dict__(user.to_dict())
+        copiedUser = type(user).__init_from_dict__(user.to_dict())
+        copiedUser.set_user_age(self.get_user_age(user))
+
+        return copiedUser
 
     def is_last_administrator(self, user: User):
         """
@@ -725,6 +760,7 @@ class UserManager(UserIdentifier):
         for user in self.read_users() or []:
             if key != "" and UserTool.get_user_name_key(user.userName) == key:
                 foundUser = user.clone(readOnly=False)
+                foundUser.set_user_age(self.get_user_age(user))
 
         return foundUser
 
@@ -743,6 +779,234 @@ class UserManager(UserIdentifier):
             self.emit_user_event("passwordChanged", user)
         else:
             self.emit_user_event("failedChangePassword", user, "value not conform or account not saved")
+
+        return success
+
+    """persons methods"""
+    def get_person_manager(self):
+        """
+            method used for get the class which keeps the persons
+            (created at the first use, without storage: see create_computer_manager)
+
+                return:
+                    PersonManager
+        """
+        if self._personManager is None:
+            self._personManager = PersonManager(managerName="persons", readOnly=False)
+
+        return self._personManager
+
+    def set_person_manager(self, personManager: PersonManager):
+        """
+            method used for choose the class which keeps the persons
+
+                return:
+                    bool
+        """
+        success = False
+
+        if self.readOnly == False and self.check_attribute_type_conformity(personManager, PersonManager):
+            self._personManager = personManager
+            success = True
+
+        return success
+
+    def set_user_person(self, userName: str, personUuid: str):
+        """
+            method used for link an account to a person, or remove this link with ""
+            (a person only has one account)
+
+                example:
+                    manager.set_user_person("lea", lea.uuid)
+
+                return:
+                    bool (False if the account or the person is unknown, or if the person already has another account)
+        """
+        success = False
+
+        with self._changeLock:
+            user = self.find_user(userName)
+            # the name is only used in the event: a removed person does not have one anymore
+            person = None
+
+            if user is None:
+                self.emit_user_event("notFound")
+            elif personUuid == "":
+                person = self.get_user_person(userName)
+                success = self.save_user_person(user, "", getattr(person, "personName", ""), USER_PERSON_UNLINKED)
+            else:
+                person = self.get_person_manager().get_person(personUuid)
+                otherUser = self.get_person_user(personUuid)
+
+                if person is None:
+                    self.emit_user_event("failedChangePerson", user, "person unknown")
+                elif otherUser is not None and UserTool.get_user_name_key(otherUser.userName) != UserTool.get_user_name_key(userName):
+                    self.emit_user_event("failedChangePerson", user, "person already linked to another account", changedUserPersonName=person.personName, changedUserPersonState=USER_PERSON_LINKED)
+                else:
+                    success = self.save_user_person(user, personUuid, person.personName, USER_PERSON_LINKED)
+
+        return success
+
+    def remove_person(self, personUuid: str):
+        """
+            method used for remove a person, and its link with its account: the account stays
+
+                return:
+                    bool (False if the person is unknown or can not be removed)
+        """
+        user = self.get_person_user(personUuid)
+        success = self.get_person_manager().remove_person(personUuid)
+
+        if success and user is not None:
+            self.set_user_person(user.userName, "")
+
+        return success
+
+    def save_user_person(self, user: User, personUuid: str, personName: str, state: str):
+        """
+            method used by set_user_person for save the link, with its event
+
+                return:
+                    bool
+        """
+        user.userPersonUuid = personUuid
+        success = self._userStorage.save_user(user)
+
+        if success:
+            self.emit_user_event("personChanged", user, changedUserPersonName=personName, changedUserPersonState=state)
+        else:
+            self.emit_user_event("failedChangePerson", user, "account not saved", changedUserPersonName=personName, changedUserPersonState=state)
+
+        return success
+
+    def get_user_person(self, userName: str):
+        """
+            method used for get the person linked to an account
+
+                return:
+                    Person (None without person)
+        """
+        person = None
+        user = self.find_user(userName)
+
+        if user is not None and user.userPersonUuid != "":
+            person = self.get_person_manager().get_person(user.userPersonUuid)
+
+        return person
+
+    def get_person_user(self, personUuid: str):
+        """
+            method used for get the account linked to a person, without the fingerprint of its password
+
+                return:
+                    User (None without account)
+        """
+        foundUser = None
+
+        for user in self.read_users() or []:
+            if personUuid != "" and user.userPersonUuid == personUuid:
+                foundUser = self.hide_password(user)
+
+        return foundUser
+
+    def get_user_age(self, user: User):
+        """
+            method used for get the age of the person linked to an account
+
+                return:
+                    int (-1 if it is not known)
+        """
+        age = UNKNOWN_AGE
+
+        if user.userPersonUuid != "":
+            age = self.get_person_manager().get_person_age(user.userPersonUuid)
+
+        return age
+
+    def set_own_preference(self, sessionToken: str, preferenceName: str, value):
+        """
+            method used by the interface when a connected user changes one of its own preferences, None for erase it
+            (only for the interface of the core: a program uses set_person_preference)
+
+                return:
+                    bool
+        """
+        personUuid = self.get_session_person(sessionToken)
+
+        return personUuid != "" and self.get_person_manager().set_preference(personUuid, preferenceName, value)
+
+    def get_session_person(self, sessionToken: str):
+        """
+            method used for get the uuid of the person of a session
+
+                return:
+                    str ("" without person, or if the session is closed or locked)
+        """
+        personUuid = ""
+        session = self.check_session(sessionToken)
+
+        if session is not False and session.userSessionIsLocked == False:
+            personUuid = getattr(self.find_user(session.userName), "userPersonUuid", "")
+
+        return personUuid
+
+    def get_person_information(self, sessionToken: str, informationName: str, readerName: str, readerKind: str = PERSON_AUTHORIZATION_KIND_APPLICATION):
+        """
+            method used by a program for read an information or a preference of the connected person: the administrator chooses what each program can read
+            (informationName: one of PERSON_INFORMATIONS or the name of a preference. readerName: name of the program)
+
+                example:
+                    identifier.get_person_information(session.userSessionToken, "age", "films")
+
+                return:
+                    value (None if it is not known, if the access is refused, or if the session is locked)
+        """
+        value = None
+        personUuid = self.get_session_person(sessionToken)
+
+        if personUuid != "":
+            value = self.get_person_manager().read_information(readerKind, readerName, personUuid, informationName)
+
+        return value
+
+    def set_person_preference(self, sessionToken: str, preferenceName: str, value, readerName: str, readerKind: str = PERSON_AUTHORIZATION_KIND_APPLICATION):
+        """
+            method used by a program for write a preference of the connected person, only one that it added itself: see add_person_preference
+
+                return:
+                    bool
+        """
+        personUuid = self.get_session_person(sessionToken)
+
+        return personUuid != "" and self.get_person_manager().write_preference(readerKind, readerName, personUuid, preferenceName, value)
+
+    def ask_person_access(self, informationsNames: list, readerName: str, readerKind: str = PERSON_AUTHORIZATION_KIND_APPLICATION):
+        """
+            method used by a program for ask to read informations: the administrator chooses in the interface
+
+                example:
+                    identifier.ask_person_access(["age", "filmStyles"], "films")
+
+                return:
+                    bool (True: the request is saved, not accepted)
+        """
+        return self.get_person_manager().get_access_manager().ask_access(readerKind, readerName, informationsNames)
+
+    def add_person_preference(self, preference: PersonPreference, readerName: str, readerKind: str = PERSON_AUTHORIZATION_KIND_APPLICATION):
+        """
+            method used by a program for add its own preference, shown to the users with the others
+            (the program becomes its owner: it can always read it and write it. It can call this method at each start)
+
+                return:
+                    bool (False if it is not conform, or if its name is already used)
+        """
+        success = False
+
+        try:
+            ownPreference = PersonPreference.__init_from_dict__({**preference.to_dict(), "personPreferenceOwner": PersonAuthorization.get_access_name(readerKind, readerName), "readOnly": False})
+            success = self.get_person_manager().get_preference_manager().add_preference(ownPreference)
+        except Exception as error:
+            self.write_log(f"preference of a program refused: {type(error).__name__}", "ERROR")
 
         return success
 
@@ -936,7 +1200,7 @@ class UserManager(UserIdentifier):
         if stayConnected:
             duration = USER_LONG_SESSION_DURATION
 
-        session = UserSession(userSessionToken=UserTool.create_session_token(), userName=user.userName, userCategories=user.userCategories, userAddress=userAddress, userAllowedRights=user.userAllowedRights, userRefusedRights=user.userRefusedRights, timeToLive=duration)
+        session = UserSession(userSessionToken=UserTool.create_session_token(), userName=user.userName, userAddress=userAddress, timeToLive=duration, **self.get_session_values(user))
 
         if self._userStorage.save_session(session):
             self.emit_user_event("loggedIn", user)
@@ -945,6 +1209,27 @@ class UserManager(UserIdentifier):
             self.emit_user_event("failedLogin", user, "session not saved")
 
         return session
+
+    def get_session_values(self, user: User):
+        """
+            method used for get what a session receives from its account: category, rights, age
+            (the minimum ages are only known on this computer: the session says to the other programs what the age of the user changes)
+
+                return:
+                    dict
+        """
+        allowedRights = user.userAllowedRights
+        refusedRights = user.userRefusedRights
+
+        for right in self.get_changeable_rights(user):
+            if right.userRightName not in [*allowedRights, *refusedRights]:
+                if self.get_right_manager().is_old_enough(user, right) == False:
+                    refusedRights = [*refusedRights, right.userRightName]
+                elif right.userRightMinimumAge > 0 and right.is_allowed_for(user) is True:
+                    # the administrator chose another age than the one written in the right
+                    allowedRights = [*allowedRights, right.userRightName]
+
+        return {"userCategories": user.userCategories, "userAllowedRights": allowedRights, "userRefusedRights": refusedRights, "userAge": user.userAge}
 
     def read_sessions(self):
         """
@@ -976,7 +1261,7 @@ class UserManager(UserIdentifier):
                     user = self.find_user(session.userName)
 
                     if user is not None and user.isActive:
-                        foundSession = UserSession.__init_from_dict__({**session.to_dict(), "userCategories": user.userCategories, "userAllowedRights": user.userAllowedRights, "userRefusedRights": user.userRefusedRights})
+                        foundSession = UserSession.__init_from_dict__({**session.to_dict(), **self.get_session_values(user)})
                         foundSession._userSessionToken = sessionToken
 
         return foundSession
@@ -1183,6 +1468,7 @@ class UserManager(UserIdentifier):
         from classes.events.userEvents.userOperationEvents.userPinBlocked import UserPinBlocked
         from classes.events.userEvents.userOperationEvents.userCategoryChanged import UserCategoryChanged
         from classes.events.userEvents.userOperationEvents.userRightsChanged import UserRightsChanged
+        from classes.events.userEvents.userOperationEvents.userPersonChanged import UserPersonChanged
         from classes.events.userEvents.userStateEvents.userActivated import UserActivated
         from classes.events.userEvents.userStateEvents.userDisabled import UserDisabled
         from classes.events.userEvents.userStorageEvents.userRegistered import UserRegistered
@@ -1191,6 +1477,7 @@ class UserManager(UserIdentifier):
         from classes.events.errors.userErrors.userOperationErrors.failedChangeUserPin import FailedChangeUserPin
         from classes.events.errors.userErrors.userOperationErrors.failedChangeUserCategory import FailedChangeUserCategory
         from classes.events.errors.userErrors.userOperationErrors.failedChangeUserRights import FailedChangeUserRights
+        from classes.events.errors.userErrors.userOperationErrors.failedChangeUserPerson import FailedChangeUserPerson
         from classes.events.errors.userErrors.userOperationErrors.failedLoginUser import FailedLoginUser
         from classes.events.errors.userErrors.userOperationErrors.failedUnlockUserSession import FailedUnlockUserSession
         from classes.events.errors.userErrors.userOperationErrors.userAlreadyExists import UserAlreadyExists
@@ -1211,6 +1498,8 @@ class UserManager(UserIdentifier):
             "pinBlocked": UserPinBlocked,
             "categoryChanged": UserCategoryChanged,
             "rightsChanged": UserRightsChanged,
+            "personChanged": UserPersonChanged,
+            "failedChangePerson": FailedChangeUserPerson,
             "activated": UserActivated,
             "disabled": UserDisabled,
             "registered": UserRegistered,
@@ -1248,7 +1537,7 @@ class UserManager(UserIdentifier):
         if self.check_attribute_type_conformity(event, Error):
             level = "ERROR"
 
-        self.write_log(": ".join(text for text in [event.event, event.targetUserName, getattr(event, "changedUserRightName", ""), getattr(event, "changedUserRightState", ""), event.subEvent] if text != ""), level)
+        self.write_log(": ".join(text for text in [event.event, event.targetUserName, getattr(event, "changedUserRightName", ""), getattr(event, "changedUserRightState", ""), getattr(event, "changedUserPersonName", ""), getattr(event, "changedUserPersonState", ""), event.subEvent] if text != ""), level)
 
         try:
             self.on_event(event)

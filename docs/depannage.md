@@ -74,6 +74,8 @@ class MyClient(NetworkClient):
 | « Trop d'essais » | attends le temps indiqué : un redémarrage de l'accueil n'est pas nécessaire |
 | Mot de passe oublié | un administrateur en donne un nouveau dans **Comptes** |
 | Mot de passe du seul administrateur oublié | sur la machine qui garde les comptes : `python userLauncher.py password NOM` |
+| Un droit est refusé à tout le monde sauf aux administrateurs | il demande un [âge minimum](core/autorisations.md#un-âge-minimum), et les comptes ne sont pas liés à une personne avec sa date de naissance |
+| Une appli reçoit `None` pour une information d'une personne | elle n'est pas remplie, ou pas encore [autorisée](core/personnes.md#dans-linterface) |
 | Un bouton ou un réglage a disparu, ou reste gris | la personne n'a pas ce [droit](core/autorisations.md). Les refus sont dans `.senna/users/rights.log` |
 | Les comptes ne peuvent pas être lus | `users.sen` et `users.key` doivent être tous les deux dans `.senna/users`. Remets ta sauvegarde |
 

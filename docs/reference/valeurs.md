@@ -691,11 +691,17 @@ HOME_PAGES = {
     "account": "",
     "users": "",
     "user": "",
-    "userRights": ""
+    "userRights": "",
+    "persons": "",
+    "person": "",
+    "personRelations": "",
+    "personPreferences": "",
+    "personAuthorizations": "",
+    "rightsAges": ""
 }
 
 # pages shown only to a connected user, and only to an administrator
-HOME_ACCOUNT_PAGES = ["account", "users", "user", "userRights"]
+HOME_ACCOUNT_PAGES = ["account", "users", "user", "userRights", "persons", "person", "personRelations", "personPreferences", "personAuthorizations", "rightsAges"]
 
 # maximum number of notifications shown: on the first page, and on their own page
 HOME_UNREAD_NOTIFICATIONS_COUNT = 3
@@ -734,14 +740,19 @@ HOME_DAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Diman
 HOME_MONTHS = ["janvier", "f\u00e9vrier", "mars", "avril", "mai", "juin", "juillet", "ao\u00fbt", "septembre", "octobre", "novembre", "d\u00e9cembre"]
 HOME_TEXTS = {
     "account": "Mon compte : {}",
+    "accountField": "Son compte",
+    "accountOfPerson": "Compte",
     "add": "Ajouter",
     "addWidget": "Ajouter un widget",
+    "agesException": "Exception : Comptes, puis Droits",
+    "agesHelp": "Trop jeune ou âge pas connu : droit refusé",
     "applications": "Mes applis",
     "askFolder": "Choisis le dossier de l'appli ou du mod",
     "author": "Auteur : {}",
     "authorize": "Autoriser",
     "back": "Retour",
     "barVisible": "Barre sur le c\u00f4t\u00e9",
+    "birthDateField": "Né(e) le (JJ/MM/AAAA)",
     "categoryAdmin": "Administrateur",
     "categoryInvited": "Invit\u00e9",
     "categorySuperUser": "Habitant",
@@ -760,14 +771,19 @@ HOME_TEXTS = {
     "drop": "D\u00e9pose une appli ici",
     "dropMod": "D\u00e9pose un mod ici",
     "dropText": "Rien n'est lanc\u00e9 sans toi",
+    "everyAge": "Tout âge",
     "existing": "D\u00e9j\u00e0 install\u00e9 : {}",
     "existingText": "Enl\u00e8ve l'ancien dossier",
     "failed": "Impossible d'ajouter : {}",
     "failedCopy": "La copie a \u00e9chou\u00e9",
     "failedFolder": "Ni appli, ni mod senna",
+    "fieldRefused": "À corriger : {}",
     "firstUser": "Premier compte : administrateur",
+    "forgetAccess": "Oublier cette appli",
     "fullScreen": "Plein \u00e9cran",
+    "identity": "Identité",
     "inProgress": "En cours",
+    "languageField": "Langue (fr, en...)",
     "login": "Connexion",
     "loginButton": "Se connecter",
     "loginFailed": "Connexion refus\u00e9e",
@@ -781,21 +797,29 @@ HOME_TEXTS = {
     "modRestartText": "apr\u00e8s un changement",
     "mods": "Mods de l'accueil",
     "newPassword": "Nouveau, {} caract\u00e8res ou plus",
+    "newPerson": "Nouvelle personne",
     "newUser": "Nouveau compte",
+    "no": "Non",
+    "noAccess": "Aucune appli n'a demandé d'information",
+    "noAccount": "Aucun",
     "noAuthor": "inconnu",
+    "noInProgress": "Aucune appli en cours",
     "noNotification": "Aucune notification",
+    "noPreference": "Sans avis",
+    "noRelation": "Aucun lien",
     "notificationDate": "Re\u00e7ue : {}",
     "notificationErase": "Effacer",
     "notificationFrom": "De : {}",
     "notificationRepeated": "{} ({} fois)",
-    "notificationTimes": "Re\u00e7ue {} fois",
     "notifications": "Notifications",
     "notificationsErase": "Tout effacer",
     "notificationsMore": "Et {} de plus",
     "notificationsRead": "Tout marquer comme lu",
-    "noInProgress": "Aucune appli en cours",
+    "notificationTimes": "Re\u00e7ue {} fois",
     "noWidget": "{} n'a pas de widget",
     "oldPassword": "Mot de passe actuel",
+    "otherPreferences": "Autres",
+    "ownPreferences": "Mes préférences",
     "password": "Mot de passe",
     "passwordAgain": "Encore une fois",
     "passwordChanged": "Mot de passe chang\u00e9",
@@ -820,13 +844,28 @@ HOME_TEXTS = {
     "openApplication": "Ouvrir ici",
     "openFailed": "Impossible de l'ouvrir ici",
     "openFailedText": "Sans fen\u00eatre, ou plant\u00e9e",
+    "personAuthorizations": "Accès des applis",
+    "personAccount": "compte {}",
+    "personChanged": "Personnes modifiées",
+    "personFailed": "Pas enregistré",
+    "personFailedText": "Valeur refusée ou déjà utilisée",
+    "personOfUser": "Personne : {}",
+    "persons": "Personnes",
+    "pictureField": "Photo (fichier)",
+    "preferences": "Préférences",
+    "preferencesOf": "Préférences : {}",
     "quit": "Quitter l'accueil",
+    "relations": "Famille et amis",
+    "relationsOf": "Famille et amis : {}",
+    "removePerson": "Supprimer la personne",
     "removeUser": "Supprimer le compte",
     "resetPassword": "Donner un mot de passe",
     "resetRights": "Droits de sa cat\u00e9gorie",
     "revoke": "Retirer l'autorisation",
     "rightChanged": "{} (chang\u00e9)",
+    "rightsAges": "Âges pour les droits",
     "running": "En cours",
+    "save": "Enregistrer",
     "start": "Lancer",
     "startOnComputer": "Lancer sur la machine",
     "state": "\u00c9tat : {}",
@@ -843,6 +882,7 @@ HOME_TEXTS = {
     "touchToStart": "Lancer {}",
     "unauthorized": "Pas autoris\u00e9e",
     "unauthorizedText": "Connais-tu son auteur ?",
+    "unknownAge": "Pas connu",
     "userChanged": "Compte modifi\u00e9",
     "userChangedText": "C'est enregistr\u00e9",
     "userCreated": "Compte cr\u00e9\u00e9",
@@ -852,14 +892,16 @@ HOME_TEXTS = {
     "userIsActive": "Peut se connecter",
     "userLine": "{} ({})",
     "userName": "Nom",
+    "userRefused": "Impossible, dernier admin ?",
     "userRights": "Droits",
     "userRightsOf": "Droits : {}",
-    "userRefused": "Impossible, dernier admin ?",
     "users": "Comptes",
     "version": "Version : {}",
     "waiting": "Red\u00e9marre",
     "widget": "Widget sur l'accueil",
-    "widgets": "Widgets de l'accueil"
+    "widgets": "Widgets de l'accueil",
+    "years": "{} ans",
+    "yes": "Oui"
 }
 ```
 
@@ -1347,6 +1389,174 @@ NOTIFICATIONS_LOG_FILE_NAME = "notifications.log"
 # reasons of the failure of the action which sends a notification, see ScenarioAction
 SCENARIO_FAILURE_NO_NOTIFICATION_MANAGER = "noNotificationManager"
 SCENARIO_FAILURE_NOTIFICATION_NOT_SENT = "notificationNotSent"
+```
+
+## person values
+
+Fichier : [`personValues.py`](../../globalValues/personValues.py)
+
+```python
+# maximum number of characters of a name, of a short information (phone, favorite artist...), and of a long one (address, path of the picture)
+MAX_PERSON_NAME_LENGTH = 100
+MAX_PERSON_TEXT_LENGTH = 200
+MAX_PERSON_LONG_TEXT_LENGTH = 1000
+
+# maximum number of contacts, of relations and of preferences of a person, and of values in a list of a preference
+MAX_PERSON_CONTACTS = 50
+MAX_PERSON_RELATIONS = 200
+MAX_PERSON_PREFERENCES = 500
+MAX_PERSON_PREFERENCE_VALUES = 100
+
+# link of a person with the house: resident: lives here, relative: family or friend who often comes, guest: comes rarely
+PERSON_STATUS_RESIDENT = "resident"
+PERSON_STATUS_RELATIVE = "relative"
+PERSON_STATUS_GUEST = "guest"
+PERSON_STATUSES = {
+    PERSON_STATUS_RESIDENT: "Habite ici",
+    PERSON_STATUS_RELATIVE: "Proche",
+    PERSON_STATUS_GUEST: "Invité"
+}
+
+# first year accepted in a birth date, and age of a person whose birth date is not known
+MIN_BIRTH_YEAR = 1900
+UNKNOWN_AGE = -1
+
+# groups of ages: first age of each one, from the youngest to the oldest
+PERSON_AGE_GROUP_CHILD = "child"
+PERSON_AGE_GROUP_TEENAGER = "teenager"
+PERSON_AGE_GROUP_ADULT = "adult"
+PERSON_AGE_GROUPS = {
+    PERSON_AGE_GROUP_CHILD: 0,
+    PERSON_AGE_GROUP_TEENAGER: 13,
+    PERSON_AGE_GROUP_ADULT: 18
+}
+
+# contacts proposed by the interface, a program can add others
+PERSON_CONTACTS = {
+    "phone": "Téléphone",
+    "email": "Adresse mail",
+    "address": "Adresse",
+    "emergency": "À prévenir en cas d'urgence"
+}
+
+# relations between two persons: what the other one is for the person. inverse: what the person is for the other one
+PERSON_RELATIONS = {
+    "partner": {"text": "Conjoint", "inverse": "partner"},
+    "parent": {"text": "Parent", "inverse": "child"},
+    "child": {"text": "Enfant", "inverse": "parent"},
+    "sibling": {"text": "Frère ou soeur", "inverse": "sibling"},
+    "grandparent": {"text": "Grand-parent", "inverse": "grandchild"},
+    "grandchild": {"text": "Petit-enfant", "inverse": "grandparent"},
+    "family": {"text": "Famille", "inverse": "family"},
+    "friend": {"text": "Ami", "inverse": "friend"}
+}
+
+# informations of a person that a program can ask, in the order shown to the administrator (the preferences are added to them)
+# text: text shown, attribute: name of the attribute of Person
+PERSON_INFORMATION_BIRTH_DATE = "birthDate"
+PERSON_INFORMATION_PICTURE = "picture"
+PERSON_INFORMATIONS = {
+    "name": {"text": "Nom affiché", "attribute": "personName"},
+    "firstName": {"text": "Prénom", "attribute": "personFirstName"},
+    "lastName": {"text": "Nom de famille", "attribute": "personLastName"},
+    "status": {"text": "Lien avec la maison", "attribute": "personStatus"},
+    PERSON_INFORMATION_PICTURE: {"text": "Photo", "attribute": "personPicturePath"},
+    "language": {"text": "Langue", "attribute": "personLanguage"},
+    "age": {"text": "Âge", "attribute": "personAge"},
+    PERSON_INFORMATION_BIRTH_DATE: {"text": "Date de naissance", "attribute": "personBirthDate"},
+    "contacts": {"text": "Contacts", "attribute": "personContacts"},
+    "relations": {"text": "Famille et amis", "attribute": "personRelations"}
+}
+
+# informations never given to another computer: it receives the age in place of the birth date, and it can not open the file of the picture
+PERSON_LOCAL_INFORMATIONS = [PERSON_INFORMATION_BIRTH_DATE, PERSON_INFORMATION_PICTURE]
+
+# states of an information of a person, written in an event in place of its value
+PERSON_INFORMATION_DEFINED = "defined"
+PERSON_INFORMATION_ERASED = "erased"
+
+# kinds of values of a preference
+# choice: one of the choices, choices: several of them, texts: list of free texts, time: text like 07:30
+PERSON_PREFERENCE_KIND_BOOLEAN = "boolean"
+PERSON_PREFERENCE_KIND_NUMBER = "number"
+PERSON_PREFERENCE_KIND_TEXT = "text"
+PERSON_PREFERENCE_KIND_TEXTS = "texts"
+PERSON_PREFERENCE_KIND_TIME = "time"
+PERSON_PREFERENCE_KIND_CHOICE = "choice"
+PERSON_PREFERENCE_KIND_CHOICES = "choices"
+PERSON_PREFERENCE_KINDS = [
+    PERSON_PREFERENCE_KIND_BOOLEAN,
+    PERSON_PREFERENCE_KIND_NUMBER,
+    PERSON_PREFERENCE_KIND_TEXT,
+    PERSON_PREFERENCE_KIND_TEXTS,
+    PERSON_PREFERENCE_KIND_TIME,
+    PERSON_PREFERENCE_KIND_CHOICE,
+    PERSON_PREFERENCE_KIND_CHOICES
+]
+
+# groups of preferences of the core, in the order shown to the user. A program can write another name of group: it is shown as it is
+PERSON_PREFERENCE_GROUPS = {
+    "comfort": "Confort",
+    "day": "Journée",
+    "music": "Musique",
+    "films": "Films et séries",
+    "games": "Jeux",
+    "food": "Alimentation",
+    "interface": "Affichage"
+}
+
+# preferences of the core: all optional
+# text: text shown, group: see above, kind: see above, then choices ({value: text}), minimum, maximum and unit if they are useful
+PERSON_PREFERENCES = {
+    "dayTemperature": {"text": "Température le jour", "group": "comfort", "kind": PERSON_PREFERENCE_KIND_NUMBER, "minimum": 5, "maximum": 30, "unit": "°C"},
+    "nightTemperature": {"text": "Température la nuit", "group": "comfort", "kind": PERSON_PREFERENCE_KIND_NUMBER, "minimum": 5, "maximum": 30, "unit": "°C"},
+    "lightBrightness": {"text": "Intensité des lampes", "group": "comfort", "kind": PERSON_PREFERENCE_KIND_NUMBER, "minimum": 0, "maximum": 100, "unit": "%"},
+    "lightTone": {"text": "Lumière", "group": "comfort", "kind": PERSON_PREFERENCE_KIND_CHOICE, "choices": {"warm": "Chaude", "neutral": "Neutre", "cold": "Froide"}},
+    "lightColor": {"text": "Couleur préférée", "group": "comfort", "kind": PERSON_PREFERENCE_KIND_TEXT},
+    "wakeUpTime": {"text": "Lever en semaine", "group": "day", "kind": PERSON_PREFERENCE_KIND_TIME},
+    "bedTime": {"text": "Coucher en semaine", "group": "day", "kind": PERSON_PREFERENCE_KIND_TIME},
+    "weekendWakeUpTime": {"text": "Lever le week-end", "group": "day", "kind": PERSON_PREFERENCE_KIND_TIME},
+    "weekendBedTime": {"text": "Coucher le week-end", "group": "day", "kind": PERSON_PREFERENCE_KIND_TIME},
+    "musicStyles": {"text": "Styles de musique", "group": "music", "kind": PERSON_PREFERENCE_KIND_TEXTS},
+    "musicArtists": {"text": "Artistes préférés", "group": "music", "kind": PERSON_PREFERENCE_KIND_TEXTS},
+    "musicVolume": {"text": "Volume", "group": "music", "kind": PERSON_PREFERENCE_KIND_NUMBER, "minimum": 0, "maximum": 100, "unit": "%"},
+    "filmStyles": {"text": "Genres préférés", "group": "films", "kind": PERSON_PREFERENCE_KIND_TEXTS},
+    "filmLanguage": {"text": "Langue", "group": "films", "kind": PERSON_PREFERENCE_KIND_CHOICE, "choices": {"translated": "Version française", "original": "Version originale"}},
+    "filmSubtitles": {"text": "Sous-titres", "group": "films", "kind": PERSON_PREFERENCE_KIND_BOOLEAN},
+    "gameStyles": {"text": "Styles de jeux", "group": "games", "kind": PERSON_PREFERENCE_KIND_TEXTS},
+    "foodDiets": {"text": "Régimes", "group": "food", "kind": PERSON_PREFERENCE_KIND_CHOICES, "choices": {"vegetarian": "Végétarien", "vegan": "Végan", "noPork": "Sans porc", "noGluten": "Sans gluten", "noLactose": "Sans lactose"}},
+    "foodAllergies": {"text": "Allergies", "group": "food", "kind": PERSON_PREFERENCE_KIND_TEXTS},
+    "foodLikes": {"text": "Plats préférés", "group": "food", "kind": PERSON_PREFERENCE_KIND_TEXTS},
+    "foodDislikes": {"text": "N'aime pas", "group": "food", "kind": PERSON_PREFERENCE_KIND_TEXTS},
+    "interfaceTheme": {"text": "Thème", "group": "interface", "kind": PERSON_PREFERENCE_KIND_CHOICE, "choices": {"light": "Clair", "dark": "Sombre", "automatic": "Automatique"}},
+    "interfaceTextSize": {"text": "Taille du texte", "group": "interface", "kind": PERSON_PREFERENCE_KIND_CHOICE, "choices": {"small": "Petite", "normal": "Normale", "big": "Grande"}},
+    "interfaceNotifications": {"text": "Recevoir les notifications", "group": "interface", "kind": PERSON_PREFERENCE_KIND_BOOLEAN}
+}
+
+# maximum number of preferences added by the programs, and of programs which ask informations
+MAX_PROGRAMS_PREFERENCES = 1000
+MAX_PERSON_AUTHORIZATIONS = 500
+
+# kinds of programs which read the informations of the persons
+PERSON_AUTHORIZATION_KIND_APPLICATION = "application"
+PERSON_AUTHORIZATION_KIND_MOD = "mod"
+PERSON_AUTHORIZATION_KIND_SYSTEM = "system"
+PERSON_AUTHORIZATION_KINDS = {
+    PERSON_AUTHORIZATION_KIND_APPLICATION: "Appli",
+    PERSON_AUTHORIZATION_KIND_MOD: "Mod",
+    PERSON_AUTHORIZATION_KIND_SYSTEM: "Système"
+}
+
+# states of the access of a program to an information
+PERSON_AUTHORIZATION_ASKED = "asked"
+PERSON_AUTHORIZATION_ALLOWED = "allowed"
+PERSON_AUTHORIZATION_REFUSED = "refused"
+
+# files of the persons, in the folder of the accounts: each one is encrypted with its own key
+PERSONS_FILE_NAME = "persons.sen"
+PERSON_PREFERENCES_FILE_NAME = "personPreferences.sen"
+PERSON_AUTHORIZATIONS_FILE_NAME = "personAuthorizations.sen"
+PERSONS_LOG_FILE_NAME = "persons.log"
 ```
 
 ## shortcut values
@@ -2690,6 +2900,10 @@ PAM_HIDDEN_QUESTION = 1
 WINDOWS_LOGON_NETWORK = 3
 WINDOWS_LOGON_PROVIDER = 0
 WINDOWS_WRONG_PASSWORD_CODE = 1326
+
+# link of an account with a person, written in the events
+USER_PERSON_LINKED = "linked"
+USER_PERSON_UNLINKED = "unlinked"
 ```
 
 ## user right values
@@ -2710,6 +2924,10 @@ from globalValues.userValues import USER_CATEGORY_SUPER_USER
 # maximum number of characters of the name of a right, and of its text shown to the administrator
 MAX_USER_RIGHT_NAME_LENGTH = 100
 MAX_USER_RIGHT_TEXT_LENGTH = 100
+
+# ages proposed to the administrator for a right (0: everybody), and biggest one accepted
+USER_RIGHTS_AGES = [0, 6, 8, 10, 12, 14, 16, 18]
+MAX_USER_RIGHT_MINIMUM_AGE = 150
 
 # maximum number of rights changed for one account
 MAX_CHANGED_USER_RIGHTS = 500
@@ -2751,11 +2969,17 @@ HOME_PAGES_RIGHTS = {
     "mods": [USER_RIGHT_MANAGE_MODS],
     "users": [USER_RIGHT_MANAGE_USERS],
     "user": [USER_RIGHT_MANAGE_USERS],
-    "userRights": [USER_RIGHT_MANAGE_USERS]
+    "userRights": [USER_RIGHT_MANAGE_USERS],
+    "persons": [USER_RIGHT_MANAGE_USERS],
+    "person": [USER_RIGHT_MANAGE_USERS],
+    "personRelations": [USER_RIGHT_MANAGE_USERS],
+    "personAuthorizations": [USER_RIGHT_MANAGE_USERS],
+    "rightsAges": [USER_RIGHT_MANAGE_USERS]
 }
 
 # rights of the core, in the order shown to the administrator
 # text: text shown, categories: categories which have the right by default (with their daughters, an administrator has all the rights)
+# minimumAge can be added: age needed for have the right, 0 or nothing for everybody. The administrator can choose another one in the interface
 USER_RIGHTS = {
     USER_RIGHT_SEE_MEASURES: {"text": "Voir les mesures", "categories": [USER_CATEGORY_INVITED, USER_CATEGORY_SUPER_USER]},
     USER_RIGHT_CONTROL_LIGHTS: {"text": "Commander les lampes", "categories": [USER_CATEGORY_INVITED, USER_CATEGORY_SUPER_USER]},
@@ -2798,6 +3022,7 @@ USER_RIGHT_ALLOWED = "allowed"
 USER_RIGHT_REFUSED = "refused"
 USER_RIGHT_DEFAULT = "default"
 
-# log of the refused rights, in the folder of the accounts
+# minimum ages chosen by the administrator, and log of the refused rights, in the folder of the accounts
+USER_RIGHTS_FILE_NAME = "rights.sen"
 USER_RIGHTS_LOG_FILE_NAME = "rights.log"
 ```

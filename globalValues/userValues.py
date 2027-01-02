@@ -113,3 +113,7 @@ PAM_HIDDEN_QUESTION = 1
 WINDOWS_LOGON_NETWORK = 3
 WINDOWS_LOGON_PROVIDER = 0
 WINDOWS_WRONG_PASSWORD_CODE = 1326
+
+# link of an account with a person, written in the events
+USER_PERSON_LINKED = "linked"
+USER_PERSON_UNLINKED = "unlinked"

@@ -4,9 +4,12 @@ import os
 """core imports"""
 from globalValues import USER_RIGHTS
 from globalValues import USER_RIGHTS_FOR_ADMIN
+from globalValues import USER_RIGHTS_FILE_NAME
 from globalValues import USER_RIGHTS_LOG_FILE_NAME
+from globalValues import USER_CATEGORY_ADMIN
 from classes.registries.classRegistry import ClassRegistry
 from classes.storages.elementManager import *
+from classes.storages.encryptedElementStorage import EncryptedElementStorage
 from classes.users.user import User
 from classes.users.userRight import UserRight
 from classes.users.userSession import UserSession
@@ -23,7 +26,10 @@ class UserRightManager(ElementManager):
                 is_allowed: for choose what is shown, without event
                 check_right, check_rights and execute: when somebody does something, a refusal gives the event UserRightRefused and a line in the log
 
-            it keeps nothing on the disk: the rights changed for one person are in its account, see set_user_right of UserManager
+            a right can have a minimum age, chosen with set_right_minimum_age: it does not concern the administrators, or a person who received this right (see set_user_right)
+                a person whose age is not known does not have this right
+
+            only these ages are kept on the disk, if a storage was given to open: the rights changed for one person are in its account, see set_user_right of UserManager
             a right which is unknown is always refused
 
             only a person needs a right: a scenario launched by its trigger, a programmed task or a remote control has no connected user
@@ -116,7 +122,7 @@ class UserRightManager(ElementManager):
                 __init__: init of the class, raise an error if a value is not conform
 
                 static methods:
-                    create_computer_manager: method used by the class which manages the accounts of a folder: the refusals are written in a log of this folder (return: UserRightManager)
+                    create_computer_manager: method used by the class which manages the accounts of a folder: the refusals are written in a log of this folder, the minimum ages in a file (return: UserRightManager)
                     create_core_rights: method used for create the rights of the core, see USER_RIGHTS of globalValues (return: dict ({name: UserRight}))
                     __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: UserRightManager)
                     __init_from_json__: method used for initialize the class from json value, written in MainClass (return: UserRightManager)
@@ -134,6 +140,13 @@ class UserRightManager(ElementManager):
                     get_right: method used for get a right (return: UserRight (None if it is unknown))
                     add_right: method used by a program for add its own right (return: bool (False if it is not conform or if its name is already used))
                     remove_right: method used for remove a right added by add_right (return: bool (False if it is unknown or if it is a right of the core))
+
+                ages methods:
+                    get_minimum_age: method used for get the age needed for have a right: the one chosen by the administrator, else the one of the right (return: int (0: everybody))
+                    set_right_minimum_age: method used for choose the age needed for have a right (return: bool (False if the right is unknown, if it is reserved to the administrators, or if the age is not conform or can not be saved))
+                    read_minimum_ages: method used for read the ages chosen by the administrator, also the ones written by the other programs (return: dict ({name of the right: int}))
+                    save_minimum_age: method used by set_right_minimum_age for keep an age (return: bool)
+                    is_old_enough: method used for know if a user has the minimum age of a right (return: bool)
 
                 check methods:
                     is_allowed: method used for know if a user has a right, without event: for choose what is shown (return: bool)
@@ -178,6 +191,8 @@ class UserRightManager(ElementManager):
             self._classRegistry = None
             # rights of the mods already created: {class: UserRight}
             self._modsRights = {}
+            # ages chosen by the administrator, {name of the right: age}, with the version of the storage where they were read
+            self._lastAges = (None, {})
 
         except Exception as error:
             raise error
@@ -186,12 +201,17 @@ class UserRightManager(ElementManager):
     @staticmethod
     def create_computer_manager(usersDirectory: str):
         """
-            method used by the class which manages the accounts of a folder: the refusals are written in a log of this folder
+            method used by the class which manages the accounts of a folder: the refusals are written in a log of this folder, the minimum ages in an encrypted file
 
                 return:
                     UserRightManager
         """
-        return UserRightManager(managerName="rights", logFilePath=os.path.join(usersDirectory, USER_RIGHTS_LOG_FILE_NAME), readOnly=False)
+        storage = EncryptedElementStorage(storageName="rights", storagePath=os.path.join(usersDirectory, USER_RIGHTS_FILE_NAME))
+        manager = UserRightManager(managerName="rights", logFilePath=os.path.join(usersDirectory, USER_RIGHTS_LOG_FILE_NAME), readOnly=False)
+        storage.open()
+        manager.open(storage)
+
+        return manager
 
     @staticmethod
     def create_core_rights():
@@ -201,7 +221,7 @@ class UserRightManager(ElementManager):
                 return:
                     dict ({name: UserRight})
         """
-        return {name: UserRight(userRightName=name, userRightText=values["text"], userRightCategories=values["categories"], userRightIsForAdmin=name in USER_RIGHTS_FOR_ADMIN) for name, values in USER_RIGHTS.items()}
+        return {name: UserRight(userRightName=name, userRightText=values["text"], userRightCategories=values["categories"], userRightIsForAdmin=name in USER_RIGHTS_FOR_ADMIN, userRightMinimumAge=values.get("minimumAge", 0)) for name, values in USER_RIGHTS.items()}
 
     ###Properties###
     @property
@@ -216,7 +236,7 @@ class UserRightManager(ElementManager):
     """opening methods"""
     def is_available(self):
         """
-            method used for know if the rights can be checked now: always, they need no storage
+            method used for know if the rights can be checked now: always, the storage only keeps the minimum ages
 
                 return:
                     bool
@@ -348,6 +368,108 @@ class UserRightManager(ElementManager):
 
         return success
 
+    """ages methods"""
+    def get_minimum_age(self, rightName: str):
+        """
+            method used for get the age needed for have a right: the one chosen by the administrator, else the one of the right
+
+                return:
+                    int (0: everybody)
+        """
+        minimumAge = 0
+        right = self.get_right(rightName)
+
+        if right is not None:
+            minimumAge = self.read_minimum_ages().get(rightName, right.userRightMinimumAge)
+
+        return minimumAge
+
+    def set_right_minimum_age(self, rightName: str, minimumAge: int):
+        """
+            method used for choose the age needed for have a right
+            (the interface must check before that the user can manage the accounts: USER_RIGHT_MANAGE_USERS)
+
+                example:
+                    rights.set_right_minimum_age(USER_RIGHT_OPEN_DOORS, 12)
+
+                return:
+                    bool (False if the right is unknown, if it is reserved to the administrators, or if the age is not conform or can not be saved)
+        """
+        success = False
+
+        if self.readOnly == False:
+            with self._managerLock:
+                right = self.get_right(rightName)
+
+                if right is None:
+                    self.emit_right_event("notFound")
+                elif right.userRightIsForAdmin:
+                    self.emit_right_event("failedChangeMinimumAge", right, "right reserved to the administrators")
+                elif UserRight.check_age_conformity(minimumAge) == False:
+                    self.emit_right_event("failedChangeMinimumAge", right, "value not conform")
+                elif self.get_minimum_age(rightName) == minimumAge:
+                    success = True
+                elif self.save_minimum_age(rightName, minimumAge):
+                    success = True
+                    self.emit_right_event("minimumAgeChanged", right, str(minimumAge))
+                else:
+                    self.emit_right_event("failedChangeMinimumAge", right, "age not saved")
+
+        return success
+
+    def read_minimum_ages(self):
+        """
+            method used for read the ages chosen by the administrator, also the ones written by the other programs
+            (the storage is only read again if it changed. If it can not be read, the last ages known stay used)
+
+                return:
+                    dict ({name of the right: int})
+        """
+        lastVersion, ages = self._lastAges
+
+        if self.managerIsOpen:
+            # before the reading: if another program writes at the same time, the next call reads again
+            version = self._elementStorage.get_data_version()
+
+            if version is None or version != lastVersion:
+                elements = self._elementStorage.read_elements()
+
+                if elements is not None:
+                    ages = {element["uuid"]: element.get("minimumAge") for element in elements if UserRight.check_age_conformity(element.get("minimumAge"))}
+                    self._lastAges = (version, ages)
+
+        return ages
+
+    def save_minimum_age(self, rightName: str, minimumAge: int):
+        """
+            method used by set_right_minimum_age for keep an age
+            (without storage, it is only kept until the end of the program)
+
+                return:
+                    bool
+        """
+        success = True
+
+        if self.managerIsOpen:
+            success = self._elementStorage.save_element({"uuid": rightName, "minimumAge": minimumAge})
+        else:
+            # a new dict: another thread can be reading the old one
+            self._lastAges = (None, {**self._lastAges[1], rightName: minimumAge})
+
+        return success
+
+    def is_old_enough(self, user, right: UserRight):
+        """
+            method used for know if a user has the minimum age of a right
+            (an administrator, and a person who received this right, do not need it)
+
+                return:
+                    bool (False if its age is not known)
+        """
+        minimumAge = self.get_minimum_age(right.userRightName)
+
+        return minimumAge == 0 or user.has_category(USER_CATEGORY_ADMIN) or right.userRightName in user.userAllowedRights or user.userAge >= minimumAge
+
     """check methods"""
     def is_allowed(self, user, rightName: str):
         """
@@ -363,7 +485,7 @@ class UserRightManager(ElementManager):
         if right is not None and (self.check_attribute_type_conformity(user, User) or self.check_attribute_type_conformity(user, UserSession)):
             try:
                 # is True: the answer of a mod can be anything
-                isAllowed = right.is_allowed_for(user) is True
+                isAllowed = right.is_allowed_for(user) is True and self.is_old_enough(user, right)
             except Exception as error:
                 self.write_log(f"right {rightName} refused, its check failed: {type(error).__name__}", "ERROR")
 
@@ -432,8 +554,10 @@ class UserRightManager(ElementManager):
                 return:
                     dict ({operation: class})
         """
+        from classes.events.userRightEvents.userRightOperationEvents.userRightMinimumAgeChanged import UserRightMinimumAgeChanged
         from classes.events.userRightEvents.userRightStorageEvents.userRightRegistered import UserRightRegistered
         from classes.events.userRightEvents.userRightStorageEvents.userRightUnregistered import UserRightUnregistered
+        from classes.events.errors.userRightErrors.userRightOperationErrors.failedChangeUserRightMinimumAge import FailedChangeUserRightMinimumAge
         from classes.events.errors.userRightErrors.userRightOperationErrors.userRightAlreadyExists import UserRightAlreadyExists
         from classes.events.errors.userRightErrors.userRightOperationErrors.userRightNotFound import UserRightNotFound
         from classes.events.errors.userRightErrors.userRightOperationErrors.userRightRefused import UserRightRefused
@@ -444,6 +568,8 @@ class UserRightManager(ElementManager):
             **ElementManager.get_event_classes(self),
             "registered": UserRightRegistered,
             "unregistered": UserRightUnregistered,
+            "minimumAgeChanged": UserRightMinimumAgeChanged,
+            "failedChangeMinimumAge": FailedChangeUserRightMinimumAge,
             "refused": UserRightRefused,
             "alreadyExists": UserRightAlreadyExists,
             "notFound": UserRightNotFound,

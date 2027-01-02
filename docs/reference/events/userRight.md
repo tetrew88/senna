@@ -84,6 +84,7 @@ Attributs ajoutés par `UserRightTimeToLiveUpdated` :
 | Classe | Mère | Texte (`event`) | Code | Niveau |
 | --- | --- | --- | --- | --- |
 | [`UserRightOperationEvent`](../../../classes/events/userRightEvents/userRightOperationEvents/userRightOperationEvent.py) | `UserRightEvent` | user right operation event |  | 0 |
+| [`UserRightMinimumAgeChanged`](../../../classes/events/userRightEvents/userRightOperationEvents/userRightMinimumAgeChanged.py) | `UserRightOperationEvent` | user right minimum age changed |  | 0 |
 
 Attributs ajoutés par `UserRightOperationEvent` :
 
@@ -192,6 +193,7 @@ Attributs ajoutés par `InvalidUserRightChecksum` :
 | Classe | Mère | Texte (`event`) | Code | Niveau |
 | --- | --- | --- | --- | --- |
 | [`UserRightOperationError`](../../../classes/events/errors/userRightErrors/userRightOperationErrors/userRightOperationError.py) | `UserRightOperationEvent`, `UserRightError` | user right operation error |  | 0 |
+| [`FailedChangeUserRightMinimumAge`](../../../classes/events/errors/userRightErrors/userRightOperationErrors/failedChangeUserRightMinimumAge.py) | `UserRightOperationError` | failed change user right minimum age | 500 | 2 |
 | [`UserRightAlreadyExists`](../../../classes/events/errors/userRightErrors/userRightOperationErrors/userRightAlreadyExists.py) | `UserRightOperationError` | user right already exists | 409 | 2 |
 | [`UserRightNotFound`](../../../classes/events/errors/userRightErrors/userRightOperationErrors/userRightNotFound.py) | `UserRightOperationError` | user right not found | 404 | 2 |
 | [`UserRightRefused`](../../../classes/events/errors/userRightErrors/userRightOperationErrors/userRightRefused.py) | `UserRightOperationError` | user right refused | 403 | 2 |

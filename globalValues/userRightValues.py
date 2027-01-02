@@ -13,6 +13,10 @@ from globalValues.userValues import USER_CATEGORY_SUPER_USER
 MAX_USER_RIGHT_NAME_LENGTH = 100
 MAX_USER_RIGHT_TEXT_LENGTH = 100
 
+# ages proposed to the administrator for a right (0: everybody), and biggest one accepted
+USER_RIGHTS_AGES = [0, 6, 8, 10, 12, 14, 16, 18]
+MAX_USER_RIGHT_MINIMUM_AGE = 150
+
 # maximum number of rights changed for one account
 MAX_CHANGED_USER_RIGHTS = 500
 
@@ -53,11 +57,17 @@ HOME_PAGES_RIGHTS = {
     "mods": [USER_RIGHT_MANAGE_MODS],
     "users": [USER_RIGHT_MANAGE_USERS],
     "user": [USER_RIGHT_MANAGE_USERS],
-    "userRights": [USER_RIGHT_MANAGE_USERS]
+    "userRights": [USER_RIGHT_MANAGE_USERS],
+    "persons": [USER_RIGHT_MANAGE_USERS],
+    "person": [USER_RIGHT_MANAGE_USERS],
+    "personRelations": [USER_RIGHT_MANAGE_USERS],
+    "personAuthorizations": [USER_RIGHT_MANAGE_USERS],
+    "rightsAges": [USER_RIGHT_MANAGE_USERS]
 }
 
 # rights of the core, in the order shown to the administrator
 # text: text shown, categories: categories which have the right by default (with their daughters, an administrator has all the rights)
+# minimumAge can be added: age needed for have the right, 0 or nothing for everybody. The administrator can choose another one in the interface
 USER_RIGHTS = {
     USER_RIGHT_SEE_MEASURES: {"text": "Voir les mesures", "categories": [USER_CATEGORY_INVITED, USER_CATEGORY_SUPER_USER]},
     USER_RIGHT_CONTROL_LIGHTS: {"text": "Commander les lampes", "categories": [USER_CATEGORY_INVITED, USER_CATEGORY_SUPER_USER]},
@@ -100,5 +110,6 @@ USER_RIGHT_ALLOWED = "allowed"
 USER_RIGHT_REFUSED = "refused"
 USER_RIGHT_DEFAULT = "default"
 
-# log of the refused rights, in the folder of the accounts
+# minimum ages chosen by the administrator, and log of the refused rights, in the folder of the accounts
+USER_RIGHTS_FILE_NAME = "rights.sen"
 USER_RIGHTS_LOG_FILE_NAME = "rights.log"

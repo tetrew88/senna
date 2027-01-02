@@ -56,6 +56,21 @@ manager.reset_user_rights("lea")                                              # 
 
 Le changement vaut tout de suite, même si la personne est déjà connectée. Le compte ne garde que les différences : si la personne change de catégorie, ses autres droits suivent.
 
+## Un âge minimum
+
+Un droit peut demander un âge, par exemple 12 ans pour ouvrir le portail. Dans **Réglages**, **Mon compte**, **Personnes**, puis **Âges pour les droits**, choisis l'âge de chaque droit. Au départ, aucun droit ne demande d'âge.
+
+```python
+rights = userManager.get_right_manager()
+rights.set_right_minimum_age(USER_RIGHT_OPEN_DOORS, 12)    # 0 : tout âge
+```
+
+- L'âge vient de la [personne](personnes.md) liée au compte. Si son âge n'est **pas connu**, le droit est **refusé** : lie d'abord les comptes aux personnes, avec leur date de naissance.
+- **Exception** : donne le droit à cette personne dans sa page **Droits**. Son âge ne compte plus.
+- Un administrateur n'a pas besoin d'âge, et un droit réservé n'en a jamais.
+- Un droit ajouté par un programme ou un mod peut avoir son propre âge de départ : `UserRight(..., userRightMinimumAge=16)`.
+- Les autres machines suivent le même âge : la réponse est dans la session.
+
 ## Qui a le droit ?
 
 ```mermaid
@@ -71,7 +86,9 @@ flowchart TD
     refused -->|non| allowed{"Donné à<br/>cette personne ?"}
     allowed -->|oui| yes
     allowed -->|non| category{"Droit de<br/>sa catégorie ?"}
-    category -->|oui| yes
+    category -->|oui| age{"Assez âgé pour<br/>ce droit ?"}
+    age -->|oui| yes
+    age -->|non, ou âge pas connu| no
     category -->|non| no
 ```
 
@@ -181,6 +198,7 @@ Une action de scénario ajoutée par un mod dit les droits qu'elle demande en r�
 | --- | --- |
 | `UserRightRefused` | quelqu'un a essayé de faire une chose sans en avoir le droit. Il donne le droit, le nom et la catégorie |
 | `UserRightsChanged`, `FailedChangeUserRights` | un administrateur a changé un droit d'une personne, ou n'a pas pu |
+| `UserRightMinimumAgeChanged`, `FailedChangeUserRightMinimumAge` | un administrateur a changé l'âge minimum d'un droit, ou n'a pas pu |
 | `UserRightRegistered`, `UserRightUnregistered` | un programme a ajouté ou enlevé un droit |
 | `UserRightAlreadyExists`, `UserRightNotFound` | le nom est déjà pris, ou inconnu |
 

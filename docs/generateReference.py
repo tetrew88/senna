@@ -37,6 +37,7 @@ WARNING_TEXT = "> Page générée par [`docs/generateReference.py`](https://gith
 CLASSES_PAGES = [
     ("base.md", "Classes de base", ["classes/mainClass.py", "classes/tools/tool.py", "classes/registries/"]),
     ("bus.md", "Les bus", ["classes/buses/"]),
+    ("personnes.md", "Personnes", ["classes/persons/", "classes/tools/personTools/"]),
     ("utilisateurs.md", "Utilisateurs et mots de passe", ["classes/users/", "classes/tools/passwordTools/", "classes/tools/userTools/"]),
     ("interfaces.md", "Interfaces d'un système", ["classes/interfaces/"]),
     ("applications.md", "Applications", ["classes/applications/", "classes/tools/applicationTools/", "classes/tools/webTools/", "classes/utils/processes/applicationProcess.py"]),

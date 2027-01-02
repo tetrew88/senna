@@ -34,6 +34,7 @@
 | **Notification** | un court message montré aux habitants sur l'accueil |
 | **Objet**, **instance** | une chose créée à partir d'une classe |
 | **Outil** (`Tool`) | une classe qui regroupe des actions |
+| **Personne** | quelqu'un de la maison, avec son âge, sa famille et ses préférences. Son compte, s'il en a un, sert seulement à se connecter |
 | **Port** | un numéro qui désigne un programme précis sur une machine |
 | **Processus** | un programme en cours d'exécution |
 | **Registre** | l'annuaire qui donne une classe à partir de son nom |

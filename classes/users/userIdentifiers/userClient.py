@@ -2,6 +2,7 @@
 import threading
 
 """core imports"""
+from globalValues import PERSON_AUTHORIZATION_KIND_APPLICATION
 from globalValues import USER_ANSWER_SUBJECT
 from globalValues import USER_REQUEST_SUBJECT
 from globalValues import USER_REQUEST_TIMEOUT
@@ -105,7 +106,7 @@ class UserClient(UserIdentifier):
                 client methods:
                     start: method used for choose the client which sends the requests (return: bool)
                     receive_message: method used in on_message of the client: the answer is given to the method which waits for it (return: bool (False if the message does not speak about the accounts))
-                    ask: method used for send a request and wait its answer (return: dict or bool or int (None without answer))
+                    ask: method used for send a request and wait its answer (return: dict or bool or int or other value (None without answer))
                     read_session: method used for create the session described by an answer (return: UserSession (False if the answer does not contain a session))
 
                 login methods:
@@ -123,6 +124,12 @@ class UserClient(UserIdentifier):
                     can_use_pin: method used for know if the user of a session can give its PIN code (return: bool (False without PIN code, after too many wrong codes, or if the session does not exist anymore))
                     change_pin: method used by a connected user for choose its PIN code, with its password (return: bool (False if the password is wrong or if the PIN code is not conform))
                     remove_pin: method used by a connected user for remove its PIN code (return: bool (False if the session does not exist or is locked, or if there is no PIN code))
+
+                persons methods:
+                    get_person_information: method used by a program for read an information or a preference of the connected person (return: value (None if it is not known, or if the access is refused))
+                    set_person_preference: method used by a program for write a preference of the connected person, only one that it added itself (return: bool)
+                    ask_person_access: method used by a program for ask to read informations: the administrator chooses in the interface (return: bool)
+                    add_person_preference: method used by a program for add its own preference, shown to the users with the others (return: bool)
     """
 
     def __init__(self, id: int = 0, readOnly: bool = True, classType: str = "UserClient", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "UserClient", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
@@ -352,3 +359,48 @@ class UserClient(UserIdentifier):
                     bool (False if the session does not exist or is locked, or if there is no PIN code)
         """
         return self.ask("removePin", {"sessionToken": sessionToken}) is True
+
+    """persons methods"""
+    def get_person_information(self, sessionToken: str, informationName: str, readerName: str, readerKind: str = PERSON_AUTHORIZATION_KIND_APPLICATION):
+        """
+            method used by a program for read an information or a preference of the connected person: the administrator chooses what each program can read
+            (informationName: one of PERSON_INFORMATIONS or the name of a preference. readerName: name of the program)
+
+                example:
+                    identifier.get_person_information(session.userSessionToken, "age", "films")
+
+                return:
+                    value (None if it is not known, if the access is refused, or if the session is locked)
+        """
+        return self.ask("getPersonInformation", {"sessionToken": sessionToken, "informationName": informationName, "readerName": readerName, "readerKind": readerKind})
+
+    def set_person_preference(self, sessionToken: str, preferenceName: str, value, readerName: str, readerKind: str = PERSON_AUTHORIZATION_KIND_APPLICATION):
+        """
+            method used by a program for write a preference of the connected person, only one that it added itself: see add_person_preference
+
+                return:
+                    bool
+        """
+        return self.ask("setPersonPreference", {"sessionToken": sessionToken, "preferenceName": preferenceName, "value": value, "readerName": readerName, "readerKind": readerKind}) is True
+
+    def ask_person_access(self, informationsNames: list, readerName: str, readerKind: str = PERSON_AUTHORIZATION_KIND_APPLICATION):
+        """
+            method used by a program for ask to read informations: the administrator chooses in the interface
+
+                example:
+                    identifier.ask_person_access(["age", "filmStyles"], "films")
+
+                return:
+                    bool (True: the request is saved, not accepted)
+        """
+        return self.ask("askPersonAuthorization", {"informationsNames": informationsNames, "readerName": readerName, "readerKind": readerKind}) is True
+
+    def add_person_preference(self, preference: PersonPreference, readerName: str, readerKind: str = PERSON_AUTHORIZATION_KIND_APPLICATION):
+        """
+            method used by a program for add its own preference, shown to the users with the others
+            (the program becomes its owner: it can always read it and write it. It can call this method at each start)
+
+                return:
+                    bool (False if it is not conform, or if its name is already used)
+        """
+        return self.check_attribute_type_conformity(preference, PersonPreference) and self.ask("addPersonPreference", {"preference": preference.to_dict(), "readerName": readerName, "readerKind": readerKind}) is True

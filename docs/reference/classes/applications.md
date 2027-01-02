@@ -2182,6 +2182,77 @@ method used when the connected user does something which needs a right: a refusa
 
 Renvoie : bool
 
+#### `is_old_enough`
+
+```python
+is_old_enough(minimumAge: int)
+```
+
+```text
+know if the connected user has at least an age
+
+    example:
+        if self.is_old_enough(12):
+            self.play(film)
+```
+
+Renvoie : bool (False if its age is not known. True if nobody has to login here, as for the rights)
+
+#### `get_person_information`
+
+```python
+get_person_information(informationName: str)
+```
+
+```text
+read an information or a preference of the connected person
+(the first time, it is asked to the administrator: see the page "Accès des applis" of the interface)
+
+    example:
+        self.get_person_information("filmLanguage")
+```
+
+Renvoie : value (None if it is not known, or if the administrator has not allowed it)
+
+#### `set_person_preference`
+
+```python
+set_person_preference(preferenceName: str, value)
+```
+
+```text
+write a preference of the connected person, only one added with add_person_preference
+```
+
+Renvoie : bool
+
+#### `ask_person_access`
+
+```python
+ask_person_access(informationsNames: list)
+```
+
+```text
+method used at the start for ask all the informations useful for the application: the administrator chooses
+```
+
+Renvoie : bool
+
+#### `add_person_preference`
+
+```python
+add_person_preference(preference: PersonPreference)
+```
+
+```text
+method used at the start for add a preference: each person fills it with the others, the application can always read it
+
+    example:
+        self.add_person_preference(PersonPreference(personPreferenceName="meteo.city", personPreferenceText="Ville", personPreferenceGroup="Météo"))
+```
+
+Renvoie : bool
+
 #### `set_keyboard_mode`
 
 ```python

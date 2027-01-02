@@ -1,4 +1,6 @@
 """core imports"""
+from globalValues import PERSON_AUTHORIZATION_KIND_APPLICATION
+from classes.persons.personPreference import PersonPreference
 from classes.users.user import User
 from classes.users.userRightManager import UserRightManager
 from classes.users.userSession import UserSession
@@ -104,6 +106,9 @@ class UserIdentifier(MainClass):
                     is_allowed: method used for know if the user of a session has a right now, without event: for choose what is shown (return: bool)
                     check_right: method used when the user of a session does something which needs a right: a refusal gives an event (return: bool)
 
+                persons methods:
+                    is_old_enough: method used for know if the user of a session has at least an age (return: bool (False if its age is not known, or if the session is locked))
+
                 methods written again by the daughters:
                     is_available: method used for know if the accounts can be asked now: if not, a refused login does not mean that the password is wrong (return: bool)
                     login: method used for open a session with a name and a password (return: UserSession (with its token, False if the login is refused))
@@ -119,6 +124,12 @@ class UserIdentifier(MainClass):
                     can_use_pin: method used for know if the user of a session can give its PIN code (return: bool (False without PIN code, after too many wrong codes, or if the session does not exist anymore))
                     change_pin: method used by a connected user for choose its PIN code, with its password (return: bool (False if the password is wrong or if the PIN code is not conform))
                     remove_pin: method used by a connected user for remove its PIN code (return: bool (False if the session does not exist or is locked, or if there is no PIN code))
+
+                persons methods:
+                    get_person_information: method used by a program for read an information or a preference of the connected person (return: value (None if it is not known, or if the access is refused))
+                    set_person_preference: method used by a program for write a preference of the connected person, only one that it added itself (return: bool)
+                    ask_person_access: method used by a program for ask to read informations: the administrator chooses in the interface (return: bool)
+                    add_person_preference: method used by a program for add its own preference, shown to the users with the others (return: bool)
     """
 
     def __init__(self, id: int = 0, readOnly: bool = True, classType: str = "UserIdentifier", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "UserIdentifier", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
@@ -197,6 +208,18 @@ class UserIdentifier(MainClass):
                     bool
         """
         return self.get_right_manager().check_right(self.check_session(sessionToken), rightName)
+
+    """persons methods"""
+    def is_old_enough(self, sessionToken: str, minimumAge: int):
+        """
+            method used for know if the user of a session has at least an age (example: a film)
+
+                return:
+                    bool (False if its age is not known, or if the session is locked)
+        """
+        session = self.check_session(sessionToken)
+
+        return session is not False and session.is_old_enough(minimumAge)
 
     """methods written again by the daughters"""
     def is_available(self):
@@ -306,5 +329,50 @@ class UserIdentifier(MainClass):
 
                 return:
                     bool (False if the session does not exist or is locked, or if there is no PIN code)
+        """
+        return False
+
+    """persons methods"""
+    def get_person_information(self, sessionToken: str, informationName: str, readerName: str, readerKind: str = PERSON_AUTHORIZATION_KIND_APPLICATION):
+        """
+            method used by a program for read an information or a preference of the connected person: the administrator chooses what each program can read
+            (informationName: one of PERSON_INFORMATIONS or the name of a preference. readerName: name of the program)
+
+                example:
+                    identifier.get_person_information(session.userSessionToken, "age", "films")
+
+                return:
+                    value (None if it is not known, if the access is refused, or if the session is locked)
+        """
+        return None
+
+    def set_person_preference(self, sessionToken: str, preferenceName: str, value, readerName: str, readerKind: str = PERSON_AUTHORIZATION_KIND_APPLICATION):
+        """
+            method used by a program for write a preference of the connected person, only one that it added itself: see add_person_preference
+
+                return:
+                    bool
+        """
+        return False
+
+    def ask_person_access(self, informationsNames: list, readerName: str, readerKind: str = PERSON_AUTHORIZATION_KIND_APPLICATION):
+        """
+            method used by a program for ask to read informations: the administrator chooses in the interface
+
+                example:
+                    identifier.ask_person_access(["age", "filmStyles"], "films")
+
+                return:
+                    bool (True: the request is saved, not accepted)
+        """
+        return False
+
+    def add_person_preference(self, preference: PersonPreference, readerName: str, readerKind: str = PERSON_AUTHORIZATION_KIND_APPLICATION):
+        """
+            method used by a program for add its own preference, shown to the users with the others
+            (the program becomes its owner: it can always read it and write it. It can call this method at each start)
+
+                return:
+                    bool (False if it is not conform, or if its name is already used)
         """
         return False
