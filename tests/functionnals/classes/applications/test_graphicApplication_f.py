@@ -1,9 +1,11 @@
 """extra import"""
+import base64
 import threading
 import unittest
 
 """core imports"""
 from tests.commons.testHelpers.testGraphicApplications import *
+from classes.applications.widgets.widgetClient import WidgetClient
 
 class Test_graphicApplication_f(GraphicApplicationTests, unittest.TestCase):
     """
@@ -14,6 +16,7 @@ class Test_graphicApplication_f(GraphicApplicationTests, unittest.TestCase):
                 2. senna asks to the application to stop: the window closes
                 3. The user installs the futuristic mod: the theme and the gauges change, then the mod is disabled
                 4. The example "house" is used with the finger
+                5. The home page sees the window of an application in its own program, asks its picture, then closes it
     """
 
     def test_scenario_real_program(self):
@@ -22,6 +25,23 @@ class Test_graphicApplication_f(GraphicApplicationTests, unittest.TestCase):
         assert self.wait_until(lambda: "application started" in self.read_log(application)) == True
         assert application.get_state() == APPLICATION_RUNNING
         assert application.stop() == True
+        assert "ERROR" not in self.read_log(application)
+
+    def test_scenario_shared_window(self):
+        application = self.create_application("window", GRAPHIC_CODE)
+        assert application.start() == True
+        client = WidgetClient(applicationDirectory=application.applicationDirectory, readOnly=False)
+        assert client.start() == True
+        self.addCleanup(client.stop)
+        assert self.wait_until(lambda: client.get_window_state().get("isVisible") == True) == True
+        assert client.get_window_state()["picture"] == ""
+        assert client.send_window_action(WINDOW_ACTION_PICTURE) == True
+        assert self.wait_until(lambda: client.get_window_state().get("picture", "") != "") == True
+        assert QtTool.read_picture(base64.b64decode(client.get_window_state()["picture"])) is not None
+        assert client.send_window_action(WINDOW_ACTION_SHOW) == True
+        assert client.send_window_action(WINDOW_ACTION_CLOSE) == True
+        assert self.wait_until(lambda: client.get_window_state() == {}) == True
+        assert self.wait_until(lambda: application.get_state() == APPLICATION_STOPPED) == True
         assert "ERROR" not in self.read_log(application)
 
     def test_scenario_stop(self):

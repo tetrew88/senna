@@ -1,4 +1,5 @@
 """extra import"""
+import ctypes
 import math
 import os
 import re
@@ -46,6 +47,7 @@ from globalValues import TOUCH_PRESS
 from globalValues import TOUCH_RELEASE
 from globalValues import WEB_PICTURE_QUALITY
 from globalValues import WEB_SQUARE_SIZE
+from globalValues import WINDOWS_ALL_PROGRAMS
 from classes.tools.tool import *
 from classes.tools.touchTools.touchTool import TouchTool
 
@@ -519,6 +521,9 @@ class QtTool(Tool):
                         redraw_widget: method used for ask a new drawing of a widget, when a value changed: Qt calls the drawMethod a little later (return: bool)
                         save_widget_picture: method used for save a picture of a widget in a file (.png, .jpg), its folder must exist (return: bool)
                         raise_widget: method used for put a widget above the other ones of its window (return: bool)
+                        show_window_in_front: method used for show a window above those of the other programs, even if it is hidden or reduced in the bar of the system (return: bool)
+                        allow_other_windows: method used by the program touched by the user, just before asking to another one to call show_window_in_front (return: bool (False if windows refuses: this program is not the one used by the user))
+                        create_window_picture: method used for create a small picture of what a window shows, in the format jpg (return: bytes (b"" if a value is not conform))
                         give_focus: method used for give the keyboard to a widget, for example to a text field: the user writes without touching it (return: bool)
                         create_blurred_picture: method used for create a blurred picture of what a widget shows: nobody can read its texts anymore (return: QPixmap (None if the picture can not be created))
 
@@ -584,6 +589,7 @@ class QtTool(Tool):
                         get_pixel_ratio: method used for get the precision of the screen where a painter draws: 2 for a very precise screen, see create_picture (return: float (1.0 if the painter can not draw))
                         create_picture: method used for draw in memory: a heavy drawing is done one time, then draw_picture shows it quickly (return: QPixmap (None if the picture can not be created or if the drawMethod raised an error))
                         load_picture: method used for read a picture in a file (.png, .jpg...) (return: QPixmap (None if the file is not found or is not a picture))
+                        read_picture: method used for read a picture received from another program (.png, .jpg...) (return: QPixmap (None if the data is not a picture))
                         load_vector_picture: method used for read a vector picture (.svg) in a file: it stays precise with all the sizes (return: QSvgRenderer (None if the file is not a vector picture, or if this part of Qt is not installed))
                         draw_vector_picture: method used for draw a picture given by load_vector_picture, stretched to the size of the area (return: bool)
                         draw_picture: method used for draw a picture given by create_picture or load_picture, stretched to the size of the area (return: bool)
@@ -1343,6 +1349,70 @@ class QtTool(Tool):
             success = True
 
         return success
+
+    @staticmethod
+    def show_window_in_front(window):
+        """
+            method used for show a window above those of the other programs, even if it is hidden or reduced in the bar of the system
+
+                return:
+                    bool
+        """
+        success = False
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(window):
+            if window.isMinimized():
+                window.setWindowState(window.windowState() & ~Qt.WindowState.WindowMinimized)
+            elif window.isVisible() and QApplication.platformName().startswith("wayland"):
+                # wayland (Raspberry) refuses that a program puts its window in front: only a window which appears is above the others
+                window.hide()
+
+            window.show()
+            window.raise_()
+            window.activateWindow()
+            success = True
+
+        return success
+
+    @staticmethod
+    def allow_other_windows():
+        """
+            method used by the program touched by the user, just before asking to another one to call show_window_in_front
+            (windows refuses it without this authorization, the other systems do not need it)
+
+                return:
+                    bool (False if windows refuses: this program is not the one used by the user)
+        """
+        success = True
+
+        if sys.platform == "win32":
+            success = ctypes.windll.user32.AllowSetForegroundWindow(WINDOWS_ALL_PROGRAMS) != 0
+
+        return success
+
+    @staticmethod
+    def create_window_picture(window, width: int, height: int, quality: int = WEB_PICTURE_QUALITY):
+        """
+            method used for create a small picture of what a window shows, in the format jpg, example: for show it in another program
+            (width, height: maximum size, the picture keeps the shape of the window)
+
+                return:
+                    bytes (b"" if a value is not conform)
+        """
+        data = b""
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(window) and QtTool.check_size_conformity(width) and QtTool.check_size_conformity(height):
+            image = window.grab().toImage()
+
+            if image.isNull() == False:
+                image.setDevicePixelRatio(1)
+
+                if image.width() > width or image.height() > height:
+                    image = image.scaled(int(width), int(height), Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+
+                data = QtTool.compress_picture(image, (0, 0, image.width(), image.height()), quality)
+
+        return data
 
     @staticmethod
     def give_focus(widget):
@@ -2518,6 +2588,24 @@ class QtTool(Tool):
             newPicture = QPixmap(filePath)
 
             if newPicture.isNull() == False:
+                picture = newPicture
+
+        return picture
+
+    @staticmethod
+    def read_picture(data: bytes):
+        """
+            method used for read a picture received from another program (.png, .jpg...)
+
+                return:
+                    QPixmap (None if the data is not a picture)
+        """
+        picture = None
+
+        if QtTool.is_window_thread() and QtTool.check_attribute_type_conformity(data, bytes):
+            newPicture = QPixmap()
+
+            if newPicture.loadFromData(data):
                 picture = newPicture
 
         return picture

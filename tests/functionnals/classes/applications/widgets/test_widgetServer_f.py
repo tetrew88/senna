@@ -12,6 +12,7 @@ class Test_widgetServer_f(WidgetTests, unittest.TestCase):
                 1. The home page is closed, then opened again: the application gives its widget again
                 2. Two home pages show the widget at the same time
                 3. The application changes its widget: the home page follows, elements added and removed included
+                4. An application without widget shares its window: the home page sees it, and asks to show it or to close it
     """
 
     def test_scenario_home_opened_again(self):
@@ -50,3 +51,26 @@ class Test_widgetServer_f(WidgetTests, unittest.TestCase):
         assert self.wait_until(lambda: self.get_texts(client) == []) == True
         self.widget.add_element(self.label)
         assert self.wait_until(lambda: self.get_texts(client) == ["two"]) == True
+
+    def test_scenario_window(self):
+        actions = []
+        server = WidgetServer(applicationDirectory=self.applicationDirectory, readOnly=False)
+        assert server.set_window_method(actions.append) == True
+        assert server.start() == True
+        self.addCleanup(server.stop)
+        client = self.create_client()
+        state = {"title": "Timer", "isVisible": True, "picture": ""}
+        assert server.set_window_state(state) == True
+        assert self.wait_until(lambda: client.get_window_state() == state) == True
+        # no widget
+        assert (client.get_description(), client.send_change(["volume"], 5)) == ({}, False)
+
+        for action in WINDOW_ACTIONS:
+            assert client.send_window_action(action) == True
+
+        assert self.wait_until(lambda: actions == WINDOW_ACTIONS) == True
+        assert server.set_window_state(state | {"isVisible": False}) == True
+        assert self.wait_until(lambda: client.get_window_state()["isVisible"] == False) == True
+        assert server.stop() == True
+        assert self.wait_until(lambda: client.get_window_state() == {}) == True
+        assert client.send_window_action("show") == False

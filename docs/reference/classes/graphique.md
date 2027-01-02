@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`GraphicElement`](#graphicelement) · [`GraphicTheme`](#graphictheme) · [`GraphicContainer`](#graphiccontainer) · [`GraphicDisplay`](#graphicdisplay) · [`GraphicInput`](#graphicinput) · [`GraphicPart`](#graphicpart) · [`GraphicThemeManager`](#graphicthememanager) · [`GraphicThemeTool`](#graphicthemetool) · [`KeyboardTool`](#keyboardtool) · [`PictureTool`](#picturetool) · [`QtTool`](#qttool) · [`TouchTool`](#touchtool) · [`ArcPart`](#arcpart) · [`BackgroundPart`](#backgroundpart) · [`Banner`](#banner) · [`Button`](#button) · [`CalendarInput`](#calendarinput) · [`Card`](#card) · [`ChoiceInput`](#choiceinput) · [`CirclePart`](#circlepart) · [`ColorPicker`](#colorpicker) · [`ColorWheelPart`](#colorwheelpart) · [`Curve`](#curve) · [`CurvePart`](#curvepart) · [`Gauge`](#gauge) · [`GraphicWindow`](#graphicwindow) · [`HomeAutomationDeviceValueEditor`](#homeautomationdevicevalueeditor) · [`Label`](#label) · [`LockScreen`](#lockscreen) · [`PinPad`](#pinpad) · [`SideBar`](#sidebar) · [`SideBarHandle`](#sidebarhandle) · [`Slider`](#slider) · [`StatusLight`](#statuslight) · [`TextInput`](#textinput) · [`TextPart`](#textpart) · [`TopPanel`](#toppanel) · [`TopPanelHandle`](#toppanelhandle) · [`VirtualKeyboard`](#virtualkeyboard) · [`AlertBanner`](#alertbanner) · [`ApplicationWidget`](#applicationwidget) · [`BarGauge`](#bargauge) · [`BorderPart`](#borderpart) · [`ColorLinePart`](#colorlinepart) · [`ElementGrid`](#elementgrid) · [`IconButton`](#iconbutton) · [`IconPart`](#iconpart) · [`LightPart`](#lightpart) · [`MultipleChoiceInput`](#multiplechoiceinput) · [`NumberInput`](#numberinput) · [`PagedWindow`](#pagedwindow) · [`PasswordInput`](#passwordinput) · [`RoundGauge`](#roundgauge) · [`ShadowPart`](#shadowpart) · [`SwitchButton`](#switchbutton) · [`TaskBar`](#taskbar) · [`HomeAutomationDeviceEditor`](#homeautomationdeviceeditor) · [`KeyboardKey`](#keyboardkey) · [`MeasureHistoryCard`](#measurehistorycard) · [`ScenarioActionsEditor`](#scenarioactionseditor) · [`TaskBarButton`](#taskbarbutton) · [`TaskBarWindow`](#taskbarwindow)
+Classes de cette page : [`GraphicElement`](#graphicelement) · [`GraphicTheme`](#graphictheme) · [`GraphicContainer`](#graphiccontainer) · [`GraphicDisplay`](#graphicdisplay) · [`GraphicInput`](#graphicinput) · [`GraphicPart`](#graphicpart) · [`GraphicThemeManager`](#graphicthememanager) · [`GraphicThemeTool`](#graphicthemetool) · [`KeyboardTool`](#keyboardtool) · [`PictureTool`](#picturetool) · [`QtTool`](#qttool) · [`TouchTool`](#touchtool) · [`ArcPart`](#arcpart) · [`BackgroundPart`](#backgroundpart) · [`Banner`](#banner) · [`Button`](#button) · [`CalendarInput`](#calendarinput) · [`Card`](#card) · [`ChoiceInput`](#choiceinput) · [`CirclePart`](#circlepart) · [`ColorPicker`](#colorpicker) · [`ColorWheelPart`](#colorwheelpart) · [`Curve`](#curve) · [`CurvePart`](#curvepart) · [`Gauge`](#gauge) · [`GraphicWindow`](#graphicwindow) · [`HomeAutomationDeviceValueEditor`](#homeautomationdevicevalueeditor) · [`Label`](#label) · [`LockScreen`](#lockscreen) · [`PinPad`](#pinpad) · [`SideBar`](#sidebar) · [`SideBarHandle`](#sidebarhandle) · [`Slider`](#slider) · [`StatusLight`](#statuslight) · [`TextInput`](#textinput) · [`TextPart`](#textpart) · [`TopPanel`](#toppanel) · [`TopPanelHandle`](#toppanelhandle) · [`VirtualKeyboard`](#virtualkeyboard) · [`WindowCard`](#windowcard) · [`AlertBanner`](#alertbanner) · [`ApplicationWidget`](#applicationwidget) · [`BarGauge`](#bargauge) · [`BorderPart`](#borderpart) · [`ColorLinePart`](#colorlinepart) · [`ElementGrid`](#elementgrid) · [`IconButton`](#iconbutton) · [`IconPart`](#iconpart) · [`LightPart`](#lightpart) · [`MultipleChoiceInput`](#multiplechoiceinput) · [`NumberInput`](#numberinput) · [`PagedWindow`](#pagedwindow) · [`PasswordInput`](#passwordinput) · [`RoundGauge`](#roundgauge) · [`ShadowPart`](#shadowpart) · [`SwitchButton`](#switchbutton) · [`TaskBar`](#taskbar) · [`HomeAutomationDeviceEditor`](#homeautomationdeviceeditor) · [`KeyboardKey`](#keyboardkey) · [`MeasureHistoryCard`](#measurehistorycard) · [`ScenarioActionsEditor`](#scenarioactionseditor) · [`TaskBarButton`](#taskbarbutton) · [`TaskBarWindow`](#taskbarwindow)
 
 ## GraphicElement
 
@@ -2204,6 +2204,44 @@ put a widget above the other ones of its window
 
 Renvoie : bool
 
+#### `show_window_in_front` *(statique)*
+
+```python
+show_window_in_front(window)
+```
+
+```text
+show a window above those of the other programs, even if it is hidden or reduced in the bar of the system
+```
+
+Renvoie : bool
+
+#### `allow_other_windows` *(statique)*
+
+```python
+allow_other_windows()
+```
+
+```text
+method used by the program touched by the user, just before asking to another one to call show_window_in_front
+(windows refuses it without this authorization, the other systems do not need it)
+```
+
+Renvoie : bool (False if windows refuses: this program is not the one used by the user)
+
+#### `create_window_picture` *(statique)*
+
+```python
+create_window_picture(window, width: int, height: int, quality: int = 88)
+```
+
+```text
+create a small picture of what a window shows, in the format jpg, example: for show it in another program
+(width, height: maximum size, the picture keeps the shape of the window)
+```
+
+Renvoie : bytes (b"" if a value is not conform)
+
 #### `give_focus` *(statique)*
 
 ```python
@@ -2889,6 +2927,18 @@ read a picture in a file (.png, .jpg...)
 ```
 
 Renvoie : QPixmap (None if the file is not found or is not a picture)
+
+#### `read_picture` *(statique)*
+
+```python
+read_picture(data: bytes)
+```
+
+```text
+read a picture received from another program (.png, .jpg...)
+```
+
+Renvoie : QPixmap (None if the data is not a picture)
 
 #### `load_vector_picture` *(statique)*
 
@@ -5835,6 +5885,105 @@ method used by a window for know the height to give to the keyboard, never more 
 Renvoie : float (in pixels)
 
 **Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `place_elements`, `create_widget`, `remove_widget`, `update`, `to_dict`, `from_dict`
+
+## WindowCard
+
+Fichier : [`classes/graphics/elements/inputs/windowCard.py`](../../../classes/graphics/elements/inputs/windowCard.py) · Hérite de : `GraphicInput`
+
+```text
+card of an opened window, as on a phone: a touch comes back to it, a push to the top closes it:
+
+    inputText is the name of the window, set_picture and set_icon give what it shows
+    the changeMethod receives WINDOW_CARD_OPEN after a touch, WINDOW_CARD_CLOSE when the card is pushed up or when its cross is touched
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `set_picture`
+
+```python
+set_picture(picture)
+```
+
+```text
+show what the window contains (picture: see read_picture of QtTool, None: only the icon)
+```
+
+Renvoie : None
+
+#### `set_icon`
+
+```python
+set_icon(iconPath: str)
+```
+
+```text
+choose the icon of the application, next to its name
+```
+
+Renvoie : None
+
+#### `get_picture_area`
+
+```python
+get_picture_area(width, height)
+```
+
+```text
+get the place of the picture, under the name
+```
+
+Renvoie : tuple (left, top, width, height)
+
+#### `get_offset`
+
+```python
+get_offset()
+```
+
+```text
+know how much the card is pushed up
+```
+
+Renvoie : float (in pixels, 0: the card is at its place)
+
+#### `set_offset`
+
+```python
+set_offset(offset)
+```
+
+```text
+push the card above its place (never under it)
+```
+
+Renvoie : None
+
+#### `move_to`
+
+```python
+move_to(offset, endMethod=None)
+```
+
+```text
+move the card softly from its place (endMethod: called at the end)
+```
+
+Renvoie : None
+
+#### `close_card`
+
+```python
+close_card()
+```
+
+```text
+make the card leave by the top, then ask to close the window
+```
+
+Renvoie : None
+
+**Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `draw_parts`, `on_press`, `on_drag`, `on_release`, `on_tap`, `remove_widget`
 
 ## AlertBanner
 

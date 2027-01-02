@@ -180,3 +180,13 @@ GRAPHIC_TOP_PANEL_DARK_OPACITY = 50
 GRAPHIC_TOP_PANEL_DURATION = 0.22
 # part (from 0 to 1) of the panel which must stay visible when the finger leaves it: under it, the panel closes
 GRAPHIC_TOP_PANEL_CLOSING_PART = 0.8
+
+# card of an opened window (see WindowCard), in pixels: margin, height of the line of the name
+GRAPHIC_WINDOW_CARD_MARGIN = 12
+GRAPHIC_WINDOW_CARD_TITLE_HEIGHT = 48
+# part (from 0 to 1) of the height of the card that the finger must push up for close the window, and duration (in seconds) of the movement
+GRAPHIC_WINDOW_CARD_CLOSING_PART = 0.3
+GRAPHIC_WINDOW_CARD_DURATION = 0.18
+# values received by the changeMethod of the card
+WINDOW_CARD_OPEN = "open"
+WINDOW_CARD_CLOSE = "close"

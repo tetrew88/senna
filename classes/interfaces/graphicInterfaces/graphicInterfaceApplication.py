@@ -389,6 +389,9 @@ class GraphicInterfaceApplication(GraphicApplication):
                     execute_in_thread: method used for a work which can be long (start, stop, copy): the window continues, and shows the result at the end (return: None)
     """
 
+    # the home page shows the other windows, not itself
+    windowIsShared = False
+
     # values which only exist in the current program, never saved
     _homeMonitor = None
     _choices = None

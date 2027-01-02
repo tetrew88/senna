@@ -103,6 +103,9 @@ class WidgetLink(MainClass):
                     check_applicationDirectory_conformity: method used for check the applicationDirectory attribute conformity (return: bool)
                     check_attributes_conformity: method used for check the conformity of all attributes of the class (return: bool)
 
+                window methods:
+                    check_window_state_conformity: method used for check what an application says of its window (return: bool)
+
                 message methods:
                     send_message: method used for send a message to the other program (return: None (OSError if the other program is ended))
                     receive_message: method used for read a message of the other program (return: dict (OSError or EOFError if the other program is ended, ValueError if the message is not conform))
@@ -204,6 +207,17 @@ class WidgetLink(MainClass):
                 attributesAreConform = True
 
         return attributesAreConform
+
+    """window methods"""
+    def check_window_state_conformity(self, windowState: dict):
+        """
+            method used for check what an application says of its window: {"title": str, "isVisible": bool, "picture": str}
+
+                return:
+                    bool
+        """
+        return (self.check_attribute_type_conformity(windowState, dict) and self.check_attribute_type_conformity(windowState.get("title"), str) and
+                self.check_attribute_type_conformity(windowState.get("isVisible"), bool) and self.check_attribute_type_conformity(windowState.get("picture"), str))
 
     """message methods"""
     def send_message(self, connection, message: dict):

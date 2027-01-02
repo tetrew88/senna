@@ -89,6 +89,26 @@ C'est tout. L'accueil suit chaque changement, et appelle ta méthode quand l'uti
 - Pour un widget plus grand, donne `elementColumns` ou `elementRows` au conteneur.
 - L'utilisateur choisit les widgets affichés avec **Ajouter un widget**.
 
+## Montrer les fenêtres ouvertes
+
+Chaque appli avec une fenêtre (`GraphicApplication`) la partage avec l'interface, sans rien écrire. L'interface peut ainsi faire comme le bouton « applis en cours » d'un téléphone :
+
+```python
+client = WidgetClient(applicationDirectory=dossierDeLAppli, readOnly=False)
+client.start()
+
+client.get_window_state()            # {"title": "Minuteur", "isVisible": True, "picture": ""}
+client.send_window_action("picture") # l'image arrive ensuite dans get_window_state
+client.send_window_action("show")    # la fenêtre passe devant
+client.send_window_action("close")   # comme sa croix
+```
+
+- Le lien est celui du widget : il ne sort jamais de l'ordinateur, et il faut sa clé pour entrer.
+- Une image n'est faite que si l'interface la demande. Le navigateur d'un visiteur ne reçoit rien.
+- Une appli avec un widget peut continuer sans sa fenêtre : c'est elle qui choisit, dans `close_window`.
+- Pour ne pas partager la fenêtre d'une appli : `windowIsShared = False` dans sa classe.
+- Juste avant `"show"`, l'interface appelle `QtTool.allow_other_windows()` : sans cela, Windows laisse la fenêtre derrière.
+
 ## Comment ça marche
 
 ```mermaid

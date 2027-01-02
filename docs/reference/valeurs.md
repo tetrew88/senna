@@ -307,6 +307,9 @@ WINDOWS_TABLET_METRIC = 0x2003
 WINDOWS_TOUCH_METRIC = 95
 COMPATIBLE_FILE_PATH = "/proc/device-tree/compatible"
 RASPBERRY_SYSTEM_FILE_PATH = "/etc/rpi-issue"
+
+# answer to Windows: any program can put its window in front, until the next touch of the user
+WINDOWS_ALL_PROGRAMS = -1
 ```
 
 ## process values
@@ -444,6 +447,20 @@ MAX_WIDGET_HOMES = 10
 WIDGET_CHANGE_INTERVAL = 0.03
 WIDGET_CONNECTION_INTERVAL = 0.5
 WIDGET_STOP_TIMEOUT = 3
+
+# window of an application, shown by the home page with the other opened ones: what the home page can ask by the link of the widget
+WINDOW_ACTION_SHOW = "show"
+WINDOW_ACTION_CLOSE = "close"
+WINDOW_ACTION_PICTURE = "picture"
+WINDOW_ACTIONS = [WINDOW_ACTION_SHOW, WINDOW_ACTION_CLOSE, WINDOW_ACTION_PICTURE]
+
+# duration (in seconds) between two looks of the application at its own window
+WINDOW_STATE_INTERVAL = 0.5
+
+# reduced picture of a window: maximum size in pixels, quality from 0 to 100
+WINDOW_PICTURE_WIDTH = 640
+WINDOW_PICTURE_HEIGHT = 480
+WINDOW_PICTURE_QUALITY = 75
 ```
 
 ## mod values
@@ -668,6 +685,16 @@ GRAPHIC_TOP_PANEL_DARK_OPACITY = 50
 GRAPHIC_TOP_PANEL_DURATION = 0.22
 # part (from 0 to 1) of the panel which must stay visible when the finger leaves it: under it, the panel closes
 GRAPHIC_TOP_PANEL_CLOSING_PART = 0.8
+
+# card of an opened window (see WindowCard), in pixels: margin, height of the line of the name
+GRAPHIC_WINDOW_CARD_MARGIN = 12
+GRAPHIC_WINDOW_CARD_TITLE_HEIGHT = 48
+# part (from 0 to 1) of the height of the card that the finger must push up for close the window, and duration (in seconds) of the movement
+GRAPHIC_WINDOW_CARD_CLOSING_PART = 0.3
+GRAPHIC_WINDOW_CARD_DURATION = 0.18
+# values received by the changeMethod of the card
+WINDOW_CARD_OPEN = "open"
+WINDOW_CARD_CLOSE = "close"
 ```
 
 ## home page values

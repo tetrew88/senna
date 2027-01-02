@@ -328,6 +328,43 @@ class Test_qtTool_u(GraphicTests, CommonClassTests_u, unittest.TestCase):
         assert QtTool.redraw_widget(child) == False
         assert QtTool.get_widget_size(child) == (0, 0)
 
+    def test_window_in_front(self):
+        window = QtTool.create_window("front", 300, 200)
+        assert QtTool.show_window_in_front(window) == True
+        assert window.isVisible() == True
+        window.showMinimized()
+        assert QtTool.show_window_in_front(window) == True
+        assert (window.isVisible(), window.isMinimized()) == (True, False)
+
+        # a Raspberry with wayland: the window appears again
+        with mock.patch.object(QApplication, "platformName", return_value="wayland"), mock.patch.object(window, "hide", wraps=window.hide) as hide:
+            assert QtTool.show_window_in_front(window) == True
+            assert (hide.call_count, window.isVisible()) == (1, True)
+
+        assert QtTool.show_window_in_front(None) == False
+
+    def test_allow_other_windows(self):
+        windll = mock.Mock()
+        windll.user32.AllowSetForegroundWindow.side_effect = [1, 0]
+
+        with mock.patch("classes.tools.qtTools.qtTool.sys.platform", "win32"), mock.patch("classes.tools.qtTools.qtTool.ctypes.windll", windll, create=True):
+            assert (QtTool.allow_other_windows(), QtTool.allow_other_windows()) == (True, False)
+
+        with mock.patch("classes.tools.qtTools.qtTool.sys.platform", "linux"):
+            assert QtTool.allow_other_windows() == True
+
+    def test_window_picture(self):
+        window = QtTool.create_window("picture", 300, 200, drawMethod=lambda painter, width, height: QtTool.draw_rectangle(painter, (0, 0, width, height), "#ff0000"))
+        QtTool.show_widget(window)
+
+        for size, result in [((150, 150), (150, 100)), ((600, 600), (300, 200))]:
+            picture = QtTool.read_picture(QtTool.create_window_picture(window, *size))
+            assert picture.size().toTuple() == result
+            assert picture.toImage().pixelColor(10, 10).red() > 250
+
+        assert (QtTool.create_window_picture(None, 10, 10), QtTool.create_window_picture(window, 0, 10), QtTool.create_window_picture(window, 10, "10")) == (b"", b"", b"")
+        assert (QtTool.read_picture(b"text"), QtTool.read_picture("text")) == (None, None)
+
     def test_save_widget_picture(self):
         widget = QtTool.create_widget(drawMethod=lambda painter, width, height: QtTool.draw_rectangle(painter, (0, 0, width, height), "#ff8a3d"))
         QtTool.place_widget(widget, (0, 0, 50, 40))

@@ -52,6 +52,7 @@ flowchart TD
 | `VirtualKeyboard` | le [clavier à l'écran](#le-clavier-à-lécran) d'une machine sans vrai clavier | |
 | `PinPad` | dix chiffres pour écrire un code PIN au doigt | |
 | `TopPanel` | un volet qui descend du haut de la fenêtre, par exemple pour les notifications. `set_top_panel_method` d'une `PagedWindow` ajoute la petite ligne à tirer |
+| `WindowCard` | une fenêtre ouverte, avec son image (`set_picture`) : touchée, on y revient ; glissée vers le haut ou avec sa croix, on la ferme |
 
 ## Les icônes
 

@@ -67,3 +67,17 @@ MAX_WIDGET_HOMES = 10
 WIDGET_CHANGE_INTERVAL = 0.03
 WIDGET_CONNECTION_INTERVAL = 0.5
 WIDGET_STOP_TIMEOUT = 3
+
+# window of an application, shown by the home page with the other opened ones: what the home page can ask by the link of the widget
+WINDOW_ACTION_SHOW = "show"
+WINDOW_ACTION_CLOSE = "close"
+WINDOW_ACTION_PICTURE = "picture"
+WINDOW_ACTIONS = [WINDOW_ACTION_SHOW, WINDOW_ACTION_CLOSE, WINDOW_ACTION_PICTURE]
+
+# duration (in seconds) between two looks of the application at its own window
+WINDOW_STATE_INTERVAL = 0.5
+
+# reduced picture of a window: maximum size in pixels, quality from 0 to 100
+WINDOW_PICTURE_WIDTH = 640
+WINDOW_PICTURE_HEIGHT = 480
+WINDOW_PICTURE_QUALITY = 75

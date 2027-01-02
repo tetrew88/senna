@@ -32,3 +32,6 @@ WINDOWS_TABLET_METRIC = 0x2003
 WINDOWS_TOUCH_METRIC = 95
 COMPATIBLE_FILE_PATH = "/proc/device-tree/compatible"
 RASPBERRY_SYSTEM_FILE_PATH = "/etc/rpi-issue"
+
+# answer to Windows: any program can put its window in front, until the next touch of the user
+WINDOWS_ALL_PROGRAMS = -1

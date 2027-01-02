@@ -13,6 +13,7 @@ from globalValues import WIDGET_ADDRESS
 from globalValues import WIDGET_FILE_PERMISSIONS
 from globalValues import WIDGET_KEY_SIZE
 from globalValues import WIDGET_REFRESH_INTERVAL
+from globalValues import WINDOW_ACTIONS
 from classes.graphics.elements.containers.graphicContainer import GraphicContainer
 from classes.graphics.elements.inputs.graphicInput import GraphicInput
 from classes.tools.applicationTools.applicationTool import ApplicationTool
@@ -113,6 +114,11 @@ class WidgetServer(WidgetLink):
                     find_element: method used for find the element touched by the user (return: GraphicInput (None if the element does not exist anymore))
                     receive_change: method used for give a change of the user to the element of the application (return: bool (False if the element is unknown or if the user can not touch it))
 
+                window methods:
+                    set_window_method: method used for choose the method which receives what the home page asks for the window: show, close or picture (return: bool (False if the value is not a method))
+                    set_window_state: method used for give to the home pages what they show of the window (return: bool (False if the value is not conform))
+                    receive_window_action: method used for give to the application what the home page asks for its window (return: bool (False if the action is unknown, or if the application does not share its window))
+
                 link methods:
                     create_listener: method used for wait the home page on a free port of the computer, and write the address in the data folder (return: Listener (OSError if the computer refuses, or if the file can not be written))
                     wake: method called by stop: the thread waits the home page, a short visit wakes it (return: None)
@@ -126,6 +132,8 @@ class WidgetServer(WidgetLink):
     # widget given to the home page, address of the link, never saved
     _widget = None
     _changeMethod = None
+    _windowMethod = None
+    _windowState = {}
     _address = None
     _threads = ()
 
@@ -230,6 +238,52 @@ class WidgetServer(WidgetLink):
 
         return success
 
+    """window methods"""
+    def set_window_method(self, windowMethod):
+        """
+            method used for choose the method which receives what the home page asks for the window: one of WINDOW_ACTIONS
+
+                return:
+                    bool (False if the value is not a method)
+        """
+        success = False
+
+        if windowMethod is None or callable(windowMethod):
+            self._windowMethod = windowMethod
+            success = True
+
+        return success
+
+    def set_window_state(self, windowState: dict):
+        """
+            method used for give to the home pages what they show of the window
+            (windowState: {"title": str, "isVisible": bool, "picture": str (jpg in base64, "" without picture)}, a new dict for each change)
+
+                return:
+                    bool (False if the value is not conform)
+        """
+        success = False
+
+        if self.check_window_state_conformity(windowState):
+            self._windowState = windowState
+            success = True
+
+        return success
+
+    def receive_window_action(self, action: str):
+        """
+            method used for give to the application what the home page asks for its window
+
+                return:
+                    bool (False if the action is unknown, or if the application does not share its window)
+        """
+        success = False
+
+        if self._windowMethod is not None and self.check_attribute_type_conformity(action, str) and action in WINDOW_ACTIONS:
+            success = QtTool.execute_method(self._windowMethod, action)
+
+        return success
+
     """link methods"""
     def create_listener(self):
         """
@@ -327,19 +381,30 @@ class WidgetServer(WidgetLink):
 
     def serve(self, connection, stopRequest: threading.Event):
         """
-            method used for give the widget to a home page and receive its changes, until one of the two programs ends
+            method used for give the widget and the window to a home page and receive its changes, until one of the two programs ends
 
                 return:
                     None (OSError or EOFError at the end of the home page)
         """
         sentDescription = {}
         sentState = None
+        sentWindowState = {}
 
         while stopRequest.is_set() == False:
             if connection.poll(WIDGET_REFRESH_INTERVAL):
-                self.receive_change(self.receive_message(connection))
+                message = self.receive_message(connection)
+                self.receive_change(message)
+                self.receive_window_action(message.get("window"))
 
-            state = self.get_state(self._widget)
+            # kept here: the application can change it during the sending
+            windowState = self._windowState
+
+            if windowState != sentWindowState:
+                self.send_message(connection, {"window": windowState})
+                sentWindowState = windowState
+
+            # an application can share its window without having a widget
+            state = self.get_state(self._widget) if self._widget is not None else None
 
             # created again only if an element changed: the wait costs nothing to a small computer
             if state != sentState:

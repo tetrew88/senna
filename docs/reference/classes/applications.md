@@ -2127,6 +2127,43 @@ method called when a visitor comes back from an application opened over this one
 
 Renvoie : None
 
+#### `share_window`
+
+```python
+share_window()
+```
+
+```text
+let the home page show this window with the other opened ones: see its picture, come back to it, close it
+(the link of the widget is used, it never leaves the computer. In the browser of a visitor, nothing is shared)
+```
+
+Renvoie : bool (False if the window is not shared)
+
+#### `update_window_state`
+
+```python
+update_window_state()
+```
+
+```text
+method called regularly: the home page knows the title of the window, and if it is opened
+```
+
+Renvoie : None
+
+#### `execute_window_action`
+
+```python
+execute_window_action(action: str)
+```
+
+```text
+method called when the user touches this window in the list of the home page (action: see WINDOW_ACTIONS)
+```
+
+Renvoie : None
+
 #### `check_stop`
 
 ```python
@@ -3189,6 +3226,30 @@ ask to give a value to an element of the application
 
 Renvoie : bool (False if the application is not connected)
 
+#### `get_window_state`
+
+```python
+get_window_state()
+```
+
+```text
+get what the application says of its window: {"title": str, "isVisible": bool, "picture": str (jpg in base64, "" without picture)}
+```
+
+Renvoie : dict ({} if the application is stopped, or if it does not share a window)
+
+#### `send_window_action`
+
+```python
+send_window_action(action: str)
+```
+
+```text
+ask to the application to show its window, to close it, or to give its picture (action: see WINDOW_ACTIONS)
+```
+
+Renvoie : bool (False if the application does not share a window, or if the action is unknown)
+
 #### `read_address`
 
 ```python
@@ -3277,6 +3338,43 @@ give a change of the user to the element of the application
 
 Renvoie : bool (False if the element is unknown or if the user can not touch it)
 
+#### `set_window_method`
+
+```python
+set_window_method(windowMethod)
+```
+
+```text
+choose the method which receives what the home page asks for the window: one of WINDOW_ACTIONS
+```
+
+Renvoie : bool (False if the value is not a method)
+
+#### `set_window_state`
+
+```python
+set_window_state(windowState: dict)
+```
+
+```text
+give to the home pages what they show of the window
+(windowState: {"title": str, "isVisible": bool, "picture": str (jpg in base64, "" without picture)}, a new dict for each change)
+```
+
+Renvoie : bool (False if the value is not conform)
+
+#### `receive_window_action`
+
+```python
+receive_window_action(action: str)
+```
+
+```text
+give to the application what the home page asks for its window
+```
+
+Renvoie : bool (False if the action is unknown, or if the application does not share its window)
+
 #### `create_listener`
 
 ```python
@@ -3320,7 +3418,7 @@ serve(connection, stopRequest: Event)
 ```
 
 ```text
-give the widget to a home page and receive its changes, until one of the two programs ends
+give the widget and the window to a home page and receive its changes, until one of the two programs ends
 ```
 
 Renvoie : None (OSError or EOFError at the end of the home page)

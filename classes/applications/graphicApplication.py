@@ -1,4 +1,5 @@
 """extra import"""
+import base64
 import os
 import threading
 import time
@@ -20,6 +21,13 @@ from globalValues import KEYBOARD_MODES
 from globalValues import SENNA_USER_FOLDER_NAME
 from globalValues import USER_CATEGORY_BASIC
 from globalValues import USER_CATEGORY_SUPER_USER
+from globalValues import WINDOW_ACTION_CLOSE
+from globalValues import WINDOW_ACTION_PICTURE
+from globalValues import WINDOW_ACTION_SHOW
+from globalValues import WINDOW_PICTURE_HEIGHT
+from globalValues import WINDOW_PICTURE_QUALITY
+from globalValues import WINDOW_PICTURE_WIDTH
+from globalValues import WINDOW_STATE_INTERVAL
 from classes.applications.application import *
 from classes.graphics.elements.containers.graphicWindow import GraphicWindow
 from classes.graphics.elements.graphicElement import GraphicElement
@@ -167,6 +175,9 @@ class GraphicApplication(Application):
 
                 window methods:
                     on_start: work of the application: it enables the mods, creates the window, and shows it until its closing or the request of senna (return: None (RuntimeError if there is no screen, or if Qt is not installed: senna writes it in the log of the application))
+                    share_window: method used for let the home page show this window with the other opened ones: see its picture, come back to it, close it (return: bool (False if the window is not shared))
+                    update_window_state: method called regularly: the home page knows the title of the window, and if it is opened (return: None)
+                    execute_window_action: method called when the user touches this window in the list of the home page (return: None)
                     check_stop: method called regularly during the life of the window: it closes it if senna asks to the application to stop (return: None)
                     close_window: method called when the user closes the window: the application stops (return: None)
                     end_window: method used for stop the timers, remove the window and disable the mods, at the end of the application (return: None)
@@ -226,6 +237,9 @@ class GraphicApplication(Application):
                     get_user_theme_path: method used for get the path of the theme chosen by the user for all the applications (return: str)
     """
 
+    # False: the home page does not show the window of this application with the other opened ones
+    windowIsShared = True
+
     # values which only exist in the current program, never saved
     _window = None
     _userIdentifier = None
@@ -234,6 +248,8 @@ class GraphicApplication(Application):
     _rightManager = None
     _modManager = None
     _webWindow = None
+    # last picture asked by the home page, never saved
+    _windowPicture = ""
 
     # keyboard of the screen, see set_keyboard_mode, never saved
     _keyboardMode = KEYBOARD_MODE_NEVER
@@ -509,6 +525,7 @@ class GraphicApplication(Application):
             self.create_content(self._window)
             self._window.set_close_method(self.close_window)
             self.repeat(self.check_stop, APPLICATION_STOP_CHECK_INTERVAL)
+            self.share_window()
 
             if self.is_stop_asked() == False:
                 if self._webWindow is None:
@@ -519,6 +536,64 @@ class GraphicApplication(Application):
                 QtTool.run_application()
         finally:
             self.end_window()
+
+    def share_window(self):
+        """
+            method used for let the home page show this window with the other opened ones: see its picture, come back to it, close it
+            (the link of the widget is used, it never leaves the computer. In the browser of a visitor, nothing is shared)
+
+                return:
+                    bool (False if the window is not shared)
+        """
+        success = False
+
+        if self.windowIsShared and self._webWindow is None:
+            if self._widgetServer is None:
+                # imported here, as for a widget: an application which shares nothing does not need it
+                from classes.applications.widgets.widgetServer import WidgetServer
+
+                self._widgetServer = WidgetServer(applicationDirectory=self.applicationDirectory, readOnly=False)
+                self._widgetServer.start()
+
+            # the thread of the link receives the action, the main thread does the work
+            self._widgetServer.set_window_method(lambda action: QtTool.call_in_window(self.execute_window_action, action))
+            self.update_window_state()
+            self.repeat(self.update_window_state, WINDOW_STATE_INTERVAL)
+            success = True
+
+        return success
+
+    def update_window_state(self):
+        """
+            method called regularly: the home page knows the title of the window, and if it is opened
+
+                return:
+                    None
+        """
+        if self._widgetServer is not None and self._window is not None:
+            isVisible = QtTool.is_widget_visible(self._window.get_widget())
+            # a hidden window does not keep its picture
+            picture = self._windowPicture if isVisible else ""
+            self._widgetServer.set_window_state({"title": self._window.windowTitle or self.applicationName, "isVisible": isVisible, "picture": picture})
+
+    def execute_window_action(self, action: str):
+        """
+            method called when the user touches this window in the list of the home page (action: see WINDOW_ACTIONS)
+
+                return:
+                    None
+        """
+        if self._window is not None:
+            if action == WINDOW_ACTION_SHOW:
+                QtTool.show_window_in_front(self._window.get_widget())
+            elif action == WINDOW_ACTION_CLOSE:
+                # as the button of the window: close_window is called
+                self._window.close()
+            elif action == WINDOW_ACTION_PICTURE:
+                picture = QtTool.create_window_picture(self._window.get_widget(), WINDOW_PICTURE_WIDTH, WINDOW_PICTURE_HEIGHT, WINDOW_PICTURE_QUALITY)
+                self._windowPicture = base64.b64encode(picture).decode(BYTES_ENCODING)
+
+            self.update_window_state()
 
     def check_stop(self):
         """

@@ -16,6 +16,7 @@ class Test_widgetServer_s(WidgetTests, unittest.TestCase):
                 bad messages
                 a program which never answers does not block the stop
                 key and permissions of the file
+                bad actions and bad states of the window
                 elements locked by the application
     """
 
@@ -87,3 +88,22 @@ class Test_widgetServer_s(WidgetTests, unittest.TestCase):
         server.set_widget(self.widget)
         assert server.receive_change({"path": ["locked"], "value": 50}) == False
         assert locked.sliderValue == 5
+
+    def test_bad_window(self):
+        actions = []
+        server = self.create_server()
+        # the application shares nothing
+        assert server.receive_window_action("show") == False
+        assert server.set_window_method("show") == False
+        assert server.set_window_method(actions.append) == True
+
+        for action in [None, 1, "", "delete", ["show"], {"show": 1}]:
+            assert server.receive_window_action(action) == False
+
+        for state in [None, {}, {"title": 1, "isVisible": True, "picture": ""}, {"title": "a", "isVisible": 1, "picture": ""}, {"title": "a", "isVisible": True, "picture": b"a"}]:
+            assert server.set_window_state(state) == False
+
+        assert (actions, server._windowState) == ([], {})
+        # an error of the application does not stop the link
+        assert server.set_window_method(lambda action: 1 / 0) == True
+        assert server.receive_window_action("show") == False

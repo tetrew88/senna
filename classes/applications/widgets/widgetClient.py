@@ -8,6 +8,7 @@ from globalValues import APPLICATION_WIDGET_FILE_NAME
 from globalValues import WIDGET_ADDRESS
 from globalValues import WIDGET_CHANGE_INTERVAL
 from globalValues import WIDGET_CONNECTION_INTERVAL
+from globalValues import WINDOW_ACTIONS
 from classes.tools.applicationTools.applicationTool import ApplicationTool
 from classes.tools.fileTools.jsonFileTool import JsonFileTool
 from classes.applications.widgets.widgetLink import *
@@ -108,6 +109,10 @@ class WidgetClient(WidgetLink):
                     get_description: method used for get the last description of the widget given by the application (return: dict ({} if the application is stopped, or if it has no widget))
                     send_change: method used for ask to give a value to an element of the application (return: bool (False if the application is not connected))
 
+                window methods:
+                    get_window_state: method used for get what the application says of its window (return: dict ({} if the application is stopped, or if it does not share a window))
+                    send_window_action: method used for ask to the application to show its window, to close it, or to give its picture (return: bool (False if the application does not share a window, or if the action is unknown))
+
                 link methods:
                     read_address: method used for read the address and the key written by the application (return: dict ({} if the application is stopped, or if it has no widget))
                     run: work of the client: it searches the application, then receives its widget (return: None)
@@ -116,6 +121,7 @@ class WidgetClient(WidgetLink):
 
     # last description of the widget, and changes to send, never saved
     _widgetDescription = {}
+    _windowState = {}
     _changes = None
 
     def __init__(self, applicationDirectory: str = "", id: int = 0, readOnly: bool = True, classType: str = "WidgetClient", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "WidgetClient", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
@@ -171,6 +177,32 @@ class WidgetClient(WidgetLink):
 
         return success
 
+    """window methods"""
+    def get_window_state(self):
+        """
+            method used for get what the application says of its window: {"title": str, "isVisible": bool, "picture": str (jpg in base64, "" without picture)}
+
+                return:
+                    dict ({} if the application is stopped, or if it does not share a window)
+        """
+        return self._windowState
+
+    def send_window_action(self, action: str):
+        """
+            method used for ask to the application to show its window, to close it, or to give its picture (action: see WINDOW_ACTIONS)
+
+                return:
+                    bool (False if the application does not share a window, or if the action is unknown)
+        """
+        success = False
+
+        if self._windowState != {} and action in WINDOW_ACTIONS:
+            # sent by the thread: the window of this program never waits the application
+            self._changes.put({"window": action})
+            success = True
+
+        return success
+
     """link methods"""
     def read_address(self):
         """
@@ -207,6 +239,7 @@ class WidgetClient(WidgetLink):
                     pass
 
                 self._widgetDescription = {}
+                self._windowState = {}
 
             stopRequest.wait(WIDGET_CONNECTION_INTERVAL)
 
@@ -221,10 +254,14 @@ class WidgetClient(WidgetLink):
 
         while stopRequest.is_set() == False:
             if connection.poll(WIDGET_CHANGE_INTERVAL):
-                description = self.receive_message(connection).get("description")
+                message = self.receive_message(connection)
+                description = message.get("description")
 
                 if self.check_attribute_type_conformity(description, dict):
                     self._widgetDescription = description
+
+                if self.check_window_state_conformity(message.get("window")):
+                    self._windowState = message["window"]
 
             while self._changes.empty() == False:
                 self.send_message(connection, self._changes.get())

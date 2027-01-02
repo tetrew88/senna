@@ -109,6 +109,30 @@ class Test_graphicApplication_u(GraphicApplicationTests, CommonClassTests_u, uni
         assert element.receive_change.called == False
         assert self.wait_for(lambda: element.receive_change.called) == True
 
+    def test_shared_window(self):
+        application = self.create_graphic_application(name="shared")
+        # nothing to share yet, or an application which does not want it
+        assert application.update_window_state() is None
+        assert application.execute_window_action(WINDOW_ACTION_SHOW) is None
+        application.windowIsShared = False
+        assert application.share_window() == False
+        application.windowIsShared = True
+        application._window = application.create_window()
+        application._window.open()
+        self.addCleanup(application.end_window)
+        self.addCleanup(application.stop_widget)
+        assert application.share_window() == True
+        state = application._widgetServer._windowState
+        assert (state["isVisible"], state["picture"]) == (True, "")
+        application.execute_window_action(WINDOW_ACTION_PICTURE)
+        assert application._widgetServer._windowState["picture"] != ""
+        application.execute_window_action("unknown")
+        application.execute_window_action(WINDOW_ACTION_CLOSE)
+        # a hidden window does not keep its picture
+        assert (application._widgetServer._windowState["isVisible"], application._widgetServer._windowState["picture"]) == (False, "")
+        application.execute_window_action(WINDOW_ACTION_SHOW)
+        assert application._widgetServer._windowState["isVisible"] == True
+
     def test_get_user_theme_path(self):
         path = self.userThemeMethod(self.instance)
         assert os.path.basename(path) == GRAPHIC_THEME_FILE_NAME
