@@ -35,7 +35,7 @@ CORE_BUSES_CLASSES = {
     DEVICE_BUS: ["HomeAutomationDeviceEvent", "HomeAutomationDeviceValueEvent", "ProtocolEvent", "ProtocolDeviceEvent"],
     DOMICILE_BUS: ["DomicileEvent", "PlaceEvent"],
     SCENARIO_BUS: ["ScenarioEvent", "ProgrammedTaskEvent"],
-    APPLICATION_BUS: ["ApplicationEvent", "InterfaceEvent", "ModEvent"],
+    APPLICATION_BUS: ["ApplicationEvent", "InterfaceEvent", "ModEvent", "GraphicThemeEvent"],
     SYSTEM_BUS: ["SystemEvent", "SystemComponentEvent", "SystemMonitorEvent", "ProcessEvent"],
     NETWORK_BUS: ["NetworkServerEvent", "NetworkClientEvent", "ServerClientEvent", "MessageEvent", "HostEvent", "HostPairingEvent"],
     NOTIFICATION_BUS: ["NotificationEvent"]

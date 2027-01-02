@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`GraphicElement`](#graphicelement) · [`GraphicTheme`](#graphictheme) · [`GraphicContainer`](#graphiccontainer) · [`GraphicDisplay`](#graphicdisplay) · [`GraphicInput`](#graphicinput) · [`GraphicPart`](#graphicpart) · [`QtTool`](#qttool) · [`TouchTool`](#touchtool) · [`ArcPart`](#arcpart) · [`BackgroundPart`](#backgroundpart) · [`Banner`](#banner) · [`Button`](#button) · [`Card`](#card) · [`ChoiceInput`](#choiceinput) · [`CirclePart`](#circlepart) · [`ColorPicker`](#colorpicker) · [`ColorWheelPart`](#colorwheelpart) · [`Curve`](#curve) · [`CurvePart`](#curvepart) · [`Gauge`](#gauge) · [`GraphicWindow`](#graphicwindow) · [`HomeAutomationDeviceValueEditor`](#homeautomationdevicevalueeditor) · [`Label`](#label) · [`LockScreen`](#lockscreen) · [`SideBar`](#sidebar) · [`SideBarHandle`](#sidebarhandle) · [`Slider`](#slider) · [`StatusLight`](#statuslight) · [`TextInput`](#textinput) · [`TextPart`](#textpart) · [`AlertBanner`](#alertbanner) · [`ApplicationWidget`](#applicationwidget) · [`BarGauge`](#bargauge) · [`BorderPart`](#borderpart) · [`ColorLinePart`](#colorlinepart) · [`ElementGrid`](#elementgrid) · [`IconButton`](#iconbutton) · [`IconPart`](#iconpart) · [`LightPart`](#lightpart) · [`MultipleChoiceInput`](#multiplechoiceinput) · [`NumberInput`](#numberinput) · [`PagedWindow`](#pagedwindow) · [`PasswordInput`](#passwordinput) · [`RoundGauge`](#roundgauge) · [`ShadowPart`](#shadowpart) · [`SwitchButton`](#switchbutton) · [`TaskBar`](#taskbar) · [`HomeAutomationDeviceEditor`](#homeautomationdeviceeditor) · [`MeasureHistoryCard`](#measurehistorycard) · [`ScenarioActionsEditor`](#scenarioactionseditor) · [`TaskBarButton`](#taskbarbutton) · [`TaskBarWindow`](#taskbarwindow)
+Classes de cette page : [`GraphicElement`](#graphicelement) · [`GraphicTheme`](#graphictheme) · [`GraphicContainer`](#graphiccontainer) · [`GraphicDisplay`](#graphicdisplay) · [`GraphicInput`](#graphicinput) · [`GraphicPart`](#graphicpart) · [`GraphicThemeManager`](#graphicthememanager) · [`GraphicThemeTool`](#graphicthemetool) · [`PictureTool`](#picturetool) · [`QtTool`](#qttool) · [`TouchTool`](#touchtool) · [`ArcPart`](#arcpart) · [`BackgroundPart`](#backgroundpart) · [`Banner`](#banner) · [`Button`](#button) · [`Card`](#card) · [`ChoiceInput`](#choiceinput) · [`CirclePart`](#circlepart) · [`ColorPicker`](#colorpicker) · [`ColorWheelPart`](#colorwheelpart) · [`Curve`](#curve) · [`CurvePart`](#curvepart) · [`Gauge`](#gauge) · [`GraphicWindow`](#graphicwindow) · [`HomeAutomationDeviceValueEditor`](#homeautomationdevicevalueeditor) · [`Label`](#label) · [`LockScreen`](#lockscreen) · [`SideBar`](#sidebar) · [`SideBarHandle`](#sidebarhandle) · [`Slider`](#slider) · [`StatusLight`](#statuslight) · [`TextInput`](#textinput) · [`TextPart`](#textpart) · [`AlertBanner`](#alertbanner) · [`ApplicationWidget`](#applicationwidget) · [`BarGauge`](#bargauge) · [`BorderPart`](#borderpart) · [`ColorLinePart`](#colorlinepart) · [`ElementGrid`](#elementgrid) · [`IconButton`](#iconbutton) · [`IconPart`](#iconpart) · [`LightPart`](#lightpart) · [`MultipleChoiceInput`](#multiplechoiceinput) · [`NumberInput`](#numberinput) · [`PagedWindow`](#pagedwindow) · [`PasswordInput`](#passwordinput) · [`RoundGauge`](#roundgauge) · [`ShadowPart`](#shadowpart) · [`SwitchButton`](#switchbutton) · [`TaskBar`](#taskbar) · [`HomeAutomationDeviceEditor`](#homeautomationdeviceeditor) · [`MeasureHistoryCard`](#measurehistorycard) · [`ScenarioActionsEditor`](#scenarioactionseditor) · [`TaskBarButton`](#taskbarbutton) · [`TaskBarWindow`](#taskbarwindow)
 
 ## GraphicElement
 
@@ -531,6 +531,7 @@ class which describes the appearance of the windows of senna: colors, fonts, siz
 | `themeFonts` | oui | fonts of the theme, by order of preference (dict ({name: list of str})) |
 | `themeSizes` | oui | sizes of the theme, in pixels (dict ({name: number})) |
 | `themeOptions` | oui | decorations of the theme (dict ({name: bool})) |
+| `themeAccent` | non | main color of the theme, the color "accent" of themeColors (str) |
 
 **Méthodes ajoutées par cette classe**
 
@@ -1137,6 +1138,480 @@ get a color which can be drawn, from its name in the theme
 Renvoie : str (#rrggbb)
 
 **Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
+
+## GraphicThemeManager
+
+Fichier : [`classes/graphics/graphicThemeManager.py`](../../../classes/graphics/graphicThemeManager.py) · Hérite de : `ElementManager`
+
+```text
+class which gives the themes that the user can choose: the ones of senna, of the mods, and its own ones:
+
+    three kinds of themes:
+        the ones of senna: GRAPHIC_THEMES in globalValues
+        the ones of a mod: register_theme, they disappear with the mod
+        the ones of the user: one json file by theme in its folder. A file with the name of a theme of senna takes its place
+
+    example:
+        manager = GraphicThemeManager.create_computer_manager("/home/senna/.senna/graphicThemes")
+        manager.get_themes_names()                                                              # ["cards", "light", "ocean"...]
+        manager.add_theme(GraphicThemeTool.create_theme("my theme", "#102030", "#ff8a3d"))      # writes "my theme.json"
+        manager.apply_theme("my theme", "/home/senna/.senna/graphicTheme.json")                 # all the applications take it at their next start
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `create_computer_manager` *(statique)*
+
+```python
+create_computer_manager(themesDirectory: str)
+```
+
+```text
+method used by the interfaces for share the themes kept in a folder of this computer
+```
+
+Renvoie : GraphicThemeManager
+
+#### `get_basic_themes`
+
+```python
+get_basic_themes()
+```
+
+```text
+get the themes of senna: a mod can write it again in its daughter
+```
+
+Renvoie : dict ({name: GraphicTheme})
+
+#### `get_user_themes`
+
+```python
+get_user_themes()
+```
+
+```text
+get the themes of the folder of the user: a damaged one is ignored
+```
+
+Renvoie : dict ({name: GraphicTheme}, {} if they can not be read)
+
+#### `get_themes`
+
+```python
+get_themes()
+```
+
+```text
+get all the themes that the user can choose: the ones of senna, then of the mods, then of the user
+```
+
+Renvoie : list(GraphicTheme)
+
+#### `get_themes_names`
+
+```python
+get_themes_names()
+```
+
+```text
+get the names of the themes, in the same order as get_themes
+```
+
+Renvoie : list(str)
+
+#### `get_theme`
+
+```python
+get_theme(themeName: str)
+```
+
+```text
+get a theme
+```
+
+Renvoie : GraphicTheme (None if it is unknown)
+
+#### `is_user_theme`
+
+```python
+is_user_theme(themeName: str)
+```
+
+```text
+know if a theme is in the folder of the user: only these ones can be removed
+```
+
+Renvoie : bool
+
+#### `register_theme`
+
+```python
+register_theme(theme: GraphicTheme)
+```
+
+```text
+method used by a mod for add a theme, kept until the end of the program: nothing is written in the folder of the user
+```
+
+Renvoie : bool (False if the class is locked, if the theme is not conform or if its name is already used)
+
+#### `unregister_theme`
+
+```python
+unregister_theme(themeName: str)
+```
+
+```text
+method used by a mod for remove the theme that it added
+```
+
+Renvoie : bool (False if the class is locked or if no mod added it)
+
+#### `get_refusal_reason`
+
+```python
+get_refusal_reason(theme: GraphicTheme)
+```
+
+```text
+know why a theme can not be added
+```
+
+Renvoie : str ("" if it can be added)
+
+#### `add_theme`
+
+```python
+add_theme(theme: GraphicTheme)
+```
+
+```text
+add a theme in the folder of the user
+```
+
+Renvoie : bool (False if the class is locked, if the theme is not conform, if its name is already used or if it can not be saved)
+
+#### `save_theme`
+
+```python
+save_theme(theme: GraphicTheme)
+```
+
+```text
+method used by add_theme for write the file of a theme: only the values which are different from the basic theme
+```
+
+Renvoie : bool
+
+#### `remove_theme`
+
+```python
+remove_theme(themeName: str)
+```
+
+```text
+remove a theme of the user: its file is erased
+```
+
+Renvoie : bool (False if the class is locked, if it is unknown, or if it is a theme of senna or of a mod)
+
+#### `apply_theme`
+
+```python
+apply_theme(themeName: str, filePath: str)
+```
+
+```text
+write a theme in the file read by the graphic applications, see get_user_theme_path of GraphicApplication
+```
+
+Renvoie : bool (False if the class is locked, if the theme is unknown or if the file can not be written)
+
+#### `emit_theme_event`
+
+```python
+emit_theme_event(operation: str, theme: GraphicTheme = None, subEvent: str = '')
+```
+
+```text
+create an event about a theme and emit it: it is written in the log and given to on_event
+(theme: None if it is unknown)
+```
+
+Renvoie : bool (False if on\_event failed)
+
+**Méthodes de ses mères réécrites par cette classe** : `get_event_classes`, `get_event_text`
+
+## GraphicThemeTool
+
+Fichier : [`classes/tools/graphicThemeTools/graphicThemeTool.py`](../../../classes/tools/graphicThemeTools/graphicThemeTool.py) · Hérite de : `Tool`
+
+```text
+class contained all basic information/functinality of a graphic theme tool:
+
+    (it calculates colors and creates themes: it keeps nothing and writes nothing, see GraphicThemeManager)
+
+    example:
+        GraphicThemeTool.mix_colors("#000000", "#ffffff", 50)                         # "#808080"
+        theme = GraphicThemeTool.create_theme("my theme", "#102030", "#ff8a3d")       # all the colors come from these two ones
+        GraphicThemeTool.get_unreadable_colors(theme)                                 # [] : all the texts can be read
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_color_values` *(statique)*
+
+```python
+get_color_values(color: str)
+```
+
+```text
+get the red, the green and the blue of a color
+```
+
+Renvoie : tuple (three int from 0 to 255, None if the color is not conform)
+
+#### `get_color_text` *(statique)*
+
+```python
+get_color_text(red, green, blue)
+```
+
+```text
+get the text of a color from its red, its green and its blue (from 0 to 255, a value too small or too big is corrected)
+```
+
+Renvoie : str (#rrggbb, "" if a value is not a number)
+
+#### `mix_colors` *(statique)*
+
+```python
+mix_colors(firstColor: str, secondColor: str, percentage=50)
+```
+
+```text
+mix two colors
+(percentage: part of the second color, from 0 to 100)
+```
+
+Renvoie : str (#rrggbb, "" if a value is not conform)
+
+#### `change_brightness` *(statique)*
+
+```python
+change_brightness(color: str, percentage)
+```
+
+```text
+get the same color, darker (example: for the night)
+(percentage: part of the light kept, from 0 to 100)
+```
+
+Renvoie : str (#rrggbb, "" if a value is not conform)
+
+#### `get_luminance` *(statique)*
+
+```python
+get_luminance(color: str)
+```
+
+```text
+get the light of a color, as the eye sees it: green looks lighter than blue
+(formula of the WCAG, the rules used for readable web sites)
+```
+
+Renvoie : float (from 0 for black to 1 for white, None if the color is not conform)
+
+#### `get_contrast` *(statique)*
+
+```python
+get_contrast(firstColor: str, secondColor: str)
+```
+
+```text
+know if a color can be read on another one (see GRAPHIC_TEXT_CONTRAST)
+```
+
+Renvoie : float (from 1 for the same color to 21 for black and white, None if a color is not conform)
+
+#### `is_light_color` *(statique)*
+
+```python
+is_light_color(color: str)
+```
+
+```text
+know if a color is light: a dark text is then easier to read on it than a white one
+```
+
+Renvoie : bool (False if the color is not conform)
+
+#### `get_readable_color` *(statique)*
+
+```python
+get_readable_color(backgroundColor: str)
+```
+
+```text
+get the color of a text written on another color: dark on a light color, white on a dark color
+```
+
+Renvoie : str
+
+#### `create_colors` *(statique)*
+
+```python
+create_colors(backgroundColor: str, accentColor: str)
+```
+
+```text
+create the colors of a theme from two colors: the cards and the lines are between the background and the text
+```
+
+Renvoie : dict ({name: color}, {} if a color is not conform. The colors good, warning and error are not in it: they do not change)
+
+#### `create_theme` *(statique)*
+
+```python
+create_theme(name: str, backgroundColor: str, accentColor: str)
+```
+
+```text
+create a theme from two colors: all the other ones are calculated, the texts stay readable
+```
+
+Renvoie : GraphicTheme (None if a value is not conform)
+
+#### `create_night_theme` *(statique)*
+
+```python
+create_night_theme(theme: GraphicTheme, brightness=55)
+```
+
+```text
+create a copy of a theme for the night: black background, and darker colors
+(a light theme becomes dark: its names do not change)
+```
+
+Renvoie : GraphicTheme (None if a value is not conform)
+
+#### `get_unreadable_colors` *(statique)*
+
+```python
+get_unreadable_colors(theme: GraphicTheme)
+```
+
+```text
+know if the texts of a theme can be read, before its use (see GRAPHIC_READABLE_COLORS)
+```
+
+Renvoie : list (names of the colors of the texts, and of the colors behind them: \[("text", "card")\], \[\] if everything can be read, None if it is not a theme)
+
+#### `get_theme_changes` *(statique)*
+
+```python
+get_theme_changes(theme: GraphicTheme)
+```
+
+```text
+get only the values of a theme which are different from the basic theme: the file of the user stays short, and a mod can still change the other ones
+```
+
+Renvoie : dict ({} if it is not a conform theme)
+
+#### `build_theme` *(statique)*
+
+```python
+build_theme(values: dict)
+```
+
+```text
+create a theme from the content of a json file: the values which are not in it are the basic ones, the other keys are ignored
+```
+
+Renvoie : GraphicTheme (None if a value is not conform)
+
+## PictureTool
+
+Fichier : [`classes/tools/qtTools/pictureTool.py`](../../../classes/tools/qtTools/pictureTool.py) · Hérite de : `Tool`
+
+```text
+class contained all basic information/functinality of a picture tool:
+
+    (it searches and reads the photos and the wallpapers: for draw them, see draw_picture of the QtTool)
+
+    a large photo takes time: read_picture can be used in a thread, then create_screen_picture must be called by the thread of the window
+
+    example:
+        names = PictureTool.find_pictures("/home/senna/photos")                          # ["cat.jpg", "holidays.png"]
+        image = PictureTool.read_picture("/home/senna/photos/cat.jpg", 1280, 800)        # its borders are cut, it fills the screen
+        picture = PictureTool.create_screen_picture(image)
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `find_pictures` *(statique)*
+
+```python
+find_pictures(folderPath: str, maximum: int = 300)
+```
+
+```text
+get the names of the pictures of a folder, in alphabetical order (the folders in it are not read)
+```
+
+Renvoie : list(str) (\[\] if the folder can not be read)
+
+#### `get_picture_path` *(statique)*
+
+```python
+get_picture_path(folderPath: str, name: str)
+```
+
+```text
+get the path of a picture chosen by a user: it can not leave the folder
+```
+
+Renvoie : str ("" if the name is not conform)
+
+#### `read_picture` *(statique)*
+
+```python
+read_picture(filePath: str, width: int, height: int)
+```
+
+```text
+read a picture which fills an area: it keeps its proportions, its borders are cut if needed
+(it can be used in a thread. A large photo is directly read in its small size: much faster)
+```
+
+Renvoie : QImage (None if it is not a picture, or if Qt is not installed)
+
+#### `create_screen_picture` *(statique)*
+
+```python
+create_screen_picture(image, pixelRatio=1)
+```
+
+```text
+prepare a picture read by read_picture for draw it quickly, in the thread of the window
+(pixelRatio: number of real pixels for a pixel of the window, see get_pixel_ratio of the QtTool)
+```
+
+Renvoie : QPixmap (None if it is not a picture, or if it is not the thread of the window)
+
+#### `get_average_color` *(statique)*
+
+```python
+get_average_color(image)
+```
+
+```text
+get the average color of a picture, for example for know if a text written on it must be dark or white
+```
+
+Renvoie : str (#rrggbb, "" if it is not a picture)
 
 ## QtTool
 

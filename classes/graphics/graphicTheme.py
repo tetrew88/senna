@@ -102,6 +102,7 @@ class GraphicTheme(MainClass):
                     themeFonts: fonts of the theme, by order of preference (dict ({name: list of str}))
                     themeSizes: sizes of the theme, in pixels (dict ({name: number}))
                     themeOptions: decorations of the theme (dict ({name: bool}))
+                    themeAccent: main color of the theme, the color "accent" of themeColors (str) (readonly)
 
                 extra:
                     description: description of the element (str)
@@ -404,6 +405,14 @@ class GraphicTheme(MainClass):
                 raise TypeError("themeOptions must be a dict of bool")
         else:
             raise PermissionError("readOnly class")
+
+    @property
+    def themeAccent(self):
+        return self.get_color("accent")
+
+    @themeAccent.setter
+    def themeAccent(self, value):
+        raise PermissionError("themeAccent is a readonly property")
 
     ###methods###
     """check methods"""
