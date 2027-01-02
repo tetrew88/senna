@@ -8,6 +8,7 @@ import secrets
 import unicodedata
 
 """core imports"""
+from globalValues import MAX_PERSON_NAME_LENGTH
 from globalValues import MAX_USER_ADDRESS_LENGTH
 from globalValues import MAX_USER_NAME_LENGTH
 from globalValues import MAX_USER_TOKEN_LENGTH
@@ -17,6 +18,7 @@ from globalValues import PAM_SERVICES
 from globalValues import PAM_SERVICES_FOLDER
 from globalValues import PAM_SUCCESS_CODE
 from globalValues import PAM_WRONG_PASSWORD_CODE
+from globalValues import UNKNOWN_AGE
 from globalValues import USER_SESSION_TOKEN_SIZE
 from globalValues import WINDOWS_LOGON_NETWORK
 from globalValues import WINDOWS_LOGON_PROVIDER
@@ -139,6 +141,8 @@ class UserTool(Tool):
                     check_user_name_conformity: method used for check if a text can be the name of an account (an empty name is allowed: it is not chosen yet) (return: bool)
                     check_token_conformity: method used for check if a text can be a token (an empty token is allowed: it is not known) (return: bool)
                     check_user_address_conformity: method used for check if a text can be the address of a user (return: bool)
+                    check_person_uuid_conformity: method used for check if a text can be the uuid of the person of an account (return: bool)
+                    check_age_conformity: method used for check if a value can be the age of a user (return: bool)
                     get_user_name_key: method used for compare two names: "Tetrew" and "tetrew" are the same account (return: str ("" if the name is not conform))
                     create_session_token: method used for create a new token (return: str)
                     get_token_fingerprint: method used for get the fingerprint of a token (return: str ("" if the token is empty or not conform))
@@ -215,6 +219,27 @@ class UserTool(Tool):
                     bool
         """
         return UserTool.check_attribute_type_conformity(address, str) and len(address) <= MAX_USER_ADDRESS_LENGTH
+
+    @staticmethod
+    def check_person_uuid_conformity(personUuid: str):
+        """
+            method used for check if a text can be the uuid of the person of an account, "" without person
+
+                return:
+                    bool
+        """
+        return UserTool.check_attribute_type_conformity(personUuid, str) and len(personUuid) <= MAX_PERSON_NAME_LENGTH and (personUuid == "" or personUuid.isprintable())
+
+    @staticmethod
+    def check_age_conformity(age: int):
+        """
+            method used for check if a value can be the age of a user, -1 if it is not known
+            (python accepts True as the number 1: it is refused here)
+
+                return:
+                    bool
+        """
+        return UserTool.check_attribute_type_conformity(age, int) and UserTool.check_attribute_type_conformity(age, bool) == False and age >= UNKNOWN_AGE
 
     """name methods"""
     @staticmethod

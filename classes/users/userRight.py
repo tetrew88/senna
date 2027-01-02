@@ -2,6 +2,7 @@
 from globalValues import MAX_CHANGED_USER_RIGHTS
 from globalValues import MAX_USER_RIGHT_NAME_LENGTH
 from globalValues import MAX_USER_RIGHT_TEXT_LENGTH
+from globalValues import MAX_USER_RIGHT_MINIMUM_AGE
 from globalValues import USER_CATEGORY_ADMIN
 from classes.mainClass import *
 
@@ -17,7 +18,10 @@ class UserRight(MainClass):
                 1. an administrator has all the rights
                 2. nobody else has a right reserved to the administrators (userRightIsForAdmin)
                 3. the administrator can refuse or allow a right to one person: userRefusedRights and userAllowedRights of its account
-                4. else, the categories of userRightCategories have the right, with their daughters
+                4. else, the categories of userRightCategories have the right, with their daughters, if the person has the minimum age
+
+            userRightMinimumAge is checked by UserRightManager, which also knows the ages chosen by the administrator: see set_right_minimum_age
+                a person whose age is not known does not have a right with a minimum age, except if the administrator allows it to this person
 
             the rights of the core are in USER_RIGHTS of globalValues, UserRightManager knows them all and checks them
 
@@ -53,6 +57,7 @@ class UserRight(MainClass):
                 userRightText: str
                 userRightCategories: list
                 userRightIsForAdmin: bool
+                userRightMinimumAge: int
 
             properties:
                 readOnly: allow to know if the class is locked, a locked class can not be modified (bool)
@@ -87,6 +92,7 @@ class UserRight(MainClass):
                     userRightText: short text shown to the administrator, the name is shown if it is empty (str)
                     userRightCategories: categories of users which have the right by default, with their daughters (list(str))
                     userRightIsForAdmin: allow to know if the right is reserved to the administrators: it can not be given to one person (bool)
+                    userRightMinimumAge: age needed for have the right, 0 for everybody: an administrator can choose another one (int)
 
                 extra:
                     description: description of the element (str)
@@ -107,6 +113,7 @@ class UserRight(MainClass):
                     check_name_conformity: method used for check if a value can be the name of a right (return: bool)
                     check_text_conformity: method used for check if a value can be the text of a right (return: bool)
                     check_names_conformity: method used for check if a value can be a list of names of rights or of categories (return: bool)
+                    check_age_conformity: method used for check if a value can be a minimum age (return: bool)
                     __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: UserRight)
                     __init_from_json__: method used for initialize the class from json value, written in MainClass (return: UserRight)
                     __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: UserRight)
@@ -116,6 +123,7 @@ class UserRight(MainClass):
                     check_userRightText_conformity: method used for check the conformity of the userRightText attribute (return: bool)
                     check_userRightCategories_conformity: method used for check the conformity of the userRightCategories attribute (return: bool)
                     check_userRightIsForAdmin_conformity: method used for check the conformity of the userRightIsForAdmin attribute (return: bool)
+                    check_userRightMinimumAge_conformity: method used for check the conformity of the userRightMinimumAge attribute (return: bool)
                     check_attributes_conformity: method used for check the conformity of all attributes of the class (return: bool)
 
                 right methods:
@@ -134,7 +142,7 @@ class UserRight(MainClass):
                     __str__: method used for get the text of the class (return: str (NOT_CONFORM_TEXT if the class is not conform))
     """
 
-    def __init__(self, userRightName: str = "", userRightText: str = "", userRightCategories: list = None, userRightIsForAdmin: bool = False, id: int = 0, readOnly: bool = True, classType: str = "UserRight", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "UserRight", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
+    def __init__(self, userRightName: str = "", userRightText: str = "", userRightCategories: list = None, userRightIsForAdmin: bool = False, userRightMinimumAge: int = 0, id: int = 0, readOnly: bool = True, classType: str = "UserRight", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "UserRight", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             MainClass.__init__(self,
                                id=id,
@@ -163,10 +171,14 @@ class UserRight(MainClass):
                 if self.check_text_conformity(userRightText):
                     if self.check_names_conformity(userRightCategories):
                         if self.check_attribute_type_conformity(userRightIsForAdmin, bool):
-                            self._userRightName = userRightName
-                            self._userRightText = userRightText
-                            self._userRightCategories = userRightCategories.copy()
-                            self._userRightIsForAdmin = userRightIsForAdmin
+                            if self.check_age_conformity(userRightMinimumAge):
+                                self._userRightName = userRightName
+                                self._userRightText = userRightText
+                                self._userRightCategories = userRightCategories.copy()
+                                self._userRightIsForAdmin = userRightIsForAdmin
+                                self._userRightMinimumAge = userRightMinimumAge
+                            else:
+                                raise TypeError("userRightMinimumAge must be a number of years")
                         else:
                             raise TypeError("userRightIsForAdmin must be bool")
                     else:
@@ -217,6 +229,17 @@ class UserRight(MainClass):
                 namesAreConform = True
 
         return namesAreConform
+
+    @staticmethod
+    def check_age_conformity(age):
+        """
+            method used for check if a value can be a minimum age: 0 for everybody
+            (python accepts True as the number 1: it is refused here)
+
+                return:
+                    bool
+        """
+        return MainClass.check_attribute_type_conformity(age, int) and MainClass.check_attribute_type_conformity(age, bool) == False and 0 <= age <= MAX_USER_RIGHT_MINIMUM_AGE
 
     ###Properties###
     @property
@@ -280,6 +303,21 @@ class UserRight(MainClass):
         else:
             raise PermissionError("readOnly class")
 
+    @property
+    def userRightMinimumAge(self):
+        return self._userRightMinimumAge
+
+    @userRightMinimumAge.setter
+    def userRightMinimumAge(self, value):
+        if self.readOnly == False:
+            if self.check_age_conformity(value):
+                self._userRightMinimumAge = value
+                self.update_update_informations()
+            else:
+                raise TypeError("userRightMinimumAge must be a number of years")
+        else:
+            raise PermissionError("readOnly class")
+
     ###methods###
     """check methods"""
     def check_userRightName_conformity(self):
@@ -338,6 +376,20 @@ class UserRight(MainClass):
 
         return userRightIsForAdminIsConform
 
+    def check_userRightMinimumAge_conformity(self):
+        """
+            method used for check the userRightMinimumAge attribute conformity
+
+                return:
+                    bool
+        """
+        userRightMinimumAgeIsConform = False
+
+        if self.check_age_conformity(self._userRightMinimumAge):
+            userRightMinimumAgeIsConform = True
+
+        return userRightMinimumAgeIsConform
+
     def check_attributes_conformity(self):
         """
             method used for check the conformity of all attributes of the class
@@ -351,7 +403,8 @@ class UserRight(MainClass):
             if (self.check_userRightName_conformity()
                     and self.check_userRightText_conformity()
                     and self.check_userRightCategories_conformity()
-                    and self.check_userRightIsForAdmin_conformity()):
+                    and self.check_userRightIsForAdmin_conformity()
+                    and self.check_userRightMinimumAge_conformity()):
                 attributesAreConform = True
 
         return attributesAreConform
@@ -430,6 +483,10 @@ class UserRight(MainClass):
                         self.userRightIsForAdmin = updateData[key]
                         success = True
 
+                    elif key == "userRightMinimumAge":
+                        self.userRightMinimumAge = updateData[key]
+                        success = True
+
                     else:
                         pass
 
@@ -458,7 +515,8 @@ class UserRight(MainClass):
                     'userRightName': self.userRightName,
                     'userRightText': self.userRightText,
                     'userRightCategories': self.userRightCategories,
-                    'userRightIsForAdmin': self.userRightIsForAdmin
+                    'userRightIsForAdmin': self.userRightIsForAdmin,
+                    'userRightMinimumAge': self.userRightMinimumAge
                 }
 
                 # add the attributes of the mother
@@ -485,6 +543,7 @@ class UserRight(MainClass):
                     self.userRightText = data['userRightText']
                     self.userRightCategories = data['userRightCategories']
                     self.userRightIsForAdmin = data['userRightIsForAdmin']
+                    self.userRightMinimumAge = data['userRightMinimumAge']
 
                     if MainClass.from_dict(self, data):
                         success = True
@@ -510,6 +569,7 @@ class UserRight(MainClass):
                 userRightName: {self.userRightName}\n\
                 userRightText: {self.userRightText}\n\
                 userRightCategories: {self.userRightCategories}\n\
-                userRightIsForAdmin: {self.userRightIsForAdmin}\n")
+                userRightIsForAdmin: {self.userRightIsForAdmin}\n\
+                userRightMinimumAge: {self.userRightMinimumAge}\n")
         else:
             return NOT_CONFORM_TEXT

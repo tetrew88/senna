@@ -20,6 +20,7 @@ from classes.applications.application import *
 from classes.graphics.elements.containers.graphicWindow import GraphicWindow
 from classes.graphics.elements.graphicElement import GraphicElement
 from classes.mods.modManager import ModManager
+from classes.persons.personPreference import PersonPreference
 from classes.tools.fileTools.fileTool import FileTool
 from classes.tools.qtTools.qtTool import QtTool
 from classes.tools.userTools.userTool import UserTool
@@ -176,6 +177,13 @@ class GraphicApplication(Application):
                     get_right_user: method used for get the person whose rights are checked (return: UserSession (None: nobody has to login here, everything is allowed. False: nobody is connected))
                     is_allowed: method used for know if the connected user has a right, without event: for choose what is shown (return: bool)
                     check_right: method used when the connected user does something which needs a right: a refusal gives an event (return: bool)
+
+                persons methods:
+                    is_old_enough: method used for know if the connected user has at least an age (return: bool (False if its age is not known. True if nobody has to login here, as for the rights))
+                    get_person_information: method used for read an information or a preference of the connected person (return: value (None if it is not known, or if the administrator has not allowed it))
+                    set_person_preference: method used for write a preference of the connected person, only one added with add_person_preference (return: bool)
+                    ask_person_access: method used at the start for ask all the informations useful for the application: the administrator chooses (return: bool)
+                    add_person_preference: method used at the start for add a preference: each person fills it with the others, the application can always read it (return: bool)
 
                 lock methods:
                     set_lock_delay: method used for lock the screen when nobody touches the window: it is blurred, and the user writes its password again (return: bool (False if the value is not conform))
@@ -664,6 +672,70 @@ class GraphicApplication(Application):
         rightUser = self.get_right_user()
 
         return rightUser is None or self.get_right_manager().check_right(rightUser, rightName)
+
+    """persons methods"""
+    def is_old_enough(self, minimumAge: int):
+        """
+            method used for know if the connected user has at least an age
+
+                example:
+                    if self.is_old_enough(12):
+                        self.play(film)
+
+                return:
+                    bool (False if its age is not known. True if nobody has to login here, as for the rights)
+        """
+        rightUser = self.get_right_user()
+
+        return rightUser is None or (rightUser is not False and rightUser.is_old_enough(minimumAge))
+
+    def get_person_information(self, informationName: str):
+        """
+            method used for read an information or a preference of the connected person
+            (the first time, it is asked to the administrator: see the page "Accès des applis" of the interface)
+
+                example:
+                    self.get_person_information("filmLanguage")
+
+                return:
+                    value (None if it is not known, or if the administrator has not allowed it)
+        """
+        value = None
+
+        if self.get_user_identifier() is not None and self.is_screen_locked() == False:
+            value = self.get_user_identifier().get_person_information(self._userSessionToken, informationName, self.applicationName)
+
+        return value
+
+    def set_person_preference(self, preferenceName: str, value):
+        """
+            method used for write a preference of the connected person, only one added with add_person_preference
+
+                return:
+                    bool
+        """
+        return self.get_user_identifier() is not None and self.is_screen_locked() == False and self.get_user_identifier().set_person_preference(self._userSessionToken, preferenceName, value, self.applicationName)
+
+    def ask_person_access(self, informationsNames: list):
+        """
+            method used at the start for ask all the informations useful for the application: the administrator chooses
+
+                return:
+                    bool
+        """
+        return self.get_user_identifier() is not None and self.get_user_identifier().ask_person_access(informationsNames, self.applicationName)
+
+    def add_person_preference(self, preference: PersonPreference):
+        """
+            method used at the start for add a preference: each person fills it with the others, the application can always read it
+
+                example:
+                    self.add_person_preference(PersonPreference(personPreferenceName="meteo.city", personPreferenceText="Ville", personPreferenceGroup="Météo"))
+
+                return:
+                    bool
+        """
+        return self.get_user_identifier() is not None and self.get_user_identifier().add_person_preference(preference, self.applicationName)
 
     """lock methods"""
     def set_lock_delay(self, delay):

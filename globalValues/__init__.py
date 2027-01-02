@@ -24,6 +24,7 @@ from globalValues.homeAutomationValues import *
 from globalValues.deviceEditorValues import *
 from globalValues.scenarioValues import *
 from globalValues.notificationValues import *
+from globalValues.personValues import *
 from globalValues.shortcutValues import *
 from globalValues.scenarioEditorValues import *
 from globalValues.measureHistoryValues import *

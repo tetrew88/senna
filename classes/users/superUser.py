@@ -37,6 +37,7 @@ class SuperUser(User):
                 userPasswordHash: str
                 userAllowedRights: list
                 userRefusedRights: list
+                userPersonUuid: str
 
             properties:
                 readOnly: allow to know if the class is locked, a locked class can not be modified (bool)
@@ -73,6 +74,8 @@ class SuperUser(User):
                     userCategories: category of the user, then its mothers: the user has the rights of all of them (list(str)) (readonly)
                     userAllowedRights: names of the rights given to this person, which its category does not have (list(str))
                     userRefusedRights: names of the rights taken from this person, which its category has (list(str))
+                    userPersonUuid: uuid of the person who uses this account, "" if it is not linked (str)
+                    userAge: age of this person, -1 if it is not known by this instance (int) (readonly)
                     userHasPassword: allow to know if the fingerprint of the password is known by this instance (bool) (readonly)
 
                 extra:
@@ -96,13 +99,14 @@ class SuperUser(User):
                     __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: SuperUser)
     """
 
-    def __init__(self, userName: str = "", userPasswordHash: str = "", userAllowedRights: list = None, userRefusedRights: list = None, id: int = 0, readOnly: bool = True, classType: str = "SuperUser", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "SuperUser", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
+    def __init__(self, userName: str = "", userPasswordHash: str = "", userAllowedRights: list = None, userRefusedRights: list = None, userPersonUuid: str = "", id: int = 0, readOnly: bool = True, classType: str = "SuperUser", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "SuperUser", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             User.__init__(self,
                           userName=userName,
                           userPasswordHash=userPasswordHash,
                           userAllowedRights=userAllowedRights,
                           userRefusedRights=userRefusedRights,
+                          userPersonUuid=userPersonUuid,
                           id=id,
                           readOnly=readOnly,
                           classType=classType,

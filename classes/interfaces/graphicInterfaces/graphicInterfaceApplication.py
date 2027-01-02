@@ -78,6 +78,7 @@ from globalValues import USER_RIGHT_SEE_NOTIFICATIONS
 from globalValues import USER_RIGHT_USE_APPLICATIONS
 from classes.applications.graphicApplication import *
 from classes.applications.widgets.widgetClient import WidgetClient
+from classes.interfaces.graphicInterfaces.personPages import PersonPages
 from classes.interfaces.graphicInterfaces.shortcut import Shortcut
 from classes.monitors.applicationMonitor import ApplicationMonitor
 from classes.notifications.notification import Notification
@@ -115,6 +116,7 @@ class GraphicInterfaceApplication(GraphicApplication):
                 login: name and password, the other pages are hidden before it
                 account: password and logout of the connected user
                 users, user: management of the accounts, only for an administrator
+                persons, person, personRelations, personPreferences, personAccesses, rightsAges: see PersonPages
 
             rights (see UserRightManager): by default, everybody uses the widgets, a SuperUser starts the applications, an Admin adds and authorizes them
 
@@ -242,6 +244,9 @@ class GraphicInterfaceApplication(GraphicApplication):
                     refresh: method called regularly: the links with the widgets and the page shown follow the applications (return: None)
                     refresh_page: method used for create again the page shown, if one of its values changed (return: None)
                     get_page_methods: method used for get the method which creates each page (return: dict ({name of the page: method}))
+                    get_pages_groups: method used for get the groups of pages written in their own file, a system adds its own ones (return: list(InterfacePages))
+                    get_page_group: method used for get the group which contains a page (return: InterfacePages (None if it is a page of this class))
+                    get_person_pages: method used for get the pages of the persons, opened by the buttons of the accounts (return: PersonPages)
                     get_page_state: method used for know if a page must be created again: all the values that it shows (return: list)
                     create: method used for create an element which can be modified, replaced or not by a mod (return: GraphicElement)
                     create_list: method used for create a card with one element by line: it takes more place if it has a lot of lines (return: ElementGrid)
@@ -430,6 +435,7 @@ class GraphicInterfaceApplication(GraphicApplication):
             # links with the applications whose widget is shown, and last values of each page
             self._widgetClients = {}
             self._pagesStates = {}
+            self._pagesGroups = None
 
         except Exception as error:
             raise error
@@ -770,6 +776,44 @@ class GraphicInterfaceApplication(GraphicApplication):
             self.update_notifications_count()
             self.refresh_page(self.get_window().windowPage)
 
+    def get_pages_groups(self):
+        """
+            method used for get the groups of pages written in their own file, a system adds its own ones
+
+                example:
+                    def get_pages_groups(self):
+                        if self._pagesGroups is None:
+                            lightPages = LightPages(readOnly=False)
+                            lightPages.start(self)
+                            self._pagesGroups = [*GraphicInterfaceApplication.get_pages_groups(self), lightPages]
+
+                        return self._pagesGroups
+
+                return:
+                    list(InterfacePages)
+        """
+        if self._pagesGroups is None:
+            personPages = self.get_class_registry().get_class("PersonPages")(readOnly=False)
+            personPages.start(self)
+            self._pagesGroups = [personPages]
+
+        return self._pagesGroups
+
+    def get_page_group(self, page: str):
+        """
+            method used for get the group which contains a page
+
+                return:
+                    InterfacePages (None if it is a page of this class)
+        """
+        pageGroup = None
+
+        for group in self.get_pages_groups():
+            if page in group.get_page_methods():
+                pageGroup = group
+
+        return pageGroup
+
     def refresh_page(self, page: str):
         """
             method used for create again the page shown, if one of its values changed
@@ -780,8 +824,13 @@ class GraphicInterfaceApplication(GraphicApplication):
         if self._messageTime is not None and time.monotonic() - self._messageTime > HOME_MESSAGE_DURATION:
             self._messageTime = None
 
+        pageGroup = self.get_page_group(page)
+
+        # what the page shows was removed
+        if pageGroup is not None and pageGroup.get_replacement_page(page) != "":
+            self.show_page(pageGroup.get_replacement_page(page))
         # the application shown was removed from the computer
-        if page == "application" and self._homeMonitor.get_application(self._shownApplication) is None:
+        elif page == "application" and self._homeMonitor.get_application(self._shownApplication) is None:
             self.show_page("applications")
         elif page in ["user", "userRights"] and self.get_user_identifier().get_user(self._shownUser) is None:
             self.show_page("users")
@@ -806,7 +855,7 @@ class GraphicInterfaceApplication(GraphicApplication):
                 return:
                     dict ({name of the page: method})
         """
-        return {
+        methods = {
             "home": self.create_home_page,
             "applications": self.create_applications_page,
             "application": self.create_application_page,
@@ -822,6 +871,11 @@ class GraphicInterfaceApplication(GraphicApplication):
             "userRights": self.create_user_rights_page
         }
 
+        for group in self.get_pages_groups():
+            methods.update(group.get_page_methods())
+
+        return methods
+
     def get_page_state(self, page: str):
         """
             method used for know if a page must be created again: all the values that it shows
@@ -835,7 +889,9 @@ class GraphicInterfaceApplication(GraphicApplication):
         if self._messageTime is not None:
             message = self._message
 
-        if page == "home":
+        if self.get_page_group(page) is not None:
+            state = self.get_page_group(page).get_page_state(page)
+        elif page == "home":
             state = [self.get_shown_widgets(), self.get_new_applications(), [(notification.uuid, self.get_notification_date(notification)) for notification in self.get_unread_notifications()]]
         elif page == "notifications":
             state = [(notification.uuid, notification.is_read(self.get_reader_name()), self.get_notification_date(notification)) for notification in self.get_shown_notifications()]
@@ -854,15 +910,26 @@ class GraphicInterfaceApplication(GraphicApplication):
         elif page == "login":
             state = [self.get_user_identifier().is_available(), self.is_first_start(), self._systemUserIsProposed, self._accountMessage]
         elif page == "account":
-            state = [getattr(self._userSession, "userName", ""), getattr(self._userSession, "userCategory", ""), self._accountMessage]
+            state = [getattr(self._userSession, "userName", ""), getattr(self._userSession, "userCategory", ""), self.get_person_pages().get_own_person(), self._accountMessage]
         elif page == "users":
             state = [[(user.userName, user.userCategory) for user in self.get_user_identifier().get_users() or []], self._accountMessage]
         elif page in ["user", "userRights"]:
-            state = [self.get_user_identifier().get_user(self._shownUser).to_dict(), self._removedUser, self._accountMessage]
+            user = self.get_user_identifier().get_user(self._shownUser)
+            # the rights also change with the age of the person
+            state = [user.to_dict(), user.userAge, self.get_user_identifier().get_user_rights(user), self._removedUser, self._accountMessage]
         else:
             state = [self.get_window().windowIsFullScreen, self.get_window().sideBarIsVisible, GraphicElement.get_graphic_theme().get_color("accent"), message]
 
         return state
+
+    def get_person_pages(self):
+        """
+            method used for get the pages of the persons, opened by the buttons of the accounts
+
+                return:
+                    PersonPages
+        """
+        return self.get_page_group("personPreferences")
 
     def create(self, className: str, name: str, **values):
         """
@@ -2349,6 +2416,13 @@ class GraphicInterfaceApplication(GraphicApplication):
         if self.is_manager_shown():
             card.add_element(self.create_button("showUsers", self.get_text("users"), lambda value: self.show_account_page("users"), buttonIsMain=True))
 
+            card.add_element(self.create_button("showPersons", self.get_text("persons"), lambda value: self.get_person_pages().show_page("persons"), buttonIsMain=True))
+
+        ownPerson = self.get_person_pages().get_own_person()
+
+        if ownPerson != "":
+            card.add_element(self.create_button("ownPreferences", self.get_text("ownPreferences"), lambda value: self.get_person_pages().show_person(ownPerson, "personPreferences")))
+
         card.add_element(self.create_button("logout", self.get_text("logout"), lambda value: self.execute_account_work(self.logout_user)))
         card.add_element(self.create_button("accountBack", self.get_text("back"), lambda value: self.show_account_page("settings")))
         self.get_window().add_page_element("account", card)
@@ -2483,6 +2557,11 @@ class GraphicInterfaceApplication(GraphicApplication):
         # an administrator has all the rights
         if USER_CATEGORY_ADMIN not in user.userCategories:
             card.add_element(self.create_button("showUserRights", self.get_text("userRights"), lambda value: self.show_account_page("userRights")))
+
+        person = self.get_user_identifier().get_user_person(self._shownUser)
+
+        if person is not None:
+            card.add_element(self.create_button("showUserPerson", self.get_text("personOfUser", person.personName), lambda value: self.get_person_pages().show_person(person.uuid)))
 
         card.add_element(self.create_switch("userIsActive", self.get_text("userIsActive"), user.isActive, lambda isOn: self.manage_user("set_user_active", isOn)))
         text = "removeUser"

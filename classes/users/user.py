@@ -1,4 +1,5 @@
 """core imports"""
+from globalValues import UNKNOWN_AGE
 from globalValues import USER_RIGHT_ALLOWED
 from globalValues import USER_RIGHT_DEFAULT
 from globalValues import USER_RIGHT_REFUSED
@@ -32,6 +33,9 @@ class User(MainClass):
 
             a mod can add its own category: a daughter of one of these classes, registered in the ClassRegistry
 
+            an account can be linked to a person with userPersonUuid: its age, its family and its preferences are there, see Person
+                userAge is calculated by UserManager with this person: it is never saved with the account
+
             an account with isActive False can not login
 
             heritage:
@@ -59,6 +63,7 @@ class User(MainClass):
                 userPasswordHash: str
                 userAllowedRights: list
                 userRefusedRights: list
+                userPersonUuid: str
 
             properties:
                 readOnly: allow to know if the class is locked, a locked class can not be modified (bool)
@@ -95,6 +100,8 @@ class User(MainClass):
                     userPasswordHash: fingerprint of the password, "" if it is not known by this instance (str)
                     userAllowedRights: names of the rights given to this person, which its category does not have (list(str))
                     userRefusedRights: names of the rights taken from this person, which its category has (list(str))
+                    userPersonUuid: uuid of the person who uses this account, "" if it is not linked (str)
+                    userAge: age of this person, -1 if it is not known by this instance (int) (readonly)
                     userHasPassword: allow to know if the fingerprint of the password is known by this instance (bool) (readonly)
 
                 extra:
@@ -126,6 +133,8 @@ class User(MainClass):
                     check_userPasswordHash_conformity: method used for check the conformity of the userPasswordHash attribute (return: bool)
                     check_userAllowedRights_conformity: method used for check the conformity of the userAllowedRights attribute (return: bool)
                     check_userRefusedRights_conformity: method used for check the conformity of the userRefusedRights attribute (return: bool)
+                    check_userPersonUuid_conformity: method used for check the conformity of the userPersonUuid attribute (return: bool)
+                    check_userAge_conformity: method used for check the conformity of the userAge attribute (return: bool)
                     check_userHasPassword_conformity: method used for check the conformity of the userHasPassword attribute (return: bool)
                     check_attributes_conformity: method used for check the conformity of all attributes of the class (return: bool)
 
@@ -133,6 +142,10 @@ class User(MainClass):
                     has_category: method used for know if the user has the rights of a category (return: bool (False if the account is disabled))
                     set_right: method used for change a right for this person, or give back the one of its category (return: bool (False if the class is locked or if a value is not conform))
                     change_category: method used for create the same account in another category: same name, same password (return: instance of userClass (False if it is not a class of user))
+
+                age methods:
+                    set_user_age: method used by UserManager for write the age of the person linked to the account (return: bool)
+                    is_old_enough: method used for know if the user has at least an age (return: bool (False if its age is not known, or if the account is disabled))
 
                 password methods:
                     set_password: method used for choose the password of the user: only its fingerprint is kept (return: bool (False if the class is locked or if the password is not conform))
@@ -143,7 +156,7 @@ class User(MainClass):
                     set_saved_data: method used by the class which saves the accounts: take back the fingerprint of the password, after __init_from_dict__ (return: bool (False if the data is not conform))
 
                 restore methods:
-                    restore_informations: method used for restore the rights changed for this person, called by __init_from_dict__ (return: bool)
+                    restore_informations: method used for restore the rights changed for this person and the link with the person, called by __init_from_dict__ (return: bool)
 
                 clone methods:
                     clone: method used for clone the class, with the fingerprint of the password (return: class instance (False if the class is not conform))
@@ -159,7 +172,7 @@ class User(MainClass):
                     __str__: method used for get the text of the class (return: str (NOT_CONFORM_TEXT if the class is not conform))
     """
 
-    def __init__(self, userName: str = "", userPasswordHash: str = "", userAllowedRights: list = None, userRefusedRights: list = None, id: int = 0, readOnly: bool = True, classType: str = "User", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "User", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
+    def __init__(self, userName: str = "", userPasswordHash: str = "", userAllowedRights: list = None, userRefusedRights: list = None, userPersonUuid: str = "", id: int = 0, readOnly: bool = True, classType: str = "User", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "User", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             MainClass.__init__(self,
                                id=id,
@@ -184,10 +197,16 @@ class User(MainClass):
                 if User.check_hash_conformity(userPasswordHash):
                     if userAllowedRights is None or UserRight.check_names_conformity(userAllowedRights):
                         if userRefusedRights is None or UserRight.check_names_conformity(userRefusedRights):
-                            self._userName = userName
-                            self._userPasswordHash = userPasswordHash
-                            self._userAllowedRights = list(userAllowedRights or [])
-                            self._userRefusedRights = list(userRefusedRights or [])
+                            if UserTool.check_person_uuid_conformity(userPersonUuid):
+                                self._userName = userName
+                                self._userPasswordHash = userPasswordHash
+                                self._userAllowedRights = list(userAllowedRights or [])
+                                self._userRefusedRights = list(userRefusedRights or [])
+                                self._userPersonUuid = userPersonUuid
+                                # value only known by the current program, never saved
+                                self._userAge = UNKNOWN_AGE
+                            else:
+                                raise TypeError("userPersonUuid must be the uuid of a person, or empty")
                         else:
                             raise TypeError("userRefusedRights must be a list of different names of rights")
                     else:
@@ -217,12 +236,12 @@ class User(MainClass):
     def get_restored_attributes_names():
         """
             method used for get the names of the attributes which are not given to the __init__ by __init_from_dict__
-            (the fingerprint of the password is never in to_dict, and an account saved before the rights does not have its two lists: see restore_informations)
+            (the fingerprint of the password is never in to_dict, and an account saved before the rights does not have its two lists, before the persons it does not have its link: see restore_informations)
 
                 return:
                     list(str)
         """
-        return ["userPasswordHash", "userAllowedRights", "userRefusedRights"]
+        return ["userPasswordHash", "userAllowedRights", "userRefusedRights", "userPersonUuid"]
 
     ###Properties###
     @property
@@ -286,6 +305,29 @@ class User(MainClass):
                 raise TypeError("userRefusedRights must be a list of different names of rights")
         else:
             raise PermissionError("readOnly class")
+
+    @property
+    def userPersonUuid(self):
+        return self._userPersonUuid
+
+    @userPersonUuid.setter
+    def userPersonUuid(self, value):
+        if self.readOnly == False:
+            if UserTool.check_person_uuid_conformity(value):
+                self._userPersonUuid = value
+                self.update_update_informations()
+            else:
+                raise TypeError("userPersonUuid must be the uuid of a person, or empty")
+        else:
+            raise PermissionError("readOnly class")
+
+    @property
+    def userAge(self):
+        return self._userAge
+
+    @userAge.setter
+    def userAge(self, value):
+        raise PermissionError("readOnly attribute")
 
     @property
     def userCategory(self):
@@ -369,6 +411,34 @@ class User(MainClass):
 
         return userRefusedRightsIsConform
 
+    def check_userPersonUuid_conformity(self):
+        """
+            method used for check the userPersonUuid attribute conformity
+
+                return:
+                    bool
+        """
+        userPersonUuidIsConform = False
+
+        if UserTool.check_person_uuid_conformity(self.userPersonUuid):
+            userPersonUuidIsConform = True
+
+        return userPersonUuidIsConform
+
+    def check_userAge_conformity(self):
+        """
+            method used for check the userAge attribute conformity
+
+                return:
+                    bool
+        """
+        userAgeIsConform = False
+
+        if UserTool.check_age_conformity(self.userAge):
+            userAgeIsConform = True
+
+        return userAgeIsConform
+
     def check_userCategory_conformity(self):
         """
             method used for check the userCategory attribute conformity
@@ -419,6 +489,8 @@ class User(MainClass):
                     and self.check_userPasswordHash_conformity()
                     and self.check_userAllowedRights_conformity()
                     and self.check_userRefusedRights_conformity()
+                    and self.check_userPersonUuid_conformity()
+                    and self.check_userAge_conformity()
                     and self.check_userCategory_conformity()
                     and self.check_userCategories_conformity()
                     and self.check_userHasPassword_conformity()):
@@ -468,7 +540,7 @@ class User(MainClass):
 
     def change_category(self, userClass: type):
         """
-            method used for create the same account in another category: same name, same password, same rights changed for this person
+            method used for create the same account in another category: same name, same password, same person, same rights changed for this person
 
                 return:
                     instance of userClass (False if it is not a class of user)
@@ -477,11 +549,38 @@ class User(MainClass):
 
         try:
             if issubclass(userClass, User):
-                newUser = userClass(userName=self.userName, userPasswordHash=self.userPasswordHash, userAllowedRights=self.userAllowedRights, userRefusedRights=self.userRefusedRights, id=self.id, readOnly=self.readOnly, extraData=self.extraData, isActive=self.isActive, tags=self.tags, sourceName=self.sourceName, priority=self.priority)
+                newUser = userClass(userName=self.userName, userPasswordHash=self.userPasswordHash, userAllowedRights=self.userAllowedRights, userRefusedRights=self.userRefusedRights, userPersonUuid=self.userPersonUuid, id=self.id, readOnly=self.readOnly, extraData=self.extraData, isActive=self.isActive, tags=self.tags, sourceName=self.sourceName, priority=self.priority)
+                newUser._userAge = self.userAge
         except Exception as error:
             newUser = False
 
         return newUser
+
+    """age methods"""
+    def set_user_age(self, age: int):
+        """
+            method used by UserManager for write the age of the person linked to the account
+            (the age is not an information of the account: it is never saved, and the account does not change)
+
+                return:
+                    bool
+        """
+        success = False
+
+        if UserTool.check_age_conformity(age):
+            self._userAge = age
+            success = True
+
+        return success
+
+    def is_old_enough(self, minimumAge: int):
+        """
+            method used for know if the user has at least an age (example: a film)
+
+                return:
+                    bool (False if its age is not known, or if the account is disabled)
+        """
+        return self.isActive and self.userAge != UNKNOWN_AGE and self.userAge >= minimumAge
 
     """password methods"""
     def set_password(self, password: str):
@@ -544,7 +643,7 @@ class User(MainClass):
     """restore methods"""
     def restore_informations(self, data: dict):
         """
-            method used for restore the rights changed for this person, called by __init_from_dict__
+            method used for restore the rights changed for this person and the link with the person, called by __init_from_dict__
             (saved before the rights: the person has the ones of its category)
 
                 return:
@@ -553,11 +652,17 @@ class User(MainClass):
         allowedRights = data.get("userAllowedRights", [])
         refusedRights = data.get("userRefusedRights", [])
 
+        personUuid = data.get("userPersonUuid", "")
+
+        if UserTool.check_person_uuid_conformity(personUuid) == False:
+            raise TypeError("userPersonUuid must be the uuid of a person, or empty")
+
         if UserRight.check_names_conformity(allowedRights) == False or UserRight.check_names_conformity(refusedRights) == False:
             raise TypeError("userAllowedRights and userRefusedRights must be lists of different names of rights")
 
         self._userAllowedRights = allowedRights.copy()
         self._userRefusedRights = refusedRights.copy()
+        self._userPersonUuid = personUuid
 
         return True
 
@@ -573,6 +678,7 @@ class User(MainClass):
 
         if self.check_attribute_type_conformity(clone, User):
             clone._userPasswordHash = self.userPasswordHash
+            clone._userAge = self.userAge
 
         return clone
 
@@ -598,6 +704,10 @@ class User(MainClass):
                     self.userRefusedRights = updateData["userRefusedRights"]
                     success = True
 
+                if "userPersonUuid" in updateData.keys():
+                    self.userPersonUuid = updateData["userPersonUuid"]
+                    success = True
+
                 # the mother updates its own attributes
                 if MainClass.update(self, updateData):
                     success = True
@@ -617,7 +727,8 @@ class User(MainClass):
                     'userName': self.userName,
                     'userCategory': self.userCategory,
                     'userAllowedRights': self.userAllowedRights,
-                    'userRefusedRights': self.userRefusedRights
+                    'userRefusedRights': self.userRefusedRights,
+                    'userPersonUuid': self.userPersonUuid
                 }
 
                 # add the attributes of the mother
@@ -655,6 +766,7 @@ class User(MainClass):
                 userName: {self.userName}\n\
                 userCategory: {self.userCategory}\n\
                 userAllowedRights: {self.userAllowedRights}\n\
-                userRefusedRights: {self.userRefusedRights}\n")
+                userRefusedRights: {self.userRefusedRights}\n\
+                userPersonUuid: {self.userPersonUuid}\n")
         else:
             return NOT_CONFORM_TEXT

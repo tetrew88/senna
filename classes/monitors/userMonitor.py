@@ -1,4 +1,6 @@
 """core imports"""
+from globalValues import USER_PERSON_LINKED
+from globalValues import USER_PERSON_UNLINKED
 from globalValues import USER_RIGHT_ALLOWED
 from globalValues import USER_RIGHT_DEFAULT
 from globalValues import USER_RIGHT_REFUSED
@@ -12,6 +14,7 @@ from classes.events.userEvents.userOperationEvents.userCategoryChanged import Us
 from classes.events.userEvents.userOperationEvents.userLoggedIn import UserLoggedIn
 from classes.events.userEvents.userOperationEvents.userLoggedOut import UserLoggedOut
 from classes.events.userEvents.userOperationEvents.userPasswordChanged import UserPasswordChanged
+from classes.events.userEvents.userOperationEvents.userPersonChanged import UserPersonChanged
 from classes.events.userEvents.userOperationEvents.userRightsChanged import UserRightsChanged
 from classes.events.userEvents.userOperationEvents.userSessionExpired import UserSessionExpired
 from classes.events.userEvents.userOperationEvents.userSessionLocked import UserSessionLocked
@@ -389,6 +392,15 @@ class UserMonitor(Monitor):
         for rightName in sorted({*oldUser.userAllowedRights, *oldUser.userRefusedRights, *newUser.userAllowedRights, *newUser.userRefusedRights}):
             if self.get_right_state(newUser, rightName) != self.get_right_state(oldUser, rightName):
                 self.emit_user_event(UserRightsChanged, newUser, changedUserRightName=rightName, changedUserRightState=self.get_right_state(newUser, rightName))
+
+        # the name of the person is not in the account: the event of UserManager has it
+        if newUser.userPersonUuid != oldUser.userPersonUuid:
+            state = USER_PERSON_LINKED
+
+            if newUser.userPersonUuid == "":
+                state = USER_PERSON_UNLINKED
+
+            self.emit_user_event(UserPersonChanged, newUser, changedUserPersonState=state)
 
         # an old fingerprint is replaced by a stronger one at the login: the password is the same
         if newUser.userPasswordHash != oldUser.userPasswordHash and PasswordTool.is_password_hash_old(oldUser.userPasswordHash) == False:
