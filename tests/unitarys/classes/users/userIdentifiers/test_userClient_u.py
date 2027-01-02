@@ -22,6 +22,7 @@ class Test_userClient_u(UsersTests, CommonClassTests_u, unittest.TestCase):
                 receive message
                 read session
                 bad creation
+                lock without answer
     """
 
     coreClass = UserClient
@@ -65,3 +66,6 @@ class Test_userClient_u(UsersTests, CommonClassTests_u, unittest.TestCase):
     def test_bad_creation(self):
         with self.assertRaises(TypeError):
             UserClient(id="bad")
+
+    def test_lock_without_answer(self):
+        assert self.instance.lock_session("a") == self.instance.unlock_session("a", "b") == False

@@ -14,6 +14,8 @@ from classes.events.userEvents.userOperationEvents.userLoggedOut import UserLogg
 from classes.events.userEvents.userOperationEvents.userPasswordChanged import UserPasswordChanged
 from classes.events.userEvents.userOperationEvents.userRightsChanged import UserRightsChanged
 from classes.events.userEvents.userOperationEvents.userSessionExpired import UserSessionExpired
+from classes.events.userEvents.userOperationEvents.userSessionLocked import UserSessionLocked
+from classes.events.userEvents.userOperationEvents.userSessionUnlocked import UserSessionUnlocked
 from classes.events.userEvents.userStateEvents.userActivated import UserActivated
 from classes.events.userEvents.userStateEvents.userDisabled import UserDisabled
 from classes.events.userEvents.userStorageEvents.userRegistered import UserRegistered
@@ -124,6 +126,7 @@ class UserMonitor(Monitor):
             events of a user:
                 UserLoggedIn, UserLoggedOut: a session is open, or closed (logout, new password, disabled account...)
                 UserSessionExpired: a session has reached its end
+                UserSessionLocked, UserSessionUnlocked: a session waits the password of its user, or received it
                 UserLoginPaused: too many wrong passwords, a pause starts (without name if the name is not the one of an account)
                 UserRegistered, UserUnregistered: new account, removed account
                 UserCategoryChanged, UserRightsChanged, UserPasswordChanged, UserActivated, UserDisabled: changed account
@@ -415,7 +418,7 @@ class UserMonitor(Monitor):
 
     def signal_sessions_changes(self, oldSessions: dict, newSessions: dict, users: dict):
         """
-            method used by check_users for signal the opened sessions, the closed ones and the expired ones
+            method used by check_users for signal the opened sessions, the closed ones, the expired ones, the locked ones and the unlocked ones
             (users: {name key: User}, with the accounts removed since the last check)
 
                 return:
@@ -424,6 +427,13 @@ class UserMonitor(Monitor):
         for fingerprint, session in newSessions.items():
             if fingerprint not in oldSessions:
                 self.emit_user_event(UserLoggedIn, users[UserTool.get_user_name_key(session.userName)])
+            elif session.userSessionIsLocked != oldSessions[fingerprint].userSessionIsLocked:
+                eventClass = UserSessionUnlocked
+
+                if session.userSessionIsLocked:
+                    eventClass = UserSessionLocked
+
+                self.emit_user_event(eventClass, users[UserTool.get_user_name_key(session.userName)])
 
         for fingerprint, session in oldSessions.items():
             if fingerprint not in newSessions:

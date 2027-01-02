@@ -1,5 +1,7 @@
 """extra import"""
 import os
+import threading
+import time
 
 """core imports"""
 from globalValues import APPLICATION_FAILURE_CODE
@@ -7,6 +9,8 @@ from globalValues import APPLICATION_STOP_CHECK_INTERVAL
 from globalValues import APPLICATION_SUCCESS_CODE
 from globalValues import BASIC_APPLICATION_START_FILE
 from globalValues import BASIC_APPLICATION_VERSION
+from globalValues import GRAPHIC_LOCK_CHECK_INTERVAL
+from globalValues import GRAPHIC_LOCK_TEXTS
 from globalValues import GRAPHIC_MODS_FOLDER_NAME
 from globalValues import GRAPHIC_THEME_FILE_NAME
 from globalValues import SENNA_USER_FOLDER_NAME
@@ -173,6 +177,27 @@ class GraphicApplication(Application):
                     is_allowed: method used for know if the connected user has a right, without event: for choose what is shown (return: bool)
                     check_right: method used when the connected user does something which needs a right: a refusal gives an event (return: bool)
 
+                lock methods:
+                    set_lock_delay: method used for lock the screen when nobody touches the window: it is blurred, and the user writes its password again (return: bool (False if the value is not conform))
+                    on_activity: method called at each touch, movement of the mouse or key: the wait starts again (return: None)
+                    check_lock: method called regularly: it locks the screen after the delay (return: None)
+                    get_lock_user_name: method used for get the name of the connected user, shown on the locked screen (return: str ("" if nobody is connected: there is no password to ask, the screen is never locked))
+                    is_screen_locked: method used for know if the password must be written again: nothing is allowed before, see get_right_user (return: bool)
+                    lock_screen: method used for lock the screen now, for example with a button: the session is locked too, its token has no right anymore (return: bool (False if nobody is connected, or if the screen is already locked))
+                    mark_locked: method used for refuse everything immediately, any thread can use it: the blurred screen comes just after (return: bool (False if nobody is connected, or if the screen is already locked))
+                    show_lock_screen: method used for show the blurred screen with the field of the password, above the window (return: bool (False if the window is not opened yet: check_lock tries again))
+                    hide_lock_screen: method used for give back the window to the user (return: None)
+                    on_unlock: method called after the return of a user, written again by an application which must show something again (return: None)
+                    ask_unlock: method called by the locked screen when the user has written its password: the check is slow, a thread does it (return: None)
+                    unlock_screen: method executed by the thread of ask_unlock: the session is unlocked, or a new one is opened if it is expired (return: bool (False if the password is refused: the reason is shown))
+                    open_new_session: method used when the old session is expired: same user, new session (return: UserSession (False if the password is refused))
+                    receive_unlocked_session: method called by the thread of ask_unlock when the password is right, before the return of the window (return: None)
+                    show_lock_message: method used for change the text of the locked screen, any thread can use it (return: None)
+                    leave_lock_screen: method called by the button which connects another user: the session is closed (return: None)
+                    forget_locked_user: method called when the user leaves the locked screen: nobody is connected anymore (return: None)
+                    get_lock_text: method used for get a text of the locked screen, written again for another language (see GRAPHIC_LOCK_TEXTS) (return: str)
+                    start_lock_thread: method used for execute a work on the session without blocking the window (return: None)
+
                 tools methods:
                     get_user_theme_path: method used for get the path of the theme chosen by the user for all the applications (return: str)
     """
@@ -185,6 +210,16 @@ class GraphicApplication(Application):
     _rightManager = None
     _modManager = None
     _webWindow = None
+
+    # locked screen, see set_lock_delay, never saved: the reason is "" if the screen is not locked
+    _lockDelay = 0
+    _lockReason = ""
+    _lockUserName = ""
+    _lockScreen = None
+    _lastActivity = 0
+    _activityListener = None
+    _unlockInProgress = False
+    _unlockCount = 0
 
     def __init__(self, applicationDirectory: str = "", applicationName: str = "", applicationVersion: str = BASIC_APPLICATION_VERSION, applicationAuthor: str = "", applicationDescription: str = "", applicationStartFile: str = BASIC_APPLICATION_START_FILE, applicationStartsWithSenna: bool = False, id: int = 0, readOnly: bool = True, classType: str = "GraphicApplication", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "GraphicApplication", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
@@ -485,6 +520,9 @@ class GraphicApplication(Application):
             QtTool.stop_timer(timer)
 
         self._timers.clear()
+        QtTool.stop_listen_activity(self._activityListener)
+        self._activityListener = None
+        self._lockScreen = None
 
         if self._window is not None:
             self._window.set_close_method(None)
@@ -583,7 +621,9 @@ class GraphicApplication(Application):
                 return:
                     UserSession (None: nobody has to login here, everything is allowed. False: nobody is connected)
         """
-        if self.get_user_identifier() is not None:
+        if self.is_screen_locked():
+            rightUser = False
+        elif self.get_user_identifier() is not None:
             rightUser = self.get_user_session()
         elif self._userIsVisitor:
             # the visitor has an account but the application can not read it, see create_user_identifier: nothing is allowed
@@ -624,6 +664,276 @@ class GraphicApplication(Application):
         rightUser = self.get_right_user()
 
         return rightUser is None or self.get_right_manager().check_right(rightUser, rightName)
+
+    """lock methods"""
+    def set_lock_delay(self, delay):
+        """
+            method used for lock the screen when nobody touches the window: it is blurred, and the user writes its password again
+            (delay: in seconds, 0: never. Used for the first time in create_content or later, in the thread of the window)
+
+                return:
+                    bool (False if the value is not conform)
+        """
+        success = False
+
+        if self.check_attribute_type_conformity(delay, (int, float)) and self.check_attribute_type_conformity(delay, bool) == False and delay >= 0:
+            self._lockDelay = delay
+            self.on_activity()
+
+            if self._activityListener is None:
+                self._activityListener = QtTool.listen_activity(self.on_activity)
+                self.repeat(self.check_lock, GRAPHIC_LOCK_CHECK_INTERVAL)
+
+            success = True
+
+        return success
+
+    def on_activity(self):
+        """
+            method called at each touch, movement of the mouse or key: the wait starts again
+
+                return:
+                    None
+        """
+        self._lastActivity = time.monotonic()
+
+    def check_lock(self):
+        """
+            method called regularly: it locks the screen after the delay
+
+                return:
+                    None
+        """
+        if self._webWindow is not None and self._webWindow.is_hidden():
+            # the visitor uses another application, opened over this one
+            self.on_activity()
+
+        if self.is_screen_locked():
+            # locked before the opening of the window, or by a thread
+            self.show_lock_screen()
+        elif self._lockDelay > 0 and time.monotonic() - self._lastActivity >= self._lockDelay:
+            self.lock_screen()
+
+    def get_lock_user_name(self):
+        """
+            method used for get the name of the connected user, shown on the locked screen
+
+                return:
+                    str ("" if nobody is connected: there is no password to ask, the screen is never locked)
+        """
+        return getattr(self.get_user_session(), "userName", "")
+
+    def is_screen_locked(self):
+        """
+            method used for know if the password must be written again: nothing is allowed before, see get_right_user
+
+                return:
+                    bool
+        """
+        return self._lockReason != ""
+
+    def lock_screen(self):
+        """
+            method used for lock the screen now, for example with a button: the session is locked too, its token has no right anymore
+
+                return:
+                    bool (False if nobody is connected, or if the screen is already locked)
+        """
+        success = self.mark_locked("locked")
+
+        if success:
+            self.show_lock_screen()
+            # the accounts can be on another computer: the window does not wait
+            self.start_lock_thread(self.get_user_identifier().lock_session, self._userSessionToken)
+
+        return success
+
+    def mark_locked(self, reason: str):
+        """
+            method used for refuse everything immediately, any thread can use it: the blurred screen comes just after
+            (reason: "locked" or "expired", name of the text shown)
+
+                return:
+                    bool (False if nobody is connected, or if the screen is already locked)
+        """
+        success = False
+
+        if self.is_screen_locked() == False:
+            self._lockUserName = self.get_lock_user_name()
+
+            if self._lockUserName != "":
+                self._lockReason = reason
+                success = True
+
+        return success
+
+    def show_lock_screen(self):
+        """
+            method used for show the blurred screen with the field of the password, above the window
+
+                return:
+                    bool (False if the window is not opened yet: check_lock tries again)
+        """
+        success = False
+
+        if self.is_screen_locked() and self._window is not None and self._window.get_widget() is not None:
+            success = True
+
+            if self._lockScreen is None:
+                texts = {name: self.get_lock_text(name) for name in ["password", "unlock", "leave"]}
+                screen = self.get_element_class("LockScreen")(elementName="lockScreen", lockUserName=self._lockUserName, lockMessage=self.get_lock_text(self._lockReason), lockTexts=texts, readOnly=False)
+                screen.set_lock_methods(self.ask_unlock, self.leave_lock_screen)
+                screen.set_blurred_widget(self._window.get_widget())
+                success = self._window.show_cover(screen)
+
+                if success:
+                    self._lockScreen = screen
+
+        return success
+
+    def hide_lock_screen(self):
+        """
+            method used for give back the window to the user
+
+                return:
+                    None
+        """
+        self._lockReason = ""
+        # a check of the session started before is too old, see check_user_session of GraphicInterfaceApplication
+        self._unlockCount += 1
+        self.on_activity()
+
+        if self._lockScreen is not None:
+            self._lockScreen = None
+            self._window.hide_cover()
+
+        self.on_unlock()
+
+    def on_unlock(self):
+        """
+            method called after the return of a user, written again by an application which must show something again
+
+                return:
+                    None
+        """
+        pass
+
+    def ask_unlock(self, password: str):
+        """
+            method called by the locked screen when the user has written its password: the check is slow, a thread does it
+
+                return:
+                    None
+        """
+        if self._unlockInProgress == False:
+            self._unlockInProgress = True
+            self._lockScreen.show_message(self.get_lock_text("checking"))
+            self.start_lock_thread(self.unlock_screen, password)
+
+    def unlock_screen(self, password: str):
+        """
+            method executed by the thread of ask_unlock: the session is unlocked, or a new one is opened if it is expired
+
+                return:
+                    bool (False if the password is refused: the reason is shown)
+        """
+        identifier = self.get_user_identifier()
+        session = False
+
+        try:
+            session = identifier.unlock_session(self._userSessionToken, password)
+
+            if session is False and identifier.is_available() and identifier.check_session(self._userSessionToken) is False:
+                session = self.open_new_session(self._lockUserName, password)
+
+            if session is not False:
+                self.receive_unlocked_session(session)
+                QtTool.call_in_window(self.hide_lock_screen)
+            elif identifier.is_available() == False:
+                self.show_lock_message("unavailable")
+            elif identifier.get_waiting_time(self._lockUserName) > 0:
+                self.show_lock_message("paused", identifier.get_waiting_time(self._lockUserName))
+            else:
+                self.show_lock_message("refused")
+        finally:
+            self._unlockInProgress = False
+
+        return session is not False
+
+    def open_new_session(self, userName: str, password: str):
+        """
+            method used when the old session is expired: same user, new session
+            (a visitor of the network logs in on the page of the server, not here: only the server can give a session to its browser)
+
+                return:
+                    UserSession (False if the password is refused)
+        """
+        session = False
+
+        if self._userIsVisitor == False:
+            session = self.get_user_identifier().login(userName, password)
+
+        return session
+
+    def receive_unlocked_session(self, session: UserSession):
+        """
+            method called by the thread of ask_unlock when the password is right, before the return of the window
+
+                return:
+                    None
+        """
+        self._userSessionToken = session.userSessionToken
+
+    def show_lock_message(self, name: str, *values):
+        """
+            method used for change the text of the locked screen, any thread can use it
+
+                return:
+                    None
+        """
+        screen = self._lockScreen
+
+        if screen is not None:
+            screen.show_message(self.get_lock_text(name, *values))
+
+    def leave_lock_screen(self):
+        """
+            method called by the button which connects another user: the session is closed
+
+                return:
+                    None
+        """
+        if self._unlockInProgress == False:
+            self.start_lock_thread(self.get_user_identifier().logout, self._userSessionToken)
+            self.forget_locked_user()
+            self.hide_lock_screen()
+
+    def forget_locked_user(self):
+        """
+            method called when the user leaves the locked screen: nobody is connected anymore
+
+                return:
+                    None
+        """
+        self._userSessionToken = ""
+
+    def get_lock_text(self, name: str, *values):
+        """
+            method used for get a text of the locked screen, written again for another language (see GRAPHIC_LOCK_TEXTS)
+
+                return:
+                    str
+        """
+        return GRAPHIC_LOCK_TEXTS[name].format(*values)
+
+    def start_lock_thread(self, method, *values):
+        """
+            method used for execute a work on the session without blocking the window
+
+                return:
+                    None
+        """
+        threading.Thread(target=method, args=values, daemon=True).start()
 
     """tools methods"""
     def get_user_theme_path(self):

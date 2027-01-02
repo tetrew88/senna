@@ -2599,7 +2599,7 @@ signal_sessions_changes(oldSessions: dict, newSessions: dict, users: dict)
 ```
 
 ```text
-method used by check_users for signal the opened sessions, the closed ones and the expired ones
+method used by check_users for signal the opened sessions, the closed ones, the expired ones, the locked ones and the unlocked ones
 (users: {name key: User}, with the accounts removed since the last check)
 ```
 

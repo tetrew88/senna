@@ -15,7 +15,7 @@ from unittest import mock
 from tests.commons.testHelpers.testGraphicApplications import *
 from classes.applications.web.webServer import WebServer
 from classes.applications.web.webWindow import WebWindow
-from classes.applications.homeApplication import *
+from classes.interfaces.graphicInterfaces.graphicInterfaceApplication import *
 from classes.applications.webApplication import WebApplication
 from classes.tools.webTools.webTool import *
 from classes.users.userIdentifiers.userManager import UserManager

@@ -7,7 +7,7 @@ from tests.commons.testHelpers.testWebs import *
 @unittest.skipIf(WEB_IS_TESTABLE == False, WEB_MISSING_TEXT)
 class Test_webHome_f(WebTests, unittest.TestCase):
     """
-        functional testing class of the home page in a browser: WebServer, WebWindow and HomeApplication
+        functional testing class of the home page in a browser: WebServer, WebWindow and GraphicInterfaceApplication
 
             test scenarios:
                 1. A visitor opens the home page, opens an application, uses it, and comes back to the home page

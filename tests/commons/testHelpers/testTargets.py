@@ -62,8 +62,13 @@ from classes.networks.hosts.sennaHost import SennaHost
 from classes.networks.serverClient import ServerClient
 from classes.measureHistories.measureHistory import MeasureHistory
 from classes.measureHistories.measureHistoryManager import MeasureHistoryManager
+from classes.interfaces.interface import Interface
 from classes.notifications.notification import Notification
 from classes.notifications.notificationManager import NotificationManager
+from classes.interfaces.graphicInterfaces.shortcut import Shortcut
+from classes.interfaces.graphicInterfaces.shortcutManager import ShortcutManager
+from classes.interfaces.graphicInterfaces.shortcut import Shortcut
+from classes.interfaces.graphicInterfaces.shortcutManager import ShortcutManager
 from classes.scenarios.scenario import Scenario
 from classes.homeAutomation.scenarios.scenarioActions.deviceScenarioAction import DeviceScenarioAction
 from classes.scenarios.scenarioActions.scenarioAction import ScenarioAction
@@ -691,6 +696,84 @@ class NotificationTarget(MainClassTarget):
         yield Notification(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, notificationText="compte-secret")
 
 
+class ShortcutTarget(MainClassTarget):
+    """
+        target: a shortcut of the task bar
+    """
+    targetClass = Shortcut
+    setTargetMethods = ["set_target_from_instance", "set_target_from_shortcut"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetShortcutTitle": "shortcutTitle",
+        "targetShortcutPosition": "shortcutPosition",
+        "targetShortcutKind": "shortcutKind",
+        "targetShortcutOwner": "shortcutOwner"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetShortcutTitle": "",
+        "targetShortcutPosition": 0,
+        "targetShortcutKind": "",
+        "targetShortcutOwner": ""
+    }
+    corruptedAttributes = ["_id", "_shortcutTitle", "_shortcutKind"]
+
+    def build_source(self):
+        return Shortcut(**SOURCE_VALUES, shortcutTitle="music", shortcutKind="application", shortcutOwner="tetrew", shortcutPosition=3)
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), Scenario(id=666), Event(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        manager = ShortcutManager.create_computer_manager(directory)
+
+        for index, title in enumerate(["music", "film"]):
+            assert manager.add_shortcut(Shortcut(shortcutTitle=title, shortcutKind="application", shortcutTarget=title, shortcutOwner="tetrew", readOnly=False)) == True
+            yield f"shortcut {index}", manager.get_shortcuts("tetrew")[index], {"targetShortcutTitle": title, "targetShortcutPosition": index, "targetShortcutKind": "application", "targetShortcutOwner": "tetrew"}
+
+    def get_secret_sources(self, directory: str):
+        yield Shortcut(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, shortcutTarget="compte-secret")
+
+
+class ShortcutTarget(MainClassTarget):
+    """
+        target: a shortcut of the task bar
+    """
+    targetClass = Shortcut
+    setTargetMethods = ["set_target_from_instance", "set_target_from_shortcut"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetShortcutTitle": "shortcutTitle",
+        "targetShortcutPosition": "shortcutPosition",
+        "targetShortcutKind": "shortcutKind",
+        "targetShortcutOwner": "shortcutOwner"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetShortcutTitle": "",
+        "targetShortcutPosition": 0,
+        "targetShortcutKind": "",
+        "targetShortcutOwner": ""
+    }
+    corruptedAttributes = ["_id", "_shortcutTitle", "_shortcutKind"]
+
+    def build_source(self):
+        return Shortcut(**SOURCE_VALUES, shortcutTitle="music", shortcutKind="application", shortcutOwner="tetrew", shortcutPosition=3)
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), Scenario(id=666), Event(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        manager = ShortcutManager.create_computer_manager(directory)
+
+        for index, title in enumerate(["music", "film"]):
+            assert manager.add_shortcut(Shortcut(shortcutTitle=title, shortcutKind="application", shortcutTarget=title, shortcutOwner="tetrew", readOnly=False)) == True
+            yield f"shortcut {index}", manager.get_shortcuts("tetrew")[index], {"targetShortcutTitle": title, "targetShortcutPosition": index, "targetShortcutKind": "application", "targetShortcutOwner": "tetrew"}
+
+    def get_secret_sources(self, directory: str):
+        yield Shortcut(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, shortcutTarget="compte-secret")
+
+
 class ScenarioTarget(MainClassTarget):
     """
         target: a scenario
@@ -1170,6 +1253,43 @@ class ApplicationTarget(MainClassTarget):
 
     def get_secret_sources(self, directory: str):
         yield Application(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, applicationDirectory="compte-secret", applicationDescription="valeur-secrete")
+
+
+class InterfaceTarget(MainClassTarget):
+    """
+        target: an interface enabled by senna
+    """
+    targetClass = Interface
+    setTargetMethods = ["set_target_from_instance", "set_target_from_interface"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetInterfaceName": "interfaceName",
+        "targetInterfaceState": "interfaceState"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetInterfaceName": "",
+        "targetInterfaceState": ""
+    }
+    corruptedAttributes = ["_id", "_interfaceName"]
+
+    def build_source(self):
+        return Interface(**SOURCE_VALUES, interfaceName="graphicInterface")
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), Process(id=666), Tool(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        interface = Interface(interfaceName="graphicInterface", readOnly=False)
+        yield "interface closed", interface, {"targetInterfaceName": "graphicInterface", "targetInterfaceState": "closed"}
+
+        # the real programs are started by the tests of the class Interface: it would be too long for each event
+        for state in ["open", "crashed", "spared"]:
+            interface.get_interface_state = lambda state=state: state
+            yield f"interface {state}", interface, {"targetInterfaceState": state}
+
+    def get_secret_sources(self, directory: str):
+        yield Interface(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, interfaceDirectory="compte-secret", interfaceLauncherPath="valeur-secrete")
 
 
 """mod"""

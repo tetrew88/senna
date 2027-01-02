@@ -11,7 +11,7 @@ L'**accueil** est l'écran principal de senna, comme celui d'un téléphone : on
 Depuis le dossier de senna, avec le Python de `.venv` :
 
 ```bash
-python homeLauncher.py
+python graphicInterfaceLauncher.py
 ```
 
 La première fois, il propose de créer ton compte avec le nom et le mot de passe de ta session sur la machine. Ensuite, il demande un nom et un mot de passe : voir [Comptes des utilisateurs](utilisateurs.md).
@@ -129,7 +129,7 @@ if window.open():
 
 - **Couleur** : dans les Réglages. Elle change toutes les applis, au prochain démarrage pour celles qui sont ouvertes.
 - **Mod** : dépose son dossier sur la fenêtre, autorise-le, puis ouvre de nouveau l'accueil. Le mod `examples/mods/spaceship` lui donne l'apparence d'un vaisseau.
-- **Code** : hérite de `HomeApplication` et réécris `create_home_page`, `create_applications_page`, `get_text`...
+- **Code** : hérite de `GraphicInterfaceApplication` et réécris `create_home_page`, `create_applications_page`, `get_text`...
 
 ## Limites
 

@@ -81,7 +81,7 @@ La fenêtre d'une appli ouverte dans un navigateur est une **autre exécution** 
 
 Chaque compte garde ses propres choix dans le navigateur (page, barre, widgets), dans `.senna/home/data/visitors`. La première fois, ce sont ceux de l'écran.
 
-Les applis avec `startsWithSenna` sont démarrées par l'accueil de l'écran (`homeLauncher.py`), jamais par celui d'un navigateur. Sur un Linux sans écran, une appli lancée depuis le navigateur travaille sans montrer sa fenêtre : son widget marche.
+Les applis avec `startsWithSenna` sont démarrées par l'accueil de l'écran (`graphicInterfaceLauncher.py`), jamais par celui d'un navigateur. Sur un Linux sans écran, une appli lancée depuis le navigateur travaille sans montrer sa fenêtre : son widget marche.
 
 Pour qu'une lampe ait le même état partout, l'état doit être gardé à un seul endroit : un fichier de `data`, ou le programme central par le [réseau](reseau.md).
 

@@ -40,6 +40,8 @@ class Test_userManager_u(UsersTests, CommonClassTests_u, unittest.TestCase):
                 failed change of the rights
                 rights given back
                 rights shown to the administrator
+                lock and unlock
+                failed unlock
     """
 
     coreClass = UserManager
@@ -298,3 +300,35 @@ class Test_userManager_u(UsersTests, CommonClassTests_u, unittest.TestCase):
         assert self.instance.set_user_active("lea", False) == True
         rights = self.instance.get_user_rights(self.instance.get_user("lea"))
         assert (rights["controlLights"], rights["openDoors"]) == (True, False)
+
+    def test_lock_and_unlock(self):
+        token = self.instance.login("lea", OTHER_PASSWORD).userSessionToken
+        self.receivedEvents.clear()
+        assert self.instance.lock_session(token) == self.instance.lock_session(token) == True
+        session = self.instance.check_session(token)
+        assert (session.userSessionIsLocked, session.has_category("Invited")) == (True, False)
+        assert self.instance.change_password(token, OTHER_PASSWORD, "another password") == False
+
+        session = self.instance.unlock_session(token, OTHER_PASSWORD)
+        assert (session.userSessionToken, session.userSessionIsLocked, session.has_category("Invited")) == (token, False, True)
+        assert [type(event).__name__ for event in self.receivedEvents] == ["UserSessionLocked", "UserSessionUnlocked"]
+
+        # a locked session can be closed
+        self.instance.lock_session(token)
+        assert self.instance.logout(token) == True
+
+    def test_failed_unlock(self):
+        token = self.instance.login("lea", OTHER_PASSWORD).userSessionToken
+        self.instance.lock_session(token)
+        assert self.instance.unlock_session(token, "wrong password") == self.instance.unlock_session("unknown", OTHER_PASSWORD) == self.instance.lock_session("unknown") == False
+        assert self.instance.check_session(token).userSessionIsLocked == True
+        self.receivedEvents.clear()
+
+        # closed by another program during the check of the password
+        with mock.patch.object(self.instance._userStorage, "change_session_lock", return_value=False):
+            assert self.instance.unlock_session(token, OTHER_PASSWORD) == False
+        assert [(type(event).__name__, event.subEvent) for event in self.receivedEvents] == [("FailedUnlockUserSession", "session closed")]
+
+        other = self.instance.login("lea", OTHER_PASSWORD).userSessionToken
+        with mock.patch.object(self.instance._userStorage, "change_session_lock", return_value=False):
+            assert self.instance.lock_session(other) == False

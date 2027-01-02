@@ -46,3 +46,14 @@ class Test_textInput_u(CommonElementTests_u, unittest.TestCase):
 
     def test_get_input(self):
         assert self.instance.get_input() == "12"
+
+    def test_return_method(self):
+        received = []
+        assert self.instance.give_focus() == False
+        widget = self.instance.create_widget()
+        # without method, nothing happens
+        QTest.keyClick(self.instance._field, Qt.Key.Key_Return)
+        assert (self.instance.set_return_method(1), self.instance.set_return_method(received.append)) == (False, True)
+        QTest.keyClick(self.instance._field, Qt.Key.Key_Return)
+        assert received == [self.instance]
+        assert self.instance.give_focus() == True

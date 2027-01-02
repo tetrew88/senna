@@ -27,6 +27,9 @@ class Test_userManager_s(UsersTests, unittest.TestCase):
                 account changed during the password change
                 modified list of rights never gives the rights of an administrator
                 accounts saved before the rights stay readable
+                locked session has no right
+                unlock counts the wrong passwords
+                lock never extends a session
     """
 
     def setUp(self):
@@ -157,3 +160,25 @@ class Test_userManager_s(UsersTests, unittest.TestCase):
         assert other.open(self.create_storage()) == True
         assert (other.get_user("old").userAllowedRights, len(other.get_users())) == ([], len(self.manager.get_users()))
         assert other.login("old", PASSWORD) is not False
+
+    def test_security_locked_session_has_no_right(self):
+        session = self.manager.login("tetrew", PASSWORD)
+        self.manager.lock_session(session.userSessionToken)
+
+        for right in self.manager.get_right_manager().get_rights():
+            assert self.manager.is_allowed(session.userSessionToken, right.userRightName) == False, right.userRightName
+
+    def test_security_unlock_counts_the_wrong_passwords(self):
+        token = self.manager.login("lea", OTHER_PASSWORD).userSessionToken
+        self.manager.lock_session(token)
+
+        for index in range(MAX_LOGIN_ERRORS):
+            assert self.manager.unlock_session(token, "wrong password") == False
+
+        assert self.manager.get_waiting_time("lea") > 0
+        assert self.manager.unlock_session(token, OTHER_PASSWORD) == False
+
+    def test_security_lock_never_extends_a_session(self):
+        session = self.manager.login("lea", OTHER_PASSWORD)
+        self.manager.lock_session(session.userSessionToken)
+        assert self.manager.check_session(session.userSessionToken).lastModificationDatetime == session.lastModificationDatetime

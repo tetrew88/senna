@@ -25,6 +25,7 @@ class Test_userSession_u(CommonClassTests_u, unittest.TestCase):
                 clone
                 str
                 changed rights
+                lock
     """
 
     coreClass = UserSession
@@ -131,3 +132,28 @@ class Test_userSession_u(CommonClassTests_u, unittest.TestCase):
         data = self.instance.to_dict()
         del data["userAllowedRights"], data["userRefusedRights"]
         assert UserSession.__init_from_dict__(data).userAllowedRights == []
+
+    def test_lock(self):
+        assert (self.instance.userSessionIsLocked, self.instance.has_category("Admin")) == (False, True)
+        self.instance.userSessionIsLocked = True
+        assert (self.instance.userSessionIsLocked, self.instance.has_category("Admin")) == (True, False)
+        assert self.instance.clone().userSessionIsLocked == UserSession.__init_from_dict__(self.instance.to_dict()).userSessionIsLocked == True
+        assert self.instance.update({"userSessionIsLocked": False}) == True
+        assert self.instance.userSessionIsLocked == False
+
+        with self.assertRaises(TypeError):
+            self.instance.userSessionIsLocked = 1
+        with self.assertRaises(TypeError):
+            UserSession(userSessionIsLocked="yes")
+        with self.assertRaises(PermissionError):
+            UserSession().userSessionIsLocked = True
+        with self.assertRaises(TypeError):
+            UserSession.__init_from_dict__({**self.instance.to_dict(), "userSessionIsLocked": "yes"})
+
+        # session saved by a program which does not know the lock
+        data = self.instance.to_dict()
+        del data["userSessionIsLocked"]
+        assert UserSession.__init_from_dict__(data).userSessionIsLocked == False
+
+        self.instance._userSessionIsLocked = "bad"
+        assert (self.instance.check_userSessionIsLocked_conformity(), self.instance.check_attributes_conformity()) == (False, False)

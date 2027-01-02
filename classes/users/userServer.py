@@ -247,6 +247,10 @@ class UserServer(MainClass):
                 result = self.get_session_answer(self._userIdentifier.check_session(values.get("sessionToken")))
             elif action == "logout":
                 result = self._userIdentifier.logout(values.get("sessionToken"))
+            elif action == "lockSession":
+                result = self._userIdentifier.lock_session(values.get("sessionToken"))
+            elif action == "unlockSession":
+                result = self.get_session_answer(self._userIdentifier.unlock_session(values.get("sessionToken"), values.get("password")))
             elif action == "getWaitingTime":
                 result = self._userIdentifier.get_waiting_time(values.get("userName"), f"{clientName}:{values.get('userAddress')}")
             elif action == "changePassword":

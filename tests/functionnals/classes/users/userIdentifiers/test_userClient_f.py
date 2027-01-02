@@ -16,6 +16,7 @@ class Test_userClient_f(UsersTests, unittest.TestCase):
                 login by the network
                 server stopped
                 rights by the network
+                lock by the network
     """
 
     def test_scenario_login_by_the_network(self):
@@ -45,3 +46,13 @@ class Test_userClient_f(UsersTests, unittest.TestCase):
         assert (userClient.check_right(token, "controlLights"), userClient.check_right(token, "openDoors")) == (False, True)
         assert manager.remove_user("lea") == True
         assert userClient.check_right(token, "openDoors") == False
+
+    def test_scenario_lock_by_the_network(self):
+        manager = self.create_manager()
+        userServer, userClient = self.start_network(manager)
+        token = userClient.login("lea", OTHER_PASSWORD, "phone").userSessionToken
+        assert userClient.lock_session(token) == True
+        assert (userClient.check_session(token).userSessionIsLocked, userClient.is_allowed(token, "controlLights")) == (True, False)
+        assert userClient.unlock_session(token, "wrong password") == False
+        session = userClient.unlock_session(token, OTHER_PASSWORD)
+        assert (session.userSessionToken, session.userSessionIsLocked) == (token, False)

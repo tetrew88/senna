@@ -374,6 +374,30 @@ close a session
 
 Renvoie : bool (False if the session does not exist)
 
+#### `lock_session`
+
+```python
+lock_session(sessionToken: str)
+```
+
+```text
+lock a session without close it (example: nobody touches the screen anymore): it has no right before unlock_session
+```
+
+Renvoie : bool (False if the session does not exist)
+
+#### `unlock_session`
+
+```python
+unlock_session(sessionToken: str, password: str)
+```
+
+```text
+give back its rights to a locked session, with the password of its user: the wrong passwords are counted as for a login
+```
+
+Renvoie : UserSession (False if the password is refused, or if the session does not exist anymore: login opens then a new one)
+
 #### `get_waiting_time`
 
 ```python
@@ -599,6 +623,7 @@ class which describes the connection of a user to a program, from its login to i
         only its fingerprint is saved: somebody who reads the saved sessions can not use them
 
     the end of the session is given by timeToLive (see isExpired)
+    a locked session (userSessionIsLocked) stays open but gives no right: its user must write its password again, see lock_session of the UserManager
 ```
 
 **Paramètres de création ajoutés par cette classe**
@@ -609,6 +634,7 @@ class which describes the connection of a user to a program, from its login to i
 - `userAddress: str = ''`
 - `userAllowedRights: list = None`
 - `userRefusedRights: list = None`
+- `userSessionIsLocked: bool = False`
 
 **Attributs ajoutés par cette classe**
 
@@ -620,6 +646,7 @@ class which describes the connection of a user to a program, from its login to i
 | `userAddress` | oui | where the user is connected, "" for the screen of this computer (str) |
 | `userAllowedRights` | oui | names of the rights given to this person, which its category does not have, at the last check (list(str)) |
 | `userRefusedRights` | oui | names of the rights taken from this person, which its category has, at the last check (list(str)) |
+| `userSessionIsLocked` | oui | allow to know if the session waits the password of its user, it has no right before (bool) |
 | `userSessionFingerprint` | non | fingerprint of the token, it allows to recognize the session without show the token (str) |
 | `userCategory` | non | category of the user, "" if it is not known (str) |
 
@@ -645,7 +672,7 @@ has_category(category: str)
 know if the connected user has the rights of a category
 ```
 
-Renvoie : bool (False if the session is expired)
+Renvoie : bool (False if the session is expired or locked)
 
 **Méthodes de ses mères réécrites par cette classe** : `get_restored_attributes_names`, `restore_informations`, `clone`, `update`, `to_dict`, `from_dict`
 
@@ -660,7 +687,7 @@ class which keeps the accounts and the sessions, in the memory of the program
 
     for write a daughter, two ways:
         one file or one text: write again read_data, write_data and is_ready
-        a database: write again is_ready, read_users, save_user, remove_user, read_sessions, save_session and remove_session
+        a database: write again is_ready, read_users, save_user, remove_user, read_sessions, save_session, change_session_lock and remove_session
 
     UserManager only uses these methods: nothing else has to be modified
 
@@ -859,6 +886,31 @@ put_session(data: dict, sessionData: dict, expiredFingerprints: list)
 
 ```text
 method used by save_session for change the data
+```
+
+Renvoie : bool
+
+#### `change_session_lock`
+
+```python
+change_session_lock(sessionFingerprint: str, isLocked: bool)
+```
+
+```text
+lock or unlock a saved session, nothing else changes: its end stays the same
+(a session closed by another program at the same time never comes back)
+```
+
+Renvoie : bool (False if the session does not exist)
+
+#### `put_session_lock`
+
+```python
+put_session_lock(data: dict, sessionFingerprint: str, isLocked: bool)
+```
+
+```text
+method used by change_session_lock for change the data
 ```
 
 Renvoie : bool
@@ -1171,7 +1223,7 @@ create the session described by an answer
 
 Renvoie : UserSession (False if the answer does not contain a session)
 
-**Méthodes de ses mères réécrites par cette classe** : `is_available`, `login`, `check_session`, `logout`, `get_waiting_time`, `change_password`
+**Méthodes de ses mères réécrites par cette classe** : `is_available`, `login`, `check_session`, `logout`, `lock_session`, `unlock_session`, `get_waiting_time`, `change_password`
 
 ## UserManager
 
@@ -1643,7 +1695,7 @@ write a message in the log of the manager
 
 Renvoie : bool (False if the manager has no log, or if the log can not be written)
 
-**Méthodes de ses mères réécrites par cette classe** : `is_available`, `login`, `change_password`, `get_waiting_time`, `check_session`, `logout`, `update`, `to_dict`, `from_dict`
+**Méthodes de ses mères réécrites par cette classe** : `is_available`, `login`, `change_password`, `get_waiting_time`, `check_session`, `logout`, `lock_session`, `unlock_session`, `update`, `to_dict`, `from_dict`
 
 ## UserRightManager
 

@@ -187,6 +187,8 @@ class UserManager(UserIdentifier):
                     read_sessions: method used for read all the sessions, without their tokens: never give them to an interface (return: list(UserSession) (None if they can not be read))
                     check_session: method used for find again the session of a token, with the current category and rights of its user (return: UserSession (False if the session is expired, closed, or if the account is removed or disabled))
                     logout: method used for close a session (return: bool (False if the session does not exist))
+                    lock_session: method used for lock a session without close it: it has no right before unlock_session (return: bool (False if the session does not exist))
+                    unlock_session: method used for give back its rights to a locked session, with the password of its user (return: UserSession (False if the password is refused, or if the session does not exist anymore))
                     close_sessions: method used for close the sessions of an account (return: None)
 
                 event methods:
@@ -807,7 +809,8 @@ class UserManager(UserIdentifier):
         success = False
         session = self.check_session(sessionToken)
 
-        if session is not False and PasswordTool.check_password_conformity(newPassword):
+        # a locked session only accepts unlock_session and logout
+        if session is not False and session.userSessionIsLocked == False and PasswordTool.check_password_conformity(newPassword):
             user = self.check_user_password(session.userName, password, session.userAddress)
 
             if user is not None:
@@ -979,6 +982,49 @@ class UserManager(UserIdentifier):
 
         return success
 
+    def lock_session(self, sessionToken: str):
+        """
+            method used for lock a session without close it (example: nobody touches the screen anymore): it has no right before unlock_session
+
+                return:
+                    bool (False if the session does not exist)
+        """
+        success = False
+        session = self.check_session(sessionToken)
+
+        if session is not False:
+            if session.userSessionIsLocked:
+                # already locked, for example by another window: nothing to change
+                success = True
+            elif self._userStorage.change_session_lock(session.userSessionFingerprint, True):
+                success = True
+                self.emit_user_event("sessionLocked", self.find_user(session.userName))
+
+        return success
+
+    def unlock_session(self, sessionToken: str, password: str):
+        """
+            method used for give back its rights to a locked session, with the password of its user: the wrong passwords are counted as for a login
+
+                return:
+                    UserSession (False if the password is refused, or if the session does not exist anymore: login opens then a new one)
+        """
+        unlockedSession = False
+        session = self.check_session(sessionToken)
+
+        # the address of the login: somebody else on the network can not block the screen of this computer
+        if session is not False and self.check_user_password(session.userName, password, session.userAddress) is not None:
+            if self._userStorage.change_session_lock(session.userSessionFingerprint, False):
+                # read again: the account could have been disabled during the check of the password
+                unlockedSession = self.check_session(sessionToken)
+
+            if unlockedSession is False:
+                self.emit_user_event("failedUnlockSession", self.find_user(session.userName), "session closed")
+            else:
+                self.emit_user_event("sessionUnlocked", self.find_user(session.userName))
+
+        return unlockedSession
+
     def close_sessions(self, user: User, keptFingerprint: str = ""):
         """
             method used for close the sessions of an account
@@ -1006,6 +1052,8 @@ class UserManager(UserIdentifier):
         """
         from classes.events.userEvents.userOperationEvents.userLoggedIn import UserLoggedIn
         from classes.events.userEvents.userOperationEvents.userLoggedOut import UserLoggedOut
+        from classes.events.userEvents.userOperationEvents.userSessionLocked import UserSessionLocked
+        from classes.events.userEvents.userOperationEvents.userSessionUnlocked import UserSessionUnlocked
         from classes.events.userEvents.userOperationEvents.userPasswordChanged import UserPasswordChanged
         from classes.events.userEvents.userOperationEvents.userCategoryChanged import UserCategoryChanged
         from classes.events.userEvents.userOperationEvents.userRightsChanged import UserRightsChanged
@@ -1017,6 +1065,7 @@ class UserManager(UserIdentifier):
         from classes.events.errors.userErrors.userOperationErrors.failedChangeUserCategory import FailedChangeUserCategory
         from classes.events.errors.userErrors.userOperationErrors.failedChangeUserRights import FailedChangeUserRights
         from classes.events.errors.userErrors.userOperationErrors.failedLoginUser import FailedLoginUser
+        from classes.events.errors.userErrors.userOperationErrors.failedUnlockUserSession import FailedUnlockUserSession
         from classes.events.errors.userErrors.userOperationErrors.userAlreadyExists import UserAlreadyExists
         from classes.events.errors.userErrors.userOperationErrors.userLoginPaused import UserLoginPaused
         from classes.events.errors.userErrors.userOperationErrors.userNotFound import UserNotFound
@@ -1027,6 +1076,8 @@ class UserManager(UserIdentifier):
         return {
             "loggedIn": UserLoggedIn,
             "loggedOut": UserLoggedOut,
+            "sessionLocked": UserSessionLocked,
+            "sessionUnlocked": UserSessionUnlocked,
             "passwordChanged": UserPasswordChanged,
             "categoryChanged": UserCategoryChanged,
             "rightsChanged": UserRightsChanged,
@@ -1038,6 +1089,7 @@ class UserManager(UserIdentifier):
             "failedChangeCategory": FailedChangeUserCategory,
             "failedChangeRights": FailedChangeUserRights,
             "failedLogin": FailedLoginUser,
+            "failedUnlockSession": FailedUnlockUserSession,
             "alreadyExists": UserAlreadyExists,
             "loginPaused": UserLoginPaused,
             "notFound": UserNotFound,

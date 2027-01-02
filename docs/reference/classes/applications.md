@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`Application`](#application) · [`WebServer`](#webserver) · [`WebWindow`](#webwindow) · [`WidgetLink`](#widgetlink) · [`ApplicationTool`](#applicationtool) · [`GraphicApplication`](#graphicapplication) · [`WebApplication`](#webapplication) · [`WebTool`](#webtool) · [`WidgetClient`](#widgetclient) · [`WidgetServer`](#widgetserver) · [`ApplicationProcess`](#applicationprocess) · [`HomeApplication`](#homeapplication)
+Classes de cette page : [`Application`](#application) · [`WebServer`](#webserver) · [`WebWindow`](#webwindow) · [`WidgetLink`](#widgetlink) · [`ApplicationTool`](#applicationtool) · [`GraphicApplication`](#graphicapplication) · [`WebApplication`](#webapplication) · [`WebTool`](#webtool) · [`WidgetClient`](#widgetclient) · [`WidgetServer`](#widgetserver) · [`ApplicationProcess`](#applicationprocess)
 
 ## Application
 
@@ -1179,6 +1179,18 @@ give to the window what the visitor does, see read_window_message of the WebTool
 
 Renvoie : bool (False if nothing was done)
 
+#### `is_hidden`
+
+```python
+is_hidden()
+```
+
+```text
+know if the visitor looks at an application opened over this window
+```
+
+Renvoie : bool
+
 #### `ask_server`
 
 ```python
@@ -2170,6 +2182,237 @@ method used when the connected user does something which needs a right: a refusa
 
 Renvoie : bool
 
+#### `set_lock_delay`
+
+```python
+set_lock_delay(delay)
+```
+
+```text
+lock the screen when nobody touches the window: it is blurred, and the user writes its password again
+(delay: in seconds, 0: never. Used for the first time in create_content or later, in the thread of the window)
+```
+
+Renvoie : bool (False if the value is not conform)
+
+#### `on_activity`
+
+```python
+on_activity()
+```
+
+```text
+method called at each touch, movement of the mouse or key: the wait starts again
+```
+
+Renvoie : None
+
+#### `check_lock`
+
+```python
+check_lock()
+```
+
+```text
+method called regularly: it locks the screen after the delay
+```
+
+Renvoie : None
+
+#### `get_lock_user_name`
+
+```python
+get_lock_user_name()
+```
+
+```text
+get the name of the connected user, shown on the locked screen
+```
+
+Renvoie : str ("" if nobody is connected: there is no password to ask, the screen is never locked)
+
+#### `is_screen_locked`
+
+```python
+is_screen_locked()
+```
+
+```text
+know if the password must be written again: nothing is allowed before, see get_right_user
+```
+
+Renvoie : bool
+
+#### `lock_screen`
+
+```python
+lock_screen()
+```
+
+```text
+lock the screen now, for example with a button: the session is locked too, its token has no right anymore
+```
+
+Renvoie : bool (False if nobody is connected, or if the screen is already locked)
+
+#### `mark_locked`
+
+```python
+mark_locked(reason: str)
+```
+
+```text
+refuse everything immediately, any thread can use it: the blurred screen comes just after
+(reason: "locked" or "expired", name of the text shown)
+```
+
+Renvoie : bool (False if nobody is connected, or if the screen is already locked)
+
+#### `show_lock_screen`
+
+```python
+show_lock_screen()
+```
+
+```text
+show the blurred screen with the field of the password, above the window
+```
+
+Renvoie : bool (False if the window is not opened yet: check\_lock tries again)
+
+#### `hide_lock_screen`
+
+```python
+hide_lock_screen()
+```
+
+```text
+give back the window to the user
+```
+
+Renvoie : None
+
+#### `on_unlock`
+
+```python
+on_unlock()
+```
+
+```text
+method called after the return of a user, written again by an application which must show something again
+```
+
+Renvoie : None
+
+#### `ask_unlock`
+
+```python
+ask_unlock(password: str)
+```
+
+```text
+method called by the locked screen when the user has written its password: the check is slow, a thread does it
+```
+
+Renvoie : None
+
+#### `unlock_screen`
+
+```python
+unlock_screen(password: str)
+```
+
+```text
+method executed by the thread of ask_unlock: the session is unlocked, or a new one is opened if it is expired
+```
+
+Renvoie : bool (False if the password is refused: the reason is shown)
+
+#### `open_new_session`
+
+```python
+open_new_session(userName: str, password: str)
+```
+
+```text
+method used when the old session is expired: same user, new session
+(a visitor of the network logs in on the page of the server, not here: only the server can give a session to its browser)
+```
+
+Renvoie : UserSession (False if the password is refused)
+
+#### `receive_unlocked_session`
+
+```python
+receive_unlocked_session(session: UserSession)
+```
+
+```text
+method called by the thread of ask_unlock when the password is right, before the return of the window
+```
+
+Renvoie : None
+
+#### `show_lock_message`
+
+```python
+show_lock_message(name: str, *values)
+```
+
+```text
+change the text of the locked screen, any thread can use it
+```
+
+Renvoie : None
+
+#### `leave_lock_screen`
+
+```python
+leave_lock_screen()
+```
+
+```text
+method called by the button which connects another user: the session is closed
+```
+
+Renvoie : None
+
+#### `forget_locked_user`
+
+```python
+forget_locked_user()
+```
+
+```text
+method called when the user leaves the locked screen: nobody is connected anymore
+```
+
+Renvoie : None
+
+#### `get_lock_text`
+
+```python
+get_lock_text(name: str, *values)
+```
+
+```text
+get a text of the locked screen, written again for another language (see GRAPHIC_LOCK_TEXTS)
+```
+
+Renvoie : str
+
+#### `start_lock_thread`
+
+```python
+start_lock_thread(method, *values)
+```
+
+```text
+execute a work on the session without blocking the window
+```
+
+Renvoie : None
+
 #### `get_user_theme_path`
 
 ```python
@@ -2871,1369 +3114,3 @@ method used by stop and kill for remember that the end of the program was asked,
 Renvoie : None
 
 **Méthodes de ses mères réécrites par cette classe** : `refresh`, `start`, `stop`, `kill`, `restart`
-
-## HomeApplication
-
-Fichier : [`classes/applications/homeApplication.py`](../../../classes/applications/homeApplication.py) · Hérite de : `GraphicApplication`
-
-```text
-home page of senna, like the one of a phone: applications, widgets, mods and settings
-
-    the user opens it with homeLauncher.py
-
-    pages:
-        home: clock, unread notifications, widgets chosen by the user, applications which wait for an authorization
-        applications: icons of the applications, a folder dropped on the window is copied in ~/.senna/applications
-        application: author, version and state of one application, authorization, start and stop
-        notifications, notification: messages of the applications and of the scenarios, for the SuperUser and the Admin
-        widgets: choice of the widgets of the first page
-        mods: mods of the home page (~/.senna/home/data/mods)
-        settings: full screen, side bar, main color
-        login: name and password, the other pages are hidden before it
-        account: password and logout of the connected user
-        users, user: management of the accounts, only for an administrator
-
-    rights (see UserRightManager): by default, everybody uses the widgets, a SuperUser starts the applications, an Admin adds and authorizes them
-
-    nothing dropped by the user is executed before his authorization, and each application stays in its own program
-    the choices of the user are in data/home.json: they come back at the next start
-
-    for another home page: write a daughter, and write again create_home_page, get_text...
-```
-
-**Méthodes ajoutées par cette classe**
-
-#### `launch_home` *(statique)*
-
-```python
-launch_home(homeDirectory: str = '')
-```
-
-```text
-method used by homeLauncher.py for open the home page until its closing
-(homeDirectory: "" for the folder .senna/home of the user)
-```
-
-Renvoie : int (exit code of the program)
-
-#### `create_home` *(statique)*
-
-```python
-create_home(homeDirectory: str)
-```
-
-```text
-create the home page and its data folder
-```
-
-Renvoie : HomeApplication
-
-#### `get_user_path` *(statique)*
-
-```python
-get_user_path(name: str)
-```
-
-```text
-get the path of a folder of senna in the folder of the user
-```
-
-Renvoie : str
-
-#### `get_text`
-
-```python
-get_text(name: str, *values)
-```
-
-```text
-get a text shown to the user, a daughter can write it again (example: other language)
-(values: put in place of the {} of the text)
-```
-
-Renvoie : str
-
-#### `get_date_text`
-
-```python
-get_date_text(date: datetime)
-```
-
-```text
-write a date for the user (example: Mardi 29 décembre)
-```
-
-Renvoie : str
-
-#### `get_choices`
-
-```python
-get_choices()
-```
-
-```text
-get the choices of the user, read in the data folder the first time
-(a value which is not conform is replaced by the first value)
-```
-
-Renvoie : dict (see HOME\_CHOICES)
-
-#### `set_choice`
-
-```python
-set_choice(name: str, value)
-```
-
-```text
-keep a choice of the user for the next start
-```
-
-Renvoie : bool (False if the file can not be written: the choice is kept until the end of the program)
-
-#### `get_choices_path`
-
-```python
-get_choices_path()
-```
-
-```text
-get the file which keeps the choices of the user: each visitor of the network has its own file, the one of the screen never changes
-(the name of the file is a fingerprint: a user can choose any character for its name)
-```
-
-Renvoie : str
-
-#### `read_choices`
-
-```python
-read_choices()
-```
-
-```text
-read the choices written in the file, a visitor starts with the ones of the screen
-```
-
-Renvoie : dict ({} if there is no file, or if it is not conform)
-
-#### `is_in_browser`
-
-```python
-is_in_browser()
-```
-
-```text
-know if this home page is shown to a visitor of the network, not on the screen of the computer
-```
-
-Renvoie : bool
-
-#### `ask_server`
-
-```python
-ask_server(request: dict)
-```
-
-```text
-ask something to the server which shows this home page in a browser, see answer_window of the WebServer
-```
-
-Renvoie : bool (False if the home page is on the screen, or if the server is ended)
-
-#### `create_monitor`
-
-```python
-create_monitor()
-```
-
-```text
-create the monitor of the applications of the user: it starts them and starts again those which crash
-```
-
-Renvoie : ApplicationMonitor
-
-#### `get_applications_directory`
-
-```python
-get_applications_directory()
-```
-
-```text
-get the folder of the applications of the user
-```
-
-Renvoie : str
-
-#### `listen_drop`
-
-```python
-listen_drop()
-```
-
-```text
-receive the folders dropped on the window
-```
-
-Renvoie : None
-
-#### `show_page`
-
-```python
-show_page(name: str)
-```
-
-```text
-show a page with its last values
-```
-
-Renvoie : None
-
-#### `on_page_change`
-
-```python
-on_page_change()
-```
-
-```text
-method called when the page or the side bar changes: the choice of the user is kept
-```
-
-Renvoie : None
-
-#### `ask_refresh`
-
-```python
-ask_refresh()
-```
-
-```text
-method used by the buttons and by the threads for show the changes: a button is never removed during its own touch
-```
-
-Renvoie : None
-
-#### `refresh_page`
-
-```python
-refresh_page(page: str)
-```
-
-```text
-create again the page shown, if one of its values changed
-```
-
-Renvoie : None
-
-#### `get_page_methods`
-
-```python
-get_page_methods()
-```
-
-```text
-get the method which creates each page
-```
-
-Renvoie : dict ({name of the page: method})
-
-#### `get_page_state`
-
-```python
-get_page_state(page: str)
-```
-
-```text
-know if a page must be created again: all the values that it shows
-```
-
-Renvoie : list
-
-#### `create`
-
-```python
-create(className: str, name: str, **values)
-```
-
-```text
-create an element which can be modified, replaced or not by a mod
-```
-
-Renvoie : GraphicElement
-
-#### `create_list`
-
-```python
-create_list(name: str, **values)
-```
-
-```text
-create a card with one element by line: it takes more place if it has a lot of lines
-```
-
-Renvoie : ElementGrid
-
-#### `create_button`
-
-```python
-create_button(name: str, text: str, method, **values)
-```
-
-```text
-create a button and choose its method
-```
-
-Renvoie : Button
-
-#### `create_switch`
-
-```python
-create_switch(name: str, text: str, isOn: bool, method)
-```
-
-```text
-create a switch and choose its method
-```
-
-Renvoie : SwitchButton
-
-#### `create_home_page`
-
-```python
-create_home_page()
-```
-
-```text
-create the first page: the clock, the widgets, then the applications which wait for an authorization
-```
-
-Renvoie : None
-
-#### `update_clock`
-
-```python
-update_clock()
-```
-
-```text
-show the time, drawn again only if the text changed
-```
-
-Renvoie : None
-
-#### `get_reader_name`
-
-```python
-get_reader_name()
-```
-
-```text
-get the name of the person in front of the screen: each account has its own unread notifications
-(without account, everybody shares the same name)
-```
-
-Renvoie : str
-
-#### `get_shown_notifications`
-
-```python
-get_shown_notifications()
-```
-
-```text
-get the notifications that this person can see, the newest first: none without the right to see them
-```
-
-Renvoie : list(Notification)
-
-#### `get_unread_notifications`
-
-```python
-get_unread_notifications()
-```
-
-```text
-get the notifications that this person has not read, the newest first
-```
-
-Renvoie : list(Notification)
-
-#### `update_notifications_count`
-
-```python
-update_notifications_count()
-```
-
-```text
-write the number of unread notifications under their icon in the side bar, visible from all the pages
-```
-
-Renvoie : None
-
-#### `get_notification_date`
-
-```python
-get_notification_date(notification: Notification)
-```
-
-```text
-write the date of a notification: the hour, with the day if it is not today
-```
-
-Renvoie : str
-
-#### `create_notification_banner`
-
-```python
-create_notification_banner(notification: Notification)
-```
-
-```text
-create the banner of a notification: the color of its level if it is unread, a quiet color after
-(a touch shows its complete text)
-```
-
-Renvoie : Banner
-
-#### `create_notifications_page`
-
-```python
-create_notifications_page()
-```
-
-```text
-create the page of the notifications, the newest first
-```
-
-Renvoie : None
-
-#### `show_notification`
-
-```python
-show_notification(notificationUuid: str)
-```
-
-```text
-show a notification: the person in front of the screen has read it
-```
-
-Renvoie : None
-
-#### `create_notification_page`
-
-```python
-create_notification_page()
-```
-
-```text
-create the page of a notification: its complete text, its sender, its date
-```
-
-Renvoie : None
-
-#### `get_shown_widgets`
-
-```python
-get_shown_widgets()
-```
-
-```text
-get the widgets of the first page: chosen by the user, and whose application is authorized
-```
-
-Renvoie : list of str (names of the applications)
-
-#### `refresh_clients`
-
-```python
-refresh_clients()
-```
-
-```text
-connect the home page to the applications whose widget is shown, and leave the others
-```
-
-Renvoie : None
-
-#### `refresh_widgets`
-
-```python
-refresh_widgets()
-```
-
-```text
-method called several times by second for show the last values of the widgets, if they are visible
-```
-
-Renvoie : None
-
-#### `touch_waiting_widget`
-
-```python
-touch_waiting_widget(card)
-```
-
-```text
-method called when the user touches the card of a stopped application: it is started
-```
-
-Renvoie : None
-
-#### `create_widgets_page`
-
-```python
-create_widgets_page()
-```
-
-```text
-create the page where the user chooses the widgets of the first page
-```
-
-Renvoie : None
-
-#### `create_widget_switch`
-
-```python
-create_widget_switch(name: str, text: str)
-```
-
-```text
-create the switch which shows or hides the widget of an application
-```
-
-Renvoie : SwitchButton
-
-#### `show_widget`
-
-```python
-show_widget(name: str, isShown: bool)
-```
-
-```text
-add the widget of an application to the first page, or remove it
-```
-
-Renvoie : None
-
-#### `get_applications_names`
-
-```python
-get_applications_names()
-```
-
-```text
-get the applications in the order of the alphabet
-```
-
-Renvoie : list of str
-
-#### `get_new_applications`
-
-```python
-get_new_applications()
-```
-
-```text
-get the applications that the user must look at: new, or modified
-```
-
-Renvoie : list of str
-
-#### `get_application_state`
-
-```python
-get_application_state(name: str)
-```
-
-```text
-get the state of an application at the last check of the monitor
-```
-
-Renvoie : str (running, waiting, crashed, stopped or unauthorized: names of texts of HOME\_TEXTS, "" if the application is unknown)
-
-#### `create_applications_page`
-
-```python
-create_applications_page()
-```
-
-```text
-create the page of the icons, with the place where the user drops a folder
-```
-
-Renvoie : None
-
-#### `create_application_icon`
-
-```python
-create_application_icon(name: str)
-```
-
-```text
-create the icon of an application: its picture, or the first letter of its name
-(a short touch opens it, a long touch shows its informations)
-```
-
-Renvoie : IconButton
-
-#### `create_add_button`
-
-```python
-create_add_button(name: str)
-```
-
-```text
-create the button which asks a folder to the user
-```
-
-Renvoie : IconButton
-
-#### `create_drop_banner`
-
-```python
-create_drop_banner(name: str, title: str)
-```
-
-```text
-create the place where the user drops a folder: it shows the result of the last one
-```
-
-Renvoie : Banner
-
-#### `open_application`
-
-```python
-open_application(name: str)
-```
-
-```text
-method called when the user touches an icon: a stopped application is started, the informations of the others are shown
-(in a browser, an authorized application is opened in this browser, even if it is in progress on the computer)
-```
-
-Renvoie : None
-
-#### `show_application`
-
-```python
-show_application(name: str)
-```
-
-```text
-show the informations of an application
-```
-
-Renvoie : None
-
-#### `create_application_page`
-
-```python
-create_application_page()
-```
-
-```text
-create the page of an application: its author, its state, and what the user can do
-```
-
-Renvoie : None
-
-#### `add_texts`
-
-```python
-add_texts(card, name: str, texts: list, longText: str, linesCount: int = 6)
-```
-
-```text
-add lines of text to a card, then a long text cut in short lines
-```
-
-Renvoie : None
-
-#### `can_add_folders`
-
-```python
-can_add_folders()
-```
-
-```text
-know if the user can add an application or a mod: an administrator, on the screen of the computer
-(a folder of this computer is never shown to a visitor of the network)
-```
-
-Renvoie : bool
-
-#### `choose_folder`
-
-```python
-choose_folder()
-```
-
-```text
-ask to the user the folder of an application or of a mod
-```
-
-Renvoie : None
-
-#### `import_dropped_folders`
-
-```python
-import_dropped_folders(paths: list)
-```
-
-```text
-method called when the user drops folders on the window: the copy can be long, a thread does it
-```
-
-Renvoie : None
-
-#### `import_folders`
-
-```python
-import_folders(paths: list)
-```
-
-```text
-add several folders
-```
-
-Renvoie : bool (False if one of them is refused)
-
-#### `import_folder`
-
-```python
-import_folder(path: str)
-```
-
-```text
-copy the folder of an application or of a mod in the folder of the user
-(nothing is executed: the user must authorize it after, and an old folder is never replaced)
-```
-
-Renvoie : bool (False if the folder is refused, a message tells why)
-
-#### `show_message`
-
-```python
-show_message(title: str, text: str, name: str, level: str)
-```
-
-```text
-tell a result to the user, during HOME_MESSAGE_DURATION
-(title, text: names in HOME_TEXTS)
-```
-
-Renvoie : None
-
-#### `create_mods_page`
-
-```python
-create_mods_page()
-```
-
-```text
-create the page of the mods of the home page
-```
-
-Renvoie : None
-
-#### `authorize_mod`
-
-```python
-authorize_mod(name: str, modChecksum: str, isAuthorized: bool)
-```
-
-```text
-method called when the user touches the switch of a mod: it is enabled at the next start of the home page
-```
-
-Renvoie : None
-
-#### `create_settings_page`
-
-```python
-create_settings_page()
-```
-
-```text
-create the page of the settings
-```
-
-Renvoie : None
-
-#### `create_colors_card`
-
-```python
-create_colors_card()
-```
-
-```text
-create the card where the administrator chooses the main color
-```
-
-Renvoie : Card
-
-#### `set_full_screen`
-
-```python
-set_full_screen(isFullScreen: bool)
-```
-
-```text
-method called when the user changes the size of the window: the choice is kept
-```
-
-Renvoie : None
-
-#### `set_side_bar`
-
-```python
-set_side_bar(isVisible: bool)
-```
-
-```text
-method called when the user shows or hides the side bar in the settings
-```
-
-Renvoie : None
-
-#### `set_accent_color`
-
-```python
-set_accent_color(color: str)
-```
-
-```text
-change the main color of all the graphic applications: only this value changes in the theme of the user
-(the other applications take it at their next start)
-```
-
-Renvoie : bool (False if the file of the user is not conform: it is never replaced)
-
-#### `is_login_needed`
-
-```python
-is_login_needed()
-```
-
-```text
-know if the login page must hide the others
-```
-
-Renvoie : bool
-
-#### `has_house_password`
-
-```python
-has_house_password()
-```
-
-```text
-know if the visitor entered with the password of the house: there are no accounts, see get_user_identifier of the WebApplication
-```
-
-Renvoie : bool
-
-#### `execute_with_right`
-
-```python
-execute_with_right(rightName: str, method, *values)
-```
-
-```text
-method used by the buttons for execute in a thread a work which needs a right: checked again, it can have been removed since the creation of the page
-```
-
-Renvoie : None
-
-#### `load_session`
-
-```python
-load_session()
-```
-
-```text
-method used at the start for find again the user who wanted to stay connected
-```
-
-Renvoie : None
-
-#### `check_user_session`
-
-```python
-check_user_session()
-```
-
-```text
-follow the account of the connected user: closed session, new category...
-```
-
-Renvoie : None
-
-#### `watch_user_session`
-
-```python
-watch_user_session()
-```
-
-```text
-method called regularly: a thread checks the session, the answer can come from another computer
-```
-
-Renvoie : None
-
-#### `end_session_check`
-
-```python
-end_session_check()
-```
-
-```text
-method executed by the thread of watch_user_session
-```
-
-Renvoie : None
-
-#### `set_user_session`
-
-```python
-set_user_session(session: UserSession, stayConnected: bool)
-```
-
-```text
-show the home page to a user who has just logged in
-```
-
-Renvoie : None
-
-#### `forget_session`
-
-```python
-forget_session()
-```
-
-```text
-show the login page: nobody is connected anymore
-```
-
-Renvoie : None
-
-#### `show_allowed_page`
-
-```python
-show_allowed_page()
-```
-
-```text
-show the login page if nobody is connected, and leave it after the login
-```
-
-Renvoie : None
-
-#### `get_field_text`
-
-```python
-get_field_text(name: str, isPassword: bool = False)
-```
-
-```text
-read a field of the page shown, a password is erased from the screen at the same time
-```
-
-Renvoie : str
-
-#### `show_account_message`
-
-```python
-show_account_message(title: str, text: str, level: str, *values)
-```
-
-```text
-tell a result on the pages of the accounts: it stays until the next one, a page is never created again while the user writes
-```
-
-Renvoie : None
-
-#### `add_account_message`
-
-```python
-add_account_message(page: str)
-```
-
-```text
-add the last result to a page of the accounts
-```
-
-Renvoie : None
-
-#### `create_login_page`
-
-```python
-create_login_page()
-```
-
-```text
-create the page which asks the name and the password, or creates the first administrator
-```
-
-Renvoie : None
-
-#### `add_first_user`
-
-```python
-add_first_user(card: GraphicElement)
-```
-
-```text
-propose the first account: the user of the computer with its password, or a name and a password chosen for senna
-```
-
-Renvoie : None
-
-#### `choose_first_user`
-
-```python
-choose_first_user()
-```
-
-```text
-choose a password for senna, in place of the one of the computer
-```
-
-Renvoie : None
-
-#### `ask_system_user`
-
-```python
-ask_system_user()
-```
-
-```text
-method called by the button which creates the first account with the user of the computer
-```
-
-Renvoie : None
-
-#### `create_system_user`
-
-```python
-create_system_user(password: str)
-```
-
-```text
-create the first administrator with the user of the computer: the computer checks the password, then senna only keeps its own fingerprint
-```
-
-Renvoie : bool
-
-#### `is_first_start`
-
-```python
-is_first_start()
-```
-
-```text
-know if the first administrator must be created, only on the computer which keeps the accounts and on its own screen
-```
-
-Renvoie : bool
-
-#### `ask_login`
-
-```python
-ask_login()
-```
-
-```text
-method called by the button of the login page: the check of a password is slow, a thread does it
-```
-
-Renvoie : None
-
-#### `login_user`
-
-```python
-login_user(userName: str, password: str, stayConnected: bool)
-```
-
-```text
-login a user on the screen of this computer
-```
-
-Renvoie : bool
-
-#### `ask_first_user`
-
-```python
-ask_first_user()
-```
-
-```text
-method called by the button which creates the first administrator
-```
-
-Renvoie : None
-
-#### `create_first_user`
-
-```python
-create_first_user(userName: str, password: str)
-```
-
-```text
-create the first administrator, then login
-```
-
-Renvoie : bool
-
-#### `check_new_password`
-
-```python
-check_new_password(password: str, passwordAgain: str)
-```
-
-```text
-check a password written two times, a message tells what is wrong
-```
-
-Renvoie : bool
-
-#### `execute_account_work`
-
-```python
-execute_account_work(method, *values)
-```
-
-```text
-execute in a thread a work on the accounts, only one at the same time
-```
-
-Renvoie : None
-
-#### `get_category_text`
-
-```python
-get_category_text(category: str)
-```
-
-```text
-show a category of users, the one of a mod is shown with its own name
-```
-
-Renvoie : str
-
-#### `show_account_page`
-
-```python
-show_account_page(page: str)
-```
-
-```text
-show a page of the accounts, without the last message
-```
-
-Renvoie : None
-
-#### `create_account_page`
-
-```python
-create_account_page()
-```
-
-```text
-create the page of the connected user: its password, its logout
-```
-
-Renvoie : None
-
-#### `is_manager_shown`
-
-```python
-is_manager_shown()
-```
-
-```text
-know if the accounts can be managed here: by an administrator, on the computer which keeps them
-```
-
-Renvoie : bool
-
-#### `logout_user`
-
-```python
-logout_user()
-```
-
-```text
-close the session of the connected user
-```
-
-Renvoie : None
-
-#### `ask_password_change`
-
-```python
-ask_password_change()
-```
-
-```text
-method called by the button which changes the password of the connected user
-```
-
-Renvoie : None
-
-#### `change_user_password`
-
-```python
-change_user_password(oldPassword: str, newPassword: str)
-```
-
-```text
-change the password of the connected user
-```
-
-Renvoie : None
-
-#### `create_users_page`
-
-```python
-create_users_page()
-```
-
-```text
-create the page of all the accounts, only for an administrator
-```
-
-Renvoie : None
-
-#### `ask_new_user`
-
-```python
-ask_new_user()
-```
-
-```text
-method called by the button which creates an account
-```
-
-Renvoie : None
-
-#### `create_new_user`
-
-```python
-create_new_user(userName: str, password: str)
-```
-
-```text
-create an account: it is Invited, its page allows to change its category
-```
-
-Renvoie : None
-
-#### `show_user`
-
-```python
-show_user(name: str)
-```
-
-```text
-show the page of an account
-```
-
-Renvoie : None
-
-#### `create_user_page`
-
-```python
-create_user_page()
-```
-
-```text
-create the page of an account: its category, its password, its removal
-```
-
-Renvoie : None
-
-#### `create_user_rights_page`
-
-```python
-create_user_rights_page()
-```
-
-```text
-create the page of the rights of an account: one switch for each right, a right different from the one of its category is marked
-```
-
-Renvoie : None
-
-#### `change_right`
-
-```python
-change_right(rightName: str, isAllowed: bool)
-```
-
-```text
-method called when the administrator touches the switch of a right
-```
-
-Renvoie : None
-
-#### `ask_user_removal`
-
-```python
-ask_user_removal()
-```
-
-```text
-method called by the button which removes an account: the first touch asks a confirmation
-```
-
-Renvoie : None
-
-#### `ask_password_reset`
-
-```python
-ask_password_reset()
-```
-
-```text
-method called by the button which gives a new password to an account
-```
-
-Renvoie : None
-
-#### `manage_user`
-
-```python
-manage_user(action: str, *values)
-```
-
-```text
-change the account shown
-(action: name of the method of UserManager)
-```
-
-Renvoie : None
-
-#### `change_user`
-
-```python
-change_user(action: str, userName: str, *values)
-```
-
-```text
-method executed by the thread of manage_user
-```
-
-Renvoie : None
-
-#### `execute_in_thread`
-
-```python
-execute_in_thread(method, *values)
-```
-
-```text
-a work which can be long (start, stop, copy): the window continues, and shows the result at the end
-```
-
-Renvoie : None
-
-**Méthodes de ses mères réécrites par cette classe** : `create_window`, `create_content`, `on_stop`, `refresh`, `create_notification_manager`, `on_visitor_return`, `create_user_identifier`, `get_right_user`

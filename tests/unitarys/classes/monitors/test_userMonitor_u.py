@@ -50,6 +50,7 @@ class Test_userMonitor_u(UsersTests, CommonClassTests_u, unittest.TestCase):
                 to_dict and from_dict
                 __str__
                 changed rights
+                locked session
     """
 
     coreClass = UserMonitor
@@ -286,3 +287,12 @@ class Test_userMonitor_u(UsersTests, CommonClassTests_u, unittest.TestCase):
         assert self.manager.reset_user_rights("lea") == True
         self.check()
         assert [event.changedUserRightState for event in self.events] == ["default", "default"]
+
+    def test_locked_session(self):
+        session = self.manager.login("lea", OTHER_PASSWORD)
+        self.check()
+        self.manager.lock_session(session.userSessionToken)
+        assert self.check() == [(UserSessionLocked, "lea")]
+        assert self.check() == []
+        self.manager.unlock_session(session.userSessionToken, OTHER_PASSWORD)
+        assert self.check() == [(UserSessionUnlocked, "lea")]

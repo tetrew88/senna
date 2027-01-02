@@ -7,7 +7,7 @@ from unittest import mock
 
 """core imports"""
 from tests.commons.testHelpers.testGraphicApplications import *
-from classes.applications.homeApplication import *
+from classes.interfaces.graphicInterfaces.graphicInterfaceApplication import *
 from tests.functionnals.classes.applications.widgets.test_widgetClient_f import WIDGET_CODE
 
 class HomeTests(GraphicApplicationTests):
@@ -17,15 +17,15 @@ class HomeTests(GraphicApplicationTests):
     def setUp(self):
         GraphicApplicationTests.setUp(self)
         self.userDirectory = os.path.join(self.directory, "home user")
-        originalMethod = HomeApplication.get_user_path
+        originalMethod = GraphicInterfaceApplication.get_user_path
         self.userPathMethod = originalMethod
-        HomeApplication.get_user_path = staticmethod(lambda name: os.path.join(self.userDirectory, name))
-        self.addCleanup(setattr, HomeApplication, "get_user_path", staticmethod(originalMethod))
+        GraphicInterfaceApplication.get_user_path = staticmethod(lambda name: os.path.join(self.userDirectory, name))
+        self.addCleanup(setattr, GraphicInterfaceApplication, "get_user_path", staticmethod(originalMethod))
         # without accounts: the tests of the login use HomeUsersTests
-        identifierMethod = HomeApplication.create_user_identifier
+        identifierMethod = GraphicInterfaceApplication.create_user_identifier
         self.identifierMethod = identifierMethod
-        HomeApplication.create_user_identifier = lambda home: None
-        self.addCleanup(setattr, HomeApplication, "create_user_identifier", identifierMethod)
+        GraphicInterfaceApplication.create_user_identifier = lambda home: None
+        self.addCleanup(setattr, GraphicInterfaceApplication, "create_user_identifier", identifierMethod)
         self.sourcePath = self.create_folder("music", WIDGET_CODE, author="tetrew", version="2.0.0", description=" ".join(["Plays the music of the house."] * 20))
         self.home = self.create_home()
 
@@ -33,10 +33,10 @@ class HomeTests(GraphicApplicationTests):
         """
             method used for create a home page which works in the program of the test, without its window
         """
-        homeDirectory = HomeApplication.get_user_path(HOME_FOLDER_NAME)
+        homeDirectory = GraphicInterfaceApplication.get_user_path(HOME_FOLDER_NAME)
         os.makedirs(os.path.join(homeDirectory, "data"), exist_ok=True)
 
-        return HomeApplication(applicationDirectory=homeDirectory, applicationName="senna", readOnly=False)
+        return GraphicInterfaceApplication(applicationDirectory=homeDirectory, applicationName="senna", readOnly=False)
 
     def open_home(self):
         """
@@ -100,7 +100,7 @@ class HomeUsersTests(HomeTests):
     """
     def setUp(self):
         HomeTests.setUp(self)
-        HomeApplication.create_user_identifier = self.identifierMethod
+        GraphicInterfaceApplication.create_user_identifier = self.identifierMethod
         # the real password of the computer is never checked by the tests
         self.systemAnswer = None
         for name, method in [("get_system_user_name", lambda: "senna"), ("check_system_password", lambda password: self.systemAnswer)]:
@@ -161,7 +161,7 @@ class HomeUsersTests(HomeTests):
 
     def connect(self, category: str, isVisitor: bool = False):
         """
-            method used for open the home page with a connected user of a category (return: HomeApplication)
+            method used for open the home page with a connected user of a category (return: GraphicInterfaceApplication)
         """
         manager = self.home.get_user_identifier()
 

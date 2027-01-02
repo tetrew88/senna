@@ -93,6 +93,20 @@ if storage.open() and manager.open(storage):
 
 `on_event` reçoit chaque event : `UserLoggedIn`, `FailedLoginUser`, `UserLoginPaused`... Réécris-la pour réagir. Pour suivre les comptes en arrière-plan et savoir qui est connecté, utilise le [`UserMonitor`](surveillance.md#usermonitor--les-comptes).
 
+## Verrouiller une session
+
+Une session peut être verrouillée sans être fermée, par exemple quand plus personne ne touche l'écran :
+
+```python
+manager.lock_session(session.userSessionToken)                                    # True
+manager.check_session(session.userSessionToken).userSessionIsLocked               # True, sans aucun droit
+manager.unlock_session(session.userSessionToken, "un long mot de passe")          # la session, ou False
+```
+
+Une session verrouillée n'a plus aucun droit et ne peut pas changer le mot de passe. Les mauvais mots de passe sont comptés comme pour une connexion. Verrouiller ne change pas l'heure de fin de la session. `UserClient` a les mêmes méthodes, par le réseau.
+
+Les events sont `UserSessionLocked`, `UserSessionUnlocked` et `FailedUnlockUserSession`. Pour flouter la fenêtre en même temps, voir [Verrouiller l'écran](interfaces.md#verrouiller-lécran).
+
 ## Les deux outils
 
 | Outil | Travail |

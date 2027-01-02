@@ -155,6 +155,7 @@ class PagedWindow(GraphicWindow):
 
                 side bar methods:
                     set_page_method: method used for choose the method called when the user changes the page or hides the bar, it receives nothing (return: bool (False if the value is not a method))
+                    set_hidden_pages: method used for remove the buttons of some pages of the bar, for example the ones that the user is not allowed to open (return: bool (False if the value is not a list of str))
                     show_side_bar: method used for show or hide the bar: the page takes the free place (return: bool (False if the class is locked or if the value is not a bool))
                     receive_page: method called when the user touches a button of the bar (return: None)
                     receive_handle: method called when the user touches the handle of the hidden bar (return: None)
@@ -163,11 +164,14 @@ class PagedWindow(GraphicWindow):
 
                 place methods:
                     on_resize: method called when the size of the window changes: the bar takes its place first, the page takes the rest (return: None)
+                    place_side_bar: method used by on_resize for place the bar, or its handle if it is hidden (return: tuple (width taken on the left, height taken at the bottom))
+                    get_covered_widgets: method used for get the widgets which can not be used under a cover: the page and the bar (return: list of QtDrawnWidget)
                     get_content_size: method used for get the size of the page, without the bar (return: tuple (width, height))
                     get_visitor_layout: method used for know what the browser of a visitor must do when it scrolls the window: the bar does not move (return: dict (see GraphicWindow))
 
                 widget methods:
                     create_widget: method used for create the window, its elements, then its bar (return: QtDrawnWidget (None if the window can not be created))
+                    create_side_bar: method used by create_widget for create the bar, written again by a window which has another bar (return: SideBar)
                     remove_widget: method used for remove the window, its bar and its elements (return: bool (False if the window is not created))
                     redraw_all: method used for place and draw again the window, its bar and its elements (return: None)
 
@@ -186,6 +190,9 @@ class PagedWindow(GraphicWindow):
     _sideBar = None
     _sideBarHandle = None
     _pageMethod = None
+
+    # names of the pages without button, see set_hidden_pages, never saved
+    _hiddenPages = []
 
     def __init__(self, windowPages: list = None, windowPage: str = "", sideBarIsVisible: bool = True, windowTitle: str = "", windowWidth: int = GRAPHIC_WINDOW_WIDTH, windowHeight: int = GRAPHIC_WINDOW_HEIGHT, windowIsFullScreen: bool = False, containerColumns: int = 3, containerSpacing: int = 12, containerColumnWidth: int = GRAPHIC_COLUMN_WIDTH, containerRowHeight: int = GRAPHIC_ROW_HEIGHT, containerMaximumRowHeight: int = 0, elementName: str = "", elementArea: list = None, elementColumns: int = 1, elementRows: int = 1, elementIsVisible: bool = True, elementIsEnabled: bool = True, id: int = 0, readOnly: bool = True, classType: str = "PagedWindow", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "PagedWindow", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
@@ -513,6 +520,25 @@ class PagedWindow(GraphicWindow):
 
         return success
 
+    def set_hidden_pages(self, names: list):
+        """
+            method used for remove the buttons of some pages of the bar, for example the ones that the user is not allowed to open (the other pages have a button)
+
+                return:
+                    bool (False if the value is not a list of str)
+        """
+        success = False
+
+        if self.check_attribute_type_conformity(names, list) and all(self.check_attribute_type_conformity(name, str) for name in names):
+            # created again only if it changed: this method can be called regularly
+            if set(names) != set(self._hiddenPages):
+                self._hiddenPages = names.copy()
+                self.update_side_bar()
+
+            success = True
+
+        return success
+
     def show_side_bar(self, isVisible: bool = True):
         """
             method used for show or hide the bar: the page takes the free place
@@ -570,7 +596,8 @@ class PagedWindow(GraphicWindow):
                     None
         """
         if self._sideBar is not None:
-            self._sideBar.set_pages(self.windowPages, self.windowPage, self.receive_page)
+            pages = [page for page in self.windowPages if page["name"] not in self._hiddenPages]
+            self._sideBar.set_pages(pages, self.windowPage, self.receive_page)
 
     """place methods"""
     def on_resize(self, width, height):
@@ -583,26 +610,54 @@ class PagedWindow(GraphicWindow):
         # in the browser of a visitor, the bar takes the height of its screen, and the page the height of its content
         visibleHeight = self.get_visible_height(height)
         scaleIsDifferent = GraphicElement.set_display_scale(width, visibleHeight)
-        margin = GraphicElement.get_theme_size("margin")
-        barWidth = 0
+        barWidth, barHeight = (0, 0)
 
         if self._sideBar is not None:
             self._sideBar.elementIsVisible = self.sideBarIsVisible
             self._sideBarHandle.elementIsVisible = self.sideBarIsVisible == False
-            self._sideBarHandle.move_widget((0, 0, GraphicElement.scale(GRAPHIC_HANDLE_SIZE), visibleHeight))
+            barWidth, barHeight = self.place_side_bar(width, visibleHeight)
 
-            if self.sideBarIsVisible:
-                size = GraphicElement.scale(GRAPHIC_SIDE_BAR_WIDTH)
-                barWidth = size + margin / 2
-                self._sideBar.move_widget((margin / 2, margin, size, max(0, visibleHeight - 2 * margin)))
-                self._sideBar.place_elements()
-
-        QtTool.place_widget(self._scrollArea, (barWidth, 0, max(0, width - barWidth), height))
+        QtTool.place_widget(self._scrollArea, (barWidth, 0, max(0, width - barWidth), max(0, height - barHeight)))
+        self.place_cover()
 
         if scaleIsDifferent:
             self.redraw_all()
         else:
             self.place_elements()
+
+    def place_side_bar(self, width, height):
+        """
+            method used by on_resize for place the bar, or its handle if it is hidden
+            (width, height: visible size of the window)
+
+                return:
+                    tuple (width taken on the left, height taken at the bottom)
+        """
+        margin = GraphicElement.get_theme_size("margin")
+        barWidth = 0
+        self._sideBarHandle.move_widget((0, 0, GraphicElement.scale(GRAPHIC_HANDLE_SIZE), height))
+
+        if self.sideBarIsVisible:
+            size = GraphicElement.scale(GRAPHIC_SIDE_BAR_WIDTH)
+            barWidth = size + margin / 2
+            self._sideBar.move_widget((margin / 2, margin, size, max(0, height - 2 * margin)))
+            self._sideBar.place_elements()
+
+        return (barWidth, 0)
+
+    def get_covered_widgets(self):
+        """
+            method used for get the widgets which can not be used under a cover: the page and the bar
+
+                return:
+                    list of QtDrawnWidget
+        """
+        widgets = GraphicWindow.get_covered_widgets(self)
+
+        if self._sideBar is not None:
+            widgets += [self._sideBar.get_widget(), self._sideBarHandle.get_widget()]
+
+        return widgets
 
     def get_content_size(self):
         """
@@ -627,7 +682,7 @@ class PagedWindow(GraphicWindow):
         if self.sideBarIsVisible:
             fixedWidth = QtTool.get_widget_size(self._widget)[0] - QtTool.get_widget_size(self._scrollArea)[0]
 
-        return {"fixedWidth": fixedWidth, "page": self.windowPage}
+        return {"fixedWidth": fixedWidth, "page": self.get_visitor_page(self.windowPage)}
 
     """widget methods"""
     def create_widget(self, parentWidget=None):
@@ -640,7 +695,7 @@ class PagedWindow(GraphicWindow):
         window = GraphicWindow.create_widget(self, parentWidget)
 
         if window is not None:
-            self._sideBar = GraphicElement.get_element_class("SideBar")(elementName="sideBar", readOnly=False)
+            self._sideBar = self.create_side_bar()
             self._sideBarHandle = GraphicElement.get_element_class("SideBarHandle")(elementName="sideBarHandle", readOnly=False)
             self._sideBarHandle.set_change_method(self.receive_handle)
             self._sideBar.create_widget(window)
@@ -650,6 +705,15 @@ class PagedWindow(GraphicWindow):
 
         return window
 
+    def create_side_bar(self):
+        """
+            method used by create_widget for create the bar, written again by a window which has another bar
+
+                return:
+                    SideBar
+        """
+        return GraphicElement.get_element_class("SideBar")(elementName="sideBar", readOnly=False)
+
     def remove_widget(self):
         """
             method used for remove the window, its bar and its elements
@@ -657,6 +721,8 @@ class PagedWindow(GraphicWindow):
                 return:
                     bool (False if the window is not created)
         """
+        self.hide_cover()
+
         if self._sideBar is not None:
             self._sideBar.remove_widget()
             self._sideBarHandle.remove_widget()

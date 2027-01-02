@@ -40,3 +40,11 @@ class Test_iconPart_u(CommonElementTests_u, unittest.TestCase):
         icon = self.create(elementArea=[0, 0, 200, 100], partText="A")
         assert icon.get_letter_size() == 75
         assert self.get_colors(self.draw_in_picture(lambda painter, width, height: icon.draw_part(painter), 200, 100)) != set()
+
+    def test_vector_picture(self):
+        icon = self.create(elementArea=[0, 0, 100, 100], partPicturePath=GraphicElement.get_icon_path("lock"), partColor="#ff0000")
+        draw = lambda: self.get_colors(self.draw_in_picture(lambda painter, width, height: icon.draw_part(painter), 100, 100))
+        assert "#ff0000" in str(draw())
+        # the picture takes the new color
+        icon.partColor = "#00ff00"
+        assert "#00ff00" in str(draw())

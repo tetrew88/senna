@@ -133,6 +133,9 @@ class TextInput(GraphicInput):
                 input methods:
                     check_input: method used for know if a text is accepted, written again by the daughters (return: bool)
                     receive_text: method called by Qt when the user changes the text (return: None)
+                    set_return_method: method used for choose the method called when the user presses the key Enter in the field, it receives the element (return: bool (False if the value is not a method))
+                    receive_return: method called by Qt when the user presses the key Enter in the field (return: None)
+                    give_focus: method used for give the keyboard to the field: the user writes without touching it (return: bool (False if the element is not shown))
                     get_input: method used for get the value written by the user (return: str)
                     get_saved_value: method used for get the text written in to_dict and __str__ (return: str)
 
@@ -152,6 +155,7 @@ class TextInput(GraphicInput):
 
     # field of Qt, never saved
     _field = None
+    _returnMethod = None
 
     def __init__(self, inputValue: str = "", inputMaxLength: int = GRAPHIC_TEXT_MAX_LENGTH, inputText: str = "", elementName: str = "", elementArea: list = None, elementColumns: int = 1, elementRows: int = 1, elementIsVisible: bool = True, elementIsEnabled: bool = True, id: int = 0, readOnly: bool = True, classType: str = "TextInput", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "TextInput", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
@@ -310,6 +314,7 @@ class TextInput(GraphicInput):
 
         if widget is not None:
             self._field = QtTool.create_text_field(widget, self.inputValue, self.inputText, self.isHidden, self.inputMaxLength, self.receive_text)
+            QtTool.set_return_method(self._field, self.receive_return)
             # Qt does not show alone a field added in an element already visible (example: a window already open)
             QtTool.show_widget(self._field)
             self.on_resize(*QtTool.get_widget_size(widget))
@@ -400,6 +405,40 @@ class TextInput(GraphicInput):
 
             if self.check_input(text):
                 self.give_change(self.get_input())
+
+    def set_return_method(self, returnMethod):
+        """
+            method used for choose the method called when the user presses the key Enter in the field, it receives the element
+
+                return:
+                    bool (False if the value is not a method)
+        """
+        success = False
+
+        if returnMethod is None or callable(returnMethod):
+            self._returnMethod = returnMethod
+            success = True
+
+        return success
+
+    def receive_return(self):
+        """
+            method called by Qt when the user presses the key Enter in the field
+
+                return:
+                    None
+        """
+        if self._returnMethod is not None:
+            QtTool.execute_method(self._returnMethod, self)
+
+    def give_focus(self):
+        """
+            method used for give the keyboard to the field: the user writes without touching it
+
+                return:
+                    bool (False if the element is not shown)
+        """
+        return QtTool.give_focus(self._field)
 
     def get_input(self):
         """

@@ -486,6 +486,12 @@ GRAPHIC_WINDOW_HEIGHT = 800
 # biggest size and position accepted for a drawing, in pixels
 MAX_GRAPHIC_SIZE = 1000000
 
+# extension of the vector pictures: they take the color of the element, and stay precise with all the sizes
+GRAPHIC_VECTOR_EXTENSION = ".svg"
+
+# folder of the icons of senna, next to the graphic classes
+GRAPHIC_ICONS_FOLDER_NAME = "icons"
+
 # places of a text in its area
 GRAPHIC_ALIGNMENTS = ["left", "center", "right"]
 
@@ -523,6 +529,44 @@ GRAPHIC_ICON_SIZE = 110
 # button which hides the side bar: its name, which can not be the name of a page, and its icon
 GRAPHIC_MENU_NAME = "sideBarMenu"
 GRAPHIC_MENU_ICON = "\u2261"
+
+# task bar: its width, size of its buttons and space between them, in pixels
+GRAPHIC_TASK_BAR_WIDTH = 76
+GRAPHIC_TASK_BAR_BUTTON_SIZE = 52
+GRAPHIC_TASK_BAR_SPACE = 10
+
+# sides of the window where the task bar can be, and places of a page in the bar: before the shortcuts, just after them, or at the end
+GRAPHIC_TASK_BAR_SIDES = ["left", "bottom"]
+GRAPHIC_TASK_BAR_PLACES = ["start", "middle", "end"]
+
+# beginning of the name of the buttons of the shortcuts in the task bar: a page can have the same name as a shortcut
+GRAPHIC_SHORTCUT_PREFIX = "shortcut:"
+
+# blurred picture of a locked window: number of times that it is divided by two (and limit of this number), and opacity (0 to 100) of the dark color above it
+GRAPHIC_BLUR_STRENGTH = 5
+GRAPHIC_BLUR_MAX_STRENGTH = 10
+GRAPHIC_BLUR_DARK_OPACITY = 45
+
+# card of a locked window, size in pixels
+GRAPHIC_LOCK_CARD_WIDTH = 380
+GRAPHIC_LOCK_CARD_HEIGHT = 330
+GRAPHIC_LOCK_ICON_SIZE = 72
+
+# duration in seconds between two checks of the activity of the user, for the applications which lock themselves
+GRAPHIC_LOCK_CHECK_INTERVAL = 1
+
+# texts of a locked window, a daughter of GraphicApplication can change them with get_lock_text
+GRAPHIC_LOCK_TEXTS = {
+    "checking": "V\u00e9rification...",
+    "expired": "Ta session est termin\u00e9e, \u00e9cris ton mot de passe",
+    "leave": "Changer d'utilisateur",
+    "locked": "Session verrouill\u00e9e",
+    "password": "Mot de passe",
+    "paused": "Trop d'erreurs : attends {} secondes",
+    "refused": "Mot de passe refus\u00e9",
+    "unavailable": "Les comptes ne r\u00e9pondent pas, r\u00e9essaie",
+    "unlock": "D\u00e9verrouiller"
+}
 
 # limits of the scale of the elements: the size of the window compared to GRAPHIC_WINDOW_WIDTH and GRAPHIC_WINDOW_HEIGHT
 GRAPHIC_MINIMUM_SCALE = 0.85
@@ -596,6 +640,8 @@ HOME_CHOICES = {
     "page": "home",
     "sideBarIsVisible": True,
     "windowIsFullScreen": False,
+    "taskBarSide": "left",
+    "lockDelay": 300,
     "widgets": []
 }
 
@@ -628,10 +674,6 @@ HOME_PAGES = {
 
 # pages shown only to a connected user, and only to an administrator
 HOME_ACCOUNT_PAGES = ["account", "users", "user", "userRights"]
-HOME_ADMIN_PAGES = ["users", "user", "userRights"]
-
-# pages shown only to a user who has the right to see the notifications
-HOME_NOTIFICATIONS_PAGES = ["notifications", "notification"]
 
 # maximum number of notifications shown: on the first page, and on their own page
 HOME_UNREAD_NOTIFICATIONS_COUNT = 3
@@ -665,7 +707,7 @@ HOME_NOTIFICATION_LINES_COUNT = 20
 # main colors proposed to the user: all are light, the dark text of a button stays readable
 HOME_COLORS = ["#ff8a3d", "#5cc8ff", "#5fd38d", "#ffc857", "#ff7a90", "#c59bff"]
 
-# texts shown to the user, a daughter of HomeApplication can change them with get_text
+# texts shown to the user, a daughter of GraphicInterfaceApplication can change them with get_text
 HOME_DAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
 HOME_MONTHS = ["janvier", "f\u00e9vrier", "mars", "avril", "mai", "juin", "juillet", "ao\u00fbt", "septembre", "octobre", "novembre", "d\u00e9cembre"]
 HOME_TEXTS = {
@@ -784,6 +826,46 @@ HOME_TEXTS = {
     "widget": "Widget sur l'accueil",
     "widgets": "Widgets de l'accueil"
 }
+```
+
+## interface values
+
+Fichier : [`interfaceValues.py`](../../globalValues/interfaceValues.py)
+
+```python
+# states of an interface: spared, the interface of senna has taken its place after too many crashes
+INTERFACE_CLOSED = "closed"
+INTERFACE_OPEN = "open"
+INTERFACE_CRASHED = "crashed"
+INTERFACE_SPARED = "spared"
+INTERFACE_STATES = [INTERFACE_CLOSED, INTERFACE_OPEN, INTERFACE_CRASHED, INTERFACE_SPARED]
+
+# names of the programs watched by an InterfaceMonitor: the interface of the system, and the spare one
+INTERFACE_PROCESS_NAME = "interface"
+SPARE_INTERFACE_PROCESS_NAME = "spareInterface"
+
+# duration in seconds between two looks at the interface, and maximum duration given to it for close itself
+INTERFACE_MONITOR_INTERVAL = 2
+INTERFACE_STOP_TIMEOUT = 10
+
+# log of the monitor of the interface, and first choices given to its window: in the data folder of the interface
+INTERFACE_LOG_FILE_NAME = "interface.log"
+INTERFACE_CHOICES_FILE_NAME = "interface.json"
+
+# reasons of a failure, written in the subEvent of the errors
+INTERFACE_ALREADY_ENABLED = "already enabled"
+INTERFACE_NO_LAUNCHER = "no program to start"
+INTERFACE_NOT_ENABLED = "not enabled"
+INTERFACE_NOT_STARTED = "program not started"
+INTERFACE_STILL_RUNNING = "program still in progress"
+
+# graphic interface: its name, and the file which opens the one of senna
+GRAPHIC_INTERFACE_NAME = "graphicInterface"
+GRAPHIC_INTERFACE_LAUNCHER_FILE_NAME = "graphicInterfaceLauncher.py"
+
+# durations in seconds without touch before the lock of the session, proposed to the user (0: never), and the first one
+GRAPHIC_INTERFACE_LOCK_DELAYS = [0, 60, 300, 900, 1800]
+GRAPHIC_INTERFACE_LOCK_DELAY = 300
 ```
 
 ## home automation values
@@ -1232,6 +1314,40 @@ SCENARIO_FAILURE_NO_NOTIFICATION_MANAGER = "noNotificationManager"
 SCENARIO_FAILURE_NOTIFICATION_NOT_SENT = "notificationNotSent"
 ```
 
+## shortcut values
+
+Fichier : [`shortcutValues.py`](../../globalValues/shortcutValues.py)
+
+```python
+# what a shortcut of the task bar opens: a page of the interface, an application of the user, a scenario, or an action of the program
+SHORTCUT_KIND_PAGE = "page"
+SHORTCUT_KIND_APPLICATION = "application"
+SHORTCUT_KIND_SCENARIO = "scenario"
+SHORTCUT_KIND_ACTION = "action"
+SHORTCUT_KINDS = [SHORTCUT_KIND_PAGE, SHORTCUT_KIND_APPLICATION, SHORTCUT_KIND_SCENARIO, SHORTCUT_KIND_ACTION]
+
+# maximum number of characters of the title, of the target and of the icon of a shortcut
+MAX_SHORTCUT_TEXT_LENGTH = 100
+
+# maximum number of shortcuts of a user: more buttons would be too small for a finger
+MAX_SHORTCUTS = 12
+
+# folder of the shortcuts in the folder .senna of the user
+SHORTCUTS_FOLDER_NAME = "shortcuts"
+SHORTCUTS_FILE_NAME = "shortcuts.sen"
+SHORTCUTS_LOG_FILE_NAME = "shortcuts.log"
+
+# colors given one after the other to the new shortcuts
+SHORTCUT_COLORS = ["#3fa9f5", "#ff6b81", "#8b6cf5", "#2fb67c", "#f2994a", "#e056b3", "#1fb5c9", "#6b7a90"]
+
+# reasons of a failure, written in the subEvent of the errors
+SHORTCUT_ALREADY_CHOSEN = "already chosen"
+SHORTCUT_BAD_ORDER = "order not conform"
+SHORTCUT_NOT_CONFORM = "shortcut not conform"
+SHORTCUT_NOT_SAVED = "shortcut not saved"
+SHORTCUT_TOO_MANY = "too many shortcuts"
+```
+
 ## values of the element which changes the actions of a scenario: ScenarioActionsEditor
 
 Fichier : [`scenarioEditorValues.py`](../../globalValues/scenarioEditorValues.py)
@@ -1631,11 +1747,11 @@ NOTIFICATION_BUS = "notifications"
 CORE_BUSES_CLASSES = {
     EVENT_BUS: [],
     ERROR_BUS: ["Error"],
-    USER_BUS: ["UserEvent", "UserRightEvent"],
+    USER_BUS: ["UserEvent", "UserRightEvent", "ShortcutEvent"],
     DEVICE_BUS: ["HomeAutomationDeviceEvent", "HomeAutomationDeviceValueEvent", "ProtocolEvent", "ProtocolDeviceEvent"],
     DOMICILE_BUS: ["DomicileEvent", "PlaceEvent"],
     SCENARIO_BUS: ["ScenarioEvent", "ProgrammedTaskEvent"],
-    APPLICATION_BUS: ["ApplicationEvent", "ModEvent"],
+    APPLICATION_BUS: ["ApplicationEvent", "InterfaceEvent", "ModEvent"],
     SYSTEM_BUS: ["SystemEvent", "SystemComponentEvent", "SystemMonitorEvent", "ProcessEvent"],
     NETWORK_BUS: ["NetworkServerEvent", "NetworkClientEvent", "ServerClientEvent", "MessageEvent", "HostEvent", "HostPairingEvent"],
     NOTIFICATION_BUS: ["NotificationEvent"]
@@ -2351,6 +2467,19 @@ USER_RIGHT_CHANGE_SETTINGS = "changeSettings"
 USER_RIGHT_MANAGE_APPLICATIONS = "manageApplications"
 USER_RIGHT_MANAGE_MODS = "manageMods"
 USER_RIGHT_MANAGE_USERS = "manageUsers"
+
+# pages of the graphic interface: a user sees a page if it has one of these rights (a page which is not here: everybody)
+HOME_PAGES_RIGHTS = {
+    "applications": [USER_RIGHT_USE_APPLICATIONS, USER_RIGHT_MANAGE_APPLICATIONS],
+    "application": [USER_RIGHT_USE_APPLICATIONS, USER_RIGHT_MANAGE_APPLICATIONS],
+    "notifications": [USER_RIGHT_SEE_NOTIFICATIONS],
+    "notification": [USER_RIGHT_SEE_NOTIFICATIONS],
+    "widgets": [USER_RIGHT_CUSTOMIZE_HOME],
+    "mods": [USER_RIGHT_MANAGE_MODS],
+    "users": [USER_RIGHT_MANAGE_USERS],
+    "user": [USER_RIGHT_MANAGE_USERS],
+    "userRights": [USER_RIGHT_MANAGE_USERS]
+}
 
 # rights of the core, in the order shown to the administrator
 # text: text shown, categories: categories which have the right by default (with their daughters, an administrator has all the rights)

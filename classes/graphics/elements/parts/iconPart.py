@@ -1,4 +1,5 @@
 """core imports"""
+from globalValues import GRAPHIC_VECTOR_EXTENSION
 from classes.graphics.elements.parts.textPart import *
 
 """basic values"""
@@ -12,6 +13,7 @@ class IconPart(TextPart):
             examples:
                 IconPart(partText="\u2600")                 (character: a sun)
                 IconPart(partPicturePath="data/sun.png")    (file .png, .jpg...)
+                IconPart(partPicturePath=GraphicElement.get_icon_path("moon"), partColor="accent")    (file .svg: it takes the color of the part)
 
             heritage:
                 MainClass
@@ -239,12 +241,22 @@ class IconPart(TextPart):
                     None
         """
         if self.partPicturePath != "":
-            # the file is read only one time
-            if self._loadedPicturePath != self.partPicturePath:
-                self._loadedPicture = QtTool.load_picture(self.partPicturePath)
-                self._loadedPicturePath = self.partPicturePath
+            if self.partPicturePath.lower().endswith(GRAPHIC_VECTOR_EXTENSION):
+                color = self.get_theme_color(self.partColor)
 
-            QtTool.draw_picture(painter, self.get_picture_area(), self._loadedPicture, self.partOpacity)
+                # read again only if the color changed: it is written in the picture
+                if self._loadedPicturePath != (self.partPicturePath, color):
+                    self._loadedPicture = QtTool.load_vector_picture(self.partPicturePath, color)
+                    self._loadedPicturePath = (self.partPicturePath, color)
+
+                QtTool.draw_vector_picture(painter, self.get_picture_area(), self._loadedPicture, self.partOpacity)
+            else:
+                # the file is read only one time
+                if self._loadedPicturePath != self.partPicturePath:
+                    self._loadedPicture = QtTool.load_picture(self.partPicturePath)
+                    self._loadedPicturePath = self.partPicturePath
+
+                QtTool.draw_picture(painter, self.get_picture_area(), self._loadedPicture, self.partOpacity)
         else:
             TextPart.draw_part(self, painter)
 

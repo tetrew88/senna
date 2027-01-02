@@ -149,3 +149,6 @@ class Test_graphicElement_u(CommonElementTests_u, unittest.TestCase):
         self.instance.elementIsVisible = False
         assert self.instance.receive_gesture(TOUCH_DRAG, (1, 1)) == False
         assert len(calls) == len(GraphicElement.get_gestures())
+
+    def test_get_icon_path(self):
+        assert os.path.isfile(GraphicElement.get_icon_path("lock")) == True

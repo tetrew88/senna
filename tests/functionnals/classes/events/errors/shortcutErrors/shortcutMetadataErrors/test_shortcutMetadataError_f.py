@@ -1,0 +1,17 @@
+"""extra import"""
+import unittest
+
+"""core imports"""
+from classes.events.errors.shortcutErrors.shortcutMetadataErrors.shortcutMetadataError import *
+from tests.commons.commonTargetEventTests_f import *
+
+class Test_shortcutMetadataError_f(CommonTargetEventTests_f, unittest.TestCase):
+    """
+        functional testing class of the ShortcutMetadataError
+
+            heritage:
+                CommonTargetEventTests_f
+    """
+
+    eventClass = ShortcutMetadataError
+    target = ShortcutTarget()

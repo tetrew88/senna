@@ -22,7 +22,7 @@ class UserStorage(MainClass):
 
             for write a daughter, two ways:
                 one file or one text: write again read_data, write_data and is_ready
-                a database: write again is_ready, read_users, save_user, remove_user, read_sessions, save_session and remove_session
+                a database: write again is_ready, read_users, save_user, remove_user, read_sessions, save_session, change_session_lock and remove_session
 
             UserManager only uses these methods: nothing else has to be modified
 
@@ -120,6 +120,8 @@ class UserStorage(MainClass):
                     save_session: method used for add a session, the expired ones are removed at the same time (return: bool)
                     remove_session: method used for remove a session (return: bool (False if the session does not exist))
                     put_session: method used by save_session for change the data (return: bool)
+                    change_session_lock: method used for lock or unlock a saved session (return: bool (False if the session does not exist))
+                    put_session_lock: method used by change_session_lock for change the data (return: bool)
                     take_session: method used by remove_session for change the data (return: bool)
     """
 
@@ -386,6 +388,35 @@ class UserStorage(MainClass):
         data["sessions"].append(sessionData)
 
         return True
+
+    def change_session_lock(self, sessionFingerprint: str, isLocked: bool):
+        """
+            method used for lock or unlock a saved session, nothing else changes: its end stays the same
+            (a session closed by another program at the same time never comes back)
+
+                return:
+                    bool (False if the session does not exist)
+        """
+        return self.check_attribute_type_conformity(isLocked, bool) and self.change_data(self.put_session_lock, sessionFingerprint, isLocked)
+
+    def put_session_lock(self, data: dict, sessionFingerprint: str, isLocked: bool):
+        """
+            method used by change_session_lock for change the data
+
+                return:
+                    bool
+        """
+        success = False
+
+        for index, savedData in enumerate(data["sessions"]):
+            if savedData.get("userSessionFingerprint") == sessionFingerprint:
+                session = UserSession.__init_from_dict__(savedData)
+                # _userSessionIsLocked: the property would change the date of the session, and give it a new duration
+                session._userSessionIsLocked = isLocked
+                data["sessions"][index] = session.to_dict()
+                success = True
+
+        return success
 
     def take_session(self, data: dict, sessionFingerprint: str):
         """

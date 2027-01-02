@@ -153,6 +153,14 @@ class GraphicWindow(GraphicContainer):
                     set_visitor_size: method used for show the window in the browser of a visitor (see WebWindow), instead of a screen (return: bool (False if a size is not conform))
                     get_visible_height: method used for get the height of the screen: the one of the window, except in the browser of a visitor (return: float (in pixels))
                     get_visitor_layout: method used for know what the browser of a visitor must do when it scrolls the window (return: dict)
+                    get_visitor_page: method used by get_visitor_layout for get the name of what is shown: a cover hides the page, and the browser must go back to the top for show it (return: str)
+
+                cover methods:
+                    show_cover: method used for show an element above all the window (example: LockScreen): the elements under it can not be touched, and the keyboard can not write in them (return: bool (False if the value is not a graphic element, or if the window is not created))
+                    hide_cover: method used for remove the cover: the window can be used again (return: bool (False if there is no cover))
+                    get_cover: method used for get the element shown above all the window (return: GraphicElement (None if there is no cover))
+                    get_covered_widgets: method used for get the widgets which can not be used under a cover, a daughter adds its own ones (return: list of QtDrawnWidget)
+                    place_cover: method used for give all the window to the cover, called when the size changes (return: None)
 
                 parts methods:
                     create_parts: method used for create the background of the window (return: None)
@@ -183,6 +191,9 @@ class GraphicWindow(GraphicContainer):
 
     # method of the program, never saved
     _closeMethod = None
+
+    # element shown above all the window, see show_cover, never saved
+    _cover = None
 
     # height of the screen of a visitor, see set_visitor_size (0: the window is on a real screen), never saved
     _visibleHeight = 0
@@ -474,7 +485,95 @@ class GraphicWindow(GraphicContainer):
                 return:
                     dict
         """
-        return {"fixedWidth": 0, "page": ""}
+        return {"fixedWidth": 0, "page": self.get_visitor_page("")}
+
+    def get_visitor_page(self, pageName: str):
+        """
+            method used by get_visitor_layout for get the name of what is shown: a cover hides the page, and the browser must go back to the top for show it
+
+                return:
+                    str
+        """
+        visitorPage = pageName
+
+        if self._cover is not None:
+            visitorPage = self._cover.elementName
+
+        return visitorPage
+
+    """cover methods"""
+    def show_cover(self, element: GraphicElement):
+        """
+            method used for show an element above all the window (example: LockScreen): the elements under it can not be touched, and the keyboard can not write in them
+            (a second cover takes the place of the first one)
+
+                return:
+                    bool (False if the value is not a graphic element, or if the window is not created)
+        """
+        success = False
+
+        if self.check_attribute_type_conformity(element, GraphicElement) and self._widget is not None:
+            self.hide_cover()
+
+            if element.create_widget(self._widget) is not None:
+                self._cover = element
+
+                for widget in self.get_covered_widgets():
+                    QtTool.enable_widget(widget, False)
+
+                self.place_cover()
+                QtTool.raise_widget(element.get_widget())
+                success = True
+
+        return success
+
+    def hide_cover(self):
+        """
+            method used for remove the cover: the window can be used again
+
+                return:
+                    bool (False if there is no cover)
+        """
+        success = False
+
+        if self._cover is not None:
+            self._cover.remove_widget()
+            self._cover = None
+
+            for widget in self.get_covered_widgets():
+                QtTool.enable_widget(widget, True)
+
+            success = True
+
+        return success
+
+    def get_cover(self):
+        """
+            method used for get the element shown above all the window
+
+                return:
+                    GraphicElement (None if there is no cover)
+        """
+        return self._cover
+
+    def get_covered_widgets(self):
+        """
+            method used for get the widgets which can not be used under a cover, a daughter adds its own ones
+
+                return:
+                    list of QtDrawnWidget
+        """
+        return [self._scrollArea]
+
+    def place_cover(self):
+        """
+            method used for give all the window to the cover, called when the size changes
+
+                return:
+                    None
+        """
+        if self._cover is not None:
+            self._cover.move_widget((0, 0, *QtTool.get_widget_size(self._widget)))
 
     """parts methods"""
     def create_parts(self):
@@ -504,8 +603,10 @@ class GraphicWindow(GraphicContainer):
                     None
         """
         QtTool.place_widget(self._scrollArea, (0, 0, width, height))
+        scaleIsDifferent = GraphicElement.set_display_scale(width, self.get_visible_height(height))
+        self.place_cover()
 
-        if GraphicElement.set_display_scale(width, self.get_visible_height(height)):
+        if scaleIsDifferent:
             self.redraw_all()
         else:
             self.place_elements()
@@ -581,6 +682,7 @@ class GraphicWindow(GraphicContainer):
                 return:
                     bool (False if the window is not created)
         """
+        self.hide_cover()
         success = GraphicContainer.remove_widget(self)
         self._scrollArea = None
 

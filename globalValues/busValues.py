@@ -31,11 +31,11 @@ NOTIFICATION_BUS = "notifications"
 CORE_BUSES_CLASSES = {
     EVENT_BUS: [],
     ERROR_BUS: ["Error"],
-    USER_BUS: ["UserEvent", "UserRightEvent"],
+    USER_BUS: ["UserEvent", "UserRightEvent", "ShortcutEvent"],
     DEVICE_BUS: ["HomeAutomationDeviceEvent", "HomeAutomationDeviceValueEvent", "ProtocolEvent", "ProtocolDeviceEvent"],
     DOMICILE_BUS: ["DomicileEvent", "PlaceEvent"],
     SCENARIO_BUS: ["ScenarioEvent", "ProgrammedTaskEvent"],
-    APPLICATION_BUS: ["ApplicationEvent", "ModEvent"],
+    APPLICATION_BUS: ["ApplicationEvent", "InterfaceEvent", "ModEvent"],
     SYSTEM_BUS: ["SystemEvent", "SystemComponentEvent", "SystemMonitorEvent", "ProcessEvent"],
     NETWORK_BUS: ["NetworkServerEvent", "NetworkClientEvent", "ServerClientEvent", "MessageEvent", "HostEvent", "HostPairingEvent"],
     NOTIFICATION_BUS: ["NotificationEvent"]

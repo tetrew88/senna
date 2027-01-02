@@ -173,7 +173,7 @@ class Test_globalValues_u(unittest.TestCase):
     def test_notification_values(self):
         # the home page shows each level with the color of its banner
         assert set(globalValues.GRAPHIC_ALERT_LEVELS) == set(globalValues.NOTIFICATION_LEVELS) - {globalValues.NOTIFICATION_LEVEL_INFORMATION}
-        assert set(globalValues.HOME_NOTIFICATIONS_PAGES) <= set(globalValues.HOME_PAGES)
+        assert set(globalValues.HOME_PAGES_RIGHTS) <= set(globalValues.HOME_PAGES)
         assert 0 < globalValues.HOME_UNREAD_NOTIFICATIONS_COUNT < globalValues.HOME_NOTIFICATIONS_COUNT <= globalValues.MAX_NOTIFICATIONS
 
     def test_web_values(self):

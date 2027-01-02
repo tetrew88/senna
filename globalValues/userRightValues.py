@@ -43,6 +43,19 @@ USER_RIGHT_MANAGE_APPLICATIONS = "manageApplications"
 USER_RIGHT_MANAGE_MODS = "manageMods"
 USER_RIGHT_MANAGE_USERS = "manageUsers"
 
+# pages of the graphic interface: a user sees a page if it has one of these rights (a page which is not here: everybody)
+HOME_PAGES_RIGHTS = {
+    "applications": [USER_RIGHT_USE_APPLICATIONS, USER_RIGHT_MANAGE_APPLICATIONS],
+    "application": [USER_RIGHT_USE_APPLICATIONS, USER_RIGHT_MANAGE_APPLICATIONS],
+    "notifications": [USER_RIGHT_SEE_NOTIFICATIONS],
+    "notification": [USER_RIGHT_SEE_NOTIFICATIONS],
+    "widgets": [USER_RIGHT_CUSTOMIZE_HOME],
+    "mods": [USER_RIGHT_MANAGE_MODS],
+    "users": [USER_RIGHT_MANAGE_USERS],
+    "user": [USER_RIGHT_MANAGE_USERS],
+    "userRights": [USER_RIGHT_MANAGE_USERS]
+}
+
 # rights of the core, in the order shown to the administrator
 # text: text shown, categories: categories which have the right by default (with their daughters, an administrator has all the rights)
 USER_RIGHTS = {

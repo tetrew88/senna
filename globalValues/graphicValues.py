@@ -6,6 +6,12 @@ GRAPHIC_WINDOW_HEIGHT = 800
 # biggest size and position accepted for a drawing, in pixels
 MAX_GRAPHIC_SIZE = 1000000
 
+# extension of the vector pictures: they take the color of the element, and stay precise with all the sizes
+GRAPHIC_VECTOR_EXTENSION = ".svg"
+
+# folder of the icons of senna, next to the graphic classes
+GRAPHIC_ICONS_FOLDER_NAME = "icons"
+
 # places of a text in its area
 GRAPHIC_ALIGNMENTS = ["left", "center", "right"]
 
@@ -43,6 +49,44 @@ GRAPHIC_ICON_SIZE = 110
 # button which hides the side bar: its name, which can not be the name of a page, and its icon
 GRAPHIC_MENU_NAME = "sideBarMenu"
 GRAPHIC_MENU_ICON = "\u2261"
+
+# task bar: its width, size of its buttons and space between them, in pixels
+GRAPHIC_TASK_BAR_WIDTH = 76
+GRAPHIC_TASK_BAR_BUTTON_SIZE = 52
+GRAPHIC_TASK_BAR_SPACE = 10
+
+# sides of the window where the task bar can be, and places of a page in the bar: before the shortcuts, just after them, or at the end
+GRAPHIC_TASK_BAR_SIDES = ["left", "bottom"]
+GRAPHIC_TASK_BAR_PLACES = ["start", "middle", "end"]
+
+# beginning of the name of the buttons of the shortcuts in the task bar: a page can have the same name as a shortcut
+GRAPHIC_SHORTCUT_PREFIX = "shortcut:"
+
+# blurred picture of a locked window: number of times that it is divided by two (and limit of this number), and opacity (0 to 100) of the dark color above it
+GRAPHIC_BLUR_STRENGTH = 5
+GRAPHIC_BLUR_MAX_STRENGTH = 10
+GRAPHIC_BLUR_DARK_OPACITY = 45
+
+# card of a locked window, size in pixels
+GRAPHIC_LOCK_CARD_WIDTH = 380
+GRAPHIC_LOCK_CARD_HEIGHT = 330
+GRAPHIC_LOCK_ICON_SIZE = 72
+
+# duration in seconds between two checks of the activity of the user, for the applications which lock themselves
+GRAPHIC_LOCK_CHECK_INTERVAL = 1
+
+# texts of a locked window, a daughter of GraphicApplication can change them with get_lock_text
+GRAPHIC_LOCK_TEXTS = {
+    "checking": "V\u00e9rification...",
+    "expired": "Ta session est termin\u00e9e, \u00e9cris ton mot de passe",
+    "leave": "Changer d'utilisateur",
+    "locked": "Session verrouill\u00e9e",
+    "password": "Mot de passe",
+    "paused": "Trop d'erreurs : attends {} secondes",
+    "refused": "Mot de passe refus\u00e9",
+    "unavailable": "Les comptes ne r\u00e9pondent pas, r\u00e9essaie",
+    "unlock": "D\u00e9verrouiller"
+}
 
 # limits of the scale of the elements: the size of the window compared to GRAPHIC_WINDOW_WIDTH and GRAPHIC_WINDOW_HEIGHT
 GRAPHIC_MINIMUM_SCALE = 0.85

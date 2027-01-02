@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`GraphicElement`](#graphicelement) · [`GraphicTheme`](#graphictheme) · [`GraphicContainer`](#graphiccontainer) · [`GraphicDisplay`](#graphicdisplay) · [`GraphicInput`](#graphicinput) · [`GraphicPart`](#graphicpart) · [`QtTool`](#qttool) · [`TouchTool`](#touchtool) · [`ArcPart`](#arcpart) · [`BackgroundPart`](#backgroundpart) · [`Banner`](#banner) · [`Button`](#button) · [`Card`](#card) · [`ChoiceInput`](#choiceinput) · [`CirclePart`](#circlepart) · [`ColorPicker`](#colorpicker) · [`ColorWheelPart`](#colorwheelpart) · [`Curve`](#curve) · [`CurvePart`](#curvepart) · [`Gauge`](#gauge) · [`GraphicWindow`](#graphicwindow) · [`HomeAutomationDeviceValueEditor`](#homeautomationdevicevalueeditor) · [`Label`](#label) · [`SideBar`](#sidebar) · [`SideBarHandle`](#sidebarhandle) · [`Slider`](#slider) · [`StatusLight`](#statuslight) · [`TextInput`](#textinput) · [`TextPart`](#textpart) · [`AlertBanner`](#alertbanner) · [`ApplicationWidget`](#applicationwidget) · [`BarGauge`](#bargauge) · [`BorderPart`](#borderpart) · [`ColorLinePart`](#colorlinepart) · [`ElementGrid`](#elementgrid) · [`IconButton`](#iconbutton) · [`IconPart`](#iconpart) · [`LightPart`](#lightpart) · [`MultipleChoiceInput`](#multiplechoiceinput) · [`NumberInput`](#numberinput) · [`PagedWindow`](#pagedwindow) · [`PasswordInput`](#passwordinput) · [`RoundGauge`](#roundgauge) · [`ShadowPart`](#shadowpart) · [`SwitchButton`](#switchbutton) · [`HomeAutomationDeviceEditor`](#homeautomationdeviceeditor) · [`MeasureHistoryCard`](#measurehistorycard) · [`ScenarioActionsEditor`](#scenarioactionseditor)
+Classes de cette page : [`GraphicElement`](#graphicelement) · [`GraphicTheme`](#graphictheme) · [`GraphicContainer`](#graphiccontainer) · [`GraphicDisplay`](#graphicdisplay) · [`GraphicInput`](#graphicinput) · [`GraphicPart`](#graphicpart) · [`QtTool`](#qttool) · [`TouchTool`](#touchtool) · [`ArcPart`](#arcpart) · [`BackgroundPart`](#backgroundpart) · [`Banner`](#banner) · [`Button`](#button) · [`Card`](#card) · [`ChoiceInput`](#choiceinput) · [`CirclePart`](#circlepart) · [`ColorPicker`](#colorpicker) · [`ColorWheelPart`](#colorwheelpart) · [`Curve`](#curve) · [`CurvePart`](#curvepart) · [`Gauge`](#gauge) · [`GraphicWindow`](#graphicwindow) · [`HomeAutomationDeviceValueEditor`](#homeautomationdevicevalueeditor) · [`Label`](#label) · [`LockScreen`](#lockscreen) · [`SideBar`](#sidebar) · [`SideBarHandle`](#sidebarhandle) · [`Slider`](#slider) · [`StatusLight`](#statuslight) · [`TextInput`](#textinput) · [`TextPart`](#textpart) · [`AlertBanner`](#alertbanner) · [`ApplicationWidget`](#applicationwidget) · [`BarGauge`](#bargauge) · [`BorderPart`](#borderpart) · [`ColorLinePart`](#colorlinepart) · [`ElementGrid`](#elementgrid) · [`IconButton`](#iconbutton) · [`IconPart`](#iconpart) · [`LightPart`](#lightpart) · [`MultipleChoiceInput`](#multiplechoiceinput) · [`NumberInput`](#numberinput) · [`PagedWindow`](#pagedwindow) · [`PasswordInput`](#passwordinput) · [`RoundGauge`](#roundgauge) · [`ShadowPart`](#shadowpart) · [`SwitchButton`](#switchbutton) · [`TaskBar`](#taskbar) · [`HomeAutomationDeviceEditor`](#homeautomationdeviceeditor) · [`MeasureHistoryCard`](#measurehistorycard) · [`ScenarioActionsEditor`](#scenarioactionseditor) · [`TaskBarButton`](#taskbarbutton) · [`TaskBarWindow`](#taskbarwindow)
 
 ## GraphicElement
 
@@ -127,6 +127,21 @@ get a size of the theme, adapted to the size of the window
 ```
 
 Renvoie : float (in pixels)
+
+#### `get_icon_path` *(statique)*
+
+```python
+get_icon_path(iconName: str)
+```
+
+```text
+get the picture of an icon of senna from its name, to give to an element which accepts a picture (example: IconButton)
+
+    example:
+        IconButton(buttonPicturePath=GraphicElement.get_icon_path("house"))
+```
+
+Renvoie : str ("" if the icon does not exist)
 
 #### `set_class_registry` *(statique)*
 
@@ -1511,6 +1526,43 @@ save a picture of a widget in a file (.png, .jpg), its folder must exist
 
 Renvoie : bool
 
+#### `raise_widget` *(statique)*
+
+```python
+raise_widget(widget)
+```
+
+```text
+put a widget above the other ones of its window
+```
+
+Renvoie : bool
+
+#### `give_focus` *(statique)*
+
+```python
+give_focus(widget)
+```
+
+```text
+give the keyboard to a widget, for example to a text field: the user writes without touching it
+```
+
+Renvoie : bool
+
+#### `create_blurred_picture` *(statique)*
+
+```python
+create_blurred_picture(widget, strength: int = 5)
+```
+
+```text
+create a blurred picture of what a widget shows: nobody can read its texts anymore
+(strength: number of times that the picture is divided by two, then enlarged; the details are really lost, they are not only hidden)
+```
+
+Renvoie : QPixmap (None if the picture can not be created)
+
 #### `create_text_field` *(statique)*
 
 ```python
@@ -1525,6 +1577,18 @@ create a field where the user writes a text on one line
 ```
 
 Renvoie : QLineEdit (None if the field can not be created)
+
+#### `set_return_method` *(statique)*
+
+```python
+set_return_method(field, returnMethod)
+```
+
+```text
+choose the method called when the user presses the key Enter in a field, it receives nothing
+```
+
+Renvoie : bool
 
 #### `set_text_field_style` *(statique)*
 
@@ -1587,6 +1651,31 @@ ask to the user to choose a folder of the computer, in the window of its system:
 ```
 
 Renvoie : str ("" if the user chose nothing, or if there is no window)
+
+#### `listen_activity` *(statique)*
+
+```python
+listen_activity(activityMethod)
+```
+
+```text
+know that somebody uses the program: each touch, movement of the mouse or key calls a method
+(example: a screen which locks itself when nobody uses it; the method receives nothing and must be very short)
+```
+
+Renvoie : QtActivityListener (to give to stop\_listen\_activity, None if it can not be created)
+
+#### `stop_listen_activity` *(statique)*
+
+```python
+stop_listen_activity(listener)
+```
+
+```text
+stop a listener given by listen_activity
+```
+
+Renvoie : bool (False if it is not a listener)
 
 #### `stop_listen_touch` *(statique)*
 
@@ -1999,6 +2088,31 @@ read a picture in a file (.png, .jpg...)
 ```
 
 Renvoie : QPixmap (None if the file is not found or is not a picture)
+
+#### `load_vector_picture` *(statique)*
+
+```python
+load_vector_picture(filePath: str, color: str)
+```
+
+```text
+read a vector picture (.svg) in a file: it stays precise with all the sizes
+(color: it replaces "currentColor" in the file, the color of the lines of the icons)
+```
+
+Renvoie : QSvgRenderer (None if the file is not a vector picture, or if this part of Qt is not installed)
+
+#### `draw_vector_picture` *(statique)*
+
+```python
+draw_vector_picture(painter, area: tuple, picture, opacity=100)
+```
+
+```text
+draw a picture given by load_vector_picture, stretched to the size of the area
+```
+
+Renvoie : bool
 
 #### `draw_picture` *(statique)*
 
@@ -3197,6 +3311,79 @@ know what the browser of a visitor must do when it scrolls the window
 
 Renvoie : dict
 
+#### `get_visitor_page`
+
+```python
+get_visitor_page(pageName: str)
+```
+
+```text
+method used by get_visitor_layout for get the name of what is shown: a cover hides the page, and the browser must go back to the top for show it
+```
+
+Renvoie : str
+
+#### `show_cover`
+
+```python
+show_cover(element: GraphicElement)
+```
+
+```text
+show an element above all the window (example: LockScreen): the elements under it can not be touched, and the keyboard can not write in them
+(a second cover takes the place of the first one)
+```
+
+Renvoie : bool (False if the value is not a graphic element, or if the window is not created)
+
+#### `hide_cover`
+
+```python
+hide_cover()
+```
+
+```text
+remove the cover: the window can be used again
+```
+
+Renvoie : bool (False if there is no cover)
+
+#### `get_cover`
+
+```python
+get_cover()
+```
+
+```text
+get the element shown above all the window
+```
+
+Renvoie : GraphicElement (None if there is no cover)
+
+#### `get_covered_widgets`
+
+```python
+get_covered_widgets()
+```
+
+```text
+get the widgets which can not be used under a cover, a daughter adds its own ones
+```
+
+Renvoie : list of QtDrawnWidget
+
+#### `place_cover`
+
+```python
+place_cover()
+```
+
+```text
+give all the window to the cover, called when the size changes
+```
+
+Renvoie : None
+
 **Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `on_resize`, `get_content_widget`, `set_content_height`, `get_content_size`, `get_content_area`, `build_widget`, `remove_widget`, `update_widget`, `update`, `to_dict`, `from_dict`
 
 ## HomeAutomationDeviceValueEditor
@@ -3640,6 +3827,127 @@ text on one line:
 
 **Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `update`, `to_dict`, `from_dict`
 
+## LockScreen
+
+Fichier : [`classes/graphics/elements/containers/lockScreen.py`](../../../classes/graphics/elements/containers/lockScreen.py) · Hérite de : `GraphicContainer`
+
+```text
+screen above a window when the session of its user is locked: the window is blurred, and the password is asked:
+
+    example:
+        lockScreen = LockScreen(elementName="lockScreen", lockUserName="tetrew", readOnly=False)
+        lockScreen.set_blurred_widget(window.get_widget())
+        lockScreen.set_lock_methods(askUnlock, askLeave)
+        window.show_cover(lockScreen)
+
+    only GraphicApplication checks the password: this class shows the screen and gives what the user writes
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `lockUserName: str = ''`
+- `lockMessage: str = ''`
+- `lockTexts: dict = None`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `lockUserName` | oui | name of the user whose session is locked (str) |
+| `lockMessage` | oui | short text under the name, for example the reason of the lock or a refused password (str) |
+| `lockTexts` | oui | texts of the field and of the buttons: {"password", "unlock", "leave"} (dict) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `set_lock_methods`
+
+```python
+set_lock_methods(unlockMethod, leaveMethod=None)
+```
+
+```text
+choose the methods called by the buttons
+    - unlockMethod: receives the password written by the user
+    - leaveMethod: receives nothing, for connect another user
+```
+
+Renvoie : bool (False if a value is not a method)
+
+#### `set_blurred_widget`
+
+```python
+set_blurred_widget(widget)
+```
+
+```text
+choose what is blurred behind the card, before the creation of the screen: only its blurred picture is kept
+```
+
+Renvoie : bool (False if the picture can not be created: the screen is then completely dark)
+
+#### `show_message`
+
+```python
+show_message(text: str)
+```
+
+```text
+change the text under the name: any thread can use it
+```
+
+Renvoie : bool (False if the class is locked or if the value is not a str)
+
+#### `ask_unlock`
+
+```python
+ask_unlock()
+```
+
+```text
+method called by the button, or by the key Enter: the password is erased from the screen and given to the program
+```
+
+Renvoie : None
+
+#### `ask_leave`
+
+```python
+ask_leave()
+```
+
+```text
+method called by the button which connects another user
+```
+
+Renvoie : None
+
+#### `create_card`
+
+```python
+create_card()
+```
+
+```text
+create the card: the name, the message, the field and the buttons
+```
+
+Renvoie : Card
+
+#### `get_card_area`
+
+```python
+get_card_area(width, height)
+```
+
+```text
+get the place of the card: in the center, smaller if the screen is too small
+(in the browser of a visitor, the window is higher than the screen: the card stays in the part visible at the top)
+```
+
+Renvoie : tuple
+
+**Méthodes de ses mères réécrites par cette classe** : `create_parts`, `draw_parts`, `place_parts`, `place_elements`, `create_widget`, `update`, `to_dict`, `from_dict`
+
 ## SideBar
 
 Fichier : [`classes/graphics/elements/containers/sideBar.py`](../../../classes/graphics/elements/containers/sideBar.py) · Hérite de : `GraphicContainer`
@@ -3832,6 +4140,42 @@ method called by Qt when the user changes the text
 ```
 
 Renvoie : None
+
+#### `set_return_method`
+
+```python
+set_return_method(returnMethod)
+```
+
+```text
+choose the method called when the user presses the key Enter in the field, it receives the element
+```
+
+Renvoie : bool (False if the value is not a method)
+
+#### `receive_return`
+
+```python
+receive_return()
+```
+
+```text
+method called by Qt when the user presses the key Enter in the field
+```
+
+Renvoie : None
+
+#### `give_focus`
+
+```python
+give_focus()
+```
+
+```text
+give the keyboard to the field: the user writes without touching it
+```
+
+Renvoie : bool (False if the element is not shown)
 
 #### `get_input`
 
@@ -4223,6 +4567,7 @@ part which shows an icon: a character, or a picture:
     examples:
         IconPart(partText="☀")                 (character: a sun)
         IconPart(partPicturePath="data/sun.png")    (file .png, .jpg...)
+        IconPart(partPicturePath=GraphicElement.get_icon_path("moon"), partColor="accent")    (file .svg: it takes the color of the part)
 ```
 
 **Paramètres de création ajoutés par cette classe**
@@ -4453,6 +4798,18 @@ choose the method called when the user changes the page or hides the bar, it rec
 
 Renvoie : bool (False if the value is not a method)
 
+#### `set_hidden_pages`
+
+```python
+set_hidden_pages(names: list)
+```
+
+```text
+remove the buttons of some pages of the bar, for example the ones that the user is not allowed to open (the other pages have a button)
+```
+
+Renvoie : bool (False if the value is not a list of str)
+
 #### `show_side_bar`
 
 ```python
@@ -4513,7 +4870,32 @@ give the pages to the bar
 
 Renvoie : None
 
-**Méthodes de ses mères réécrites par cette classe** : `remove_element`, `on_resize`, `get_content_size`, `get_visitor_layout`, `create_widget`, `remove_widget`, `redraw_all`, `update`, `to_dict`, `from_dict`
+#### `place_side_bar`
+
+```python
+place_side_bar(width, height)
+```
+
+```text
+method used by on_resize for place the bar, or its handle if it is hidden
+(width, height: visible size of the window)
+```
+
+Renvoie : tuple (width taken on the left, height taken at the bottom)
+
+#### `create_side_bar`
+
+```python
+create_side_bar()
+```
+
+```text
+method used by create_widget for create the bar, written again by a window which has another bar
+```
+
+Renvoie : SideBar
+
+**Méthodes de ses mères réécrites par cette classe** : `remove_element`, `on_resize`, `get_covered_widgets`, `get_content_size`, `get_visitor_layout`, `create_widget`, `remove_widget`, `redraw_all`, `update`, `to_dict`, `from_dict`
 
 ## PasswordInput
 
@@ -4576,6 +4958,170 @@ switch: a text, and a button which stays on or off:
 | `switchIsOn` | oui | state of the switch (bool) |
 
 **Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `get_change_value`, `receive_change`, `on_tap`, `update`, `to_dict`, `from_dict`
+
+## TaskBar
+
+Fichier : [`classes/graphics/elements/containers/taskBar.py`](../../../classes/graphics/elements/containers/taskBar.py) · Hérite de : `SideBar`
+
+```text
+floating bar with the pages of a window and the shortcuts chosen by the user:
+
+    order of the buttons: the pages, a line, the shortcuts, the pages of the place "middle", then at the end of the bar the pages of the place "end"
+
+    a long touch on a shortcut moves it, a quick movement to the edge hides the bar
+
+    the bar is created and placed by TaskBarWindow
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `barSide: str = 'left'`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `barSide` | oui | side of the window where the bar is: left or bottom (str) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_icon_values` *(statique)*
+
+```python
+get_icon_values(icon: str)
+```
+
+```text
+know how a button shows an icon: a vector picture, or a character
+```
+
+Renvoie : dict (attributes of IconButton)
+
+#### `set_page_place`
+
+```python
+set_page_place(name: str, place: str)
+```
+
+```text
+choose where the button of a page is: "start", "middle" (after the shortcuts) or "end" (end of the bar)
+```
+
+Renvoie : bool (False if the place is unknown)
+
+#### `create_button`
+
+```python
+create_button(name: str, icon: str)
+```
+
+```text
+create a button of the bar: a quick movement to the edge of the window hides the bar
+```
+
+Renvoie : TaskBarButton
+
+#### `hide_from_side`
+
+```python
+hide_from_side(side: str)
+```
+
+```text
+method called after a quick movement on a button: the bar only disappears by its own edge
+```
+
+Renvoie : None
+
+#### `set_shortcuts`
+
+```python
+set_shortcuts(shortcuts: list, touchMethod, informationsMethod=None)
+```
+
+```text
+show the shortcuts of the user, in the order of the list, in place of the old ones
+    - shortcuts: see check_shortcut_conformity
+    - touchMethod: receives the name of the touched shortcut
+    - informationsMethod: receives the name of the shortcut after a long touch (None: nothing)
+```
+
+Renvoie : bool (False if a shortcut is not conform or if a name is used two times: the bar does not change)
+
+#### `get_shortcuts_names`
+
+```python
+get_shortcuts_names()
+```
+
+```text
+get the names of the shortcuts, in the order of the bar
+```
+
+Renvoie : list of str
+
+#### `set_shortcut_state`
+
+```python
+set_shortcut_state(name: str, isRunning: bool)
+```
+
+```text
+show or hide the green light of a shortcut
+```
+
+Renvoie : bool (False if the shortcut is unknown)
+
+#### `set_order_method`
+
+```python
+set_order_method(orderMethod)
+```
+
+```text
+choose the method called when the user has moved a shortcut: it receives the names in their new order
+```
+
+Renvoie : bool (False if the value is not a method)
+
+#### `move_shortcut`
+
+```python
+move_shortcut(button: GraphicElement, point)
+```
+
+```text
+method called when the user moves a shortcut: its button follows the finger, the other ones leave it their place
+(point: place of the finger in the button, None at the end of the movement)
+```
+
+Renvoie : None
+
+#### `change_order`
+
+```python
+change_order(names: list)
+```
+
+```text
+method used by move_shortcut for change the order of the buttons of the shortcuts
+```
+
+Renvoie : None
+
+#### `get_places`
+
+```python
+get_places()
+```
+
+```text
+know where each button goes
+```
+
+Renvoie : dict ({place: list of names}, the places are "start", "shortcuts", "middle" and "end")
+
+**Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `set_pages`, `set_page_text`, `place_elements`, `update`, `to_dict`, `from_dict`
 
 ## HomeAutomationDeviceEditor
 
@@ -5603,3 +6149,165 @@ get a line of text: the old one is used again if it exists
 Renvoie : Label
 
 **Méthodes de ses mères réécrites par cette classe** : `get_columns_count`
+
+## TaskBarButton
+
+Fichier : [`classes/graphics/elements/inputs/buttons/taskBarButton.py`](../../../classes/graphics/elements/inputs/buttons/taskBarButton.py) · Hérite de : `IconButton`
+
+```text
+button of the task bar: a page, or a shortcut of the user:
+
+    buttonIsMain: the page shown, its icon is luminous and a mark is on the edge of the bar
+    the button is created and placed by TaskBar
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `buttonTileColor: str = ''`
+- `buttonBadge: str = ''`
+- `buttonIsRunning: bool = False`
+- `buttonSide: str = 'left'`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `buttonTileColor` | oui | color of the square behind the icon, for a shortcut (empty: no square) (str) |
+| `buttonBadge` | oui | short text in a circle above the icon, for example a number of messages (empty: no circle) (str) |
+| `buttonIsRunning` | oui | allow to know if the application of the shortcut is in progress: a green light is next to the icon (bool) |
+| `buttonSide` | oui | side of the window where the bar is: the mark and the light change their place (str) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_background_opacity`
+
+```python
+get_background_opacity()
+```
+
+```text
+get the opacity of the square now: a page has only a light color, when it is shown or touched
+```
+
+Renvoie : int
+
+#### `set_move_method`
+
+```python
+set_move_method(moveMethod)
+```
+
+```text
+let the user move the button after a long touch
+(moveMethod: receives the button and the point of the finger in the button, None at the end of the movement)
+```
+
+Renvoie : bool (False if the value is not a method)
+
+**Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `get_background_color`, `get_text_color`, `on_long_press`, `on_drag`, `on_release`, `update`, `to_dict`, `from_dict`
+
+## TaskBarWindow
+
+Fichier : [`classes/graphics/elements/containers/taskBarWindow.py`](../../../classes/graphics/elements/containers/taskBarWindow.py) · Hérite de : `PagedWindow`
+
+```text
+window with several pages and a floating task bar, where the user adds its own shortcuts:
+
+    example:
+        window = TaskBarWindow(windowTitle="senna", readOnly=False)
+        window.add_page("home", GraphicElement.get_icon_path("house"))
+        window.add_page("settings", GraphicElement.get_icon_path("settings"))
+        window.set_page_place("settings", "end")
+        window.set_shortcuts([{"name": "music", "icon": GraphicElement.get_icon_path("music"), "color": "#ff6b81", "isRunning": False}], openShortcut)
+
+    the bar is on the left or at the bottom (always on the left in the browser of a visitor: the browser scrolls the page under it)
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `taskBarSide: str = 'left'`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `taskBarSide` | oui | side of the window where the task bar is: left or bottom (str) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_task_bar_side`
+
+```python
+get_task_bar_side()
+```
+
+```text
+get the side where the bar really is: always on the left in the browser of a visitor
+```
+
+Renvoie : str
+
+#### `set_task_bar_side`
+
+```python
+set_task_bar_side(side: str)
+```
+
+```text
+move the bar to another side of the window
+```
+
+Renvoie : bool (False if the class is locked or if the side is unknown)
+
+#### `set_page_place`
+
+```python
+set_page_place(name: str, place: str)
+```
+
+```text
+choose where the button of a page is in the bar: "start", "middle" (after the shortcuts) or "end"
+```
+
+Renvoie : bool (False if the page or the place is unknown)
+
+#### `set_shortcuts`
+
+```python
+set_shortcuts(shortcuts: list, touchMethod, orderMethod=None, informationsMethod=None)
+```
+
+```text
+show the shortcuts of the user in the bar, before or after the opening of the window
+    - shortcuts: [{"name", "icon", "color", "isRunning"}], see TaskBar
+    - touchMethod, informationsMethod: receive the name of the shortcut, after a short or a long touch
+    - orderMethod: receives the names in their new order, when the user has moved a shortcut
+```
+
+Renvoie : bool (False if a shortcut is not conform)
+
+#### `give_shortcuts`
+
+```python
+give_shortcuts()
+```
+
+```text
+give the last shortcuts to the bar
+```
+
+Renvoie : bool (False if a shortcut is not conform)
+
+#### `get_task_bar`
+
+```python
+get_task_bar()
+```
+
+```text
+get the bar, for change one of its buttons
+```
+
+Renvoie : TaskBar (None if the window is not created)
+
+**Méthodes de ses mères réécrites par cette classe** : `place_side_bar`, `create_side_bar`, `create_widget`, `update`, `to_dict`, `from_dict`

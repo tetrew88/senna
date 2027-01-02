@@ -109,6 +109,8 @@ class UserIdentifier(MainClass):
                     login: method used for open a session with a name and a password (return: UserSession (with its token, False if the login is refused))
                     check_session: method used for find again the session of a token, with the current category of its user (return: UserSession (False if the session is expired, closed, or if the account is removed or disabled))
                     logout: method used for close a session (return: bool (False if the session does not exist))
+                    lock_session: method used for lock a session without close it: it has no right before unlock_session (return: bool (False if the session does not exist))
+                    unlock_session: method used for give back its rights to a locked session, with the password of its user (return: UserSession (False if the password is refused, or if the session does not exist anymore))
                     get_waiting_time: method used for know how long a user must wait before a new try, after too many wrong passwords (return: int (in seconds, 0: no wait))
                     change_password: method used by a connected user for change its own password: its other sessions are closed (return: bool (False if the current password is wrong or if the new one is not conform))
     """
@@ -225,6 +227,24 @@ class UserIdentifier(MainClass):
 
                 return:
                     bool (False if the session does not exist)
+        """
+        return False
+
+    def lock_session(self, sessionToken: str):
+        """
+            method used for lock a session without close it (example: nobody touches the screen anymore): it has no right before unlock_session
+
+                return:
+                    bool (False if the session does not exist)
+        """
+        return False
+
+    def unlock_session(self, sessionToken: str, password: str):
+        """
+            method used for give back its rights to a locked session, with the password of its user: the wrong passwords are counted as for a login
+
+                return:
+                    UserSession (False if the password is refused, or if the session does not exist anymore: login opens then a new one)
         """
         return False
 

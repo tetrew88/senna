@@ -49,7 +49,7 @@ class Test_busManager_u(BusTests, CommonClassTests_u, unittest.TestCase):
         manager = RecordingBusManager.create_core_manager()
         assert type(manager) is RecordingBusManager
         assert manager.busesNames == sorted(CORE_BUSES_CLASSES)
-        assert manager.get_bus("users").busClassesNames == ["UserEvent", "UserRightEvent"]
+        assert manager.get_bus("users").busClassesNames == ["UserEvent", "UserRightEvent", "ShortcutEvent"]
 
     def test_add_and_remove_bus(self):
         bus = EventBus(busName="b", readOnly=False)

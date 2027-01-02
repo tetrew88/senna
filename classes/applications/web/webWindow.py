@@ -14,7 +14,7 @@ from globalValues import WEB_PICTURE_MARK
 from globalValues import WEB_REQUEST_MARK
 from globalValues import WEB_TEXT_MARK
 from classes.applications.graphicApplication import GraphicApplication
-from classes.applications.homeApplication import HomeApplication
+from classes.interfaces.graphicInterfaces.graphicInterfaceApplication import GraphicInterfaceApplication
 from classes.mainClass import *
 from classes.tools.applicationTools.applicationTool import ApplicationTool
 from classes.tools.processTools.processTool import ProcessTool
@@ -124,6 +124,7 @@ class WebWindow(MainClass):
                     receive_message: method used for wait the next message of the visitor (return: dict ({} if the visitor left))
                     listen_visitor: work of the thread which receives the messages of the visitor, until it leaves: the application then stops (return: None)
                     use_message: method used for give to the window what the visitor does, see read_window_message of the WebTool (return: bool (False if nothing was done))
+                    is_hidden: method used for know if the visitor looks at an application opened over this window (return: bool)
                     ask_server: method used by the home page for ask something to the server, see answer_window of the WebServer (return: bool (False if the server is ended))
                     show_again: method used when the visitor comes back from an application: the browser forgot the home page, all is sent again (return: None)
 
@@ -222,7 +223,7 @@ class WebWindow(MainClass):
         """
         # before the mods of the user: their print must not go to the server
         inputFile, outputFile = WebWindow.take_program_files()
-        home = HomeApplication.create_home(homeDirectory)
+        home = GraphicInterfaceApplication.create_home(homeDirectory)
         ProcessTool.set_senna_program_name(home.applicationName)
         webWindow = WebWindow(readOnly=False)
         webWindow.set_link(home, inputFile, outputFile)
@@ -369,6 +370,15 @@ class WebWindow(MainClass):
             success = True
 
         return success
+
+    def is_hidden(self):
+        """
+            method used for know if the visitor looks at an application opened over this window
+
+                return:
+                    bool
+        """
+        return self._isHidden
 
     def ask_server(self, request: dict):
         """

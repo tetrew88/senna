@@ -100,6 +100,8 @@ Cacher un bouton ne suffit pas : vérifie toujours aussi l'action.
 
 L'application doit pouvoir lire les comptes, avec [`create_user_identifier`](utilisateurs.md#demander-qui-est-connecté). Sans cette méthode, tout est permis sur l'écran, et rien n'est permis à un visiteur du navigateur qui a un compte.
 
+Dans l'interface graphique, les pages, les boutons et les raccourcis suivent déjà ces droits : voir [Ce que voit chaque utilisateur](interfaces.md#ce-que-voit-chaque-utilisateur).
+
 ## Les appareils et les scénarios
 
 Le droit dépend de l'appareil et de son rôle :

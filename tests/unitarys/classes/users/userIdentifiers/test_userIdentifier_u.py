@@ -16,6 +16,7 @@ class Test_userIdentifier_u(CommonClassTests_u, unittest.TestCase):
                 nobody is accepted
                 bad creation
                 rights
+                lock
     """
 
     coreClass = UserIdentifier
@@ -38,3 +39,6 @@ class Test_userIdentifier_u(CommonClassTests_u, unittest.TestCase):
         assert self.instance.set_right_manager(manager) == True
         assert self.instance.get_right_manager() is manager
         assert self.instance.is_allowed("token", "controlLights") == self.instance.check_right("token", "controlLights") == False
+
+    def test_lock(self):
+        assert self.instance.lock_session("a") == self.instance.unlock_session("a", "b") == False

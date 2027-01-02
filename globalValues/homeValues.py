@@ -9,6 +9,8 @@ HOME_CHOICES = {
     "page": "home",
     "sideBarIsVisible": True,
     "windowIsFullScreen": False,
+    "taskBarSide": "left",
+    "lockDelay": 300,
     "widgets": []
 }
 
@@ -41,10 +43,6 @@ HOME_PAGES = {
 
 # pages shown only to a connected user, and only to an administrator
 HOME_ACCOUNT_PAGES = ["account", "users", "user", "userRights"]
-HOME_ADMIN_PAGES = ["users", "user", "userRights"]
-
-# pages shown only to a user who has the right to see the notifications
-HOME_NOTIFICATIONS_PAGES = ["notifications", "notification"]
 
 # maximum number of notifications shown: on the first page, and on their own page
 HOME_UNREAD_NOTIFICATIONS_COUNT = 3
@@ -78,7 +76,7 @@ HOME_NOTIFICATION_LINES_COUNT = 20
 # main colors proposed to the user: all are light, the dark text of a button stays readable
 HOME_COLORS = ["#ff8a3d", "#5cc8ff", "#5fd38d", "#ffc857", "#ff7a90", "#c59bff"]
 
-# texts shown to the user, a daughter of HomeApplication can change them with get_text
+# texts shown to the user, a daughter of GraphicInterfaceApplication can change them with get_text
 HOME_DAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
 HOME_MONTHS = ["janvier", "f\u00e9vrier", "mars", "avril", "mai", "juin", "juillet", "ao\u00fbt", "septembre", "octobre", "novembre", "d\u00e9cembre"]
 HOME_TEXTS = {

@@ -89,7 +89,7 @@ class MyClient(NetworkClient):
 | Un mod ne s'active pas | voir le [guide](guide/creer-un-mod.md#quand-ça-ne-marche-pas) |
 | Un widget reste sur « Lancer » | l'appli est arrêtée, ou a planté : regarde son `data/application.log` |
 | L'accueil dit que l'appli n'a pas de widget | `create_widget` ne renvoie rien, ou l'appli vient de démarrer |
-| `homeLauncher.py` se ferme tout de suite | un accueil est déjà ouvert |
+| `graphicInterfaceLauncher.py` se ferme tout de suite | un accueil est déjà ouvert |
 | Mot de passe du navigateur perdu | `python webLauncher.py --new-password` |
 | Un téléphone ne trouve pas l'adresse | lance avec `--house`, et autorise Python dans le pare-feu, pour le réseau privé |
 | « Cette appli n'a pas de fenêtre, ou elle s'est arrêtée » | regarde son `data/application.log` |

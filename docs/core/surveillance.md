@@ -15,6 +15,7 @@ classDiagram
     Monitor <|-- EventMonitor
     Monitor <|-- UserMonitor
     ProcessMonitor <|-- ApplicationMonitor
+    ProcessMonitor <|-- InterfaceMonitor
     class Monitor {
         +monitorName
         +monitorInterval : en secondes
@@ -31,6 +32,7 @@ classDiagram
 | `SystemMonitor` | l'ordinateur | non : il prévient |
 | `NetworkMonitor` | des machines du réseau | non : il prévient |
 | `ApplicationMonitor` | les applications des utilisateurs | oui : il lance et relance celles qui sont autorisées |
+| `InterfaceMonitor` | le programme d'une [interface](interfaces.md) | oui : il la rouvre, puis ouvre celle de secours |
 | `ModMonitor` | les mods d'un `ModManager` | non : il prévient |
 | `EventMonitor` | les events des autres classes | non : il prévient |
 | `UserMonitor` | les comptes d'un `UserManager` | non : il prévient |

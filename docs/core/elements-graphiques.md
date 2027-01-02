@@ -21,8 +21,8 @@ flowchart TD
     inputs --> inputs2["IconButton, SwitchButton<br/>PasswordInput, NumberInput<br/>ColorPicker, ChoiceInput, Curve"]
     display --> displays["Label, StatusLight<br/>Banner, Gauge"]
     displays --> displays2["AlertBanner<br/>RoundGauge, BarGauge"]
-    container --> containers["Card, GraphicWindow, SideBar"]
-    containers --> containers2["ElementGrid, ApplicationWidget<br/>PagedWindow"]
+    container --> containers["Card, GraphicWindow, SideBar, LockScreen"]
+    containers --> containers2["ElementGrid, ApplicationWidget<br/>PagedWindow, TaskBarWindow, TaskBar"]
     containers2 --> containers3["HomeAutomationDeviceEditor"]
 ```
 
@@ -46,6 +46,16 @@ flowchart TD
 | `HomeAutomationDeviceEditor` | une carte avec tous les réglages d'un appareil, voir [Modifier un appareil](modifier-un-appareil.md) | |
 | `GraphicWindow` | la fenêtre | |
 | `PagedWindow` | une fenêtre avec des pages et une barre d'icônes (`SideBar`) que l'on peut cacher | |
+| `TaskBarWindow` | une `PagedWindow` avec une barre des tâches (`TaskBar`), à gauche ou en bas, où l'utilisateur met et déplace ses raccourcis | |
+| `LockScreen` | l'écran flouté qui demande le mot de passe, montré avec `window.show_cover(écran)` | |
+
+## Les icônes
+
+senna contient des icônes vectorielles (Lucide, licence ISC) dans `classes/graphics/icons`. Elles prennent la couleur de l'élément et restent nettes à toutes les tailles :
+
+```python
+button.buttonPicturePath = GraphicElement.get_icon_path("lightbulb")
+```
 
 ## Un exemple complet
 

@@ -12,6 +12,11 @@ from globalValues import TOUCH_TAP
 from tests.commons.testHelpers.testGraphics import *
 from tests.commons.commonClassTests_u import *
 
+if QT_IS_INSTALLED:
+    from PySide6.QtCore import QEvent, QPointF, Qt
+    from PySide6.QtGui import QMouseEvent
+    from PySide6.QtWidgets import QApplication
+
 @unittest.skipIf(QT_IS_INSTALLED == False, QT_MISSING_TEXT)
 class Test_qtTool_u(GraphicTests, CommonClassTests_u, unittest.TestCase):
     """
@@ -810,6 +815,67 @@ class Test_qtTool_u(GraphicTests, CommonClassTests_u, unittest.TestCase):
         assert QtTool.write_text_field(field, "two") == False
         assert (QtTool.get_text_fields(window), QtTool.describe_text_field(window, field)) == ([hiddenField], {})
         assert (QtTool.write_text_field(None, "a"), QtTool.write_text_field(hiddenField, 1), QtTool.get_text_fields(None)) == (False, False, [])
+
+    def test_focus_and_raise(self):
+        window = QtTool.create_window("test", 200, 100)
+        assert QtTool.raise_widget(window) == QtTool.give_focus(window) == True
+        assert QtTool.raise_widget(None) == QtTool.give_focus("bad") == False
+        QtTool.close_widget(window)
+
+    def test_blurred_picture(self):
+        window = QtTool.create_window("test", 200, 100)
+        picture = QtTool.create_blurred_picture(window)
+        assert (picture.width() / picture.height(), picture.isNull()) == (2, False)
+        for values in [(None,), (window, 0), (window, GRAPHIC_BLUR_MAX_STRENGTH + 1), (window, "1")]:
+            assert QtTool.create_blurred_picture(*values) is None
+        # a window without size can not be drawn
+        window.setFixedSize(0, 0)
+        assert QtTool.create_blurred_picture(window) is None
+        QtTool.close_widget(window)
+
+    def test_activity(self):
+        received = []
+        window = QtTool.create_window("test", 200, 100)
+        QtTool.show_widget(window)
+        listener = QtTool.listen_activity(lambda: received.append(1))
+        QTest.mouseClick(window, Qt.MouseButton.LeftButton)
+        QTest.keyClick(window, Qt.Key.Key_A)
+        count = len(received)
+        assert count >= 3
+
+        # the first movement only gives the place of the mouse, and the same place is not an activity
+        listener.lastPlace = None
+        for place in [(1, 1), (1, 1), (50, 50)]:
+            QApplication.sendEvent(window, QMouseEvent(QEvent.Type.MouseMove, QPointF(*place), QPointF(*place), Qt.MouseButton.NoButton, Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier))
+        assert len(received) == count + 1
+
+        assert QtTool.stop_listen_activity(listener) == True
+        QTest.keyClick(window, Qt.Key.Key_A)
+        assert len(received) == count + 1
+        assert QtTool.listen_activity("bad") is None
+        assert QtTool.stop_listen_activity(None) == False
+        QtTool.close_widget(window)
+
+    def test_vector_picture(self):
+        path = os.path.join(self.directory, "icon.svg")
+        with open(path, "w") as file:
+            file.write('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="currentColor"/></svg>')
+        picture = QtTool.load_vector_picture(path, "#ff0000")
+        image = self.draw_in_picture(lambda painter, width, height: QtTool.draw_vector_picture(painter, (0, 0, width, height), picture))
+        assert image.pixelColor(50, 50).name() == "#ff0000"
+        assert QtTool.draw_vector_picture(None, (0, 0, 1, 1), picture) == False
+
+        for content in [b"text", b"\xff\xfe\x00"]:
+            with open(path, "wb") as file:
+                file.write(content)
+            assert QtTool.load_vector_picture(path, "#ff0000") is None
+        assert QtTool.load_vector_picture("unknown.svg", "#ff0000") is QtTool.load_vector_picture(path, "bad") is None
+
+    def test_return_method(self):
+        received = []
+        window = QtTool.create_window("test", 200, 100)
+        assert QtTool.set_return_method(window, print) == False
+        QtTool.close_widget(window)
 
 class Test_qtTool_without_qt_u(unittest.TestCase):
     """

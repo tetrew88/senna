@@ -1,9 +1,12 @@
 """extra import"""
 import copy
+import os
 
 """core imports"""
 from globalValues import GRAPHIC_DISABLED_OPACITY
+from globalValues import GRAPHIC_ICONS_FOLDER_NAME
 from globalValues import GRAPHIC_MAXIMUM_SCALE
+from globalValues import GRAPHIC_VECTOR_EXTENSION
 from globalValues import GRAPHIC_MAX_COLUMNS
 from globalValues import GRAPHIC_MINIMUM_SCALE
 from globalValues import GRAPHIC_WINDOW_HEIGHT
@@ -139,6 +142,7 @@ class GraphicElement(MainClass):
                     set_display_scale: method used for calculate the size of the letters, margins... from the size of the window: bigger on a big screen, smaller on a small one (return: bool (True if the scale is different))
                     scale: method used for adapt a size to the size of the window (return: float (in pixels))
                     get_theme_size: method used for get a size of the theme, adapted to the size of the window (return: float (in pixels))
+                    get_icon_path: method used for get the picture of an icon of senna from its name, to give to an element which accepts a picture (return: str ("" if the icon does not exist))
                     set_class_registry: method used for give to the elements the registry of the program, which contains the classes of the mods (return: bool (False if the value is not a registry))
                     get_class_registry: method used for get the registry of the program, a new one is created if nothing was given (return: ClassRegistry)
                     get_element_class: method used for get the class of an element from its name, replaced or not by a mod (return: class (KeyError if it is not the name of a graphic element: it is an error of the program))
@@ -387,6 +391,28 @@ class GraphicElement(MainClass):
                     float (in pixels)
         """
         return GraphicElement.scale(GraphicElement.get_graphic_theme().get_size(name))
+
+    @staticmethod
+    def get_icon_path(iconName: str):
+        """
+            method used for get the picture of an icon of senna from its name, to give to an element which accepts a picture (example: IconButton)
+
+                example:
+                    IconButton(buttonPicturePath=GraphicElement.get_icon_path("house"))
+
+                return:
+                    str ("" if the icon does not exist)
+        """
+        iconPath = ""
+
+        # only a name: a path would read a file outside of the folder of the icons
+        if GraphicElement.check_attribute_type_conformity(iconName, str) and iconName.replace("-", "").isalnum():
+            path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), GRAPHIC_ICONS_FOLDER_NAME, iconName + GRAPHIC_VECTOR_EXTENSION)
+
+            if os.path.isfile(path):
+                iconPath = path
+
+        return iconPath
 
     @staticmethod
     def set_class_registry(classRegistry: ClassRegistry):

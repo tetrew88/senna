@@ -18,8 +18,18 @@ try:
 except ImportError:
     QT_IS_INSTALLED = False
 
+# the vector pictures (.svg) are in a separate part of Qt: without it, the windows work, only these pictures are not drawn
+try:
+    from PySide6.QtSvg import QSvgRenderer
+    QT_SVG_IS_INSTALLED = True
+except ImportError:
+    QT_SVG_IS_INSTALLED = False
+
 """core imports"""
+from globalValues import BYTES_ENCODING
 from globalValues import GRAPHIC_ALIGNMENTS
+from globalValues import GRAPHIC_BLUR_MAX_STRENGTH
+from globalValues import GRAPHIC_BLUR_STRENGTH
 from globalValues import GRAPHIC_FAILURE_CODE
 from globalValues import GRAPHIC_FULL_CIRCLE
 from globalValues import GRAPHIC_GAUGE_ANGLE
@@ -209,6 +219,34 @@ if QT_IS_INSTALLED:
         def cancel_touch(self):
             self.longPressTimer.stop()
             self.startPoint = None
+
+
+    class QtActivityListener(QObject):
+        """
+            listener of everything that the user does in the windows of the program: finger, mouse and keyboard, the elements receive them normally
+        """
+        def __init__(self, activityMethod):
+            QObject.__init__(self, QApplication.instance())
+            self.activityMethod = activityMethod
+            self.lastPlace = None
+            QApplication.instance().installEventFilter(self)
+
+        def eventFilter(self, widget, event):
+            # False at the end: the event is not blocked
+            # (getattr: at the end of the program, python can empty the listener before Qt deletes it)
+            if getattr(self, "activityMethod", None) is not None:
+                if event.type() in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease, QEvent.Type.Wheel, QEvent.Type.KeyPress, QEvent.Type.TouchBegin, QEvent.Type.TouchUpdate):
+                    QtTool.execute_method(self.activityMethod)
+                elif event.type() == QEvent.Type.MouseMove:
+                    place = event.globalPosition().toTuple()
+
+                    # Qt gives a movement by itself when an element appears under a mouse which does not move: nobody is there
+                    if self.lastPlace is not None and place != self.lastPlace:
+                        QtTool.execute_method(self.activityMethod)
+
+                    self.lastPlace = place
+
+            return False
 
 
     class QtDrawingListener(QObject):
@@ -414,9 +452,13 @@ class QtTool(Tool):
                         place_widget: method used for place a widget in its parent, or a window on the screen (return: bool)
                         redraw_widget: method used for ask a new drawing of a widget, when a value changed: Qt calls the drawMethod a little later (return: bool)
                         save_widget_picture: method used for save a picture of a widget in a file (.png, .jpg), its folder must exist (return: bool)
+                        raise_widget: method used for put a widget above the other ones of its window (return: bool)
+                        give_focus: method used for give the keyboard to a widget, for example to a text field: the user writes without touching it (return: bool)
+                        create_blurred_picture: method used for create a blurred picture of what a widget shows: nobody can read its texts anymore (return: QPixmap (None if the picture can not be created))
 
                     text field methods:
                         create_text_field: method used for create a field where the user writes a text on one line (return: QLineEdit (None if the field can not be created))
+                        set_return_method: method used for choose the method called when the user presses the key Enter in a field, it receives nothing (return: bool)
                         set_text_field_style: method used for choose the appearance of a text field: its background is transparent, the widget which contains it draws it (return: bool)
                         set_text_field_text: method used for change the text of a field, the changeMethod is not called (return: bool)
 
@@ -424,6 +466,8 @@ class QtTool(Tool):
                         listen_touch: method used for receive the gestures of the finger, or of the mouse, on a widget (see the touch values of globalValues) (return: bool)
                         listen_drop: method used for receive the files and the folders that the user drops on a widget, from the file explorer of the computer (return: bool)
                         choose_folder: method used for ask to the user to choose a folder of the computer, in the window of its system: the method waits its answer (return: str ("" if the user chose nothing, or if there is no window))
+                        listen_activity: method used for know that somebody uses the program: each touch, movement of the mouse or key calls a method (return: QtActivityListener (to give to stop_listen_activity, None if it can not be created))
+                        stop_listen_activity: method used for stop a listener given by listen_activity (return: bool (False if it is not a listener))
                         stop_listen_touch: method used for stop receiving the gestures of a widget (return: bool (False if the widget was not listened))
                         create_scroll_area: method used for create an area whose content can be higher than itself: the finger or the wheel of the mouse scrolls it (return: QScrollArea (None if the area can not be created))
                         get_scroll_content: method used for get the widget which moves in a scroll area (return: QtDrawnWidget (None if the value is not a scroll area))
@@ -463,6 +507,8 @@ class QtTool(Tool):
                         get_pixel_ratio: method used for get the precision of the screen where a painter draws: 2 for a very precise screen, see create_picture (return: float (1.0 if the painter can not draw))
                         create_picture: method used for draw in memory: a heavy drawing is done one time, then draw_picture shows it quickly (return: QPixmap (None if the picture can not be created or if the drawMethod raised an error))
                         load_picture: method used for read a picture in a file (.png, .jpg...) (return: QPixmap (None if the file is not found or is not a picture))
+                        load_vector_picture: method used for read a vector picture (.svg) in a file: it stays precise with all the sizes (return: QSvgRenderer (None if the file is not a vector picture, or if this part of Qt is not installed))
+                        draw_vector_picture: method used for draw a picture given by load_vector_picture, stretched to the size of the area (return: bool)
                         draw_picture: method used for draw a picture given by create_picture or load_picture, stretched to the size of the area (return: bool)
     """
 
@@ -1145,6 +1191,64 @@ class QtTool(Tool):
 
         return success
 
+    @staticmethod
+    def raise_widget(widget):
+        """
+            method used for put a widget above the other ones of its window
+
+                return:
+                    bool
+        """
+        success = False
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(widget):
+            widget.raise_()
+            success = True
+
+        return success
+
+    @staticmethod
+    def give_focus(widget):
+        """
+            method used for give the keyboard to a widget, for example to a text field: the user writes without touching it
+
+                return:
+                    bool
+        """
+        success = False
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(widget):
+            widget.setFocus()
+            success = True
+
+        return success
+
+    @staticmethod
+    def create_blurred_picture(widget, strength: int = GRAPHIC_BLUR_STRENGTH):
+        """
+            method used for create a blurred picture of what a widget shows: nobody can read its texts anymore
+            (strength: number of times that the picture is divided by two, then enlarged; the details are really lost, they are not only hidden)
+
+                return:
+                    QPixmap (None if the picture can not be created)
+        """
+        picture = None
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(widget) and QtTool.check_attribute_type_conformity(strength, int) and 0 < strength <= GRAPHIC_BLUR_MAX_STRENGTH:
+            image = widget.grab().toImage()
+
+            if image.isNull() == False:
+                width, height = (image.width(), image.height())
+                sizes = [(max(1, width >> step), max(1, height >> step)) for step in range(strength + 1)]
+
+                # smaller and smaller, then bigger and bigger: each step mixes the neighbour colors
+                for newSize in sizes[1:] + sizes[-2::-1]:
+                    image = image.scaled(*newSize, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
+
+                picture = QPixmap.fromImage(image)
+
+        return picture
+
     """text field methods"""
     @staticmethod
     def create_text_field(parent, text: str = "", placeholder: str = "", isHidden: bool = False, maxLength: int = GRAPHIC_TEXT_MAX_LENGTH, changeMethod=None):
@@ -1174,6 +1278,22 @@ class QtTool(Tool):
                     field.textEdited.connect(lambda newText: QtTool.execute_method(changeMethod, newText))
 
         return field
+
+    @staticmethod
+    def set_return_method(field, returnMethod):
+        """
+            method used for choose the method called when the user presses the key Enter in a field, it receives nothing
+
+                return:
+                    bool
+        """
+        success = False
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(field) and QtTool.check_attribute_type_conformity(field, QLineEdit) and callable(returnMethod):
+            field.returnPressed.connect(lambda: QtTool.execute_method(returnMethod))
+            success = True
+
+        return success
 
     @staticmethod
     def set_text_field_style(field, textColor: str, selectionColor: str, size=14, families: list = None):
@@ -1267,6 +1387,40 @@ class QtTool(Tool):
             path = QFileDialog.getExistingDirectory(parentWidget, title)
 
         return path
+
+    @staticmethod
+    def listen_activity(activityMethod):
+        """
+            method used for know that somebody uses the program: each touch, movement of the mouse or key calls a method
+            (example: a screen which locks itself when nobody uses it; the method receives nothing and must be very short)
+
+                return:
+                    QtActivityListener (to give to stop_listen_activity, None if it can not be created)
+        """
+        listener = None
+
+        if QtTool.is_window_thread() and callable(activityMethod):
+            listener = QtActivityListener(activityMethod)
+
+        return listener
+
+    @staticmethod
+    def stop_listen_activity(listener):
+        """
+            method used for stop a listener given by listen_activity
+
+                return:
+                    bool (False if it is not a listener)
+        """
+        success = False
+
+        if QtTool.is_window_thread() and QtTool.check_attribute_type_conformity(listener, QtActivityListener):
+            QApplication.instance().removeEventFilter(listener)
+            listener.activityMethod = None
+            listener.deleteLater()
+            success = True
+
+        return success
 
     @staticmethod
     def stop_listen_touch(widget):
@@ -2034,6 +2188,52 @@ class QtTool(Tool):
                 picture = newPicture
 
         return picture
+
+    @staticmethod
+    def load_vector_picture(filePath: str, color: str):
+        """
+            method used for read a vector picture (.svg) in a file: it stays precise with all the sizes
+            (color: it replaces "currentColor" in the file, the color of the lines of the icons)
+
+                return:
+                    QSvgRenderer (None if the file is not a vector picture, or if this part of Qt is not installed)
+        """
+        picture = None
+
+        if QT_SVG_IS_INSTALLED and QtTool.is_window_thread() and QtTool.check_attribute_type_conformity(filePath, str) and os.path.isfile(filePath) and QtTool.check_color_conformity(color):
+            try:
+                with open(filePath, encoding=BYTES_ENCODING) as openedFile:
+                    content = openedFile.read().replace("currentColor", color)
+
+                newPicture = QSvgRenderer(QByteArray(content.encode(BYTES_ENCODING)))
+
+                if newPicture.isValid():
+                    picture = newPicture
+            except (OSError, UnicodeError):
+                # file which can not be read: as a file which is not a picture
+                picture = None
+
+        return picture
+
+    @staticmethod
+    def draw_vector_picture(painter, area: tuple, picture, opacity=100):
+        """
+            method used for draw a picture given by load_vector_picture, stretched to the size of the area
+
+                return:
+                    bool
+        """
+        success = False
+
+        if QT_SVG_IS_INSTALLED and QtTool.check_painter_conformity(painter) and QtTool.check_area_conformity(area) and QtTool.check_opacity_conformity(opacity):
+            if QtTool.check_attribute_type_conformity(picture, QSvgRenderer):
+                painter.save()
+                painter.setOpacity(opacity / 100)
+                picture.render(painter, QRectF(*area))
+                painter.restore()
+                success = True
+
+        return success
 
     @staticmethod
     def draw_picture(painter, area: tuple, picture, opacity=100):

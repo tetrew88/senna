@@ -38,6 +38,7 @@ CLASSES_PAGES = [
     ("base.md", "Classes de base", ["classes/mainClass.py", "classes/tools/tool.py", "classes/registries/"]),
     ("bus.md", "Les bus", ["classes/buses/"]),
     ("utilisateurs.md", "Utilisateurs et mots de passe", ["classes/users/", "classes/tools/passwordTools/", "classes/tools/userTools/"]),
+    ("interfaces.md", "Interfaces d'un système", ["classes/interfaces/"]),
     ("applications.md", "Applications", ["classes/applications/", "classes/tools/applicationTools/", "classes/tools/webTools/", "classes/utils/processes/applicationProcess.py"]),
     ("mods.md", "Mods", ["classes/mods/", "classes/tools/modTools/"]),
     ("securite.md", "Sécurité et chiffrement", ["classes/tools/encryptionTools/", "classes/tools/secretKeyTools/", "classes/utils/secretKeys/", "classes/utils/files/secretKeyFile.py"]),

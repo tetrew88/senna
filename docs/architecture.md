@@ -90,6 +90,7 @@ classDiagram
     MainClass <|-- Application
     MainClass <|-- Mod
     MainClass <|-- ModManager
+    MainClass <|-- Interface
     Event <|-- Error
 ```
 
@@ -102,7 +103,7 @@ senna/
 ├── globalValues/              valeurs partagées (durées, limites, ports...), un fichier par thème
 ├── userLauncher.py            gère les comptes dans un terminal
 ├── pairingLauncher.py         ajoute un nouveau Raspberry Pi
-├── homeLauncher.py            ouvre l'accueil : applis, widgets, mods, réglages
+├── graphicInterfaceLauncher.py ouvre l'accueil : applis, widgets, mods, réglages
 ├── webLauncher.py             montre l'accueil et les applis dans un navigateur
 ├── launchers/                 programmes lancés par senna lui-même, jamais par toi
 │   ├── applicationLauncher.py exécute une application
@@ -113,6 +114,7 @@ senna/
 │   ├── applications/          Application
 │   ├── buses/                 Bus, EventBus, NetworkEventBus, BusSubscriber, BusManager
 │   ├── events/                les events, et les erreurs dans events/errors/
+│   ├── interfaces/            Interface, et GraphicInterface avec ses outils dans graphicInterfaces/
 │   ├── measureHistories/      MeasureHistory, MeasureHistoryManager
 │   ├── messages/              Message
 │   ├── mods/                  Mod, ModManager

@@ -175,3 +175,33 @@ class Test_graphicApplication_u(GraphicApplicationTests, CommonClassTests_u, uni
             assert application.check_right("openDoors") == False
             assert manager.set_user_right("lea", "openDoors", "allowed") == True
             assert application.check_right("openDoors") == True
+
+    def test_lock(self):
+        application = self.instance
+        # nobody has to login here: there is no password to ask
+        assert (application.lock_screen(), application.is_screen_locked(), application.show_lock_screen()) == (False, False, False)
+
+        manager = UserManager(readOnly=False)
+        assert manager.open(UserStorage()) == True
+        assert manager.create_first_administrator("tetrew", "motdepasse") == True
+        token = manager.login("tetrew", "motdepasse").userSessionToken
+        assert application.set_user_session_token(token) == True
+
+        with mock.patch.object(application, "create_user_identifier", return_value=manager):
+            assert (application.lock_screen(), application.get_right_user(), application.is_allowed("controlLights")) == (True, False, False)
+            assert self.wait_for(lambda: manager.check_session(token).userSessionIsLocked) == True
+            assert application.unlock_screen("motdepasse-faux") == False
+            assert application.unlock_screen("motdepasse") == True
+            assert self.wait_for(lambda: application.is_screen_locked() == False) == True
+            assert application.is_allowed("controlLights") == True
+
+            # expired: a visitor logs in on the page of the server, a user of the screen here
+            assert manager.logout(token) == True
+            assert application.mark_locked("expired") == False
+            application._lockReason, application._lockUserName = ("expired", "tetrew")
+            assert application.unlock_screen("motdepasse") == False
+            application._userIsVisitor = False
+            assert application.unlock_screen("motdepasse") == True
+            assert application._userSessionToken != token
+            application.forget_locked_user()
+            assert application._userSessionToken == ""

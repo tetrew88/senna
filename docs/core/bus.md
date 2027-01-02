@@ -63,7 +63,7 @@ class MyUserManager(UserManager):
 | `devices` | `DEVICE_BUS` | les appareils, leurs valeurs et les protocoles |
 | `domiciles` | `DOMICILE_BUS` | le domicile et ses pièces |
 | `scenarios` | `SCENARIO_BUS` | les scénarios et les tâches programmées |
-| `applications` | `APPLICATION_BUS` | les applications et les mods |
+| `applications` | `APPLICATION_BUS` | les applications, les interfaces et les mods |
 | `system` | `SYSTEM_BUS` | l'ordinateur et les programmes |
 | `network` | `NETWORK_BUS` | le serveur, les clients, les messages et les machines |
 | `notifications` | `NOTIFICATION_BUS` | les notifications |

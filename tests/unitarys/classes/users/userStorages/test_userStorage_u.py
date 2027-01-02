@@ -27,6 +27,7 @@ class Test_userStorage_u(UsersTests, CommonClassTests_u, unittest.TestCase):
                 failed writing
                 class registry
                 bad creation
+                lock of a session
     """
 
     coreClass = UserStorage
@@ -102,3 +103,16 @@ class Test_userStorage_u(UsersTests, CommonClassTests_u, unittest.TestCase):
     def test_bad_creation(self):
         with self.assertRaises(TypeError):
             UserStorage(id="bad")
+
+    def test_lock_of_a_session(self):
+        session = UserSession(userSessionToken="a", userName="lea", timeToLive=60)
+        self.instance.save_session(UserSession(userSessionToken="b", userName="lea"))
+        self.instance.save_session(session)
+        assert self.instance.change_session_lock(session.userSessionFingerprint, True) == True
+        assert [savedSession.userSessionIsLocked for savedSession in self.instance.read_sessions()] == [False, True]
+
+        # the end of the session stays the same
+        assert self.instance.read_sessions()[1].lastModificationDatetime == session.lastModificationDatetime
+        assert self.instance.change_session_lock(session.userSessionFingerprint, False) == True
+        assert self.instance.read_sessions()[1] == session
+        assert self.instance.change_session_lock("unknown", True) == self.instance.change_session_lock(session.userSessionFingerprint, "bad") == False

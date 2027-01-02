@@ -47,7 +47,7 @@ Les pages se lisent dans cet ordre, mais chacune peut se lire seule.
 13. [Mods](core/mods.md) : `Mod`, `ModTool`, `ModManager`
 14. [Interface graphique et tactile](core/graphique.md) : `QtTool`, `TouchTool`, `GraphicTheme`
 15. [Éléments graphiques](core/elements-graphiques.md) : boutons, champs, jauges, bannières, cartes
-16. [Accueil et widgets](core/accueil.md) : `HomeApplication`, `ApplicationWidget`, `PagedWindow`
+16. [Accueil et widgets](core/accueil.md) : `GraphicInterfaceApplication`, `ApplicationWidget`, `PagedWindow`
 17. [Comptes des utilisateurs](core/utilisateurs.md) : `User`, `UserManager`, `UserClient`, connexion
 18. [senna dans un navigateur](core/web.md) : `WebApplication`, `WebServer`, `WebWindow`, `WebTool`
 19. [Notifications](core/notifications.md) : `Notification`, `NotificationManager`, `NotificationTool`
@@ -57,6 +57,7 @@ Les pages se lisent dans cet ordre, mais chacune peut se lire seule.
 23. [Historique des mesures](core/historique.md) : `MeasureHistoryManager`, `MeasureMonitor`, `MeasureHistoryCard`, `Curve`
 24. [Autorisations](core/autorisations.md) : `UserRight`, `UserRightManager`, ce que chaque personne peut faire
 25. [Les bus](core/bus.md) : `BusManager`, `EventBus`, `NetworkEventBus`, `BusSubscriber`
+26. [Les interfaces d'un système](core/interfaces.md) : `Interface`, `GraphicInterface`, `ShortcutManager`
 
 ## Aller plus loin
 
