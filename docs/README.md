@@ -61,6 +61,7 @@ Les pages se lisent dans cet ordre, mais chacune peut se lire seule.
 27. [Les interfaces d'un système](core/interfaces.md) : `Interface`, `GraphicInterface`, `ShortcutManager`
 28. [Notes et minuteurs](core/notes-et-minuteurs.md) : `Note`, `NoteManager`, `Timer`, `TimerManager`, `SharedElementManager`
 29. [Sauvegardes](core/sauvegardes.md) : `Backup`, `BackupManager`
+30. [Mode enfant](core/mode-enfant.md) : `ChildMode`, `ChildModeManager`
 
 ## Aller plus loin
 

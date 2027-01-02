@@ -85,6 +85,8 @@ GRAPHIC_LOCK_CHECK_INTERVAL = 1
 # texts of a locked window, a daughter of GraphicApplication can change them with get_lock_text
 GRAPHIC_LOCK_TEXTS = {
     "checking": "V\u00e9rification...",
+    "childHours": "Ce n'est pas l'heure, \u00e0 bient\u00f4t !",
+    "childTime": "Ton temps d'\u00e9cran est fini pour aujourd'hui",
     "expired": "Ta session est termin\u00e9e, \u00e9cris ton mot de passe",
     "leave": "Changer d'utilisateur",
     "locked": "Session verrouill\u00e9e",

@@ -51,6 +51,7 @@ CLASSES_PAGES = [
     ("historique.md", "Historique des mesures", ["classes/measureHistories/", "classes/tools/measureHistoryTools/", "classes/storages/measureHistoryStorage.py"]),
     ("notifications.md", "Notifications", ["classes/notifications/", "classes/tools/notificationTools/"]),
     ("notes-et-minuteurs.md", "Notes et minuteurs", ["classes/notes/", "classes/timers/", "classes/storages/sharedElementManager.py"]),
+    ("mode-enfant.md", "Mode enfant", ["classes/childModes/"]),
     ("sauvegardes.md", "Sauvegardes", ["classes/backups/"]),
     ("scenarios.md", "Scénarios", ["classes/scenarios/", "classes/tools/scenarioTools/"]),
     ("domotique.md", "Domotique : domicile et appareils", ["classes/homeAutomation/", "classes/storages/", "classes/tools/homeAutomationTools/"]),

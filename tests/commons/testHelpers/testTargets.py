@@ -67,6 +67,8 @@ from classes.notifications.notification import Notification
 from classes.notifications.notificationManager import NotificationManager
 from classes.backups.backup import Backup
 from classes.backups.backupManager import BackupManager
+from classes.childModes.childMode import ChildMode
+from classes.childModes.childModeManager import ChildModeManager
 from classes.notes.note import Note
 from classes.notes.noteManager import NoteManager
 from classes.timers.timer import Timer
@@ -776,6 +778,42 @@ class BackupTarget(MainClassTarget):
 
     def get_secret_sources(self, directory: str):
         yield Backup(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, backupName="compte-secret", backupOwner="auteur-secret", backupContent={"text": "contenu-secret"})
+
+
+class ChildModeTarget(MainClassTarget):
+    """
+        target: the limits of a child
+    """
+    targetClass = ChildMode
+    setTargetMethods = ["set_target_from_instance", "set_target_from_childMode"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetChildModeUserName": "childModeUserName",
+        "targetChildModeState": "childModeState"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetChildModeUserName": "",
+        "targetChildModeState": ""
+    }
+    corruptedAttributes = ["_id", "_childModeUserName", "_childModeState"]
+
+    def build_source(self):
+        return ChildMode(**SOURCE_VALUES, childModeUserName="lea", childModeState="disabled")
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), Shortcut(id=666), Tool(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        manager = ChildModeManager.create_computer_manager(directory)
+        assert manager.set_child_mode("lea", {"childModeDailyTime": 60}) == True
+        yield "enabled child mode", manager.get_child_mode("lea"), {"targetChildModeUserName": "lea", "targetChildModeState": "enabled"}
+
+        assert manager.set_child_mode("lea", {"childModeState": "disabled"}) == True
+        yield "disabled child mode", manager.get_child_mode("lea"), {"targetChildModeUserName": "lea", "targetChildModeState": "disabled"}
+
+    def get_secret_sources(self, directory: str):
+        yield ChildMode(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, childModeItems=["compte-secret"])
 
 
 class NoteTarget(MainClassTarget):

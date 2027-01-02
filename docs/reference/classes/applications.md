@@ -305,6 +305,30 @@ get the object which keeps the backups of the choices of the users, created the 
 
 Renvoie : BackupManager
 
+#### `create_child_mode_manager`
+
+```python
+create_child_mode_manager()
+```
+
+```text
+choose where the limits of the children are kept: the folder shared by all the programs of the user
+```
+
+Renvoie : ChildModeManager
+
+#### `get_child_mode_manager`
+
+```python
+get_child_mode_manager()
+```
+
+```text
+get the object which keeps the limits of the children, created the first time
+```
+
+Renvoie : ChildModeManager
+
 #### `create_note_manager`
 
 ```python
@@ -2464,11 +2488,12 @@ Renvoie : bool
 #### `lock_screen`
 
 ```python
-lock_screen()
+lock_screen(reason: str = 'locked')
 ```
 
 ```text
 lock the screen now, for example with a button: the session is locked too, its token has no right anymore
+(reason: name of the text shown, one of GRAPHIC_LOCK_TEXTS)
 ```
 
 Renvoie : bool (False if nobody is connected, or if the screen is already locked)

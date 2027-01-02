@@ -233,7 +233,8 @@ class Test_graphicApplication_u(GraphicApplicationTests, CommonClassTests_u, uni
         assert application.set_user_session_token(token) == True
 
         with mock.patch.object(application, "create_user_identifier", return_value=manager):
-            assert (application.lock_screen(), application.get_right_user(), application.is_allowed("controlLights")) == (True, False, False)
+            assert (application.lock_screen("childTime"), application.get_right_user(), application.is_allowed("controlLights")) == (True, False, False)
+            assert application._lockReason == "childTime"
             assert self.wait_for(lambda: manager.check_session(token).userSessionIsLocked) == True
             assert application.unlock_screen("motdepasse-faux") == False
             assert application.unlock_screen("motdepasse") == True

@@ -924,14 +924,15 @@ class GraphicApplication(Application):
         """
         return self._lockReason != ""
 
-    def lock_screen(self):
+    def lock_screen(self, reason: str = "locked"):
         """
             method used for lock the screen now, for example with a button: the session is locked too, its token has no right anymore
+            (reason: name of the text shown, one of GRAPHIC_LOCK_TEXTS)
 
                 return:
                     bool (False if nobody is connected, or if the screen is already locked)
         """
-        success = self.mark_locked("locked")
+        success = self.mark_locked(reason)
 
         if success:
             self.show_lock_screen()

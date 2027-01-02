@@ -113,6 +113,9 @@ TEST_VALUES = {
     # target values: backup
     "targetBackupCategory": ("testTargetBackupCategory", "otherTargetBackupCategory"),
     "targetBackupDate": ("2027-01-02T05:00:00+00:00", "2027-01-03T05:00:00+00:00"),
+    # target values: child mode
+    "targetChildModeUserName": ("testTargetChildModeUserName", "otherTargetChildModeUserName"),
+    "targetChildModeState": ("enabled", "disabled"),
     # target values: note
     "targetNoteCategory": ("testTargetNoteCategory", "otherTargetNoteCategory"),
     "targetNoteState": ("toDo", "done"),
@@ -382,6 +385,7 @@ TEST_VALUES = {
     "interfaceAction": ("testInterfaceAction", "otherInterfaceAction"),
     "applicationName": ("testApplicationName", "otherApplicationName"),
     "backupAction": ("testBackupAction", "otherBackupAction"),
+    "childModeAction": ("testChildModeAction", "otherChildModeAction"),
     "noteAction": ("testNoteAction", "otherNoteAction"),
     "timerAction": ("testTimerAction", "otherTimerAction"),
     "graphicThemeAction": ("testGraphicThemeAction", "otherGraphicThemeAction"),

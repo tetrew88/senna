@@ -38,7 +38,7 @@ CORE_BUSES_CLASSES = {
     APPLICATION_BUS: ["ApplicationEvent", "InterfaceEvent", "ModEvent", "GraphicThemeEvent"],
     SYSTEM_BUS: ["SystemEvent", "SystemComponentEvent", "SystemMonitorEvent", "ProcessEvent"],
     NETWORK_BUS: ["NetworkServerEvent", "NetworkClientEvent", "ServerClientEvent", "MessageEvent", "HostEvent", "HostPairingEvent"],
-    NOTIFICATION_BUS: ["NotificationEvent", "NoteEvent", "TimerEvent", "BackupEvent"]
+    NOTIFICATION_BUS: ["NotificationEvent", "NoteEvent", "TimerEvent", "BackupEvent", "ChildModeEvent"]
 }
 
 # name of the subscriber which sends the shared events to the other computers, see NetworkEventBus
