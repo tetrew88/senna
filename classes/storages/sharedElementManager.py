@@ -137,6 +137,9 @@ class SharedElementManager(ElementManager):
                     emit_element_event: method used for create an event about an element and emit it: it is written in the log and given to on_event (return: bool (False if there is no event or if on_event failed))
     """
 
+    # last reading of the storage: (version of its data, records), a screen asks the elements each second. Never saved
+    _lastReading = (None, [])
+
     def __init__(self, managerName: str = "", logFilePath: str = "", id: int = 0, readOnly: bool = True, classType: str = "SharedElementManager", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "SharedElementManager", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             # only the default values are different: the mother checks and keeps all the attributes
@@ -217,7 +220,19 @@ class SharedElementManager(ElementManager):
         elements = []
 
         if self.managerIsOpen:
-            for record in self._elementStorage.read_elements() or []:
+            # before the reading: if another program writes at the same time, the next call reads again
+            version = self._elementStorage.get_data_version()
+            lastVersion, records = self._lastReading
+
+            if version is None or version != lastVersion:
+                records = self._elementStorage.read_elements()
+
+                if records is None:
+                    records = []
+                else:
+                    self._lastReading = (version, records)
+
+            for record in records:
                 element = self.build_element(record)
 
                 if element is not None and element.isExpired == False:

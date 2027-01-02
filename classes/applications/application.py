@@ -18,9 +18,11 @@ from globalValues import BASIC_APPLICATION_VERSION
 from globalValues import BASIC_LOG_LEVEL
 from globalValues import MAX_APPLICATION_DESCRIPTION_LENGTH
 from globalValues import NOTIFICATION_LEVEL_INFORMATION
+from globalValues import NOTES_FOLDER_NAME
 from globalValues import NOTIFICATIONS_FOLDER_NAME
 from globalValues import PROCESS_STOP_TIMEOUT
 from globalValues import SENNA_USER_FOLDER_NAME
+from globalValues import TIMERS_FOLDER_NAME
 from globalValues import UNKNOWN_PROCESS_PID
 from classes.mainClass import *
 from classes.tools.applicationTools.applicationTool import ApplicationTool
@@ -198,6 +200,12 @@ class Application(MainClass):
                     create_notification_manager: method used for choose where the notifications are kept (return: NotificationManager)
                     get_notification_manager: method used for get the object which keeps the notifications, created the first time (return: NotificationManager)
 
+                notes and timers methods:
+                    create_note_manager: method used for choose where the notes are kept (return: NoteManager)
+                    get_note_manager: method used for get the object which keeps the notes of the inhabitants, created the first time (return: NoteManager)
+                    create_timer_manager: method used for choose where the timers are kept (return: TimerManager)
+                    get_timer_manager: method used for get the object which keeps the timers, created the first time (return: TimerManager)
+
                 widget methods:
                     start_widget: method used for give the widget of the application to the home page, if create_widget gives one (return: bool (False if the application has no widget))
                     receive_widget_change: method called when the user touches the widget on the home page: the element takes the value, then calls its changeMethod (return: None)
@@ -293,6 +301,9 @@ class Application(MainClass):
 
                                         # notifications shared by the programs of the user, see get_notification_manager
                                         self._notificationManager = None
+                                        # notes and timers shared by the programs of the user, see get_note_manager and get_timer_manager
+                                        self._noteManager = None
+                                        self._timerManager = None
 
                                         # used by the program of the application: set when the application must stop
                                         self._stopRequest = threading.Event()
@@ -854,6 +865,53 @@ class Application(MainClass):
             self._notificationManager = self.create_notification_manager()
 
         return self._notificationManager
+
+    """notes and timers methods"""
+    def create_note_manager(self):
+        """
+            method used for choose where the notes are kept: the folder shared by all the programs of the user
+
+                return:
+                    NoteManager
+        """
+        from classes.notes.noteManager import NoteManager
+
+        return NoteManager.create_computer_manager(os.path.join(os.path.expanduser("~"), SENNA_USER_FOLDER_NAME, NOTES_FOLDER_NAME))
+
+    def get_note_manager(self):
+        """
+            method used for get the object which keeps the notes of the inhabitants, created the first time
+
+                return:
+                    NoteManager
+        """
+        if self._noteManager is None:
+            self._noteManager = self.create_note_manager()
+
+        return self._noteManager
+
+    def create_timer_manager(self):
+        """
+            method used for choose where the timers are kept: the folder shared by all the programs of the user
+
+                return:
+                    TimerManager
+        """
+        from classes.timers.timerManager import TimerManager
+
+        return TimerManager.create_computer_manager(os.path.join(os.path.expanduser("~"), SENNA_USER_FOLDER_NAME, TIMERS_FOLDER_NAME))
+
+    def get_timer_manager(self):
+        """
+            method used for get the object which keeps the timers, created the first time
+
+                return:
+                    TimerManager
+        """
+        if self._timerManager is None:
+            self._timerManager = self.create_timer_manager()
+
+        return self._timerManager
 
     """widget methods"""
     def start_widget(self):

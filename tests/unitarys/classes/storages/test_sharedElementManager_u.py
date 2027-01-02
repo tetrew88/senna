@@ -20,6 +20,7 @@ class Test_sharedElementManager_u(SharedElementsTests, CommonClassTests_u, unitt
                 creation
                 elements
                 refused adding
+                one reading
                 expired elements
                 records
     """
@@ -62,6 +63,15 @@ class Test_sharedElementManager_u(SharedElementsTests, CommonClassTests_u, unitt
         closedManager = NoteManager(readOnly=False)
         closedManager.on_event = self.receivedEvents.append
         assert (closedManager.add_element(Note(noteText="milk")), self.receivedEvents[-1].subEvent) == (False, SHARED_ELEMENT_STORAGE_NOT_READY)
+
+    def test_one_reading(self):
+        assert self.manager.write_note("bread") == True
+        with mock.patch.object(EncryptedElementStorage, "read_elements", autospec=True, side_effect=EncryptedElementStorage.read_elements) as reading:
+            for index in range(3):
+                # a change of the given note stays outside of the manager
+                self.manager.get_elements()[0].noteText = "other"
+
+            assert (self.manager.get_elements()[0].noteText, reading.call_count) == ("bread", 1)
 
     def test_expired(self):
         assert self.manager.write_note("short", timeToLive=1) == True

@@ -281,6 +281,54 @@ get the object which keeps the notifications, created the first time
 
 Renvoie : NotificationManager
 
+#### `create_note_manager`
+
+```python
+create_note_manager()
+```
+
+```text
+choose where the notes are kept: the folder shared by all the programs of the user
+```
+
+Renvoie : NoteManager
+
+#### `get_note_manager`
+
+```python
+get_note_manager()
+```
+
+```text
+get the object which keeps the notes of the inhabitants, created the first time
+```
+
+Renvoie : NoteManager
+
+#### `create_timer_manager`
+
+```python
+create_timer_manager()
+```
+
+```text
+choose where the timers are kept: the folder shared by all the programs of the user
+```
+
+Renvoie : TimerManager
+
+#### `get_timer_manager`
+
+```python
+get_timer_manager()
+```
+
+```text
+get the object which keeps the timers, created the first time
+```
+
+Renvoie : TimerManager
+
 #### `start_widget`
 
 ```python
