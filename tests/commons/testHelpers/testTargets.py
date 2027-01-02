@@ -65,6 +65,8 @@ from classes.measureHistories.measureHistoryManager import MeasureHistoryManager
 from classes.interfaces.interface import Interface
 from classes.notifications.notification import Notification
 from classes.notifications.notificationManager import NotificationManager
+from classes.backups.backup import Backup
+from classes.backups.backupManager import BackupManager
 from classes.notes.note import Note
 from classes.notes.noteManager import NoteManager
 from classes.timers.timer import Timer
@@ -740,6 +742,40 @@ class ShortcutTarget(MainClassTarget):
 
     def get_secret_sources(self, directory: str):
         yield Shortcut(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, shortcutTarget="compte-secret")
+
+
+class BackupTarget(MainClassTarget):
+    """
+        target: a copy of the choices of a user
+    """
+    targetClass = Backup
+    setTargetMethods = ["set_target_from_instance", "set_target_from_backup"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetBackupCategory": "backupCategory",
+        "targetBackupDate": "backupDate"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetBackupCategory": "",
+        "targetBackupDate": ""
+    }
+    corruptedAttributes = ["_id", "_backupCategory", "_backupDate"]
+
+    def build_source(self):
+        return Backup(**SOURCE_VALUES, backupCategory="home", backupDate="2027-01-02T05:00:00+00:00", backupContent={"items": []})
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), Shortcut(id=666), Tool(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        manager = BackupManager.create_computer_manager(directory)
+        assert manager.save_backup({"items": ["clock"]}, "home", "tetrew", "my home") == True
+        backup = manager.get_backups()[0]
+        yield "backup", backup, {"targetBackupCategory": "home", "targetBackupDate": backup.backupDate}
+
+    def get_secret_sources(self, directory: str):
+        yield Backup(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, backupName="compte-secret", backupOwner="auteur-secret", backupContent={"text": "contenu-secret"})
 
 
 class NoteTarget(MainClassTarget):

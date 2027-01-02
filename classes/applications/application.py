@@ -18,6 +18,7 @@ from globalValues import BASIC_APPLICATION_VERSION
 from globalValues import BASIC_LOG_LEVEL
 from globalValues import MAX_APPLICATION_DESCRIPTION_LENGTH
 from globalValues import NOTIFICATION_LEVEL_INFORMATION
+from globalValues import BACKUPS_FOLDER_NAME
 from globalValues import NOTES_FOLDER_NAME
 from globalValues import NOTIFICATIONS_FOLDER_NAME
 from globalValues import PROCESS_STOP_TIMEOUT
@@ -201,7 +202,9 @@ class Application(MainClass):
                     get_notification_manager: method used for get the object which keeps the notifications, created the first time (return: NotificationManager)
 
                 notes and timers methods:
+                    create_backup_manager: method used for choose where the backups are kept (return: BackupManager)
                     create_note_manager: method used for choose where the notes are kept (return: NoteManager)
+                    get_backup_manager: method used for get the object which keeps the backups of the choices of the users, created the first time (return: BackupManager)
                     get_note_manager: method used for get the object which keeps the notes of the inhabitants, created the first time (return: NoteManager)
                     create_timer_manager: method used for choose where the timers are kept (return: TimerManager)
                     get_timer_manager: method used for get the object which keeps the timers, created the first time (return: TimerManager)
@@ -303,6 +306,7 @@ class Application(MainClass):
                                         self._notificationManager = None
                                         # notes and timers shared by the programs of the user, see get_note_manager and get_timer_manager
                                         self._noteManager = None
+                                        self._backupManager = None
                                         self._timerManager = None
 
                                         # used by the program of the application: set when the application must stop
@@ -867,6 +871,29 @@ class Application(MainClass):
         return self._notificationManager
 
     """notes and timers methods"""
+    def create_backup_manager(self):
+        """
+            method used for choose where the backups are kept: the folder shared by all the programs of the user
+
+                return:
+                    BackupManager
+        """
+        from classes.backups.backupManager import BackupManager
+
+        return BackupManager.create_computer_manager(os.path.join(os.path.expanduser("~"), SENNA_USER_FOLDER_NAME, BACKUPS_FOLDER_NAME))
+
+    def get_backup_manager(self):
+        """
+            method used for get the object which keeps the backups of the choices of the users, created the first time
+
+                return:
+                    BackupManager
+        """
+        if self._backupManager is None:
+            self._backupManager = self.create_backup_manager()
+
+        return self._backupManager
+
     def create_note_manager(self):
         """
             method used for choose where the notes are kept: the folder shared by all the programs of the user

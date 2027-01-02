@@ -60,6 +60,7 @@ Les pages se lisent dans cet ordre, mais chacune peut se lire seule.
 26. [Les bus](core/bus.md) : `BusManager`, `EventBus`, `NetworkEventBus`, `BusSubscriber`
 27. [Les interfaces d'un système](core/interfaces.md) : `Interface`, `GraphicInterface`, `ShortcutManager`
 28. [Notes et minuteurs](core/notes-et-minuteurs.md) : `Note`, `NoteManager`, `Timer`, `TimerManager`, `SharedElementManager`
+29. [Sauvegardes](core/sauvegardes.md) : `Backup`, `BackupManager`
 
 ## Aller plus loin
 

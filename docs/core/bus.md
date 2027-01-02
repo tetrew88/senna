@@ -66,7 +66,7 @@ class MyUserManager(UserManager):
 | `applications` | `APPLICATION_BUS` | les applications, les interfaces et les mods |
 | `system` | `SYSTEM_BUS` | l'ordinateur et les programmes |
 | `network` | `NETWORK_BUS` | le serveur, les clients, les messages et les machines |
-| `notifications` | `NOTIFICATION_BUS` | les notifications |
+| `notifications` | `NOTIFICATION_BUS` | les notifications, les notes, les minuteurs et les sauvegardes |
 
 Un bus sans abonné ne coûte presque rien. Pour ajouter le tien :
 

@@ -281,6 +281,30 @@ get the object which keeps the notifications, created the first time
 
 Renvoie : NotificationManager
 
+#### `create_backup_manager`
+
+```python
+create_backup_manager()
+```
+
+```text
+choose where the backups are kept: the folder shared by all the programs of the user
+```
+
+Renvoie : BackupManager
+
+#### `get_backup_manager`
+
+```python
+get_backup_manager()
+```
+
+```text
+get the object which keeps the backups of the choices of the users, created the first time
+```
+
+Renvoie : BackupManager
+
 #### `create_note_manager`
 
 ```python

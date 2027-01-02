@@ -408,11 +408,14 @@ class Test_application_u(CommonClassTests_u, ApplicationTests, unittest.TestCase
 
         with mock.patch("os.path.expanduser", return_value=directory):
             noteManager = self.instance.get_note_manager()
+            backupManager = self.instance.get_backup_manager()
+            assert self.instance.get_backup_manager() is backupManager
             timerManager = self.instance.get_timer_manager()
             assert (self.instance.get_note_manager() is noteManager, self.instance.get_timer_manager() is timerManager) == (True, True)
 
+        assert backupManager.save_backup({"a": 1}) == True
         assert (noteManager.write_note("bread"), timerManager.launch_timer("pasta", 600).timerName) == (True, "pasta")
-        assert sorted(os.listdir(os.path.join(directory, ".senna"))) == ["notes", "timers"]
+        assert sorted(os.listdir(os.path.join(directory, ".senna"))) == ["backups", "notes", "timers"]
 
     def test_send_notification(self):
         directory = os.path.join(self.directory, "home user")

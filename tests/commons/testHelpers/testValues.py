@@ -110,6 +110,9 @@ TEST_VALUES = {
     "targetNotificationCount": (5, 6),
     "targetNotificationLevel": ("warning", "error"),
     "targetNotificationSender": ("testTargetNotificationSender", "otherTargetNotificationSender"),
+    # target values: backup
+    "targetBackupCategory": ("testTargetBackupCategory", "otherTargetBackupCategory"),
+    "targetBackupDate": ("2027-01-02T05:00:00+00:00", "2027-01-03T05:00:00+00:00"),
     # target values: note
     "targetNoteCategory": ("testTargetNoteCategory", "otherTargetNoteCategory"),
     "targetNoteState": ("toDo", "done"),
@@ -378,6 +381,7 @@ TEST_VALUES = {
     "applicationAction": ("testApplicationAction", "otherApplicationAction"),
     "interfaceAction": ("testInterfaceAction", "otherInterfaceAction"),
     "applicationName": ("testApplicationName", "otherApplicationName"),
+    "backupAction": ("testBackupAction", "otherBackupAction"),
     "noteAction": ("testNoteAction", "otherNoteAction"),
     "timerAction": ("testTimerAction", "otherTimerAction"),
     "graphicThemeAction": ("testGraphicThemeAction", "otherGraphicThemeAction"),
