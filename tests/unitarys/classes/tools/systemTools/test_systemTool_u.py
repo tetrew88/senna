@@ -107,6 +107,22 @@ class Test_systemTool_u(CommonClassTests_u, unittest.TestCase):
             with mock.patch.object(SystemTool, "get_system_model", return_value=model):
                 assert SystemTool.is_raspberry_pi() == awaitedValue
 
+    def test_is_keyboard_available(self):
+        header = "N: Name=\"device\"\nB: KEY="
+        keyboard = header + "10000 7 ff9f207ac14057ff febeffdfffefffff fffffffffffffffe\n"
+        smallKeyboard = header + "7 ff9f207a c14057ff febeffdf ffefffff ffffffff fffffffe\n"
+        remoteControl = header + "20000000000 3ffc0000000\n"
+
+        for isLinux, isWindows, text, awaitedValue in [(True, False, keyboard, True), (True, False, smallKeyboard, True), (True, False, remoteControl, False), (True, False, remoteControl + keyboard, True), (True, False, header + "bad\n", False), (True, False, "", True), (False, False, "", True)]:
+            with mock.patch.object(OperatingSystemTool, "is_linux", return_value=isLinux), mock.patch.object(OperatingSystemTool, "is_windows", return_value=isWindows), mock.patch.object(OperatingSystemTool, "read_system_file", return_value=text):
+                assert SystemTool.is_keyboard_available() == awaitedValue
+
+        # Windows: first value 0 = the screen is used alone, second value = fingers that it can feel
+        for metrics, awaitedValue in [([1, 0], True), ([1, 10], True), ([0, 10], False), ([0, 0], True), (OSError(), True)]:
+            with mock.patch.object(OperatingSystemTool, "is_linux", return_value=False), mock.patch.object(OperatingSystemTool, "is_windows", return_value=True), mock.patch.object(ctypes, "windll", create=True) as windll:
+                windll.user32.GetSystemMetrics.side_effect = metrics
+                assert SystemTool.is_keyboard_available() == awaitedValue
+
     """network methods tests"""
     def test_get_system_ip(self):
         networkSocket = mock.MagicMock()

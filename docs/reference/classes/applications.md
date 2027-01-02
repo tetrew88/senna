@@ -2253,6 +2253,81 @@ method used at the start for add a preference: each person fills it with the oth
 
 Renvoie : bool
 
+#### `set_keyboard_mode`
+
+```python
+set_keyboard_mode(mode: str = 'auto', layout: str = '')
+```
+
+```text
+show a keyboard at the bottom of the window when the user writes in a field
+    - mode: "auto" (only if the user touches the field with the finger, or if the computer has no real keyboard), "always" or "never"
+    - layout: name of the keyboard ("": the one of the language, see KeyboardTool)
+(used for the first time in create_content or later, in the thread of the window. In a browser, the phone shows its own keyboard: nothing is done)
+```
+
+Renvoie : bool (False if a value is not conform)
+
+#### `get_keyboard_mode`
+
+```python
+get_keyboard_mode()
+```
+
+```text
+get the mode chosen with set_keyboard_mode
+```
+
+Renvoie : str
+
+#### `receive_text_field`
+
+```python
+receive_text_field(field, isFinger: bool)
+```
+
+```text
+method called when the user comes in a field, touches it again, or leaves it (None)
+```
+
+Renvoie : None
+
+#### `receive_real_key`
+
+```python
+receive_real_key()
+```
+
+```text
+method called when the user writes with a real keyboard: the one of the screen leaves, except if the user always wants it
+```
+
+Renvoie : None
+
+#### `show_keyboard`
+
+```python
+show_keyboard(field)
+```
+
+```text
+show the keyboard of the screen now, written again by an application which has its own one
+```
+
+Renvoie : bool (False if the window is not created, or if the field is not in it)
+
+#### `hide_keyboard`
+
+```python
+hide_keyboard()
+```
+
+```text
+hide the keyboard of the screen: a touch on the field shows it again
+```
+
+Renvoie : bool (False if there is no keyboard)
+
 #### `set_lock_delay`
 
 ```python

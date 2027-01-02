@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`GraphicElement`](#graphicelement) · [`GraphicTheme`](#graphictheme) · [`GraphicContainer`](#graphiccontainer) · [`GraphicDisplay`](#graphicdisplay) · [`GraphicInput`](#graphicinput) · [`GraphicPart`](#graphicpart) · [`GraphicThemeManager`](#graphicthememanager) · [`GraphicThemeTool`](#graphicthemetool) · [`PictureTool`](#picturetool) · [`QtTool`](#qttool) · [`TouchTool`](#touchtool) · [`ArcPart`](#arcpart) · [`BackgroundPart`](#backgroundpart) · [`Banner`](#banner) · [`Button`](#button) · [`Card`](#card) · [`ChoiceInput`](#choiceinput) · [`CirclePart`](#circlepart) · [`ColorPicker`](#colorpicker) · [`ColorWheelPart`](#colorwheelpart) · [`Curve`](#curve) · [`CurvePart`](#curvepart) · [`Gauge`](#gauge) · [`GraphicWindow`](#graphicwindow) · [`HomeAutomationDeviceValueEditor`](#homeautomationdevicevalueeditor) · [`Label`](#label) · [`LockScreen`](#lockscreen) · [`SideBar`](#sidebar) · [`SideBarHandle`](#sidebarhandle) · [`Slider`](#slider) · [`StatusLight`](#statuslight) · [`TextInput`](#textinput) · [`TextPart`](#textpart) · [`AlertBanner`](#alertbanner) · [`ApplicationWidget`](#applicationwidget) · [`BarGauge`](#bargauge) · [`BorderPart`](#borderpart) · [`ColorLinePart`](#colorlinepart) · [`ElementGrid`](#elementgrid) · [`IconButton`](#iconbutton) · [`IconPart`](#iconpart) · [`LightPart`](#lightpart) · [`MultipleChoiceInput`](#multiplechoiceinput) · [`NumberInput`](#numberinput) · [`PagedWindow`](#pagedwindow) · [`PasswordInput`](#passwordinput) · [`RoundGauge`](#roundgauge) · [`ShadowPart`](#shadowpart) · [`SwitchButton`](#switchbutton) · [`TaskBar`](#taskbar) · [`HomeAutomationDeviceEditor`](#homeautomationdeviceeditor) · [`MeasureHistoryCard`](#measurehistorycard) · [`ScenarioActionsEditor`](#scenarioactionseditor) · [`TaskBarButton`](#taskbarbutton) · [`TaskBarWindow`](#taskbarwindow)
+Classes de cette page : [`GraphicElement`](#graphicelement) · [`GraphicTheme`](#graphictheme) · [`GraphicContainer`](#graphiccontainer) · [`GraphicDisplay`](#graphicdisplay) · [`GraphicInput`](#graphicinput) · [`GraphicPart`](#graphicpart) · [`GraphicThemeManager`](#graphicthememanager) · [`GraphicThemeTool`](#graphicthemetool) · [`KeyboardTool`](#keyboardtool) · [`PictureTool`](#picturetool) · [`QtTool`](#qttool) · [`TouchTool`](#touchtool) · [`ArcPart`](#arcpart) · [`BackgroundPart`](#backgroundpart) · [`Banner`](#banner) · [`Button`](#button) · [`Card`](#card) · [`ChoiceInput`](#choiceinput) · [`CirclePart`](#circlepart) · [`ColorPicker`](#colorpicker) · [`ColorWheelPart`](#colorwheelpart) · [`Curve`](#curve) · [`CurvePart`](#curvepart) · [`Gauge`](#gauge) · [`GraphicWindow`](#graphicwindow) · [`HomeAutomationDeviceValueEditor`](#homeautomationdevicevalueeditor) · [`Label`](#label) · [`LockScreen`](#lockscreen) · [`SideBar`](#sidebar) · [`SideBarHandle`](#sidebarhandle) · [`Slider`](#slider) · [`StatusLight`](#statuslight) · [`TextInput`](#textinput) · [`TextPart`](#textpart) · [`VirtualKeyboard`](#virtualkeyboard) · [`AlertBanner`](#alertbanner) · [`ApplicationWidget`](#applicationwidget) · [`BarGauge`](#bargauge) · [`BorderPart`](#borderpart) · [`ColorLinePart`](#colorlinepart) · [`ElementGrid`](#elementgrid) · [`IconButton`](#iconbutton) · [`IconPart`](#iconpart) · [`LightPart`](#lightpart) · [`MultipleChoiceInput`](#multiplechoiceinput) · [`NumberInput`](#numberinput) · [`PagedWindow`](#pagedwindow) · [`PasswordInput`](#passwordinput) · [`RoundGauge`](#roundgauge) · [`ShadowPart`](#shadowpart) · [`SwitchButton`](#switchbutton) · [`TaskBar`](#taskbar) · [`HomeAutomationDeviceEditor`](#homeautomationdeviceeditor) · [`KeyboardKey`](#keyboardkey) · [`MeasureHistoryCard`](#measurehistorycard) · [`ScenarioActionsEditor`](#scenarioactionseditor) · [`TaskBarButton`](#taskbarbutton) · [`TaskBarWindow`](#taskbarwindow)
 
 ## GraphicElement
 
@@ -1532,6 +1532,123 @@ create a theme from the content of a json file: the values which are not in it a
 
 Renvoie : GraphicTheme (None if a value is not conform)
 
+## KeyboardTool
+
+Fichier : [`classes/tools/keyboardTools/keyboardTool.py`](../../../classes/tools/keyboardTools/keyboardTool.py) · Hérite de : `Tool`
+
+```text
+class contained all basic information/functinality of a keyboard tool:
+
+    (it knows the keyboards drawn on a touch screen and when they are useful: it draws nothing, see VirtualKeyboard, and it never receives what the user writes)
+
+    example:
+        KeyboardTool.get_language_layout("fr")                                       # "azerty"
+        KeyboardTool.get_rows("azerty", "letters")                                   # [["1", "2"...], ["a", "z", "e"...], ...]
+        KeyboardTool.add_layout("music", {"letters": [["do", "re", "mi"], ["return"]]})    # a mod adds its own keyboard
+        KeyboardTool.is_keyboard_needed("auto", isFinger=True)                       # True
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_layouts_names` *(statique)*
+
+```python
+get_layouts_names()
+```
+
+```text
+get the names of all the keyboards: those of senna, then the added ones
+```
+
+Renvoie : list (of str)
+
+#### `add_layout` *(statique)*
+
+```python
+add_layout(name: str, layout: dict)
+```
+
+```text
+method used by a mod or a program for add a keyboard, until the end of the program
+(a keyboard of senna is never replaced; a page which is not written is the one of the basic keyboard)
+```
+
+Renvoie : bool (False if a value is not conform, or if the name is the one of a keyboard of senna)
+
+#### `remove_layout` *(statique)*
+
+```python
+remove_layout(name: str)
+```
+
+```text
+remove a keyboard added by add_layout
+```
+
+Renvoie : bool (False if it does not exist)
+
+#### `get_language_layout` *(statique)*
+
+```python
+get_language_layout(language: str = 'fr')
+```
+
+```text
+get the keyboard of a language
+```
+
+Renvoie : str (name of the keyboard)
+
+#### `get_rows` *(statique)*
+
+```python
+get_rows(name: str, page: str = 'letters')
+```
+
+```text
+get the keys of a page of a keyboard
+```
+
+Renvoie : list of rows, each one is a list of str (\[\] if the keyboard or the page does not exist)
+
+#### `get_key_text` *(statique)*
+
+```python
+get_key_text(key: str, isUpper: bool = False)
+```
+
+```text
+get what a key writes in the field
+```
+
+Renvoie : str ("" for a key which writes nothing, example: shift)
+
+#### `get_accents` *(statique)*
+
+```python
+get_accents(key: str, isUpper: bool = False)
+```
+
+```text
+get the characters shown when the finger stays on a key
+```
+
+Renvoie : list (of str)
+
+#### `is_keyboard_needed` *(statique)*
+
+```python
+is_keyboard_needed(mode: str = 'auto', isFinger: bool = False)
+```
+
+```text
+know if the keyboard must be drawn on the screen: on a computer with a real keyboard, it would hide the window for nothing
+    - auto: the user touched the field with the finger, or the computer has no real keyboard (example: a Raspberry Pi with only a touch screen)
+    - always, never: nothing is checked
+```
+
+Renvoie : bool
+
 ## PictureTool
 
 Fichier : [`classes/tools/qtTools/pictureTool.py`](../../../classes/tools/qtTools/pictureTool.py) · Hérite de : `Tool`
@@ -2098,6 +2215,117 @@ set_return_method(field, returnMethod)
 
 ```text
 choose the method called when the user presses the key Enter in a field, it receives nothing
+```
+
+Renvoie : bool
+
+#### `set_text_field_number` *(statique)*
+
+```python
+set_text_field_number(field, isNumber: bool = True)
+```
+
+```text
+say that a field only receives a number: a keyboard drawn on the screen shows the digits
+```
+
+Renvoie : bool
+
+#### `is_text_field_number` *(statique)*
+
+```python
+is_text_field_number(field)
+```
+
+```text
+know if a field only receives a number
+```
+
+Renvoie : bool
+
+#### `add_text_in_field` *(statique)*
+
+```python
+add_text_in_field(field, text: str)
+```
+
+```text
+write a text at the place of the cursor like a real keyboard does: the selected text is replaced, and the changeMethod is called
+```
+
+Renvoie : bool (False if the field is disabled or if a value is not conform)
+
+#### `erase_in_field` *(statique)*
+
+```python
+erase_in_field(field)
+```
+
+```text
+erase the character before the cursor, or the selected text, like a real keyboard does
+```
+
+Renvoie : bool (False if the field is disabled or if the value is not a field)
+
+#### `press_return_in_field` *(statique)*
+
+```python
+press_return_in_field(field)
+```
+
+```text
+do the same work as the key Enter in a field, see set_return_method
+```
+
+Renvoie : bool (False if the field is disabled or if the value is not a field)
+
+#### `listen_text_fields` *(statique)*
+
+```python
+listen_text_fields(fieldMethod, keyMethod=None)
+```
+
+```text
+know where the user writes in the program, example: for show a keyboard on the screen
+    - fieldMethod: receives the field and True if the finger touched it, each time the user comes in a field or touches it again; (None, False) when there is no field anymore
+    - keyMethod: receives nothing, called when the user writes with a real keyboard (the key is never given)
+```
+
+Renvoie : QtTextFieldListener (None if a value is not a method)
+
+#### `stop_listen_text_fields` *(statique)*
+
+```python
+stop_listen_text_fields(listener)
+```
+
+```text
+stop a listener created by listen_text_fields
+```
+
+Renvoie : bool
+
+#### `show_field_above` *(statique)*
+
+```python
+show_field_above(window, field, height, margin=0)
+```
+
+```text
+move the content of a window so that a field is above a height (example: the top of a keyboard drawn on the screen)
+(a scroll area becomes smaller and goes to the field, another widget goes up: the program places them again when the keyboard leaves)
+```
+
+Renvoie : bool (False if a value is not conform, or if the field is not in the window)
+
+#### `is_text_field` *(statique)*
+
+```python
+is_text_field(widget)
+```
+
+```text
+know if a value is a field created by create_text_field, still in the window
 ```
 
 Renvoie : bool
@@ -3896,6 +4124,55 @@ give all the window to the cover, called when the size changes
 
 Renvoie : None
 
+#### `show_keyboard`
+
+```python
+show_keyboard(keyboard: GraphicElement, field)
+```
+
+```text
+show a keyboard at the bottom of the window (see VirtualKeyboard), the content goes up if the field is under it
+(field: where the user writes, a QLineEdit of this window)
+```
+
+Renvoie : bool (False if a value is not conform, or if the window is not created)
+
+#### `hide_keyboard`
+
+```python
+hide_keyboard()
+```
+
+```text
+remove the keyboard: the content takes back its place
+```
+
+Renvoie : bool (False if there is no keyboard)
+
+#### `get_keyboard`
+
+```python
+get_keyboard()
+```
+
+```text
+get the keyboard shown at the bottom of the window
+```
+
+Renvoie : VirtualKeyboard (None if there is no keyboard)
+
+#### `place_keyboard`
+
+```python
+place_keyboard()
+```
+
+```text
+method used by on_resize for place the keyboard above all the elements, and move the content: the field is always visible
+```
+
+Renvoie : None
+
 **Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `on_resize`, `get_content_widget`, `set_content_height`, `get_content_size`, `get_content_area`, `build_widget`, `remove_widget`, `update_widget`, `update`, `to_dict`, `from_dict`
 
 ## HomeAutomationDeviceValueEditor
@@ -4759,6 +5036,221 @@ get the size of the letters in pixels
 Renvoie : int or float
 
 **Méthodes de ses mères réécrites par cette classe** : `draw_part`, `update`, `to_dict`, `from_dict`
+
+## VirtualKeyboard
+
+Fichier : [`classes/graphics/elements/containers/virtualKeyboard.py`](../../../classes/graphics/elements/containers/virtualKeyboard.py) · Hérite de : `GraphicContainer`
+
+```text
+keyboard drawn on a touch screen, for a user who has no real keyboard:
+
+    example:
+        keyboard = VirtualKeyboard(elementName="keyboard", keyboardLayout="azerty", readOnly=False)
+        keyboard.set_hide_method(window.hide_keyboard)
+        window.show_keyboard(keyboard, field)    # field: where the user writes, see QtTool.listen_text_fields
+
+    GraphicApplication does all this work alone, see set_keyboard_mode
+    the keyboard never keeps what the user writes: each character goes directly in the field
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `keyboardLayout: str = 'qwerty'`
+- `keyboardPage: str = 'letters'`
+- `keyboardIsUpper: bool = False`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `keyboardLayout` | oui | name of the keyboard: azerty, qwerty, qwertz, or the one of a mod (str) |
+| `keyboardPage` | oui | page shown: letters, symbols or numbers (str) |
+| `keyboardIsUpper` | oui | allow to know if the next letter is a capital (bool) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `set_field`
+
+```python
+set_field(field)
+```
+
+```text
+choose where the keyboard writes: it shows the letters, or the digits if the field only receives a number
+```
+
+Renvoie : bool (False if the class is locked or if the value is not a field)
+
+#### `get_field`
+
+```python
+get_field()
+```
+
+```text
+get the field where the keyboard writes
+```
+
+Renvoie : QLineEdit (None if there is no field)
+
+#### `set_hide_method`
+
+```python
+set_hide_method(hideMethod)
+```
+
+```text
+choose the method called when the user hides the keyboard, it receives nothing
+```
+
+Renvoie : bool (False if the value is not a method)
+
+#### `press_key`
+
+```python
+press_key(key: str)
+```
+
+```text
+method called when the user touches a key: a character is written in the field, the other keys do their work
+```
+
+Renvoie : None
+
+#### `press_accent`
+
+```python
+press_accent(accent: str)
+```
+
+```text
+method called when the user touches an accent: it replaces the letter, already written when the finger arrived
+```
+
+Renvoie : None
+
+#### `hold_key`
+
+```python
+hold_key(key: str)
+```
+
+```text
+method called when the finger stays on a key: its accents take the place of the first row
+```
+
+Renvoie : None
+
+#### `press_shift`
+
+```python
+press_shift()
+```
+
+```text
+method called by the shift key: one capital, two fast touches keep the capitals, and another touch goes back
+```
+
+Renvoie : None
+
+#### `press_return`
+
+```python
+press_return()
+```
+
+```text
+method called by the key return: the same work as the key Enter, then the keyboard leaves if the user stays in the same field
+```
+
+Renvoie : None
+
+#### `receive_key`
+
+```python
+receive_key(element, key: str)
+```
+
+```text
+method called by each key: an accent or a normal key
+```
+
+Renvoie : None
+
+#### `show_page`
+
+```python
+show_page(page: str)
+```
+
+```text
+show the letters, the symbols or the numbers
+```
+
+Renvoie : bool (False if the class is locked or if the page is unknown)
+
+#### `get_rows`
+
+```python
+get_rows()
+```
+
+```text
+get the rows shown now: the accents take the place of the first row
+```
+
+Renvoie : list of rows (see KeyboardTool.get\_rows)
+
+#### `update_keys`
+
+```python
+update_keys()
+```
+
+```text
+give to each key its text: the keys are created one time, then they only change
+```
+
+Renvoie : None
+
+#### `get_key`
+
+```python
+get_key(name: str)
+```
+
+```text
+method used by update_keys for get a key from its name, it is created the first time
+```
+
+Renvoie : KeyboardKey
+
+#### `update_key`
+
+```python
+update_key(element, key: str)
+```
+
+```text
+method used by update_keys for give to a key its character, or the icon of its work
+```
+
+Renvoie : None
+
+#### `get_keyboard_height`
+
+```python
+get_keyboard_height(height)
+```
+
+```text
+method used by a window for know the height to give to the keyboard, never more than a part of the window
+(height: of the window)
+```
+
+Renvoie : float (in pixels)
+
+**Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `place_elements`, `create_widget`, `remove_widget`, `update`, `to_dict`, `from_dict`
 
 ## AlertBanner
 
@@ -5958,6 +6450,80 @@ method called by the button which shows all the settings
 Renvoie : None
 
 **Méthodes de ses mères réécrites par cette classe** : `update`, `to_dict`, `from_dict`
+
+## KeyboardKey
+
+Fichier : [`classes/graphics/elements/inputs/buttons/keyboardKey.py`](../../../classes/graphics/elements/inputs/buttons/keyboardKey.py) · Hérite de : `IconButton`
+
+```text
+key of a keyboard drawn on the screen:
+
+    a letter is given as soon as the finger arrives: the user writes fast. The keys which change or hide the keyboard are given when the finger leaves
+    the key erase is given again and again while the finger stays on it
+    the key is created and placed by VirtualKeyboard
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `keyName: str = ''`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `keyName` | oui | character written by the key, or name of its work: shift, erase, return, hide, space, or the name of a page (str) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `set_hold_method`
+
+```python
+set_hold_method(holdMethod)
+```
+
+```text
+choose the method called when the finger stays on the key, it receives the name of the key
+```
+
+Renvoie : bool (False if the value is not a method)
+
+#### `is_given_on_press`
+
+```python
+is_given_on_press()
+```
+
+```text
+know if the key works as soon as the finger arrives: the keyboard changes or leaves with the other ones, and the finger must not stay on what is under it
+```
+
+Renvoie : bool
+
+#### `give_key`
+
+```python
+give_key()
+```
+
+```text
+give the name of the key to the keyboard
+```
+
+Renvoie : None
+
+#### `stop_repeat`
+
+```python
+stop_repeat()
+```
+
+```text
+stop the key erase when the finger leaves
+```
+
+Renvoie : None
+
+**Méthodes de ses mères réécrites par cette classe** : `place_parts`, `get_background_color`, `on_press`, `on_release`, `on_tap`, `on_long_press`, `remove_widget`, `update`, `to_dict`, `from_dict`
 
 ## MeasureHistoryCard
 

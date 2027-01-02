@@ -7,6 +7,7 @@ from globalValues import GRAPHIC_ROW_HEIGHT
 from globalValues import GRAPHIC_WINDOW_HEIGHT
 from globalValues import GRAPHIC_WINDOW_WIDTH
 from globalValues import WEB_MAXIMUM_PAGE_HEIGHT
+from globalValues import KEYBOARD_FIELD_MARGIN
 from classes.graphics.elements.containers.graphicContainer import *
 
 """basic values"""
@@ -162,6 +163,12 @@ class GraphicWindow(GraphicContainer):
                     get_covered_widgets: method used for get the widgets which can not be used under a cover, a daughter adds its own ones (return: list of QtDrawnWidget)
                     place_cover: method used for give all the window to the cover, called when the size changes (return: None)
 
+                keyboard methods:
+                    show_keyboard: method used for show a keyboard at the bottom of the window (see VirtualKeyboard), the content goes up if the field is under it (return: bool (False if a value is not conform, or if the window is not created))
+                    hide_keyboard: method used for remove the keyboard: the content takes back its place (return: bool (False if there is no keyboard))
+                    get_keyboard: method used for get the keyboard shown at the bottom of the window (return: VirtualKeyboard (None if there is no keyboard))
+                    place_keyboard: method used by on_resize for place the keyboard above all the elements, and move the content: the field is always visible (return: None)
+
                 parts methods:
                     create_parts: method used for create the background of the window (return: None)
                     place_parts: method used for place the background on all the window (return: None)
@@ -194,6 +201,9 @@ class GraphicWindow(GraphicContainer):
 
     # element shown above all the window, see show_cover, never saved
     _cover = None
+
+    # keyboard shown at the bottom of the window, see show_keyboard, never saved
+    _keyboard = None
 
     # height of the screen of a visitor, see set_visitor_size (0: the window is on a real screen), never saved
     _visibleHeight = 0
@@ -514,6 +524,8 @@ class GraphicWindow(GraphicContainer):
 
         if self.check_attribute_type_conformity(element, GraphicElement) and self._widget is not None:
             self.hide_cover()
+            # the user can not write under the cover
+            self.hide_keyboard()
 
             if element.create_widget(self._widget) is not None:
                 self._cover = element
@@ -575,6 +587,73 @@ class GraphicWindow(GraphicContainer):
         if self._cover is not None:
             self._cover.move_widget((0, 0, *QtTool.get_widget_size(self._widget)))
 
+    """keyboard methods"""
+    def show_keyboard(self, keyboard: GraphicElement, field):
+        """
+            method used for show a keyboard at the bottom of the window (see VirtualKeyboard), the content goes up if the field is under it
+            (field: where the user writes, a QLineEdit of this window)
+
+                return:
+                    bool (False if a value is not conform, or if the window is not created)
+        """
+        success = False
+
+        if isinstance(keyboard, GraphicElement.get_element_class("VirtualKeyboard")) and self._widget is not None and self._visibleHeight == 0:
+            if QtTool.check_widget_conformity(field) and self._widget.isAncestorOf(field):
+                if self._keyboard is not keyboard:
+                    self.hide_keyboard()
+                    self._keyboard = keyboard
+
+                if keyboard.get_widget() is None:
+                    keyboard.create_widget(self._widget)
+
+                keyboard.set_field(field)
+                # the content takes back its place, then it is moved for the new field
+                self.on_resize(*QtTool.get_widget_size(self._widget))
+                success = True
+
+        return success
+
+    def hide_keyboard(self):
+        """
+            method used for remove the keyboard: the content takes back its place
+
+                return:
+                    bool (False if there is no keyboard)
+        """
+        success = False
+
+        if self._keyboard is not None:
+            self._keyboard.remove_widget()
+            self._keyboard = None
+            self.on_resize(*QtTool.get_widget_size(self._widget))
+            success = True
+
+        return success
+
+    def get_keyboard(self):
+        """
+            method used for get the keyboard shown at the bottom of the window
+
+                return:
+                    VirtualKeyboard (None if there is no keyboard)
+        """
+        return self._keyboard
+
+    def place_keyboard(self):
+        """
+            method used by on_resize for place the keyboard above all the elements, and move the content: the field is always visible
+
+                return:
+                    None
+        """
+        if self._keyboard is not None:
+            width, height = QtTool.get_widget_size(self._widget)
+            keyboardHeight = self._keyboard.get_keyboard_height(height)
+            self._keyboard.move_widget((0, height - keyboardHeight, width, keyboardHeight))
+            QtTool.raise_widget(self._keyboard.get_widget())
+            QtTool.show_field_above(self._widget, self._keyboard.get_field(), height - keyboardHeight, GraphicElement.scale(KEYBOARD_FIELD_MARGIN))
+
     """parts methods"""
     def create_parts(self):
         """
@@ -610,6 +689,8 @@ class GraphicWindow(GraphicContainer):
             self.redraw_all()
         else:
             self.place_elements()
+
+        self.place_keyboard()
 
     def get_content_widget(self):
         """
@@ -683,6 +764,7 @@ class GraphicWindow(GraphicContainer):
                     bool (False if the window is not created)
         """
         self.hide_cover()
+        self.hide_keyboard()
         success = GraphicContainer.remove_widget(self)
         self._scrollArea = None
 

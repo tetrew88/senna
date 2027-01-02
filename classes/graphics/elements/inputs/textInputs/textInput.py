@@ -153,6 +153,9 @@ class TextInput(GraphicInput):
     # True: the characters are replaced by points
     isHidden = False
 
+    # True for a daughter which only receives a number: the keyboard of a touch screen then shows the digits
+    isNumber = False
+
     # field of Qt, never saved
     _field = None
     _returnMethod = None
@@ -315,6 +318,7 @@ class TextInput(GraphicInput):
         if widget is not None:
             self._field = QtTool.create_text_field(widget, self.inputValue, self.inputText, self.isHidden, self.inputMaxLength, self.receive_text)
             QtTool.set_return_method(self._field, self.receive_return)
+            QtTool.set_text_field_number(self._field, self.isNumber)
             # Qt does not show alone a field added in an element already visible (example: a window already open)
             QtTool.show_widget(self._field)
             self.on_resize(*QtTool.get_widget_size(widget))

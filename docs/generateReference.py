@@ -54,7 +54,7 @@ CLASSES_PAGES = [
     ("domotique.md", "Domotique : domicile et appareils", ["classes/homeAutomation/", "classes/storages/", "classes/tools/homeAutomationTools/"]),
     ("surveillance.md", "Surveillance", ["classes/monitors/"]),
     ("reseau.md", "Réseau", ["classes/messages/", "classes/networks/", "classes/tools/networkTools/"]),
-    ("graphique.md", "Interface graphique et tactile", ["classes/graphics/", "classes/tools/graphicThemeTools/", "classes/tools/qtTools/", "classes/tools/touchTools/"]),
+    ("graphique.md", "Interface graphique et tactile", ["classes/graphics/", "classes/tools/graphicThemeTools/", "classes/tools/keyboardTools/", "classes/tools/qtTools/", "classes/tools/touchTools/"]),
     ("autres.md", "Autres classes", ["classes/"])
 ]
 
