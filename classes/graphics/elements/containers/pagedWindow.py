@@ -5,6 +5,8 @@ import copy
 from globalValues import GRAPHIC_HANDLE_SIZE
 from globalValues import GRAPHIC_MENU_NAME
 from globalValues import GRAPHIC_SIDE_BAR_WIDTH
+from globalValues import GRAPHIC_TOP_HANDLE_HEIGHT
+from globalValues import GRAPHIC_TOP_HANDLE_WIDTH
 from classes.graphics.elements.containers.graphicWindow import *
 
 """basic values"""
@@ -161,6 +163,7 @@ class PagedWindow(GraphicWindow):
                     receive_handle: method called when the user touches the handle of the hidden bar (return: None)
                     update_side_bar: method used for give the pages to the bar (return: None)
                     set_page_text: method used for write a short text under the icon of a page in the bar, for example a number of messages (return: bool (False if the page is not in the bar))
+                    set_top_panel_method: method used for show a handle at the top of the window: the method is called when the user pulls it down, it receives nothing (return: bool (False if the value is not a method))
 
                 place methods:
                     on_resize: method called when the size of the window changes: the bar takes its place first, the page takes the rest (return: None)
@@ -168,6 +171,7 @@ class PagedWindow(GraphicWindow):
                     get_covered_widgets: method used for get the widgets which can not be used under a cover: the page and the bar (return: list of QtDrawnWidget)
                     get_content_size: method used for get the size of the page, without the bar (return: tuple (width, height))
                     get_visitor_layout: method used for know what the browser of a visitor must do when it scrolls the window: the bar does not move (return: dict (see GraphicWindow))
+                    place_top_handle: method used by on_resize for place the handle of the top panel, above the page (return: None)
 
                 widget methods:
                     create_widget: method used for create the window, its elements, then its bar (return: QtDrawnWidget (None if the window can not be created))
@@ -189,6 +193,9 @@ class PagedWindow(GraphicWindow):
     # bar and handle of the window, method of the program: never saved
     _sideBar = None
     _sideBarHandle = None
+    # handle of the panel which comes from the top, see set_top_panel_method
+    _topPanelHandle = None
+    _topPanelMethod = None
     _pageMethod = None
 
     # names of the pages without button, see set_hidden_pages, never saved
@@ -520,6 +527,26 @@ class PagedWindow(GraphicWindow):
 
         return success
 
+    def set_top_panel_method(self, panelMethod):
+        """
+            method used for show a handle at the top of the window: the method is called when the user pulls it down, it receives nothing
+            (example: a method which shows a TopPanel; None: no handle)
+
+                return:
+                    bool (False if the value is not a method)
+        """
+        success = False
+
+        if panelMethod is None or callable(panelMethod):
+            self._topPanelMethod = panelMethod
+
+            if self._topPanelHandle is not None:
+                self._topPanelHandle.elementIsVisible = panelMethod is not None
+
+            success = True
+
+        return success
+
     def set_hidden_pages(self, names: list):
         """
             method used for remove the buttons of some pages of the bar, for example the ones that the user is not allowed to open (the other pages have a button)
@@ -618,6 +645,7 @@ class PagedWindow(GraphicWindow):
             barWidth, barHeight = self.place_side_bar(width, visibleHeight)
 
         QtTool.place_widget(self._scrollArea, (barWidth, 0, max(0, width - barWidth), max(0, height - barHeight)))
+        self.place_top_handle(width)
         self.place_cover()
 
         if scaleIsDifferent:
@@ -647,6 +675,18 @@ class PagedWindow(GraphicWindow):
 
         return (barWidth, 0)
 
+    def place_top_handle(self, width):
+        """
+            method used by on_resize for place the handle of the top panel, above the page
+            (width: of the window)
+
+                return:
+                    None
+        """
+        if self._topPanelHandle is not None:
+            handleWidth = min(width, GraphicElement.scale(GRAPHIC_TOP_HANDLE_WIDTH))
+            self._topPanelHandle.move_widget(((width - handleWidth) / 2, 0, handleWidth, GraphicElement.scale(GRAPHIC_TOP_HANDLE_HEIGHT)))
+
     def get_covered_widgets(self):
         """
             method used for get the widgets which can not be used under a cover: the page and the bar
@@ -657,7 +697,7 @@ class PagedWindow(GraphicWindow):
         widgets = GraphicWindow.get_covered_widgets(self)
 
         if self._sideBar is not None:
-            widgets += [self._sideBar.get_widget(), self._sideBarHandle.get_widget()]
+            widgets += [self._sideBar.get_widget(), self._sideBarHandle.get_widget(), self._topPanelHandle.get_widget()]
 
         return widgets
 
@@ -702,6 +742,10 @@ class PagedWindow(GraphicWindow):
             self._sideBarHandle.set_change_method(self.receive_handle)
             self._sideBar.create_widget(window)
             self._sideBarHandle.create_widget(window)
+            self._topPanelHandle = GraphicElement.get_element_class("TopPanelHandle")(elementName="topPanelHandle", elementIsVisible=self._topPanelMethod is not None, readOnly=False)
+            # later: the panel takes the place of the handle under the finger
+            self._topPanelHandle.set_change_method(lambda value: QtTool.call_in_window(self._topPanelMethod))
+            self._topPanelHandle.create_widget(window)
             self.update_side_bar()
             self.on_resize(*QtTool.get_widget_size(window))
 
@@ -729,8 +773,10 @@ class PagedWindow(GraphicWindow):
         if self._sideBar is not None:
             self._sideBar.remove_widget()
             self._sideBarHandle.remove_widget()
+            self._topPanelHandle.remove_widget()
             self._sideBar = None
             self._sideBarHandle = None
+            self._topPanelHandle = None
 
         return GraphicWindow.remove_widget(self)
 
@@ -746,6 +792,7 @@ class PagedWindow(GraphicWindow):
         if self._sideBar is not None:
             self._sideBar.redraw_all()
             self._sideBarHandle.redraw()
+            self._topPanelHandle.redraw()
 
     """update methods"""
     def update(self, updateData: dict):

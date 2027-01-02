@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`GraphicElement`](#graphicelement) · [`GraphicTheme`](#graphictheme) · [`GraphicContainer`](#graphiccontainer) · [`GraphicDisplay`](#graphicdisplay) · [`GraphicInput`](#graphicinput) · [`GraphicPart`](#graphicpart) · [`GraphicThemeManager`](#graphicthememanager) · [`GraphicThemeTool`](#graphicthemetool) · [`KeyboardTool`](#keyboardtool) · [`PictureTool`](#picturetool) · [`QtTool`](#qttool) · [`TouchTool`](#touchtool) · [`ArcPart`](#arcpart) · [`BackgroundPart`](#backgroundpart) · [`Banner`](#banner) · [`Button`](#button) · [`CalendarInput`](#calendarinput) · [`Card`](#card) · [`ChoiceInput`](#choiceinput) · [`CirclePart`](#circlepart) · [`ColorPicker`](#colorpicker) · [`ColorWheelPart`](#colorwheelpart) · [`Curve`](#curve) · [`CurvePart`](#curvepart) · [`Gauge`](#gauge) · [`GraphicWindow`](#graphicwindow) · [`HomeAutomationDeviceValueEditor`](#homeautomationdevicevalueeditor) · [`Label`](#label) · [`LockScreen`](#lockscreen) · [`PinPad`](#pinpad) · [`SideBar`](#sidebar) · [`SideBarHandle`](#sidebarhandle) · [`Slider`](#slider) · [`StatusLight`](#statuslight) · [`TextInput`](#textinput) · [`TextPart`](#textpart) · [`VirtualKeyboard`](#virtualkeyboard) · [`AlertBanner`](#alertbanner) · [`ApplicationWidget`](#applicationwidget) · [`BarGauge`](#bargauge) · [`BorderPart`](#borderpart) · [`ColorLinePart`](#colorlinepart) · [`ElementGrid`](#elementgrid) · [`IconButton`](#iconbutton) · [`IconPart`](#iconpart) · [`LightPart`](#lightpart) · [`MultipleChoiceInput`](#multiplechoiceinput) · [`NumberInput`](#numberinput) · [`PagedWindow`](#pagedwindow) · [`PasswordInput`](#passwordinput) · [`RoundGauge`](#roundgauge) · [`ShadowPart`](#shadowpart) · [`SwitchButton`](#switchbutton) · [`TaskBar`](#taskbar) · [`HomeAutomationDeviceEditor`](#homeautomationdeviceeditor) · [`KeyboardKey`](#keyboardkey) · [`MeasureHistoryCard`](#measurehistorycard) · [`ScenarioActionsEditor`](#scenarioactionseditor) · [`TaskBarButton`](#taskbarbutton) · [`TaskBarWindow`](#taskbarwindow)
+Classes de cette page : [`GraphicElement`](#graphicelement) · [`GraphicTheme`](#graphictheme) · [`GraphicContainer`](#graphiccontainer) · [`GraphicDisplay`](#graphicdisplay) · [`GraphicInput`](#graphicinput) · [`GraphicPart`](#graphicpart) · [`GraphicThemeManager`](#graphicthememanager) · [`GraphicThemeTool`](#graphicthemetool) · [`KeyboardTool`](#keyboardtool) · [`PictureTool`](#picturetool) · [`QtTool`](#qttool) · [`TouchTool`](#touchtool) · [`ArcPart`](#arcpart) · [`BackgroundPart`](#backgroundpart) · [`Banner`](#banner) · [`Button`](#button) · [`CalendarInput`](#calendarinput) · [`Card`](#card) · [`ChoiceInput`](#choiceinput) · [`CirclePart`](#circlepart) · [`ColorPicker`](#colorpicker) · [`ColorWheelPart`](#colorwheelpart) · [`Curve`](#curve) · [`CurvePart`](#curvepart) · [`Gauge`](#gauge) · [`GraphicWindow`](#graphicwindow) · [`HomeAutomationDeviceValueEditor`](#homeautomationdevicevalueeditor) · [`Label`](#label) · [`LockScreen`](#lockscreen) · [`PinPad`](#pinpad) · [`SideBar`](#sidebar) · [`SideBarHandle`](#sidebarhandle) · [`Slider`](#slider) · [`StatusLight`](#statuslight) · [`TextInput`](#textinput) · [`TextPart`](#textpart) · [`TopPanel`](#toppanel) · [`TopPanelHandle`](#toppanelhandle) · [`VirtualKeyboard`](#virtualkeyboard) · [`AlertBanner`](#alertbanner) · [`ApplicationWidget`](#applicationwidget) · [`BarGauge`](#bargauge) · [`BorderPart`](#borderpart) · [`ColorLinePart`](#colorlinepart) · [`ElementGrid`](#elementgrid) · [`IconButton`](#iconbutton) · [`IconPart`](#iconpart) · [`LightPart`](#lightpart) · [`MultipleChoiceInput`](#multiplechoiceinput) · [`NumberInput`](#numberinput) · [`PagedWindow`](#pagedwindow) · [`PasswordInput`](#passwordinput) · [`RoundGauge`](#roundgauge) · [`ShadowPart`](#shadowpart) · [`SwitchButton`](#switchbutton) · [`TaskBar`](#taskbar) · [`HomeAutomationDeviceEditor`](#homeautomationdeviceeditor) · [`KeyboardKey`](#keyboardkey) · [`MeasureHistoryCard`](#measurehistorycard) · [`ScenarioActionsEditor`](#scenarioactionseditor) · [`TaskBarButton`](#taskbarbutton) · [`TaskBarWindow`](#taskbarwindow)
 
 ## GraphicElement
 
@@ -2006,6 +2006,31 @@ call a method later, again and again until stop_timer, or only one time with isR
 ```
 
 Renvoie : QTimer (None if the timer can not be started, keep it: the timer stops when nobody uses it)
+
+#### `start_animation` *(statique)*
+
+```python
+start_animation(method, startValue, endValue, duration, endMethod=None)
+```
+
+```text
+move something softly: the method receives the values one after the other, from startValue to endValue, slower at the end
+(duration: in seconds, endMethod: called at the end, without value)
+```
+
+Renvoie : QVariantAnimation (None if it can not be started, keep it: the animation stops when nobody uses it)
+
+#### `stop_animation` *(statique)*
+
+```python
+stop_animation(animation)
+```
+
+```text
+stop an animation created by start_animation: its endMethod is not called
+```
+
+Renvoie : bool (False if the value is not an animation)
 
 #### `stop_timer` *(statique)*
 
@@ -5393,6 +5418,185 @@ Renvoie : int or float
 
 **Méthodes de ses mères réécrites par cette classe** : `draw_part`, `update`, `to_dict`, `from_dict`
 
+## TopPanel
+
+Fichier : [`classes/graphics/elements/containers/topPanel.py`](../../../classes/graphics/elements/containers/topPanel.py) · Hérite de : `GraphicContainer`
+
+```text
+panel which comes from the top of the window, above the page: notifications, quick settings...:
+
+    it is a cover of the window: the page under it becomes darker and can not be touched
+    its sections are side by side, or one under the other on a narrow screen
+    a touch outside, or the finger which pushes it up, closes it
+
+    example of use:
+        panel = TopPanel(elementName="topPanel", readOnly=False)
+        panel.replace_elements([notificationsGrid, settingsGrid])
+        panel.set_close_method(window.hide_cover)
+        window.show_cover(panel)
+        panel.open_panel()
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `set_close_method`
+
+```python
+set_close_method(closeMethod)
+```
+
+```text
+choose the method called when the panel has gone back up, it receives nothing (example: hide_cover of the window)
+```
+
+Renvoie : bool (False if the value is not a method)
+
+#### `open_panel`
+
+```python
+open_panel()
+```
+
+```text
+make the panel go down
+```
+
+Renvoie : None
+
+#### `close_panel`
+
+```python
+close_panel()
+```
+
+```text
+make the panel go up, then call the closeMethod
+```
+
+Renvoie : None
+
+#### `end_closing`
+
+```python
+end_closing()
+```
+
+```text
+method called when the panel is no longer visible
+```
+
+Renvoie : None
+
+#### `move_to`
+
+```python
+move_to(visiblePart, endMethod=None)
+```
+
+```text
+move the panel softly from its place
+```
+
+Renvoie : None
+
+#### `get_visible_part`
+
+```python
+get_visible_part()
+```
+
+```text
+know where the panel is
+```
+
+Renvoie : float (0: above the window, 1: completely opened)
+
+#### `set_visible_part`
+
+```python
+set_visible_part(visiblePart)
+```
+
+```text
+place the panel during its movement (visiblePart: from 0 to 1)
+```
+
+Renvoie : None
+
+#### `get_panel_columns`
+
+```python
+get_panel_columns(width)
+```
+
+```text
+know how many sections are side by side
+```
+
+Renvoie : int
+
+#### `get_panel_width`
+
+```python
+get_panel_width(width)
+```
+
+```text
+get the width of the panel, in the middle of a very large screen (width: of the window)
+```
+
+Renvoie : float (in pixels)
+
+#### `get_sections_heights`
+
+```python
+get_sections_heights(width)
+```
+
+```text
+get the height needed by each section (width: of the window)
+```
+
+Renvoie : list(float)
+
+#### `get_section_height`
+
+```python
+get_section_height(element: GraphicElement, width)
+```
+
+```text
+get the height needed by a section: a grid calculates it from its lines, another element gives its elementRows
+```
+
+Renvoie : float (in pixels)
+
+#### `get_panel_height`
+
+```python
+get_panel_height(width, height)
+```
+
+```text
+get the height of the panel: the one of its sections, never more than a part of the window
+```
+
+Renvoie : float (in pixels)
+
+**Méthodes de ses mères réécrites par cette classe** : `place_elements`, `create_parts`, `place_parts`, `on_press`, `on_drag`, `on_release`, `on_tap`, `remove_widget`
+
+## TopPanelHandle
+
+Fichier : [`classes/graphics/elements/inputs/topPanelHandle.py`](../../../classes/graphics/elements/inputs/topPanelHandle.py) · Hérite de : `GraphicInput`
+
+```text
+small line at the top of the window: the finger pulls it down, or touches it, for open the panel:
+
+    the changeMethod receives True one time by movement, see set_top_panel_method of PagedWindow
+```
+
+**Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `on_press`, `on_drag`, `on_release`, `on_tap`
+
 ## VirtualKeyboard
 
 Fichier : [`classes/graphics/elements/containers/virtualKeyboard.py`](../../../classes/graphics/elements/containers/virtualKeyboard.py) · Hérite de : `GraphicContainer`
@@ -6158,6 +6362,19 @@ choose the method called when the user changes the page or hides the bar, it rec
 
 Renvoie : bool (False if the value is not a method)
 
+#### `set_top_panel_method`
+
+```python
+set_top_panel_method(panelMethod)
+```
+
+```text
+show a handle at the top of the window: the method is called when the user pulls it down, it receives nothing
+(example: a method which shows a TopPanel; None: no handle)
+```
+
+Renvoie : bool (False if the value is not a method)
+
 #### `set_hidden_pages`
 
 ```python
@@ -6242,6 +6459,19 @@ method used by on_resize for place the bar, or its handle if it is hidden
 ```
 
 Renvoie : tuple (width taken on the left, height taken at the bottom)
+
+#### `place_top_handle`
+
+```python
+place_top_handle(width)
+```
+
+```text
+method used by on_resize for place the handle of the top panel, above the page
+(width: of the window)
+```
+
+Renvoie : None
 
 #### `create_side_bar`
 

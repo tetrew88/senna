@@ -17,6 +17,7 @@ class Test_pagedWindow_u(CommonElementTests_u, unittest.TestCase):
                 given pages are copied
                 locked window
                 side bar
+                top panel handle
                 redraw all
                 no window
                 layout for a visitor
@@ -121,6 +122,25 @@ class Test_pagedWindow_u(CommonElementTests_u, unittest.TestCase):
         assert "other" in bar.get_elements()
         assert window.remove_widget() == True
         assert (window._sideBar, window._sideBarHandle) == (None, None)
+
+    def test_top_panel_handle(self):
+        window = self.create_pages()
+        received = []
+        assert window.set_top_panel_method(1) == False
+        window.create_widget()
+        QtTool.show_widget(window.get_widget())
+        # no method: no handle
+        assert window._topPanelHandle.get_widget().isVisible() == False
+        assert window.set_top_panel_method(lambda: received.append(1)) == True
+        assert window._topPanelHandle.get_widget().isVisible() == True
+        window._topPanelHandle.receive_gesture(TOUCH_TAP, (1, 1))
+        QtTool.refresh_application()
+        assert received == [1]
+        assert window.set_top_panel_method(None) == True
+        assert window._topPanelHandle.get_widget().isVisible() == False
+        window.remove_widget()
+        assert window._topPanelHandle is None
+        window.place_top_handle(600)
 
     def test_redraw_all(self):
         window = self.create_pages()

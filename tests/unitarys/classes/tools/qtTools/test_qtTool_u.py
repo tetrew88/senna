@@ -223,6 +223,22 @@ class Test_qtTool_u(GraphicTests, CommonClassTests_u, unittest.TestCase):
             assert QtTool.start_timer(*values) is None
         assert QtTool.stop_timer("timer") == False
 
+    def test_animations(self):
+        values = []
+        ends = []
+        animation = QtTool.start_animation(values.append, 0, 1, 0.05, lambda: ends.append(1))
+        assert self.wait_for(lambda: ends == [1]) == True
+        assert (values[-1], values == sorted(values), animation is not None) == (1, True, True)
+
+        # stopped: its end is not called
+        animation = QtTool.start_animation(values.append, 0, 1, 5, lambda: ends.append(2))
+        values.clear()
+        assert (QtTool.stop_animation(animation), values, ends) == (True, [], [1])
+
+        for badValues in ((None, 0, 1, 1), (print, "0", 1, 1), (print, 0, None, 1), (print, 0, 1, -1), (print, 0, 1, 1, "end")):
+            assert QtTool.start_animation(*badValues) is None
+        assert QtTool.stop_animation("animation") == False
+
     def test_widgets(self):
         drawings = []
         widget = QtTool.create_widget(drawMethod=lambda painter, width, height: drawings.append((width, height)))

@@ -160,3 +160,21 @@ GRAPHIC_CHOICE_MAX_COUNT = 500
 # calendar: number of days of a week, and of weeks always drawn (some months are on six weeks)
 GRAPHIC_CALENDAR_DAYS = 7
 GRAPHIC_CALENDAR_WEEKS = 6
+
+# panel which comes from the top of the window: size of its handle, maximum part (from 0 to 1) of the window taken by it, smallest width of one of its columns
+GRAPHIC_TOP_HANDLE_WIDTH = 150
+GRAPHIC_TOP_HANDLE_HEIGHT = 16
+GRAPHIC_TOP_PANEL_MAXIMUM_HEIGHT = 0.88
+GRAPHIC_TOP_PANEL_COLUMN_WIDTH = 300
+GRAPHIC_TOP_PANEL_WIDTH = 900
+# the sections are a little higher than what they need: more place for the finger
+GRAPHIC_TOP_PANEL_SECTIONS_SCALE = 1.2
+# precision of the height of a section
+GRAPHIC_TOP_PANEL_ROW_HEIGHT = 20
+# strip under the sections: the finger takes it for close the panel
+GRAPHIC_TOP_PANEL_GRIP = 30
+# opacity (from 0 to 100) of the black above the window, and duration (in seconds) of the movement
+GRAPHIC_TOP_PANEL_DARK_OPACITY = 50
+GRAPHIC_TOP_PANEL_DURATION = 0.22
+# part (from 0 to 1) of the panel which must stay visible when the finger leaves it: under it, the panel closes
+GRAPHIC_TOP_PANEL_CLOSING_PART = 0.8

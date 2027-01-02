@@ -21,7 +21,7 @@ flowchart TD
     inputs --> inputs2["IconButton, SwitchButton, KeyboardKey<br/>PasswordInput, NumberInput<br/>ColorPicker, ChoiceInput, Curve, CalendarInput"]
     display --> displays["Label, StatusLight<br/>Banner, Gauge"]
     displays --> displays2["AlertBanner<br/>RoundGauge, BarGauge"]
-    container --> containers["Card, GraphicWindow, SideBar, LockScreen, VirtualKeyboard, PinPad"]
+    container --> containers["Card, GraphicWindow, SideBar, LockScreen, VirtualKeyboard, PinPad, TopPanel"]
     containers --> containers2["ElementGrid, ApplicationWidget<br/>PagedWindow, TaskBarWindow, TaskBar"]
     containers2 --> containers3["HomeAutomationDeviceEditor"]
 ```
@@ -51,6 +51,7 @@ flowchart TD
 | `LockScreen` | l'écran flouté qui demande le mot de passe, montré avec `window.show_cover(écran)` | |
 | `VirtualKeyboard` | le [clavier à l'écran](#le-clavier-à-lécran) d'une machine sans vrai clavier | |
 | `PinPad` | dix chiffres pour écrire un code PIN au doigt | |
+| `TopPanel` | un volet qui descend du haut de la fenêtre, par exemple pour les notifications. `set_top_panel_method` d'une `PagedWindow` ajoute la petite ligne à tirer |
 
 ## Les icônes
 

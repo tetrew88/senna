@@ -11,7 +11,7 @@ import traceback
 # Qt draws the windows: a computer without screen (example: a small server) can use senna without it
 try:
     import PySide6
-    from PySide6.QtCore import QBuffer, QByteArray, QEvent, QIODevice, QObject, QPoint, QPointF, QRectF, Qt, QThread, QTimer, Signal
+    from PySide6.QtCore import QBuffer, QByteArray, QEasingCurve, QEvent, QIODevice, QObject, QPoint, QPointF, QRectF, Qt, QThread, QTimer, QVariantAnimation, Signal
     from PySide6.QtGui import QColor, QConicalGradient, QFont, QFontDatabase, QFontMetricsF, QImage, QInputDevice, QLinearGradient, QMouseEvent, QPainter, QPen, QPixmap, QPointingDevice, QPolygonF, QRadialGradient, QRegion
     from PySide6.QtWidgets import QApplication, QFileDialog, QFrame, QLineEdit, QScrollArea, QScroller, QScrollerProperties, QWidget
     QT_IS_INSTALLED = True
@@ -502,6 +502,8 @@ class QtTool(Tool):
                         call_in_window: method used for ask to the main thread to call a method: the other threads must use it for change a window (return: bool (False if there is no application or if the value is not a method))
                         start_timer: method used for call a method later, again and again until stop_timer, or only one time with isRepeated=False (return: QTimer (None if the timer can not be started, keep it: the timer stops when nobody uses it))
                         stop_timer: method used for stop a timer created by start_timer (return: bool (False if the value is not a timer))
+                        start_animation: method used for move something softly: the method receives the values one after the other, from startValue to endValue, slower at the end (return: QVariantAnimation (None if it can not be started, keep it: the animation stops when nobody uses it))
+                        stop_animation: method used for stop an animation created by start_animation: its endMethod is not called (return: bool (False if the value is not an animation))
 
                     widget methods:
                         create_widget: method used for create an empty widget (return: QtDrawnWidget (None if the widget can not be created))
@@ -1063,6 +1065,51 @@ class QtTool(Tool):
                 timer.start(round(interval * 1000))
 
         return timer
+
+    @staticmethod
+    def start_animation(method, startValue, endValue, duration, endMethod=None):
+        """
+            method used for move something softly: the method receives the values one after the other, from startValue to endValue, slower at the end
+            (duration: in seconds, endMethod: called at the end, without value)
+
+                return:
+                    QVariantAnimation (None if it can not be started, keep it: the animation stops when nobody uses it)
+        """
+        animation = None
+
+        if QtTool.is_window_thread() and callable(method) and (endMethod is None or callable(endMethod)):
+            if all(QtTool.check_number_conformity(value) for value in (startValue, endValue, duration)) and duration >= 0:
+                animation = QVariantAnimation()
+                animation.setDuration(round(duration * 1000))
+                animation.setStartValue(float(startValue))
+                animation.setEndValue(float(endValue))
+                animation.setEasingCurve(QEasingCurve.Type.OutCubic)
+                animation.valueChanged.connect(lambda value: QtTool.execute_method(method, value))
+
+                if endMethod is not None:
+                    animation.finished.connect(lambda: QtTool.execute_method(endMethod))
+
+                animation.start()
+
+        return animation
+
+    @staticmethod
+    def stop_animation(animation):
+        """
+            method used for stop an animation created by start_animation: its endMethod is not called
+
+                return:
+                    bool (False if the value is not an animation)
+        """
+        success = False
+
+        if QtTool.is_window_thread() and QtTool.check_attribute_type_conformity(animation, QVariantAnimation):
+            # without it, Qt calls the methods again with the last value
+            animation.blockSignals(True)
+            animation.stop()
+            success = True
+
+        return success
 
     @staticmethod
     def stop_timer(timer):
