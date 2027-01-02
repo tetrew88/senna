@@ -1857,6 +1857,18 @@ get the size of a widget
 
 Renvoie : tuple ((width, height), (0, 0) if the widget is not conform)
 
+#### `get_widget_area` *(statique)*
+
+```python
+get_widget_area(widget)
+```
+
+```text
+get the place of a widget in the one which contains it
+```
+
+Renvoie : tuple ((left, top, width, height), (0, 0, 0, 0) if the widget is not conform)
+
 #### `get_font_family` *(statique)*
 
 ```python
@@ -5582,6 +5594,18 @@ get the height of the panel: the one of its sections, never more than a part of 
 ```
 
 Renvoie : float (in pixels)
+
+#### `is_on_section`
+
+```python
+is_on_section(point: tuple)
+```
+
+```text
+know if a point of the panel is on one of its sections
+```
+
+Renvoie : bool
 
 **Méthodes de ses mères réécrites par cette classe** : `place_elements`, `create_parts`, `place_parts`, `on_press`, `on_drag`, `on_release`, `on_tap`, `remove_widget`
 

@@ -483,6 +483,7 @@ class QtTool(Tool):
                         get_qt_version: method used for get the version of Qt (PySide6) (return: str ("" if Qt is not installed))
                         get_screen_size: method used for get the size of the main screen, without the bar of the system (return: tuple ((width, height), (0, 0) if there is no application))
                         get_widget_size: method used for get the size of a widget (return: tuple ((width, height), (0, 0) if the widget is not conform))
+                        get_widget_area: method used for get the place of a widget in the one which contains it (return: tuple ((left, top, width, height), (0, 0, 0, 0) if the widget is not conform))
                         get_font_family: method used for get the first font of a list which exists on the computer: the fonts are not the same on Windows, Linux and macOS (return: str ("" if none is found: Qt then uses the font of the computer))
                         get_font: method used for create a font, its size is in pixels: a text keeps the same place on all the screens (return: QFont (None if there is no application or if a value is not conform))
                         get_text_size: method used for get the place taken by a text on one line, before drawing it (return: tuple ((width, height), (0, 0) if the text can not be measured))
@@ -828,6 +829,21 @@ class QtTool(Tool):
             widgetSize = widget.size().toTuple()
 
         return widgetSize
+
+    @staticmethod
+    def get_widget_area(widget):
+        """
+            method used for get the place of a widget in the one which contains it
+
+                return:
+                    tuple ((left, top, width, height), (0, 0, 0, 0) if the widget is not conform)
+        """
+        widgetArea = (0, 0, 0, 0)
+
+        if QtTool.check_widget_conformity(widget):
+            widgetArea = widget.geometry().getRect()
+
+        return widgetArea
 
     @staticmethod
     def get_font_family(families: list):

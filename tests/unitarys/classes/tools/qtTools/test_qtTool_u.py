@@ -244,6 +244,8 @@ class Test_qtTool_u(GraphicTests, CommonClassTests_u, unittest.TestCase):
         widget = QtTool.create_widget(drawMethod=lambda painter, width, height: drawings.append((width, height)))
         assert QtTool.place_widget(widget, (5, 6, 120.4, 80)) == True
         assert QtTool.get_widget_size(widget) == (120, 80)
+        assert QtTool.get_widget_area(widget) == (5, 6, 120, 80)
+        assert QtTool.get_widget_area(None) == (0, 0, 0, 0)
         assert QtTool.show_widget(widget) == True
         assert self.wait_for(lambda: (120, 80) in drawings) == True
 

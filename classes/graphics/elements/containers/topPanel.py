@@ -153,11 +153,15 @@ class TopPanel(GraphicContainer):
                     on_press: method called when the finger arrives on the panel, outside of its sections (return: None)
                     on_drag: method called at each movement: the panel follows the finger which goes up (return: None)
                     on_release: method called when the finger leaves: the panel closes if it was pushed enough, else it comes back (return: None)
-                    on_tap: method called after a short touch outside of the sections (return: None)
+                    on_tap: method called after a short touch: on the line or outside of the panel, it closes (return: None)
+                    is_on_section: method used for know if a point of the panel is on one of its sections (return: bool)
 
                 widget methods:
                     remove_widget: method used for remove the panel from the window: its movement stops (return: bool (False if the panel has no widget))
     """
+
+    # the finger and the mouse are received by the empty places of the panel
+    isTouchable = True
 
     # place of the panel, movement and touch in progress, never saved
     _visiblePart = 0
@@ -441,12 +445,31 @@ class TopPanel(GraphicContainer):
 
     def on_tap(self, point: tuple):
         """
-            method called after a short touch outside of the sections
+            method called after a short touch: on the line or outside of the panel, it closes
+            (on an empty place of a section, it stays opened: the finger can miss a button)
 
                 return:
                     None
         """
-        self.close_panel()
+        if self.is_on_section(point) == False:
+            self.close_panel()
+
+    def is_on_section(self, point: tuple):
+        """
+            method used for know if a point of the panel is on one of its sections
+
+                return:
+                    bool
+        """
+        isOnSection = False
+
+        for element in self.get_elements().values():
+            left, top, width, height = QtTool.get_widget_area(element.get_widget())
+
+            if left <= point[0] < left + width and top <= point[1] < top + height:
+                isOnSection = True
+
+        return isOnSection
 
     """widget methods"""
     def remove_widget(self):
