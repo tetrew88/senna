@@ -138,25 +138,25 @@ PERSON_PREFERENCES = {
 
 # maximum number of preferences added by the programs, and of programs which ask informations
 MAX_PROGRAMS_PREFERENCES = 1000
-MAX_PERSON_ACCESSES = 500
+MAX_PERSON_AUTHORIZATIONS = 500
 
 # kinds of programs which read the informations of the persons
-PERSON_ACCESS_KIND_APPLICATION = "application"
-PERSON_ACCESS_KIND_MOD = "mod"
-PERSON_ACCESS_KIND_SYSTEM = "system"
-PERSON_ACCESS_KINDS = {
-    PERSON_ACCESS_KIND_APPLICATION: "Appli",
-    PERSON_ACCESS_KIND_MOD: "Mod",
-    PERSON_ACCESS_KIND_SYSTEM: "Système"
+PERSON_AUTHORIZATION_KIND_APPLICATION = "application"
+PERSON_AUTHORIZATION_KIND_MOD = "mod"
+PERSON_AUTHORIZATION_KIND_SYSTEM = "system"
+PERSON_AUTHORIZATION_KINDS = {
+    PERSON_AUTHORIZATION_KIND_APPLICATION: "Appli",
+    PERSON_AUTHORIZATION_KIND_MOD: "Mod",
+    PERSON_AUTHORIZATION_KIND_SYSTEM: "Système"
 }
 
 # states of the access of a program to an information
-PERSON_ACCESS_ASKED = "asked"
-PERSON_ACCESS_ALLOWED = "allowed"
-PERSON_ACCESS_REFUSED = "refused"
+PERSON_AUTHORIZATION_ASKED = "asked"
+PERSON_AUTHORIZATION_ALLOWED = "allowed"
+PERSON_AUTHORIZATION_REFUSED = "refused"
 
 # files of the persons, in the folder of the accounts: each one is encrypted with its own key
 PERSONS_FILE_NAME = "persons.sen"
 PERSON_PREFERENCES_FILE_NAME = "personPreferences.sen"
-PERSON_ACCESSES_FILE_NAME = "personAccesses.sen"
+PERSON_AUTHORIZATIONS_FILE_NAME = "personAuthorizations.sen"
 PERSONS_LOG_FILE_NAME = "persons.log"

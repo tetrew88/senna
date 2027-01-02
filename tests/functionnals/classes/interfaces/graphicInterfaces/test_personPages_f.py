@@ -137,14 +137,14 @@ class Test_personPages_f(HomeUsersTests, unittest.TestCase):
 
     def test_scenario_accesses(self):
         home = self.open_as_admin()
-        home.get_person_pages().show_page("personAccesses")
+        home.get_person_pages().show_page("personAuthorizations")
         assert home.get_element("noAccess") is not None
         assert self.manager.ask_person_access(["age"], "films") == True
         home.refresh()
         accesses = self.persons.get_access_manager()
 
         self.touch("access:application:films:age")
-        self.wait_message("personAccesses", "personChanged")
+        self.wait_message("personAuthorizations", "personChanged")
         assert accesses.is_allowed("application", "films", "age") == True
         self.touch("forget:application:films")
         assert self.wait_for(lambda: accesses.get_accesses() == []) == True
@@ -167,7 +167,7 @@ class Test_personPages_f(HomeUsersTests, unittest.TestCase):
         assert self.persons.get_person(self.child.uuid).personPreferences == {"musicArtists": ["Daft Punk", "Air"]}
 
         # the pages of the administrator, and the preferences of somebody else, never open
-        for page in ["persons", "person", "personRelations", "personAccesses", "rightsAges"]:
+        for page in ["persons", "person", "personRelations", "personAuthorizations", "rightsAges"]:
             home.get_person_pages().show_page(page)
             assert home.get_window().windowPage == "home", page
         home.get_person_pages().show_person(parent.uuid, "personPreferences")

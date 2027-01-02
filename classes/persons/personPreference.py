@@ -104,7 +104,7 @@ class PersonPreference(MainClass):
                     personPreferenceMinimum: smallest number accepted, None without limit (float)
                     personPreferenceMaximum: biggest number accepted, None without limit (float)
                     personPreferenceUnit: unit of the number: %, °C... (str)
-                    personPreferenceOwner: program which added it, it can always read it: see get_access_name of PersonAccess, "" for the core (str)
+                    personPreferenceOwner: program which added it, it can always read it: see get_access_name of PersonAuthorization, "" for the core (str)
 
                 extra:
                     description: description of the element (str)

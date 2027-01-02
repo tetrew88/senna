@@ -11,8 +11,8 @@ from globalValues import PERSON_INFORMATION_ERASED
 from globalValues import PERSON_RELATIONS
 from globalValues import UNKNOWN_AGE
 from classes.persons.person import Person
-from classes.persons.personAccess import PersonAccess
-from classes.persons.personAccessManager import PersonAccessManager
+from classes.persons.personAuthorization import PersonAuthorization
+from classes.persons.personAuthorizationManager import PersonAuthorizationManager
 from classes.persons.personElementManager import *
 from classes.persons.personPreferenceManager import PersonPreferenceManager
 from classes.storages.encryptedElementStorage import EncryptedElementStorage
@@ -132,7 +132,7 @@ class PersonManager(PersonElementManager):
                 managers methods:
                     get_preference_manager: method used for get the class which knows the preferences that the persons can have (return: PersonPreferenceManager)
                     set_preference_manager: method used for choose the class which knows the preferences (return: bool)
-                    get_access_manager: method used for get the class which knows what each program can read (return: PersonAccessManager)
+                    get_access_manager: method used for get the class which knows what each program can read (return: PersonAuthorizationManager)
                     set_access_manager: method used for choose the class which knows what each program can read (return: bool)
 
                 get methods:
@@ -199,7 +199,7 @@ class PersonManager(PersonElementManager):
 
             # managers of the preferences and of the accesses: these ones keep nothing, see create_computer_manager
             self._preferenceManager = PersonPreferenceManager(readOnly=False)
-            self._accessManager = PersonAccessManager(readOnly=False)
+            self._accessManager = PersonAuthorizationManager(readOnly=False)
 
         except Exception as error:
             raise error
@@ -219,7 +219,7 @@ class PersonManager(PersonElementManager):
         storage.open()
         manager.open(storage)
         manager.set_preference_manager(PersonPreferenceManager.create_computer_manager(usersDirectory))
-        manager.set_access_manager(PersonAccessManager.create_computer_manager(usersDirectory))
+        manager.set_access_manager(PersonAuthorizationManager.create_computer_manager(usersDirectory))
 
         return manager
 
@@ -273,11 +273,11 @@ class PersonManager(PersonElementManager):
             method used for get the class which knows what each program can read
 
                 return:
-                    PersonAccessManager
+                    PersonAuthorizationManager
         """
         return self._accessManager
 
-    def set_access_manager(self, accessManager: PersonAccessManager):
+    def set_access_manager(self, accessManager: PersonAuthorizationManager):
         """
             method used for choose the class which knows what each program can read
 
@@ -286,7 +286,7 @@ class PersonManager(PersonElementManager):
         """
         success = False
 
-        if self.readOnly == False and self.check_attribute_type_conformity(accessManager, PersonAccessManager):
+        if self.readOnly == False and self.check_attribute_type_conformity(accessManager, PersonAuthorizationManager):
             self._accessManager = accessManager
             success = True
 
@@ -526,7 +526,7 @@ class PersonManager(PersonElementManager):
             (a program always reads the preferences that it added itself)
 
                 example:
-                    manager.read_information(PERSON_ACCESS_KIND_MOD, "ambiance", lea.uuid, "lightColor")
+                    manager.read_information(PERSON_AUTHORIZATION_KIND_MOD, "ambiance", lea.uuid, "lightColor")
 
                 return:
                     value of the information (None if it is not known, or if the access is refused)
@@ -565,7 +565,7 @@ class PersonManager(PersonElementManager):
         """
         preference = self.get_preference_manager().get_preference(preferenceName)
 
-        return preference is not None and preference.personPreferenceOwner == PersonAccess.get_access_name(kind, readerName)
+        return preference is not None and preference.personPreferenceOwner == PersonAuthorization.get_access_name(kind, readerName)
 
     """storage methods"""
     def is_born(self, birthDate: str):

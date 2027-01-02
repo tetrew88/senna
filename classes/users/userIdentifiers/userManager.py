@@ -14,7 +14,7 @@ from globalValues import MAX_LOGIN_ERRORS_RECORDS
 from globalValues import MAX_LOGIN_PAUSE_DURATION
 from globalValues import MAX_LOG_SIZE
 from globalValues import MAX_NAME_LOGIN_ERRORS
-from globalValues import PERSON_ACCESS_KIND_APPLICATION
+from globalValues import PERSON_AUTHORIZATION_KIND_APPLICATION
 from globalValues import UNKNOWN_AGE
 from globalValues import USERS_FILE_NAME
 from globalValues import USERS_LOG_FILE_NAME
@@ -30,7 +30,7 @@ from globalValues import USER_PERSON_LINKED
 from globalValues import USER_PERSON_UNLINKED
 from classes.events.errors.error import Error
 from classes.events.event import Event
-from classes.persons.personAccess import PersonAccess
+from classes.persons.personAuthorization import PersonAuthorization
 from classes.persons.personManager import PersonManager
 from classes.tools.fileTools.logFileTools.logFileTool import LogFileTool
 from classes.tools.folderTools.folderTool import FolderTool
@@ -936,7 +936,7 @@ class UserManager(UserIdentifier):
 
         return personUuid
 
-    def get_person_information(self, sessionToken: str, informationName: str, readerName: str, readerKind: str = PERSON_ACCESS_KIND_APPLICATION):
+    def get_person_information(self, sessionToken: str, informationName: str, readerName: str, readerKind: str = PERSON_AUTHORIZATION_KIND_APPLICATION):
         """
             method used by a program for read an information or a preference of the connected person: the administrator chooses what each program can read
             (informationName: one of PERSON_INFORMATIONS or the name of a preference. readerName: name of the program)
@@ -955,7 +955,7 @@ class UserManager(UserIdentifier):
 
         return value
 
-    def set_person_preference(self, sessionToken: str, preferenceName: str, value, readerName: str, readerKind: str = PERSON_ACCESS_KIND_APPLICATION):
+    def set_person_preference(self, sessionToken: str, preferenceName: str, value, readerName: str, readerKind: str = PERSON_AUTHORIZATION_KIND_APPLICATION):
         """
             method used by a program for write a preference of the connected person, only one that it added itself: see add_person_preference
 
@@ -966,7 +966,7 @@ class UserManager(UserIdentifier):
 
         return personUuid != "" and self.get_person_manager().write_preference(readerKind, readerName, personUuid, preferenceName, value)
 
-    def ask_person_access(self, informationsNames: list, readerName: str, readerKind: str = PERSON_ACCESS_KIND_APPLICATION):
+    def ask_person_access(self, informationsNames: list, readerName: str, readerKind: str = PERSON_AUTHORIZATION_KIND_APPLICATION):
         """
             method used by a program for ask to read informations: the administrator chooses in the interface
 
@@ -978,7 +978,7 @@ class UserManager(UserIdentifier):
         """
         return self.get_person_manager().get_access_manager().ask_access(readerKind, readerName, informationsNames)
 
-    def add_person_preference(self, preference: PersonPreference, readerName: str, readerKind: str = PERSON_ACCESS_KIND_APPLICATION):
+    def add_person_preference(self, preference: PersonPreference, readerName: str, readerKind: str = PERSON_AUTHORIZATION_KIND_APPLICATION):
         """
             method used by a program for add its own preference, shown to the users with the others
             (the program becomes its owner: it can always read it and write it. It can call this method at each start)
@@ -989,7 +989,7 @@ class UserManager(UserIdentifier):
         success = False
 
         try:
-            ownPreference = PersonPreference.__init_from_dict__({**preference.to_dict(), "personPreferenceOwner": PersonAccess.get_access_name(readerKind, readerName), "readOnly": False})
+            ownPreference = PersonPreference.__init_from_dict__({**preference.to_dict(), "personPreferenceOwner": PersonAuthorization.get_access_name(readerKind, readerName), "readOnly": False})
             success = self.get_person_manager().get_preference_manager().add_preference(ownPreference)
         except Exception as error:
             self.write_log(f"preference of a program refused: {type(error).__name__}", "ERROR")

@@ -4,7 +4,7 @@ from globalValues import HOME_MINIMUM_LINE_HEIGHT
 from globalValues import MAX_PERSON_LONG_TEXT_LENGTH
 from globalValues import MAX_PERSON_NAME_LENGTH
 from globalValues import MAX_PERSON_TEXT_LENGTH
-from globalValues import PERSON_ACCESS_KINDS
+from globalValues import PERSON_AUTHORIZATION_KINDS
 from globalValues import PERSON_CONTACTS
 from globalValues import PERSON_INFORMATIONS
 from globalValues import PERSON_INFORMATION_BIRTH_DATE
@@ -15,10 +15,10 @@ from globalValues import PERSON_PREFERENCE_KIND_CHOICES
 from globalValues import PERSON_RELATIONS
 from globalValues import PERSON_STATUSES
 from globalValues import UNKNOWN_AGE
-from globalValues import USER_RIGHT_AGES
+from globalValues import USER_RIGHTS_AGES
 from classes.interfaces.graphicInterfaces.interfacePages import *
 from classes.persons.person import Person
-from classes.persons.personAccess import PersonAccess
+from classes.persons.personAuthorization import PersonAuthorization
 from classes.persons.personPreference import PersonPreference
 from classes.tools.personTools.personTool import PersonTool
 from classes.users.userIdentifiers.userManager import UserManager
@@ -35,7 +35,7 @@ class PersonPages(InterfacePages):
             person: identity, birth date, contacts, account
             personRelations: family and friends
             personPreferences: all the preferences, also the ones of the mods and of the programs. Each person can change its own ones
-            personAccesses: what each program can read
+            personAuthorizations: what each program can read
             rightsAges: minimum age of each right
 
             the other pages than personPreferences are only for an administrator, on the computer which keeps the accounts
@@ -261,7 +261,7 @@ class PersonPages(InterfacePages):
             "person": self.create_person_page,
             "personRelations": self.create_relations_page,
             "personPreferences": self.create_preferences_page,
-            "personAccesses": self.create_accesses_page,
+            "personAuthorizations": self.create_accesses_page,
             "rightsAges": self.create_ages_page
         }
 
@@ -284,8 +284,8 @@ class PersonPages(InterfacePages):
             state += [self._shownPerson, person.personRelations, [(other.uuid, other.personName) for other in personManager.get_persons()]]
         elif page == "personPreferences":
             state += [self._shownPerson, person.personPreferences, [preference.uuid for preference in personManager.get_preference_manager().get_preferences()]]
-        elif page == "personAccesses":
-            state += [[(self.get_access_title(access), access.personAccessAllowedInformations, access.personAccessAskedInformations) for access in personManager.get_access_manager().get_accesses()]]
+        elif page == "personAuthorizations":
+            state += [[(self.get_access_title(access), access.personAuthorizationAllowedInformations, access.personAuthorizationAskedInformations) for access in personManager.get_access_manager().get_accesses()]]
         else:
             state += [self.get_rights_ages()]
 
@@ -411,7 +411,7 @@ class PersonPages(InterfacePages):
         """
         application = self.get_application()
         card = self.add_actions("persons", application.get_text("persons"), "account")
-        card.add_element(application.create_button("showAccesses", application.get_text("personAccesses"), lambda value: self.show_page("personAccesses")))
+        card.add_element(application.create_button("showAccesses", application.get_text("personAuthorizations"), lambda value: self.show_page("personAuthorizations")))
         card.add_element(application.create_button("showAges", application.get_text("rightsAges"), lambda value: self.show_page("rightsAges")))
 
         card = application.create_list("personsCard", cardTitle=application.get_text("persons"), elementColumns=2)
@@ -720,14 +720,14 @@ class PersonPages(InterfacePages):
         return isConform, value
 
     """accesses page methods"""
-    def get_access_title(self, access: PersonAccess):
+    def get_access_title(self, access: PersonAuthorization):
         """
             method used for get the text of a program
 
                 return:
                     str
         """
-        return f"{PERSON_ACCESS_KINDS[access.personAccessKind]} : {access.personAccessReader}"
+        return f"{PERSON_AUTHORIZATION_KINDS[access.personAuthorizationKind]} : {access.personAuthorizationReader}"
 
     def get_information_text(self, name: str):
         """
@@ -754,24 +754,24 @@ class PersonPages(InterfacePages):
                     None
         """
         application = self.get_application()
-        self.add_actions("personAccesses", application.get_text("personAccesses"), "persons")
+        self.add_actions("personAuthorizations", application.get_text("personAuthorizations"), "persons")
         accesses = self.get_person_manager().get_access_manager().get_accesses()
 
         if accesses == []:
             card = application.create_list("noAccessCard", elementColumns=application.get_window().containerColumns)
             card.add_element(application.create("Label", "noAccess", displayText=application.get_text("noAccess")))
-            application.get_window().add_page_element("personAccesses", card)
+            application.get_window().add_page_element("personAuthorizations", card)
 
         for access in accesses:
-            kind, reader = access.personAccessKind, access.personAccessReader
+            kind, reader = access.personAuthorizationKind, access.personAuthorizationReader
             card = application.create_list(f"access:{kind}:{reader}", cardTitle=self.get_access_title(access), elementColumns=2)
 
             # the ones already allowed stay in the list: they can be taken back
-            for name in sorted([*access.personAccessAskedInformations, *access.personAccessAllowedInformations]):
-                card.add_element(application.create_switch(f"access:{kind}:{reader}:{name}", self.get_information_text(name), name in access.personAccessAllowedInformations, lambda isOn, kind=kind, reader=reader, name=name: self.execute_work(application.is_manager_shown, self.get_person_manager().get_access_manager().set_access, kind, reader, name, isOn)))
+            for name in sorted([*access.personAuthorizationAskedInformations, *access.personAuthorizationAllowedInformations]):
+                card.add_element(application.create_switch(f"access:{kind}:{reader}:{name}", self.get_information_text(name), name in access.personAuthorizationAllowedInformations, lambda isOn, kind=kind, reader=reader, name=name: self.execute_work(application.is_manager_shown, self.get_person_manager().get_access_manager().set_access, kind, reader, name, isOn)))
 
             card.add_element(application.create_button(f"forget:{kind}:{reader}", application.get_text("forgetAccess"), lambda value, kind=kind, reader=reader: self.execute_work(application.is_manager_shown, self.get_person_manager().get_access_manager().remove_access, kind, reader)))
-            application.get_window().add_page_element("personAccesses", card)
+            application.get_window().add_page_element("personAuthorizations", card)
 
     """ages page methods"""
     def get_rights_ages(self):
@@ -803,7 +803,7 @@ class PersonPages(InterfacePages):
 
         for name, minimumAge in self.get_rights_ages().items():
             # an age written by a mod or by a file stays shown
-            ages = sorted({*USER_RIGHT_AGES, minimumAge})
+            ages = sorted({*USER_RIGHTS_AGES, minimumAge})
             choices = {age: application.get_text("years", age) for age in ages}
             choices[0] = application.get_text("everyAge")
             self.add_choice_field(form, f"age:{name}", rightManager.get_right(name).get_shown_text(), minimumAge, choices, lambda age, name=name: self.execute_work(application.is_manager_shown, rightManager.set_right_minimum_age, name, age))

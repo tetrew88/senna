@@ -2,7 +2,7 @@
 import threading
 
 """core imports"""
-from globalValues import PERSON_ACCESS_KIND_APPLICATION
+from globalValues import PERSON_AUTHORIZATION_KIND_APPLICATION
 from globalValues import USER_ANSWER_SUBJECT
 from globalValues import USER_REQUEST_SUBJECT
 from globalValues import USER_REQUEST_TIMEOUT
@@ -318,7 +318,7 @@ class UserClient(UserIdentifier):
         return self.ask("changePassword", {"sessionToken": sessionToken, "password": password, "newPassword": newPassword}) is True
 
     """persons methods"""
-    def get_person_information(self, sessionToken: str, informationName: str, readerName: str, readerKind: str = PERSON_ACCESS_KIND_APPLICATION):
+    def get_person_information(self, sessionToken: str, informationName: str, readerName: str, readerKind: str = PERSON_AUTHORIZATION_KIND_APPLICATION):
         """
             method used by a program for read an information or a preference of the connected person: the administrator chooses what each program can read
             (informationName: one of PERSON_INFORMATIONS or the name of a preference. readerName: name of the program)
@@ -331,7 +331,7 @@ class UserClient(UserIdentifier):
         """
         return self.ask("getPersonInformation", {"sessionToken": sessionToken, "informationName": informationName, "readerName": readerName, "readerKind": readerKind})
 
-    def set_person_preference(self, sessionToken: str, preferenceName: str, value, readerName: str, readerKind: str = PERSON_ACCESS_KIND_APPLICATION):
+    def set_person_preference(self, sessionToken: str, preferenceName: str, value, readerName: str, readerKind: str = PERSON_AUTHORIZATION_KIND_APPLICATION):
         """
             method used by a program for write a preference of the connected person, only one that it added itself: see add_person_preference
 
@@ -340,7 +340,7 @@ class UserClient(UserIdentifier):
         """
         return self.ask("setPersonPreference", {"sessionToken": sessionToken, "preferenceName": preferenceName, "value": value, "readerName": readerName, "readerKind": readerKind}) is True
 
-    def ask_person_access(self, informationsNames: list, readerName: str, readerKind: str = PERSON_ACCESS_KIND_APPLICATION):
+    def ask_person_access(self, informationsNames: list, readerName: str, readerKind: str = PERSON_AUTHORIZATION_KIND_APPLICATION):
         """
             method used by a program for ask to read informations: the administrator chooses in the interface
 
@@ -350,9 +350,9 @@ class UserClient(UserIdentifier):
                 return:
                     bool (True: the request is saved, not accepted)
         """
-        return self.ask("askPersonAccess", {"informationsNames": informationsNames, "readerName": readerName, "readerKind": readerKind}) is True
+        return self.ask("askPersonAuthorization", {"informationsNames": informationsNames, "readerName": readerName, "readerKind": readerKind}) is True
 
-    def add_person_preference(self, preference: PersonPreference, readerName: str, readerKind: str = PERSON_ACCESS_KIND_APPLICATION):
+    def add_person_preference(self, preference: PersonPreference, readerName: str, readerKind: str = PERSON_AUTHORIZATION_KIND_APPLICATION):
         """
             method used by a program for add its own preference, shown to the users with the others
             (the program becomes its owner: it can always read it and write it. It can call this method at each start)

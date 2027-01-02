@@ -116,7 +116,7 @@ class GraphicInterfaceApplication(GraphicApplication):
                 login: name and password, the other pages are hidden before it
                 account: password and logout of the connected user
                 users, user: management of the accounts, only for an administrator
-                persons, person, personRelations, personPreferences, personAccesses, rightsAges: see PersonPages
+                persons, person, personRelations, personPreferences, personAuthorizations, rightsAges: see PersonPages
 
             rights (see UserRightManager): by default, everybody uses the widgets, a SuperUser starts the applications, an Admin adds and authorizes them
 

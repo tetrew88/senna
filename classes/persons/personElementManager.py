@@ -273,7 +273,7 @@ class PersonElementManager(ElementManager):
                 return:
                     str
         """
-        names = [getattr(event, name, "") for name in ["targetPersonName", "targetPersonPreferenceName", "targetPersonAccessReader", "changedPersonInformation", "changedPersonInformationState", "changedPersonAccessInformation", "changedPersonAccessState", "refusedPersonAccessInformation"]]
+        names = [getattr(event, name, "") for name in ["targetPersonName", "targetPersonPreferenceName", "targetPersonAuthorizationReader", "changedPersonInformation", "changedPersonInformationState", "changedPersonAuthorizationInformation", "changedPersonAuthorizationState", "refusedPersonAuthorizationInformation"]]
         text = ", ".join(name for name in names if name != "")
 
         if text == "":

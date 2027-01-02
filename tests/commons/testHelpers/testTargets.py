@@ -122,6 +122,9 @@ from classes.users.admin import Admin
 from classes.users.superUser import SuperUser
 from classes.users.user import User
 from classes.users.userRight import UserRight
+from classes.persons.person import Person
+from classes.persons.personAuthorization import PersonAuthorization
+from classes.persons.personPreference import PersonPreference
 from classes.users.userRightManager import UserRightManager
 from classes.users.userSession import UserSession
 from tests.commons.testHelpers.testPrograms import *
@@ -1021,6 +1024,105 @@ class UserRightTarget(MainClassTarget):
 
     def get_secret_sources(self, directory: str):
         yield UserRight(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, userRightName="playMusic")
+
+
+"""person"""
+class PersonTarget(MainClassTarget):
+    """
+        target: a person of the house
+    """
+    targetClass = Person
+    setTargetMethods = ["set_target_from_instance", "set_target_from_person"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetPersonName": "personName",
+        "targetPersonStatus": "personStatus"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetPersonName": "",
+        "targetPersonStatus": ""
+    }
+    corruptedAttributes = ["_id", "_personName", "_personStatus"]
+
+    def build_source(self):
+        return Person(**SOURCE_VALUES, personName="Léa", personStatus="guest")
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), User(id=666), Message(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        yield "person without name", Person(), {"targetPersonName": "", "targetPersonStatus": "resident"}
+        yield "person with a birth date", Person(personName="Léa", personBirthDate="2019-03-08"), {"targetPersonName": "Léa", "targetPersonStatus": "resident"}
+
+    def get_secret_sources(self, directory: str):
+        yield Person(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, personName="Léa", personFirstName="compte-secret", personLastName="valeur-secrete", personPicturePath="jeton-secret", personContacts={"phone": "198.51.100.7"}, personPreferences={"lightColor": "valeur-secrete"})
+
+
+"""person preference"""
+class PersonPreferenceTarget(MainClassTarget):
+    """
+        target: a preference that the persons can have
+    """
+    targetClass = PersonPreference
+    setTargetMethods = ["set_target_from_instance", "set_target_from_personPreference"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetPersonPreferenceName": "personPreferenceName",
+        "targetPersonPreferenceText": "personPreferenceText"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetPersonPreferenceName": "",
+        "targetPersonPreferenceText": ""
+    }
+    corruptedAttributes = ["_id", "_personPreferenceName", "_personPreferenceText"]
+
+    def build_source(self):
+        return PersonPreference(**SOURCE_VALUES, personPreferenceName="meteo.city", personPreferenceText="Ville")
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), User(id=666), Message(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        yield "preference without name", PersonPreference(), {"targetPersonPreferenceName": "", "targetPersonPreferenceText": ""}
+        yield "preference of an application", PersonPreference(personPreferenceName="meteo.city", personPreferenceText="Ville", personPreferenceOwner="application:meteo"), {"targetPersonPreferenceName": "meteo.city", "targetPersonPreferenceText": "Ville"}
+
+    def get_secret_sources(self, directory: str):
+        yield PersonPreference(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, personPreferenceName="meteo.city")
+
+
+"""person authorization"""
+class PersonAuthorizationTarget(MainClassTarget):
+    """
+        target: what a program can read about the persons
+    """
+    targetClass = PersonAuthorization
+    setTargetMethods = ["set_target_from_instance", "set_target_from_personAuthorization"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetPersonAuthorizationReader": "personAuthorizationReader",
+        "targetPersonAuthorizationKind": "personAuthorizationKind"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetPersonAuthorizationReader": "",
+        "targetPersonAuthorizationKind": ""
+    }
+    corruptedAttributes = ["_id", "_personAuthorizationReader", "_personAuthorizationKind"]
+
+    def build_source(self):
+        return PersonAuthorization(**SOURCE_VALUES, personAuthorizationReader="films", personAuthorizationKind="mod")
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), User(id=666), Message(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        yield "access without reader", PersonAuthorization(), {"targetPersonAuthorizationReader": "", "targetPersonAuthorizationKind": "application"}
+        yield "access of an application", PersonAuthorization(personAuthorizationReader="meteo", personAuthorizationAllowedInformations=["language"]), {"targetPersonAuthorizationReader": "meteo", "targetPersonAuthorizationKind": "application"}
+
+    def get_secret_sources(self, directory: str):
+        yield PersonAuthorization(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, personAuthorizationReader="films")
 
 
 """network client"""

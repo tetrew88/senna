@@ -68,6 +68,25 @@ TEST_VALUES = {
     "refusedUserCategory": ("Invited", "SuperUser"),
     "userRightAction": ("testUserRightAction", "otherUserRightAction"),
 
+    # target values: person, preference and access
+    "targetPersonName": ("testPerson", "otherPerson"),
+    "targetPersonStatus": ("guest", "relative"),
+    "targetPersonPreferenceName": ("testPreference", "otherPreference"),
+    "targetPersonPreferenceText": ("testPreferenceText", "otherPreferenceText"),
+    "targetPersonAuthorizationReader": ("testReader", "otherReader"),
+    "targetPersonAuthorizationKind": ("mod", "system"),
+    "changedPersonInformation": ("birthDate", "lightColor"),
+    "changedPersonInformationState": ("defined", "erased"),
+    "changedPersonAuthorizationInformation": ("age", "language"),
+    "changedPersonAuthorizationState": ("allowed", "refused"),
+    "refusedPersonAuthorizationInformation": ("age", "contacts"),
+    "refusedPersonName": ("testRefusedPerson", "otherRefusedPerson"),
+    "changedUserPersonName": ("testLinkedPerson", "otherLinkedPerson"),
+    "changedUserPersonState": ("linked", "unlinked"),
+    "personAction": ("testPersonAction", "otherPersonAction"),
+    "personPreferenceAction": ("testPersonPreferenceAction", "otherPersonPreferenceAction"),
+    "personAuthorizationAction": ("testPersonAuthorizationAction", "otherPersonAuthorizationAction"),
+
     # target values: programmed task
     "targetProgrammedTaskName": ("testTargetProgrammedTaskName", "otherTargetProgrammedTaskName"),
     "targetProgrammedTaskAction": ("testTargetProgrammedTaskAction", "otherTargetProgrammedTaskAction"),

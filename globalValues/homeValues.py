@@ -43,12 +43,12 @@ HOME_PAGES = {
     "person": "",
     "personRelations": "",
     "personPreferences": "",
-    "personAccesses": "",
+    "personAuthorizations": "",
     "rightsAges": ""
 }
 
 # pages shown only to a connected user, and only to an administrator
-HOME_ACCOUNT_PAGES = ["account", "users", "user", "userRights", "persons", "person", "personRelations", "personPreferences", "personAccesses", "rightsAges"]
+HOME_ACCOUNT_PAGES = ["account", "users", "user", "userRights", "persons", "person", "personRelations", "personPreferences", "personAuthorizations", "rightsAges"]
 
 # maximum number of notifications shown: on the first page, and on their own page
 HOME_UNREAD_NOTIFICATIONS_COUNT = 3
@@ -178,7 +178,7 @@ HOME_TEXTS = {
     "passwordFailed": "Mot de passe refus\u00e9",
     "passwordRefused": "V\u00e9rifie le mot de passe actuel",
     "passwordTooShort": "{} caract\u00e8res ou plus",
-    "personAccesses": "Accès des applis",
+    "personAuthorizations": "Accès des applis",
     "personAccount": "compte {}",
     "personChanged": "Personnes modifiées",
     "personFailed": "Pas enregistré",

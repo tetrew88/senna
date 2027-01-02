@@ -4,7 +4,7 @@ import threading
 
 """core imports"""
 from globalValues import MAX_USER_REQUESTS
-from globalValues import PERSON_ACCESS_KIND_SYSTEM
+from globalValues import PERSON_AUTHORIZATION_KIND_SYSTEM
 from globalValues import PERSON_LOCAL_INFORMATIONS
 from globalValues import USER_ANSWER_SUBJECT
 from globalValues import USER_REQUEST_SUBJECT
@@ -293,13 +293,13 @@ class UserServer(MainClass):
 
         if action == "getPersonInformation":
             if values.get("informationName") not in PERSON_LOCAL_INFORMATIONS:
-                result = self._userIdentifier.get_person_information(values.get("sessionToken"), values.get("informationName"), readerName, PERSON_ACCESS_KIND_SYSTEM)
+                result = self._userIdentifier.get_person_information(values.get("sessionToken"), values.get("informationName"), readerName, PERSON_AUTHORIZATION_KIND_SYSTEM)
         elif action == "setPersonPreference":
-            result = self._userIdentifier.set_person_preference(values.get("sessionToken"), values.get("preferenceName"), values.get("value"), readerName, PERSON_ACCESS_KIND_SYSTEM)
-        elif action == "askPersonAccess":
-            result = self._userIdentifier.ask_person_access(values.get("informationsNames"), readerName, PERSON_ACCESS_KIND_SYSTEM)
+            result = self._userIdentifier.set_person_preference(values.get("sessionToken"), values.get("preferenceName"), values.get("value"), readerName, PERSON_AUTHORIZATION_KIND_SYSTEM)
+        elif action == "askPersonAuthorization":
+            result = self._userIdentifier.ask_person_access(values.get("informationsNames"), readerName, PERSON_AUTHORIZATION_KIND_SYSTEM)
         elif action == "addPersonPreference":
-            result = self._userIdentifier.add_person_preference(PersonPreference.__init_from_dict__(values.get("preference")), readerName, PERSON_ACCESS_KIND_SYSTEM)
+            result = self._userIdentifier.add_person_preference(PersonPreference.__init_from_dict__(values.get("preference")), readerName, PERSON_AUTHORIZATION_KIND_SYSTEM)
 
         return result
 

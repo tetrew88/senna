@@ -14,7 +14,7 @@ MAX_USER_RIGHT_NAME_LENGTH = 100
 MAX_USER_RIGHT_TEXT_LENGTH = 100
 
 # ages proposed to the administrator for a right (0: everybody), and biggest one accepted
-USER_RIGHT_AGES = [0, 6, 8, 10, 12, 14, 16, 18]
+USER_RIGHTS_AGES = [0, 6, 8, 10, 12, 14, 16, 18]
 MAX_USER_RIGHT_MINIMUM_AGE = 150
 
 # maximum number of rights changed for one account
@@ -61,7 +61,7 @@ HOME_PAGES_RIGHTS = {
     "persons": [USER_RIGHT_MANAGE_USERS],
     "person": [USER_RIGHT_MANAGE_USERS],
     "personRelations": [USER_RIGHT_MANAGE_USERS],
-    "personAccesses": [USER_RIGHT_MANAGE_USERS],
+    "personAuthorizations": [USER_RIGHT_MANAGE_USERS],
     "rightsAges": [USER_RIGHT_MANAGE_USERS]
 }
 
