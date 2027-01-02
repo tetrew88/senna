@@ -1,4 +1,5 @@
 """extra import"""
+import ctypes
 import platform
 import re
 import socket
@@ -7,10 +8,14 @@ import uuid
 import psutil
 
 """core imports"""
+from globalValues import INPUT_DEVICES_FILE_PATH
+from globalValues import LINUX_LETTERS_KEYS
 from globalValues import NETWORK_TEST_ADDRESS
 from globalValues import NETWORK_TEST_PORT
 from globalValues import EMPTY_MAC_ADDRESS
 from globalValues import MODEL_FILE_PATH
+from globalValues import WINDOWS_TABLET_METRIC
+from globalValues import WINDOWS_TOUCH_METRIC
 from classes.tools.systemTools.systemComponentTools.operatingSystemTools.operatingSystemTool import OperatingSystemTool
 from classes.tools.timeTools.timeTool import TimeTool
 from classes.tools.tool import *
@@ -114,6 +119,8 @@ class SystemTool(Tool):
                         get_system_machine: method used for get the type of machine of the computer: "AMD64", "x86_64", "arm64" (return: str ("" if the machine is unknown))
                         get_system_model: method used for get the model of a card computer like the Raspberry Pi (return: str)
                         is_raspberry_pi: method used for know if the computer is a Raspberry Pi (return: bool)
+                        is_keyboard_available: method used for know if the user can write with a real keyboard: one is plugged (Linux), or the computer is not used as a tablet (Windows) (return: bool (True if it is unknown: almost all the computers have a keyboard))
+                        has_letters: method used for read the keys of a device of Linux: groups of hexadecimal digits, the last one is the first group, and each bit is a key (return: bool (True if all the letters are there))
 
                     network methods:
                         get_system_ip: method used for get the ip address used by the computer on its local network (nothing is sent on the network) (return: str ("" if the address is unknown))
@@ -224,6 +231,57 @@ class SystemTool(Tool):
                     bool
         """
         return SystemTool.get_system_model().startswith("Raspberry Pi")
+
+    @staticmethod
+    def is_keyboard_available():
+        """
+            method used for know if the user can write with a real keyboard: one is plugged (Linux), or the computer is not used as a tablet (Windows)
+            (only the devices which have all the letters are counted: a power button or a remote control is also a keyboard for Linux)
+
+                return:
+                    bool (True if it is unknown: almost all the computers have a keyboard)
+        """
+        keyboardIsAvailable = True
+
+        if OperatingSystemTool.is_linux():
+            text = OperatingSystemTool.read_system_file(INPUT_DEVICES_FILE_PATH)
+
+            if text != "":
+                keyboardIsAvailable = any(SystemTool.has_letters(line.split("=", 1)[1]) for line in text.splitlines() if line.startswith("B: KEY="))
+        elif OperatingSystemTool.is_windows():
+            try:
+                # 0: the keyboard is closed or removed, the screen is used alone
+                isComputer = ctypes.windll.user32.GetSystemMetrics(WINDOWS_TABLET_METRIC) != 0
+                hasTouchScreen = ctypes.windll.user32.GetSystemMetrics(WINDOWS_TOUCH_METRIC) > 0
+                keyboardIsAvailable = isComputer or hasTouchScreen == False
+            except Exception:
+                keyboardIsAvailable = True
+
+        return keyboardIsAvailable
+
+    @staticmethod
+    def has_letters(keysText: str):
+        """
+            method used for read the keys of a device of Linux: groups of hexadecimal digits, the last one is the first group, and each bit is a key
+
+                return:
+                    bool (True if all the letters are there)
+        """
+        hasLetters = False
+
+        try:
+            # the letters are all in the first 64 keys: 2 groups on a system of 32 bits, 1 on a system of 64 bits
+            groups = keysText.split()
+            keys = int(groups[-1], 16)
+
+            if max(len(group) for group in groups) <= 8 and len(groups) > 1:
+                keys += int(groups[-2], 16) << 32
+
+            hasLetters = all(keys >> key & 1 for first, last in LINUX_LETTERS_KEYS for key in range(first, last + 1))
+        except Exception:
+            hasLetters = False
+
+        return hasLetters
 
     """network methods"""
     @staticmethod

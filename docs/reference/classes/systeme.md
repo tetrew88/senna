@@ -964,6 +964,31 @@ know if the computer is a Raspberry Pi, with any system (Raspberry Pi OS, Ubuntu
 
 Renvoie : bool
 
+#### `is_keyboard_available` *(statique)*
+
+```python
+is_keyboard_available()
+```
+
+```text
+know if the user can write with a real keyboard: one is plugged (Linux), or the computer is not used as a tablet (Windows)
+(only the devices which have all the letters are counted: a power button or a remote control is also a keyboard for Linux)
+```
+
+Renvoie : bool (True if it is unknown: almost all the computers have a keyboard)
+
+#### `has_letters` *(statique)*
+
+```python
+has_letters(keysText: str)
+```
+
+```text
+read the keys of a device of Linux: groups of hexadecimal digits, the last one is the first group, and each bit is a key
+```
+
+Renvoie : bool (True if all the letters are there)
+
 #### `get_system_ip` *(statique)*
 
 ```python

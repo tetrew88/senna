@@ -12,7 +12,7 @@ import traceback
 try:
     import PySide6
     from PySide6.QtCore import QBuffer, QByteArray, QEvent, QIODevice, QObject, QPoint, QPointF, QRectF, Qt, QThread, QTimer, Signal
-    from PySide6.QtGui import QColor, QConicalGradient, QFont, QFontDatabase, QFontMetricsF, QImage, QInputDevice, QLinearGradient, QMouseEvent, QPainter, QPen, QPixmap, QPolygonF, QRadialGradient, QRegion
+    from PySide6.QtGui import QColor, QConicalGradient, QFont, QFontDatabase, QFontMetricsF, QImage, QInputDevice, QLinearGradient, QMouseEvent, QPainter, QPen, QPixmap, QPointingDevice, QPolygonF, QRadialGradient, QRegion
     from PySide6.QtWidgets import QApplication, QFileDialog, QFrame, QLineEdit, QScrollArea, QScroller, QScrollerProperties, QWidget
     QT_IS_INSTALLED = True
 except ImportError:
@@ -249,6 +249,69 @@ if QT_IS_INSTALLED:
             return False
 
 
+    class QtTextFieldListener(QObject):
+        """
+            listener of the field where the user writes: it gives the field which receives the keyboard, and says if the finger touched it
+            (only this field is listened, not all the widgets: a slow computer does nothing more the rest of the time)
+        """
+        def __init__(self, fieldMethod, keyMethod=None):
+            QObject.__init__(self, QApplication.instance())
+            self.fieldMethod = fieldMethod
+            self.keyMethod = keyMethod
+            self.field = None
+            QApplication.instance().focusChanged.connect(self.change_field)
+            self.change_field(None, QApplication.focusWidget())
+
+        def change_field(self, oldWidget, newWidget):
+            # another program is in front of the window: the user comes back later in the same field
+            if newWidget is not None or QApplication.activeWindow() is not None:
+                field = newWidget if isinstance(newWidget, QLineEdit) else None
+
+                if field is not self.field:
+                    self.leave_field()
+                    self.field = field
+
+                    if field is not None:
+                        field.installEventFilter(self)
+                        # a page can be closed with its field: Qt does not always say that nobody writes anymore
+                        field.destroyed.connect(self.forget_field)
+
+                    # later: the finger which gives the keyboard to the field is not finished
+                    QtTool.call_in_window(self.give_field, field, False)
+
+        def give_field(self, field, isFinger: bool):
+            # the field can be left or deleted since
+            if field is self.field:
+                QtTool.execute_method(self.fieldMethod, field, isFinger)
+
+        def forget_field(self):
+            if getattr(self, "field", None) is not None:
+                self.field = None
+                QtTool.call_in_window(self.give_field, None, False)
+
+        def leave_field(self):
+            if self.field is not None:
+                try:
+                    self.field.removeEventFilter(self)
+                    self.field.destroyed.disconnect(self.forget_field)
+                except RuntimeError:
+                    # Qt already deleted it
+                    pass
+
+                self.field = None
+
+        def eventFilter(self, widget, event):
+            # False at the end: the event is not blocked, the field receives it too
+            if getattr(self, "fieldMethod", None) is not None:
+                if event.type() == QEvent.Type.MouseButtonPress:
+                    isFinger = event.source() != Qt.MouseEventSource.MouseEventNotSynthesized or event.pointerType() in (QPointingDevice.PointerType.Finger, QPointingDevice.PointerType.Pen)
+                    QtTool.call_in_window(self.give_field, widget, isFinger)
+                elif event.type() == QEvent.Type.KeyPress:
+                    QtTool.execute_method(self.keyMethod)
+
+            return False
+
+
     class QtDrawingListener(QObject):
         """
             listener of the drawings of a window without screen: it notes the places which changed, draw_window_changes draws them one time in its picture
@@ -461,6 +524,15 @@ class QtTool(Tool):
                         set_return_method: method used for choose the method called when the user presses the key Enter in a field, it receives nothing (return: bool)
                         set_text_field_style: method used for choose the appearance of a text field: its background is transparent, the widget which contains it draws it (return: bool)
                         set_text_field_text: method used for change the text of a field, the changeMethod is not called (return: bool)
+                        set_text_field_number: method used for say that a field only receives a number: a keyboard drawn on the screen shows the digits (return: bool)
+                        is_text_field_number: method used for know if a field only receives a number (return: bool)
+                        add_text_in_field: method used for write a text at the place of the cursor like a real keyboard does: the selected text is replaced, and the changeMethod is called (return: bool (False if the field is disabled or if a value is not conform))
+                        erase_in_field: method used for erase the character before the cursor, or the selected text, like a real keyboard does (return: bool (False if the field is disabled or if the value is not a field))
+                        press_return_in_field: method used for do the same work as the key Enter in a field, see set_return_method (return: bool (False if the field is disabled or if the value is not a field))
+                        listen_text_fields: method used for know where the user writes in the program, example: for show a keyboard on the screen (return: QtTextFieldListener (None if a value is not a method))
+                        stop_listen_text_fields: method used for stop a listener created by listen_text_fields (return: bool)
+                        show_field_above: method used for move the content of a window so that a field is above a height (example: the top of a keyboard drawn on the screen) (return: bool (False if a value is not conform, or if the field is not in the window))
+                        is_text_field: method used for know if a value is a field created by create_text_field, still in the window (return: bool)
 
                     touch methods:
                         listen_touch: method used for receive the gestures of the finger, or of the mouse, on a widget (see the touch values of globalValues) (return: bool)
@@ -1294,6 +1366,176 @@ class QtTool(Tool):
             success = True
 
         return success
+
+    @staticmethod
+    def set_text_field_number(field, isNumber: bool = True):
+        """
+            method used for say that a field only receives a number: a keyboard drawn on the screen shows the digits
+
+                return:
+                    bool
+        """
+        success = False
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(field) and QtTool.check_attribute_type_conformity(field, QLineEdit) and QtTool.check_attribute_type_conformity(isNumber, bool):
+            hints = field.inputMethodHints() & ~Qt.InputMethodHint.ImhFormattedNumbersOnly
+
+            if isNumber:
+                hints = hints | Qt.InputMethodHint.ImhFormattedNumbersOnly
+
+            field.setInputMethodHints(hints)
+            success = True
+
+        return success
+
+    @staticmethod
+    def is_text_field_number(field):
+        """
+            method used for know if a field only receives a number
+
+                return:
+                    bool
+        """
+        isNumber = False
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(field) and QtTool.check_attribute_type_conformity(field, QLineEdit):
+            isNumber = bool(field.inputMethodHints() & Qt.InputMethodHint.ImhFormattedNumbersOnly)
+
+        return isNumber
+
+    @staticmethod
+    def add_text_in_field(field, text: str):
+        """
+            method used for write a text at the place of the cursor like a real keyboard does: the selected text is replaced, and the changeMethod is called
+
+                return:
+                    bool (False if the field is disabled or if a value is not conform)
+        """
+        success = False
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(field) and QtTool.check_attribute_type_conformity(field, QLineEdit) and QtTool.check_attribute_type_conformity(text, str):
+            if field.isEnabled():
+                # Qt calls the changeMethod itself, like for a real key
+                field.insert(text)
+                success = True
+
+        return success
+
+    @staticmethod
+    def erase_in_field(field):
+        """
+            method used for erase the character before the cursor, or the selected text, like a real keyboard does
+
+                return:
+                    bool (False if the field is disabled or if the value is not a field)
+        """
+        success = False
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(field) and QtTool.check_attribute_type_conformity(field, QLineEdit):
+            if field.isEnabled():
+                # Qt calls the changeMethod itself, like for a real key
+                field.backspace()
+                success = True
+
+        return success
+
+    @staticmethod
+    def press_return_in_field(field):
+        """
+            method used for do the same work as the key Enter in a field, see set_return_method
+
+                return:
+                    bool (False if the field is disabled or if the value is not a field)
+        """
+        success = False
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(field) and QtTool.check_attribute_type_conformity(field, QLineEdit):
+            if field.isEnabled():
+                field.returnPressed.emit()
+                success = True
+
+        return success
+
+    @staticmethod
+    def listen_text_fields(fieldMethod, keyMethod=None):
+        """
+            method used for know where the user writes in the program, example: for show a keyboard on the screen
+                - fieldMethod: receives the field and True if the finger touched it, each time the user comes in a field or touches it again; (None, False) when there is no field anymore
+                - keyMethod: receives nothing, called when the user writes with a real keyboard (the key is never given)
+
+                return:
+                    QtTextFieldListener (None if a value is not a method)
+        """
+        listener = None
+
+        if QtTool.is_window_thread() and callable(fieldMethod) and (keyMethod is None or callable(keyMethod)):
+            listener = QtTextFieldListener(fieldMethod, keyMethod)
+
+        return listener
+
+    @staticmethod
+    def stop_listen_text_fields(listener):
+        """
+            method used for stop a listener created by listen_text_fields
+
+                return:
+                    bool
+        """
+        success = False
+
+        if QtTool.is_window_thread() and QtTool.check_attribute_type_conformity(listener, QtTextFieldListener):
+            QApplication.instance().focusChanged.disconnect(listener.change_field)
+            listener.leave_field()
+            listener.fieldMethod = None
+            listener.keyMethod = None
+            listener.deleteLater()
+            success = True
+
+        return success
+
+    @staticmethod
+    def show_field_above(window, field, height, margin=0):
+        """
+            method used for move the content of a window so that a field is above a height (example: the top of a keyboard drawn on the screen)
+            (a scroll area becomes smaller and goes to the field, another widget goes up: the program places them again when the keyboard leaves)
+
+                return:
+                    bool (False if a value is not conform, or if the field is not in the window)
+        """
+        success = False
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(window) and QtTool.check_widget_conformity(field):
+            if window.isAncestorOf(field) and all(QtTool.check_number_conformity(value) and value >= 0 for value in (height, margin)):
+                # the widget placed directly in the window, which contains the field
+                block = field
+
+                while block.parentWidget() is not window:
+                    block = block.parentWidget()
+
+                if isinstance(block, QScrollArea) and height > block.y():
+                    block.resize(block.width(), min(block.height(), round(height) - block.y()))
+                    QScroller.scroller(block.viewport()).stop()
+                    # the bottom of the field: ensureWidgetVisible only shows its cursor
+                    block.ensureVisible(0, field.mapTo(block.widget(), QPoint(0, field.height())).y(), 0, round(margin))
+
+                bottom = field.mapTo(window, QPoint(0, field.height())).y() + margin
+
+                if bottom > height:
+                    block.move(block.x(), round(block.y() - (bottom - height)))
+
+                success = True
+
+        return success
+
+    @staticmethod
+    def is_text_field(widget):
+        """
+            method used for know if a value is a field created by create_text_field, still in the window
+
+                return:
+                    bool
+        """
+        return QtTool.is_qt_installed() and QtTool.check_widget_conformity(widget) and QtTool.check_attribute_type_conformity(widget, QLineEdit)
 
     @staticmethod
     def set_text_field_style(field, textColor: str, selectionColor: str, size=14, families: list = None):

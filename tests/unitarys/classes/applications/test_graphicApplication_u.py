@@ -176,6 +176,49 @@ class Test_graphicApplication_u(GraphicApplicationTests, CommonClassTests_u, uni
             assert manager.set_user_right("lea", "openDoors", "allowed") == True
             assert application.check_right("openDoors") == True
 
+    def test_keyboard(self):
+        application = self.instance
+        assert application.get_keyboard_mode() == "never"
+        assert application.set_keyboard_mode("other") == application.set_keyboard_mode("auto", "other") == application.show_keyboard(None) == application.hide_keyboard() == False
+        window = application._window = GraphicWindow(elementName="window", readOnly=False)
+        window.add_element(GraphicElement.get_element_class("TextInput")(elementName="field", readOnly=False))
+        assert window.open() == True
+        self.addCleanup(application.end_window)
+        field = QtTool.get_text_fields(window.get_widget())[0]
+        assert (application.set_keyboard_mode("auto"), application.get_keyboard_mode()) == (True, "auto")
+
+        with mock.patch("classes.tools.systemTools.systemTool.SystemTool.is_keyboard_available", return_value=True):
+            # a computer: only the finger shows the keyboard, and a real key hides it
+            application.receive_text_field(field, False)
+            assert window.get_keyboard() is None
+            application.receive_text_field(field, True)
+            keyboard = window.get_keyboard()
+            assert (keyboard.get_field() is field, keyboard.keyboardLayout) == (True, KeyboardTool.get_language_layout())
+            application.receive_text_field(field, True)
+            assert window.get_keyboard() is keyboard
+            application.receive_real_key()
+            assert window.get_keyboard() is None
+
+        with mock.patch("classes.tools.systemTools.systemTool.SystemTool.is_keyboard_available", return_value=False):
+            # no keyboard plugged, but the user writes with the one of another computer (example: VNC)
+            application.receive_text_field(field, False)
+            assert window.get_keyboard() is None
+            application.receive_text_field(field, True)
+            application.receive_text_field(None, False)
+            assert window.get_keyboard() is None
+            application.receive_text_field(field, False)
+            assert window.get_keyboard() is not None
+
+        # another keyboard, always shown
+        assert application.set_keyboard_mode("always", "qwertz") == True
+        assert window.get_keyboard() is None
+        application.receive_text_field(field, False)
+        application.receive_real_key()
+        keyboard = window.get_keyboard()
+        assert keyboard.keyboardLayout == "qwertz"
+        keyboard.press_key("hide")
+        assert self.wait_for(lambda: window.get_keyboard() is None) == True
+
     def test_lock(self):
         application = self.instance
         # nobody has to login here: there is no password to ask

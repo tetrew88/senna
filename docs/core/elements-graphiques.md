@@ -18,10 +18,10 @@ flowchart TD
     part --> parts["TextPart, BackgroundPart<br/>CirclePart, ArcPart"]
     parts --> parts2["IconPart, ShadowPart<br/>LightPart, BorderPart<br/>ColorWheelPart, ColorLinePart"]
     input --> inputs["Button, Slider, TextInput"]
-    inputs --> inputs2["IconButton, SwitchButton<br/>PasswordInput, NumberInput<br/>ColorPicker, ChoiceInput, Curve"]
+    inputs --> inputs2["IconButton, SwitchButton, KeyboardKey<br/>PasswordInput, NumberInput<br/>ColorPicker, ChoiceInput, Curve"]
     display --> displays["Label, StatusLight<br/>Banner, Gauge"]
     displays --> displays2["AlertBanner<br/>RoundGauge, BarGauge"]
-    container --> containers["Card, GraphicWindow, SideBar, LockScreen"]
+    container --> containers["Card, GraphicWindow, SideBar, LockScreen, VirtualKeyboard"]
     containers --> containers2["ElementGrid, ApplicationWidget<br/>PagedWindow, TaskBarWindow, TaskBar"]
     containers2 --> containers3["HomeAutomationDeviceEditor"]
 ```
@@ -48,6 +48,7 @@ flowchart TD
 | `PagedWindow` | une fenêtre avec des pages et une barre d'icônes (`SideBar`) que l'on peut cacher | |
 | `TaskBarWindow` | une `PagedWindow` avec une barre des tâches (`TaskBar`), à gauche ou en bas, où l'utilisateur met et déplace ses raccourcis | |
 | `LockScreen` | l'écran flouté qui demande le mot de passe, montré avec `window.show_cover(écran)` | |
+| `VirtualKeyboard` | le [clavier à l'écran](#le-clavier-à-lécran) d'une machine sans vrai clavier | |
 
 ## Les icônes
 
@@ -219,10 +220,40 @@ Les morceaux sont créés **par leur nom**, avec le [registre](registre.md). Si 
 
 > Une classe déjà héritée ne change pas : remplacer `TextPart` ne change pas `IconPart`, qui en hérite. Il faut remplacer les deux.
 
+## Le clavier à l'écran
+
+Sur un Raspberry Pi avec seulement un écran tactile, il n'y a pas de clavier pour écrire. Une `GraphicApplication` en montre un avec une ligne, dans `create_content` :
+
+```python
+self.set_keyboard_mode("auto")              # la disposition de la langue : azerty en français
+self.set_keyboard_mode("always", "qwertz")  # toujours, avec une autre disposition
+```
+
+| Mode | Quand le clavier s'ouvre |
+| --- | --- |
+| `auto` | le champ est touché avec le doigt, ou la machine n'a pas de vrai clavier |
+| `always` | à chaque champ |
+| `never` | jamais, c'est le choix de départ |
+
+- Sur un PC avec un vrai clavier et une souris, le mode `auto` ne montre donc rien. Dès qu'on tape sur un vrai clavier, même à distance (VNC), celui de l'écran se ferme.
+- Dans un navigateur, senna ne montre rien : le téléphone ou la tablette a déjà son clavier.
+- Le contenu de la fenêtre monte si le champ est caché, et reprend sa place ensuite.
+- Garder le doigt sur une lettre montre ses accents, sur la touche d'effacement il continue d'effacer. Deux touches rapides sur la majuscule la gardent.
+- Un `NumberInput` montre directement les chiffres.
+- Le clavier ne garde jamais ce qui est écrit : chaque lettre va directement dans le champ.
+
+`SystemTool.is_keyboard_available()` dit si un vrai clavier est branché. Un mod peut ajouter sa disposition :
+
+```python
+from classes.tools.keyboardTools.keyboardTool import KeyboardTool
+
+KeyboardTool.add_layout("dvorak", {"letters": [["a", "o", "e", "u"], ["shift", "erase", "space", "hide", "return"]]})
+```
+
 ## Limites
 
 - Un seul doigt est reconnu.
 - Quand le contenu dépasse, il n'y a pas de barre de défilement visible.
 - La taille des textes est calculée pour la dernière fenêtre redimensionnée : prévois une seule fenêtre par application.
-- senna n'affiche pas de clavier à l'écran : sur une tablette, il faut celui du système.
+- Le clavier à l'écran reçoit une touche à la fois : deux doigts exactement en même temps n'écrivent qu'une lettre.
 - Un texte trop long pour sa place est coupé.

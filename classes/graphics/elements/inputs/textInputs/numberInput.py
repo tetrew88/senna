@@ -131,6 +131,9 @@ class NumberInput(TextInput):
                     __str__: method used for get the text of the class (return: str (NOT_CONFORM_TEXT if the class is not conform))
     """
 
+    # the keyboard of a touch screen shows the digits
+    isNumber = True
+
     def __init__(self, numberMinimum: float = -MAX_GRAPHIC_SIZE, numberMaximum: float = MAX_GRAPHIC_SIZE, inputValue: str = "", inputMaxLength: int = GRAPHIC_TEXT_MAX_LENGTH, inputText: str = "", elementName: str = "", elementArea: list = None, elementColumns: int = 1, elementRows: int = 1, elementIsVisible: bool = True, elementIsEnabled: bool = True, id: int = 0, readOnly: bool = True, classType: str = "NumberInput", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "NumberInput", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             TextInput.__init__(self,

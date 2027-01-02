@@ -31,6 +31,7 @@ from globalValues.measureHistoryValues import *
 from globalValues.domicileValues import *
 from globalValues.graphicThemeValues import *
 from globalValues.touchValues import *
+from globalValues.keyboardValues import *
 from globalValues.networkValues import *
 from globalValues.messageValues import *
 from globalValues.busValues import *

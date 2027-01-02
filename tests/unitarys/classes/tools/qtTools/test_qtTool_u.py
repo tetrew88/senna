@@ -798,6 +798,94 @@ class Test_qtTool_u(GraphicTests, CommonClassTests_u, unittest.TestCase):
         for values in ((None, TOUCH_PRESS, (1, 1)), (window, "other", (1, 1)), (window, TOUCH_PRESS, (1, None))):
             assert QtTool.give_touch(*values) == False
 
+    def test_keyboard_text_field(self):
+        window = QtTool.create_window("keyboard", 200, 150)
+        self.addCleanup(QtTool.delete_widget, window)
+        texts, returned = ([], [])
+        field = QtTool.create_text_field(window, "ac", maxLength=4, changeMethod=texts.append)
+        QtTool.set_return_method(field, lambda: returned.append(1))
+        assert (QtTool.is_text_field(field), QtTool.is_text_field(window), QtTool.is_text_field(None)) == (True, False, False)
+
+        # the place of the cursor and the selected text are respected
+        field.setCursorPosition(1)
+        assert (QtTool.add_text_in_field(field, "b"), field.text()) == (True, "abc")
+        field.selectAll()
+        assert (QtTool.add_text_in_field(field, "long text"), field.text(), QtTool.add_text_in_field(field, "x")) == (True, "long", True)
+        assert (QtTool.erase_in_field(field), field.text(), texts) == (True, "lon", ["abc", "long", "lon"])
+        field.setCursorPosition(0)
+        assert (QtTool.erase_in_field(field), len(texts)) == (True, 3)
+        assert (QtTool.press_return_in_field(field), returned) == (True, [1])
+
+        assert (QtTool.is_text_field_number(field), QtTool.set_text_field_number(field), QtTool.is_text_field_number(field)) == (False, True, True)
+        assert (QtTool.set_text_field_number(field, False), QtTool.is_text_field_number(field)) == (True, False)
+        QtTool.enable_widget(field, False)
+        assert QtTool.add_text_in_field(field, "a") == QtTool.erase_in_field(field) == QtTool.press_return_in_field(field) == False
+        assert QtTool.add_text_in_field(window, "a") == QtTool.add_text_in_field(field, 1) == QtTool.set_text_field_number(window) == QtTool.is_text_field_number(window) == False
+
+    def test_listen_text_fields(self):
+        received, keys = ([], [])
+        window = QtTool.create_window("fields", 200, 150)
+        self.addCleanup(QtTool.delete_widget, window)
+        first, second = [QtTool.create_text_field(window) for number in range(2)]
+        QtTool.place_widget(second, (0, 50, 100, 30))
+        QtTool.show_widget(window)
+        window.activateWindow()
+        listener = QtTool.listen_text_fields(lambda field, isFinger: received.append((field, isFinger)), lambda: keys.append(1))
+        QtTool.give_focus(first)
+        QTest.qWait(50)
+        assert received[-1] == (first, False)
+        QTest.mouseClick(second, Qt.MouseButton.LeftButton)
+        QtTool.refresh_application()
+        assert received[-2:] == [(second, False), (second, False)]
+
+        # the finger: Qt says that the touch comes from a touch screen
+        screen = QTest.createTouchDevice()
+        event = QMouseEvent(QEvent.Type.MouseButtonPress, QPointF(5, 5), QPointF(5, 5), Qt.MouseButton.LeftButton, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, screen)
+        QApplication.sendEvent(second, event)
+        QtTool.refresh_application()
+        assert received[-1] == (second, True)
+        QTest.keyClick(second, Qt.Key.Key_A)
+        assert keys == [1]
+
+        # the last field is deleted: nobody writes anymore
+        QtTool.enable_widget(first, False)
+        QtTool.delete_widget(second)
+        QTest.qWait(50)
+        assert received[-1] == (None, False)
+        QtTool.enable_widget(first, True)
+        QtTool.give_focus(first)
+        QtTool.refresh_application()
+        count = len(received)
+        assert (QtTool.stop_listen_text_fields(listener), QtTool.stop_listen_text_fields(None)) == (True, False)
+        QTest.mouseClick(first, Qt.MouseButton.LeftButton)
+        QtTool.refresh_application()
+        assert len(received) == count
+        assert QtTool.listen_text_fields(1) is QtTool.listen_text_fields(print, 1) is None
+
+    def test_show_field_above(self):
+        window = QtTool.create_window("above", 200, 300)
+        self.addCleanup(QtTool.delete_widget, window)
+        QtTool.show_widget(window)
+        area = QtTool.create_scroll_area(window)
+        QtTool.place_widget(area, (0, 0, 200, 300))
+        QtTool.show_widget(area)
+        QtTool.set_scroll_height(area, 600)
+        QtTool.refresh_application()
+        scrolled = QtTool.create_text_field(QtTool.get_scroll_content(area))
+        QtTool.place_widget(scrolled, (0, 500, 100, 40))
+        QtTool.show_widget(scrolled)
+        alone = QtTool.create_text_field(window)
+        QtTool.place_widget(alone, (0, 250, 100, 40))
+
+        for field in [scrolled, alone]:
+            assert QtTool.show_field_above(window, field, 120, 10) == True
+            assert field.mapTo(window, QPoint(0, field.height())).y() <= 110
+
+        # already visible: nothing moves
+        QtTool.place_widget(alone, (0, 10, 100, 40))
+        assert (QtTool.show_field_above(window, alone, 120), alone.y()) == (True, 10)
+        assert QtTool.show_field_above(window, None, 120) == QtTool.show_field_above(window, alone, -1) == QtTool.show_field_above(alone, window, 10) == False
+
     def test_distant_text_fields(self):
         window = QtTool.create_window("distant", 200, 150)
         texts = []

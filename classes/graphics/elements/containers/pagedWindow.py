@@ -625,6 +625,8 @@ class PagedWindow(GraphicWindow):
         else:
             self.place_elements()
 
+        self.place_keyboard()
+
     def place_side_bar(self, width, height):
         """
             method used by on_resize for place the bar, or its handle if it is hidden
@@ -722,6 +724,7 @@ class PagedWindow(GraphicWindow):
                     bool (False if the window is not created)
         """
         self.hide_cover()
+        self.hide_keyboard()
 
         if self._sideBar is not None:
             self._sideBar.remove_widget()

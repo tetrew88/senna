@@ -13,6 +13,10 @@ from globalValues import GRAPHIC_LOCK_CHECK_INTERVAL
 from globalValues import GRAPHIC_LOCK_TEXTS
 from globalValues import GRAPHIC_MODS_FOLDER_NAME
 from globalValues import GRAPHIC_THEME_FILE_NAME
+from globalValues import KEYBOARD_BASIC_LAYOUT
+from globalValues import KEYBOARD_MODE_AUTO
+from globalValues import KEYBOARD_MODE_NEVER
+from globalValues import KEYBOARD_MODES
 from globalValues import SENNA_USER_FOLDER_NAME
 from globalValues import USER_CATEGORY_BASIC
 from globalValues import USER_CATEGORY_SUPER_USER
@@ -21,6 +25,7 @@ from classes.graphics.elements.containers.graphicWindow import GraphicWindow
 from classes.graphics.elements.graphicElement import GraphicElement
 from classes.mods.modManager import ModManager
 from classes.tools.fileTools.fileTool import FileTool
+from classes.tools.keyboardTools.keyboardTool import KeyboardTool
 from classes.tools.qtTools.qtTool import QtTool
 from classes.tools.userTools.userTool import UserTool
 from classes.users.userRightManager import UserRightManager
@@ -177,6 +182,14 @@ class GraphicApplication(Application):
                     is_allowed: method used for know if the connected user has a right, without event: for choose what is shown (return: bool)
                     check_right: method used when the connected user does something which needs a right: a refusal gives an event (return: bool)
 
+                keyboard methods:
+                    set_keyboard_mode: method used for show a keyboard at the bottom of the window when the user writes in a field (return: bool (False if a value is not conform))
+                    get_keyboard_mode: method used for get the mode chosen with set_keyboard_mode (return: str)
+                    receive_text_field: method called when the user comes in a field, touches it again, or leaves it (None) (return: None)
+                    receive_real_key: method called when the user writes with a real keyboard: the one of the screen leaves, except if the user always wants it (return: None)
+                    show_keyboard: method used for show the keyboard of the screen now, written again by an application which has its own one (return: bool (False if the window is not created, or if the field is not in it))
+                    hide_keyboard: method used for hide the keyboard of the screen: a touch on the field shows it again (return: bool (False if there is no keyboard))
+
                 lock methods:
                     set_lock_delay: method used for lock the screen when nobody touches the window: it is blurred, and the user writes its password again (return: bool (False if the value is not conform))
                     on_activity: method called at each touch, movement of the mouse or key: the wait starts again (return: None)
@@ -210,6 +223,13 @@ class GraphicApplication(Application):
     _rightManager = None
     _modManager = None
     _webWindow = None
+
+    # keyboard of the screen, see set_keyboard_mode, never saved
+    _keyboardMode = KEYBOARD_MODE_NEVER
+    _keyboardLayout = KEYBOARD_BASIC_LAYOUT
+    _fieldListener = None
+    # True after a key of a real keyboard: it can be on another computer (example: VNC), this one does not see it plugged
+    _realKeyboardIsUsed = False
 
     # locked screen, see set_lock_delay, never saved: the reason is "" if the screen is not locked
     _lockDelay = 0
@@ -522,6 +542,8 @@ class GraphicApplication(Application):
         self._timers.clear()
         QtTool.stop_listen_activity(self._activityListener)
         self._activityListener = None
+        QtTool.stop_listen_text_fields(self._fieldListener)
+        self._fieldListener = None
         self._lockScreen = None
 
         if self._window is not None:
@@ -664,6 +686,101 @@ class GraphicApplication(Application):
         rightUser = self.get_right_user()
 
         return rightUser is None or self.get_right_manager().check_right(rightUser, rightName)
+
+    """keyboard methods"""
+    def set_keyboard_mode(self, mode: str = KEYBOARD_MODE_AUTO, layout: str = ""):
+        """
+            method used for show a keyboard at the bottom of the window when the user writes in a field
+                - mode: "auto" (only if the user touches the field with the finger, or if the computer has no real keyboard), "always" or "never"
+                - layout: name of the keyboard ("": the one of the language, see KeyboardTool)
+            (used for the first time in create_content or later, in the thread of the window. In a browser, the phone shows its own keyboard: nothing is done)
+
+                return:
+                    bool (False if a value is not conform)
+        """
+        success = False
+
+        if layout == "":
+            layout = KeyboardTool.get_language_layout()
+
+        if mode in KEYBOARD_MODES and layout in KeyboardTool.get_layouts_names():
+            self._keyboardMode = mode
+            self._keyboardLayout = layout
+            self.hide_keyboard()
+
+            if self._fieldListener is None and self._webWindow is None and mode != KEYBOARD_MODE_NEVER:
+                self._fieldListener = QtTool.listen_text_fields(self.receive_text_field, self.receive_real_key)
+
+            success = True
+
+        return success
+
+    def get_keyboard_mode(self):
+        """
+            method used for get the mode chosen with set_keyboard_mode
+
+                return:
+                    str
+        """
+        return self._keyboardMode
+
+    def receive_text_field(self, field, isFinger: bool):
+        """
+            method called when the user comes in a field, touches it again, or leaves it (None)
+
+                return:
+                    None
+        """
+        if field is None:
+            self.hide_keyboard()
+        elif KeyboardTool.is_keyboard_needed(self._keyboardMode, isFinger) and (self._realKeyboardIsUsed == False or isFinger or self._keyboardMode != KEYBOARD_MODE_AUTO):
+            self._realKeyboardIsUsed = False
+            self.show_keyboard(field)
+
+    def receive_real_key(self):
+        """
+            method called when the user writes with a real keyboard: the one of the screen leaves, except if the user always wants it
+
+                return:
+                    None
+        """
+        self._realKeyboardIsUsed = True
+
+        if self._keyboardMode == KEYBOARD_MODE_AUTO:
+            self.hide_keyboard()
+
+    def show_keyboard(self, field):
+        """
+            method used for show the keyboard of the screen now, written again by an application which has its own one
+
+                return:
+                    bool (False if the window is not created, or if the field is not in it)
+        """
+        success = False
+
+        if self._window is not None and self._window.get_widget() is not None:
+            keyboard = self._window.get_keyboard()
+
+            if keyboard is None or keyboard.keyboardLayout != self._keyboardLayout:
+                keyboard = self.get_element_class("VirtualKeyboard")(elementName="virtualKeyboard", keyboardLayout=self._keyboardLayout, readOnly=False)
+                # later: the key is released before the end of the keyboard
+                keyboard.set_hide_method(lambda: QtTool.call_in_window(self.hide_keyboard))
+
+            if keyboard.get_field() is not field or keyboard.get_widget() is None:
+                success = self._window.show_keyboard(keyboard, field)
+            else:
+                success = True
+
+        return success
+
+    def hide_keyboard(self):
+        """
+            method used for hide the keyboard of the screen: a touch on the field shows it again
+
+                return:
+                    bool (False if there is no keyboard)
+        """
+        return self._window is not None and self._window.hide_keyboard()
 
     """lock methods"""
     def set_lock_delay(self, delay):

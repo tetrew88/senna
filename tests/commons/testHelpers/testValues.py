@@ -356,6 +356,8 @@ TEST_VALUES = {
     "graphicThemeAction": ("testGraphicThemeAction", "otherGraphicThemeAction"),
     "graphicThemeOperation": ("testGraphicThemeOperation", "otherGraphicThemeOperation"),
     "graphicThemeValue": ("testGraphicThemeValue", "otherGraphicThemeValue"),
+    "keyboardOperation": ("testKeyboardOperation", "otherKeyboardOperation"),
+    "keyboardValue": ("testKeyboardValue", "otherKeyboardValue"),
     "pictureOperation": ("testPictureOperation", "otherPictureOperation"),
     "pictureValue": ("testPictureValue", "otherPictureValue"),
     "graphicAction": ("testGraphicAction", "otherGraphicAction"),
