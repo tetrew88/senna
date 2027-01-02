@@ -35,6 +35,7 @@ flowchart TB
 | Interface graphique | fenêtres, boutons, jauges, thèmes, écran tactile | [Interface graphique et tactile](docs/core/graphique.md), [Éléments graphiques](docs/core/elements-graphiques.md) |
 | Accueil | applis, widgets, mods et réglages sur un écran, comme sur un téléphone | [Accueil et widgets](docs/core/accueil.md) |
 | Notifications | des messages courts sur l'accueil, envoyés par une appli ou un scénario | [Notifications](docs/core/notifications.md) |
+| Notes et minuteurs | le pense-bête, les courses, le calendrier et les minuteurs partagés de la maison | [Notes et minuteurs](docs/core/notes-et-minuteurs.md) |
 | Web | tout l'accueil et les applis dans un navigateur, sur un ordinateur ou un téléphone de la maison | [senna dans un navigateur](docs/core/web.md) |
 | Système | processeur, RAM, disques, système d'exploitation | [Système](docs/core/systeme.md) |
 | Programmes | lancer, arrêter, suspendre, retrouver un programme | [Programmes](docs/core/programmes.md) |

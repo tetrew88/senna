@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`GraphicElement`](#graphicelement) · [`GraphicTheme`](#graphictheme) · [`GraphicContainer`](#graphiccontainer) · [`GraphicDisplay`](#graphicdisplay) · [`GraphicInput`](#graphicinput) · [`GraphicPart`](#graphicpart) · [`GraphicThemeManager`](#graphicthememanager) · [`GraphicThemeTool`](#graphicthemetool) · [`KeyboardTool`](#keyboardtool) · [`PictureTool`](#picturetool) · [`QtTool`](#qttool) · [`TouchTool`](#touchtool) · [`ArcPart`](#arcpart) · [`BackgroundPart`](#backgroundpart) · [`Banner`](#banner) · [`Button`](#button) · [`Card`](#card) · [`ChoiceInput`](#choiceinput) · [`CirclePart`](#circlepart) · [`ColorPicker`](#colorpicker) · [`ColorWheelPart`](#colorwheelpart) · [`Curve`](#curve) · [`CurvePart`](#curvepart) · [`Gauge`](#gauge) · [`GraphicWindow`](#graphicwindow) · [`HomeAutomationDeviceValueEditor`](#homeautomationdevicevalueeditor) · [`Label`](#label) · [`LockScreen`](#lockscreen) · [`PinPad`](#pinpad) · [`SideBar`](#sidebar) · [`SideBarHandle`](#sidebarhandle) · [`Slider`](#slider) · [`StatusLight`](#statuslight) · [`TextInput`](#textinput) · [`TextPart`](#textpart) · [`VirtualKeyboard`](#virtualkeyboard) · [`AlertBanner`](#alertbanner) · [`ApplicationWidget`](#applicationwidget) · [`BarGauge`](#bargauge) · [`BorderPart`](#borderpart) · [`ColorLinePart`](#colorlinepart) · [`ElementGrid`](#elementgrid) · [`IconButton`](#iconbutton) · [`IconPart`](#iconpart) · [`LightPart`](#lightpart) · [`MultipleChoiceInput`](#multiplechoiceinput) · [`NumberInput`](#numberinput) · [`PagedWindow`](#pagedwindow) · [`PasswordInput`](#passwordinput) · [`RoundGauge`](#roundgauge) · [`ShadowPart`](#shadowpart) · [`SwitchButton`](#switchbutton) · [`TaskBar`](#taskbar) · [`HomeAutomationDeviceEditor`](#homeautomationdeviceeditor) · [`KeyboardKey`](#keyboardkey) · [`MeasureHistoryCard`](#measurehistorycard) · [`ScenarioActionsEditor`](#scenarioactionseditor) · [`TaskBarButton`](#taskbarbutton) · [`TaskBarWindow`](#taskbarwindow)
+Classes de cette page : [`GraphicElement`](#graphicelement) · [`GraphicTheme`](#graphictheme) · [`GraphicContainer`](#graphiccontainer) · [`GraphicDisplay`](#graphicdisplay) · [`GraphicInput`](#graphicinput) · [`GraphicPart`](#graphicpart) · [`GraphicThemeManager`](#graphicthememanager) · [`GraphicThemeTool`](#graphicthemetool) · [`KeyboardTool`](#keyboardtool) · [`PictureTool`](#picturetool) · [`QtTool`](#qttool) · [`TouchTool`](#touchtool) · [`ArcPart`](#arcpart) · [`BackgroundPart`](#backgroundpart) · [`Banner`](#banner) · [`Button`](#button) · [`CalendarInput`](#calendarinput) · [`Card`](#card) · [`ChoiceInput`](#choiceinput) · [`CirclePart`](#circlepart) · [`ColorPicker`](#colorpicker) · [`ColorWheelPart`](#colorwheelpart) · [`Curve`](#curve) · [`CurvePart`](#curvepart) · [`Gauge`](#gauge) · [`GraphicWindow`](#graphicwindow) · [`HomeAutomationDeviceValueEditor`](#homeautomationdevicevalueeditor) · [`Label`](#label) · [`LockScreen`](#lockscreen) · [`PinPad`](#pinpad) · [`SideBar`](#sidebar) · [`SideBarHandle`](#sidebarhandle) · [`Slider`](#slider) · [`StatusLight`](#statuslight) · [`TextInput`](#textinput) · [`TextPart`](#textpart) · [`VirtualKeyboard`](#virtualkeyboard) · [`AlertBanner`](#alertbanner) · [`ApplicationWidget`](#applicationwidget) · [`BarGauge`](#bargauge) · [`BorderPart`](#borderpart) · [`ColorLinePart`](#colorlinepart) · [`ElementGrid`](#elementgrid) · [`IconButton`](#iconbutton) · [`IconPart`](#iconpart) · [`LightPart`](#lightpart) · [`MultipleChoiceInput`](#multiplechoiceinput) · [`NumberInput`](#numberinput) · [`PagedWindow`](#pagedwindow) · [`PasswordInput`](#passwordinput) · [`RoundGauge`](#roundgauge) · [`ShadowPart`](#shadowpart) · [`SwitchButton`](#switchbutton) · [`TaskBar`](#taskbar) · [`HomeAutomationDeviceEditor`](#homeautomationdeviceeditor) · [`KeyboardKey`](#keyboardkey) · [`MeasureHistoryCard`](#measurehistorycard) · [`ScenarioActionsEditor`](#scenarioactionseditor) · [`TaskBarButton`](#taskbarbutton) · [`TaskBarWindow`](#taskbarwindow)
 
 ## GraphicElement
 
@@ -3138,6 +3138,112 @@ get a color which can be read on the button
 Renvoie : str
 
 **Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `on_press`, `on_release`, `on_tap`, `update`, `to_dict`, `from_dict`
+
+## CalendarInput
+
+Fichier : [`classes/graphics/elements/inputs/calendarInput.py`](../../../classes/graphics/elements/inputs/calendarInput.py) · Hérite de : `GraphicInput`
+
+```text
+calendar of one month: the user chooses a day with the finger, the arrows change the month:
+
+    the changeMethod receives the chosen day, written like 2019-03-08
+    a marked day has a point under its number: the program says which days have something, the calendar keeps nothing
+    today has the main color of the theme
+
+    example of use:
+        calendar = CalendarInput(elementName="calendar", calendarMarkedDates=["2027-01-05"], readOnly=False)
+        calendar.set_change_method(self.show_day)
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `calendarMonth: str = ''`
+- `calendarChosenDate: str = ''`
+- `calendarMarkedDates: list = None`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `calendarMonth` | oui | month shown, written like 2019-03, "" for the one of today (str) |
+| `calendarChosenDate` | oui | day chosen by the user, written like 2019-03-08, "" if nothing is chosen (str) |
+| `calendarMarkedDates` | oui | days which have a point (list(str)) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_shown_month`
+
+```python
+get_shown_month()
+```
+
+```text
+get the month shown: the chosen one, or the one of today
+```
+
+Renvoie : tuple (year, month)
+
+#### `get_today`
+
+```python
+get_today()
+```
+
+```text
+get the day of today, in the local time of the computer
+```
+
+Renvoie : str (written like 2019-03-08)
+
+#### `get_shown_dates`
+
+```python
+get_shown_dates()
+```
+
+```text
+get the days in the order of the drawing: seven by line, the monday first
+```
+
+Renvoie : list(str) ("" for a place without day)
+
+#### `show_next_month`
+
+```python
+show_next_month(count: int = 1)
+```
+
+```text
+show another month (count: 1 for the next one, -1 for the previous one)
+```
+
+Renvoie : bool (False if the class is locked or if python does not know this month)
+
+#### `place_day`
+
+```python
+place_day(index: int, date: str, left, top, width, height)
+```
+
+```text
+place one day: its circle if it is today or if it is chosen, its number, and its point if it is marked
+```
+
+Renvoie : None
+
+#### `get_date_at`
+
+```python
+get_date_at(point: tuple)
+```
+
+```text
+get the day which is under the finger
+```
+
+Renvoie : str ("" if there is no day)
+
+**Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `get_change_value`, `receive_change`, `on_tap`, `update`, `to_dict`, `from_dict`
 
 ## Card
 

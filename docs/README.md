@@ -59,6 +59,7 @@ Les pages se lisent dans cet ordre, mais chacune peut se lire seule.
 25. [Personnes](core/personnes.md) : `Person`, `PersonManager`, âge, famille, préférences, accès des programmes
 26. [Les bus](core/bus.md) : `BusManager`, `EventBus`, `NetworkEventBus`, `BusSubscriber`
 27. [Les interfaces d'un système](core/interfaces.md) : `Interface`, `GraphicInterface`, `ShortcutManager`
+28. [Notes et minuteurs](core/notes-et-minuteurs.md) : `Note`, `NoteManager`, `Timer`, `TimerManager`, `SharedElementManager`
 
 ## Aller plus loin
 

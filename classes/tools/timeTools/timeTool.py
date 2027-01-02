@@ -163,6 +163,7 @@ class TimeTool(Tool):
                     calendar methods:
                         is_leap_year: method used for know if a year has 366 days (return: bool (False if the year is not usable))
                         get_days_in_month: method used for get the number of days of a month (python knows the years 1 to 9999) (return: int (0 if the year or the month is not usable))
+                        get_month_weeks: method used for get the days of a month, one list by week, for draw a calendar (the weeks begin the monday) (return: list (lists of seven int, 0 for a day of another month, [] if the year or the month is not usable))
                         get_week_number: method used for get the iso number of the week (the weeks begin the monday, the first days of january can be in the week 52 or 53) (return: int (0 if the value is not usable))
                         get_start_of_day: method used for get the first moment of the day of a datetime, in the local time of the computer (return: datetime (None if the value is not usable))
                         get_end_of_day: method used for get the last moment of the day of a datetime, in the local time of the computer (return: datetime (None if the value is not usable))
@@ -927,6 +928,21 @@ class TimeTool(Tool):
                 dayCount = calendar.monthrange(year, month)[1]
 
         return dayCount
+
+    @staticmethod
+    def get_month_weeks(year: int, month: int):
+        """
+            method used for get the days of a month, one list by week, for draw a calendar (the weeks begin the monday)
+
+                return:
+                    list (lists of seven int, 0 for a day of another month, [] if the year or the month is not usable)
+        """
+        weeks = []
+
+        if TimeTool.get_days_in_month(year, month) > 0:
+            weeks = calendar.Calendar(firstweekday=0).monthdayscalendar(year, month)
+
+        return weeks
 
     @staticmethod
     def get_week_number(value: datetime):

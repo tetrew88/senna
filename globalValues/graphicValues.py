@@ -156,3 +156,7 @@ GRAPHIC_CHOICE_HEIGHT = 40
 GRAPHIC_CHOICE_WIDTH = 130
 GRAPHIC_CHOICE_SPACE = 8
 GRAPHIC_CHOICE_MAX_COUNT = 500
+
+# calendar: number of days of a week, and of weeks always drawn (some months are on six weeks)
+GRAPHIC_CALENDAR_DAYS = 7
+GRAPHIC_CALENDAR_WEEKS = 6

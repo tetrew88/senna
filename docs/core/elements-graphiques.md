@@ -18,7 +18,7 @@ flowchart TD
     part --> parts["TextPart, BackgroundPart<br/>CirclePart, ArcPart"]
     parts --> parts2["IconPart, ShadowPart<br/>LightPart, BorderPart<br/>ColorWheelPart, ColorLinePart"]
     input --> inputs["Button, Slider, TextInput"]
-    inputs --> inputs2["IconButton, SwitchButton, KeyboardKey<br/>PasswordInput, NumberInput<br/>ColorPicker, ChoiceInput, Curve"]
+    inputs --> inputs2["IconButton, SwitchButton, KeyboardKey<br/>PasswordInput, NumberInput<br/>ColorPicker, ChoiceInput, Curve, CalendarInput"]
     display --> displays["Label, StatusLight<br/>Banner, Gauge"]
     displays --> displays2["AlertBanner<br/>RoundGauge, BarGauge"]
     container --> containers["Card, GraphicWindow, SideBar, LockScreen, VirtualKeyboard, PinPad"]
@@ -34,6 +34,7 @@ flowchart TD
 | `ChoiceInput` | une liste de [choix](#proposer-des-choix), le choix actuel est en couleur | la valeur du choix |
 | `ColorPicker` | une [palette](#choisir-une-couleur) pour choisir une couleur | la couleur : `"#ff8800"` |
 | `Curve` | la [courbe](historique.md#montrer-la-courbe) d'une mesure, le doigt montre la valeur d'un moment | le moment choisi, en secondes depuis 1970 |
+| `CalendarInput` | un mois, avec un point sous les jours choisis par le programme | le jour choisi, comme `2027-01-05` |
 | `TextInput`, `PasswordInput` | un champ de texte, ou de mot de passe | le texte |
 | `NumberInput` | un champ pour un nombre, entouré de rouge si le nombre est refusé | le nombre, ou `None` si le champ est vide |
 | `Label` | un texte sur une ligne | |

@@ -96,6 +96,7 @@ class Test_timeTool_u(CommonClassTests_u, unittest.TestCase):
                         calendar methods:
                             is_leap_year
                             get_days_in_month
+                            get_month_weeks
                             get_week_number
                             get_start_of_day
                             get_end_of_day
@@ -480,6 +481,15 @@ class Test_timeTool_u(CommonClassTests_u, unittest.TestCase):
         assert TimeTool.is_same_day(datetime(2026, 12, 26), "bad_value") == False
 
     """calendar methods"""
+    def test_get_month_weeks(self):
+        weeks = TimeTool.get_month_weeks(2027, 1)
+        assert (len(weeks), weeks[0], weeks[-1]) == (5, [0, 0, 0, 0, 1, 2, 3], [25, 26, 27, 28, 29, 30, 31])
+        # february 2027 begins a monday: four complete weeks
+        assert len(TimeTool.get_month_weeks(2027, 2)) == 4
+
+        for year, month in ((2027, 0), (2027, 13), (0, 1), ("2027", 1), (2027, None)):
+            assert TimeTool.get_month_weeks(year, month) == []
+
     def test_is_leap_year_and_get_days_in_month(self):
         assert TimeTool.is_leap_year(2028) == True
         assert TimeTool.is_leap_year(2000) == True

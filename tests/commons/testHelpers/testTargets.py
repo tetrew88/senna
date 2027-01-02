@@ -65,6 +65,10 @@ from classes.measureHistories.measureHistoryManager import MeasureHistoryManager
 from classes.interfaces.interface import Interface
 from classes.notifications.notification import Notification
 from classes.notifications.notificationManager import NotificationManager
+from classes.notes.note import Note
+from classes.notes.noteManager import NoteManager
+from classes.timers.timer import Timer
+from classes.timers.timerManager import TimerManager
 from classes.graphics.graphicTheme import GraphicTheme
 from classes.graphics.graphicThemeManager import GraphicThemeManager
 from classes.interfaces.graphicInterfaces.shortcut import Shortcut
@@ -736,6 +740,79 @@ class ShortcutTarget(MainClassTarget):
 
     def get_secret_sources(self, directory: str):
         yield Shortcut(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, shortcutTarget="compte-secret")
+
+
+class NoteTarget(MainClassTarget):
+    """
+        target: a note shared by the inhabitants
+    """
+    targetClass = Note
+    setTargetMethods = ["set_target_from_instance", "set_target_from_note"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetNoteCategory": "noteCategory",
+        "targetNoteState": "noteState"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetNoteCategory": "",
+        "targetNoteState": ""
+    }
+    corruptedAttributes = ["_id", "_noteText", "_noteState"]
+
+    def build_source(self):
+        return Note(**SOURCE_VALUES, noteText="bread", noteCategory="shopping", noteState="done")
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), Shortcut(id=666), Tool(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        manager = NoteManager.create_computer_manager(directory)
+        assert manager.write_note("bread", "shopping", "tetrew") == True
+        noteUuid = manager.get_notes()[0].uuid
+        yield "note to do", manager.get_note(noteUuid), {"targetNoteCategory": "shopping", "targetNoteState": "toDo"}
+
+        assert manager.set_note_done(noteUuid) == True
+        yield "note done", manager.get_note(noteUuid), {"targetNoteCategory": "shopping", "targetNoteState": "done"}
+
+    def get_secret_sources(self, directory: str):
+        yield Note(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, noteText="compte-secret", noteAuthor="auteur-secret")
+
+
+class TimerTarget(MainClassTarget):
+    """
+        target: a countdown
+    """
+    targetClass = Timer
+    setTargetMethods = ["set_target_from_instance", "set_target_from_timer"]
+    targetAttributes = {
+        **MainClassTarget.targetAttributes,
+        "targetTimerName": "timerName",
+        "targetTimerState": "timerState"
+    }
+    defaultValues = {
+        **MainClassTarget.defaultValues,
+        "targetTimerName": "",
+        "targetTimerState": ""
+    }
+    corruptedAttributes = ["_id", "_timerName", "_timerState"]
+
+    def build_source(self):
+        return Timer(**SOURCE_VALUES, timerName="pasta", timerDuration=600, timerState="finished")
+
+    def get_refused_sources(self):
+        return [MainClass(id=666), Shortcut(id=666), Tool(id=666), *MainClassTarget.get_refused_sources(self)]
+
+    def get_real_sources(self, directory: str):
+        manager = TimerManager.create_computer_manager(directory)
+        timer = manager.launch_timer("pasta", 600)
+        yield "running timer", timer, {"targetTimerName": "pasta", "targetTimerState": "running"}
+
+        assert manager.pause_timer(timer.uuid) == True
+        yield "paused timer", manager.get_timer(timer.uuid), {"targetTimerName": "pasta", "targetTimerState": "paused"}
+
+    def get_secret_sources(self, directory: str):
+        yield Timer(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"})
 
 
 class GraphicThemeTarget(MainClassTarget):

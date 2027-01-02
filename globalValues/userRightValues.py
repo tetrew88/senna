@@ -40,6 +40,8 @@ USER_RIGHT_USE_APPLICATIONS = "useApplications"
 USER_RIGHT_CUSTOMIZE_HOME = "customizeHome"
 USER_RIGHT_SEE_NOTIFICATIONS = "seeNotifications"
 USER_RIGHT_ERASE_NOTIFICATIONS = "eraseNotifications"
+USER_RIGHT_WRITE_NOTES = "writeNotes"
+USER_RIGHT_USE_TIMERS = "useTimers"
 USER_RIGHT_CHANGE_SETTINGS = "changeSettings"
 
 # reserved to the administrators: who can add a program or change the accounts could give itself all the other rights
@@ -84,6 +86,8 @@ USER_RIGHTS = {
     USER_RIGHT_CUSTOMIZE_HOME: {"text": "Choisir les widgets et l'affichage", "categories": [USER_CATEGORY_SUPER_USER]},
     USER_RIGHT_SEE_NOTIFICATIONS: {"text": "Voir les notifications", "categories": [USER_CATEGORY_SUPER_USER]},
     USER_RIGHT_ERASE_NOTIFICATIONS: {"text": "Effacer toutes les notifications", "categories": []},
+    USER_RIGHT_WRITE_NOTES: {"text": "Écrire les notes et les courses", "categories": [USER_CATEGORY_SUPER_USER]},
+    USER_RIGHT_USE_TIMERS: {"text": "Utiliser les minuteurs", "categories": [USER_CATEGORY_SUPER_USER]},
     USER_RIGHT_CHANGE_SETTINGS: {"text": "Changer les réglages", "categories": []},
     USER_RIGHT_MANAGE_APPLICATIONS: {"text": "Ajouter et autoriser les applis", "categories": []},
     USER_RIGHT_MANAGE_MODS: {"text": "Ajouter et autoriser les mods", "categories": []},

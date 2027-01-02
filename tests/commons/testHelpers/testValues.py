@@ -110,6 +110,12 @@ TEST_VALUES = {
     "targetNotificationCount": (5, 6),
     "targetNotificationLevel": ("warning", "error"),
     "targetNotificationSender": ("testTargetNotificationSender", "otherTargetNotificationSender"),
+    # target values: note
+    "targetNoteCategory": ("testTargetNoteCategory", "otherTargetNoteCategory"),
+    "targetNoteState": ("toDo", "done"),
+    # target values: timer
+    "targetTimerName": ("testTargetTimerName", "otherTargetTimerName"),
+    "targetTimerState": ("running", "paused"),
     # target values: graphic theme
     "targetGraphicThemeName": ("testTargetThemeName", "otherTargetThemeName"),
     "targetGraphicThemeAccent": ("#2fd6f7", "#ff8a3d"),
@@ -372,6 +378,8 @@ TEST_VALUES = {
     "applicationAction": ("testApplicationAction", "otherApplicationAction"),
     "interfaceAction": ("testInterfaceAction", "otherInterfaceAction"),
     "applicationName": ("testApplicationName", "otherApplicationName"),
+    "noteAction": ("testNoteAction", "otherNoteAction"),
+    "timerAction": ("testTimerAction", "otherTimerAction"),
     "graphicThemeAction": ("testGraphicThemeAction", "otherGraphicThemeAction"),
     "graphicThemeOperation": ("testGraphicThemeOperation", "otherGraphicThemeOperation"),
     "graphicThemeValue": ("testGraphicThemeValue", "otherGraphicThemeValue"),

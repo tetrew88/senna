@@ -27,6 +27,8 @@ Une seule classe vérifie les droits, `UserRightManager`, pour l'écran, le navi
 | Choisir les widgets et l'affichage | `customizeHome` |  | oui | oui |
 | Voir les notifications | `seeNotifications` |  | oui | oui |
 | Effacer toutes les notifications | `eraseNotifications` |  |  | oui |
+| Écrire les notes et les courses | `writeNotes` |  | oui | oui |
+| Utiliser les minuteurs | `useTimers` |  | oui | oui |
 | Changer les réglages | `changeSettings` |  |  | oui |
 | Ajouter et autoriser les applis | `manageApplications` | réservé | réservé | oui |
 | Ajouter et autoriser les mods | `manageMods` | réservé | réservé | oui |

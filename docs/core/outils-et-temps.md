@@ -134,5 +134,5 @@ print(TimeTool.convert_to_timezone(now, "Asia/Tokyo"))
 | Écrire pour un humain | `datetime_to_text`, `duration_to_text`, `get_relative_text`, `get_day_name`, `get_month_name` |
 | Calculer | `add_duration`, `add_months`, `get_seconds_between`, `split_duration`, `get_start_of_day`, `get_end_of_day` |
 | Comparer | `is_past`, `is_future`, `is_between`, `is_same_day` |
-| Le calendrier | `is_leap_year`, `get_days_in_month`, `get_week_number` |
+| Le calendrier | `is_leap_year`, `get_days_in_month`, `get_month_weeks`, `get_week_number` |
 | Mesurer et attendre | `start_chronometer`, `read_chronometer`, `wait` |

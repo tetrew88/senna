@@ -1416,6 +1416,18 @@ get the number of days of a month (python knows the years 1 to 9999)
 
 Renvoie : int (0 if the year or the month is not usable)
 
+#### `get_month_weeks` *(statique)*
+
+```python
+get_month_weeks(year: int, month: int)
+```
+
+```text
+get the days of a month, one list by week, for draw a calendar (the weeks begin the monday)
+```
+
+Renvoie : list (lists of seven int, 0 for a day of another month, \[\] if the year or the month is not usable)
+
 #### `get_week_number` *(statique)*
 
 ```python

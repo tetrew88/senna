@@ -644,6 +644,10 @@ GRAPHIC_CHOICE_HEIGHT = 40
 GRAPHIC_CHOICE_WIDTH = 130
 GRAPHIC_CHOICE_SPACE = 8
 GRAPHIC_CHOICE_MAX_COUNT = 500
+
+# calendar: number of days of a week, and of weeks always drawn (some months are on six weeks)
+GRAPHIC_CALENDAR_DAYS = 7
+GRAPHIC_CALENDAR_WEEKS = 6
 ```
 
 ## home page values
@@ -1389,6 +1393,77 @@ NOTIFICATIONS_LOG_FILE_NAME = "notifications.log"
 # reasons of the failure of the action which sends a notification, see ScenarioAction
 SCENARIO_FAILURE_NO_NOTIFICATION_MANAGER = "noNotificationManager"
 SCENARIO_FAILURE_NOTIFICATION_NOT_SENT = "notificationNotSent"
+```
+
+## shared elements values
+
+Fichier : [`sharedElementValues.py`](../../globalValues/sharedElementValues.py)
+
+```python
+# reasons of the refusal of an element, written in the subEvent of the errors: see SharedElementManager
+SHARED_ELEMENT_NOT_CONFORM = "element not conform"
+SHARED_ELEMENT_NOT_CHANGED = "element not changed"
+SHARED_ELEMENT_NOT_SAVED = "element not saved"
+SHARED_ELEMENT_TOO_MANY = "too many elements"
+SHARED_ELEMENT_STORAGE_NOT_READY = "storage not ready"
+```
+
+## note values
+
+Fichier : [`noteValues.py`](../../globalValues/noteValues.py)
+
+```python
+# maximum number of characters of a note, and of the name of its category or of its author
+MAX_NOTE_TEXT_LENGTH = 300
+MAX_NOTE_NAME_LENGTH = 50
+
+# categories used by senna (a system or a mod can use its own names)
+NOTE_CATEGORY_MEMO = "memo"
+NOTE_CATEGORY_SHOPPING = "shopping"
+NOTE_CATEGORY_CALENDAR = "calendar"
+
+# states of a note
+NOTE_STATE_TO_DO = "toDo"
+NOTE_STATE_DONE = "done"
+NOTE_STATES = [NOTE_STATE_TO_DO, NOTE_STATE_DONE]
+
+# maximum number of notes kept, all categories together: a new one is refused, nothing is erased alone
+MAX_NOTES = 500
+
+# folder of the notes in the folder .senna of the user: all the programs of this user share it
+NOTES_FOLDER_NAME = "notes"
+NOTES_FILE_NAME = "notes.sen"
+NOTES_LOG_FILE_NAME = "notes.log"
+```
+
+## timer values
+
+Fichier : [`timerValues.py`](../../globalValues/timerValues.py)
+
+```python
+# maximum number of characters of the name of a timer
+MAX_TIMER_NAME_LENGTH = 50
+
+# longest duration of a timer, in seconds (24 hours)
+MAX_TIMER_DURATION = 86400
+
+# states of a timer
+TIMER_STATE_READY = "ready"
+TIMER_STATE_RUNNING = "running"
+TIMER_STATE_PAUSED = "paused"
+TIMER_STATE_FINISHED = "finished"
+TIMER_STATES = [TIMER_STATE_READY, TIMER_STATE_RUNNING, TIMER_STATE_PAUSED, TIMER_STATE_FINISHED]
+
+# maximum number of timers kept: a new one is refused
+MAX_TIMERS = 30
+
+# title of the notification sent when a timer is finished, its text is the name of the timer
+TIMER_FINISHED_TITLE = "Minuteur terminé"
+
+# folder of the timers in the folder .senna of the user: all the programs of this user share it
+TIMERS_FOLDER_NAME = "timers"
+TIMERS_FILE_NAME = "timers.sen"
+TIMERS_LOG_FILE_NAME = "timers.log"
 ```
 
 ## person values
@@ -2230,7 +2305,7 @@ CORE_BUSES_CLASSES = {
     APPLICATION_BUS: ["ApplicationEvent", "InterfaceEvent", "ModEvent", "GraphicThemeEvent"],
     SYSTEM_BUS: ["SystemEvent", "SystemComponentEvent", "SystemMonitorEvent", "ProcessEvent"],
     NETWORK_BUS: ["NetworkServerEvent", "NetworkClientEvent", "ServerClientEvent", "MessageEvent", "HostEvent", "HostPairingEvent"],
-    NOTIFICATION_BUS: ["NotificationEvent"]
+    NOTIFICATION_BUS: ["NotificationEvent", "NoteEvent", "TimerEvent"]
 }
 
 # name of the subscriber which sends the shared events to the other computers, see NetworkEventBus
@@ -2952,6 +3027,8 @@ USER_RIGHT_USE_APPLICATIONS = "useApplications"
 USER_RIGHT_CUSTOMIZE_HOME = "customizeHome"
 USER_RIGHT_SEE_NOTIFICATIONS = "seeNotifications"
 USER_RIGHT_ERASE_NOTIFICATIONS = "eraseNotifications"
+USER_RIGHT_WRITE_NOTES = "writeNotes"
+USER_RIGHT_USE_TIMERS = "useTimers"
 USER_RIGHT_CHANGE_SETTINGS = "changeSettings"
 
 # reserved to the administrators: who can add a program or change the accounts could give itself all the other rights
@@ -2996,6 +3073,8 @@ USER_RIGHTS = {
     USER_RIGHT_CUSTOMIZE_HOME: {"text": "Choisir les widgets et l'affichage", "categories": [USER_CATEGORY_SUPER_USER]},
     USER_RIGHT_SEE_NOTIFICATIONS: {"text": "Voir les notifications", "categories": [USER_CATEGORY_SUPER_USER]},
     USER_RIGHT_ERASE_NOTIFICATIONS: {"text": "Effacer toutes les notifications", "categories": []},
+    USER_RIGHT_WRITE_NOTES: {"text": "Écrire les notes et les courses", "categories": [USER_CATEGORY_SUPER_USER]},
+    USER_RIGHT_USE_TIMERS: {"text": "Utiliser les minuteurs", "categories": [USER_CATEGORY_SUPER_USER]},
     USER_RIGHT_CHANGE_SETTINGS: {"text": "Changer les réglages", "categories": []},
     USER_RIGHT_MANAGE_APPLICATIONS: {"text": "Ajouter et autoriser les applis", "categories": []},
     USER_RIGHT_MANAGE_MODS: {"text": "Ajouter et autoriser les mods", "categories": []},
