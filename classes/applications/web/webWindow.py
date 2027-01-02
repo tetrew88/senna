@@ -1,12 +1,15 @@
 """extra import"""
 import json
 import os
+import runpy
 import struct
+import sys
 import threading
 
 """core imports"""
 from globalValues import APPLICATION_FAILURE_CODE
 from globalValues import APPLICATION_REFUSED_CODE
+from globalValues import APPLICATION_SUCCESS_CODE
 from globalValues import BYTES_ENCODING
 from globalValues import MAX_WEB_WAITING_PICTURES
 from globalValues import WEB_PICTURE_INTERVAL
@@ -115,10 +118,13 @@ class WebWindow(MainClass):
                     __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: WebWindow)
                     launch: method used by webWindowLauncher.py for show an application to one visitor, until it leaves (return: int (exit code of the program: APPLICATION_SUCCESS_CODE, APPLICATION_FAILURE_CODE or APPLICATION_REFUSED_CODE))
                     launch_home: method used by webWindowLauncher.py for show the home page of senna to one visitor, until it leaves (return: int (exit code of the program: APPLICATION_SUCCESS_CODE or APPLICATION_FAILURE_CODE))
+                    launch_interface: method used by webWindowLauncher.py for show the graphic interface of a system to one visitor, until it leaves (return: int (exit code of the program: APPLICATION_FAILURE_CODE if the launcher opened no window))
                     take_program_files: method used by launch for keep the input and the output of the program for the server: the code of the user, and the programs that it starts, can not use them anymore (return: tuple (input file, output file))
 
                 link methods:
                     set_link: method used for choose the application shown, and the two files which speak to the server (return: bool (False if the class is locked))
+                    show_application: method used for show an application to the visitor, until one of them leaves (return: int (exit code of the program))
+                    is_used: method used for know if an application was shown to the visitor (return: bool)
                     receive_user: method used before the creation of the window: a visitor who has an account gives its session to the application (return: bool (False if the visitor has no account: its first message is kept for the window))
                     open: method called by the application when its window is ready: it is shown in the browser, not on a screen (return: bool (False if the visitor already left, or if the window can not be created))
                     receive_message: method used for wait the next message of the visitor (return: dict ({} if the visitor left))
@@ -137,6 +143,7 @@ class WebWindow(MainClass):
     # window shown to the visitor and its application, never saved
     _application = None
     _window = None
+    _textRevision = 0
     _listener = None
 
     # files which speak to the server
@@ -200,12 +207,9 @@ class WebWindow(MainClass):
             if applicationClass is not None:
                 try:
                     application = applicationClass.__init_from_directory__(applicationDirectory, readOnly=False)
-                    ProcessTool.set_senna_program_name(application.applicationName)
                     webWindow = WebWindow(readOnly=False)
                     webWindow.set_link(application, inputFile, outputFile)
-                    # before the content of the window: the application can use it
-                    webWindow.receive_user()
-                    exitCode = application.run_for_visitor(webWindow)
+                    exitCode = webWindow.show_application(application)
                 except Exception as error:
                     # the __init__ written by the user has an error
                     ApplicationTool.write_application_log(applicationDirectory, f"the window of the visitor can not be created: {error!r}", "ERROR")
@@ -224,12 +228,42 @@ class WebWindow(MainClass):
         # before the mods of the user: their print must not go to the server
         inputFile, outputFile = WebWindow.take_program_files()
         home = GraphicInterfaceApplication.create_home(homeDirectory)
-        ProcessTool.set_senna_program_name(home.applicationName)
         webWindow = WebWindow(readOnly=False)
         webWindow.set_link(home, inputFile, outputFile)
-        webWindow.receive_user()
 
-        return home.run_for_visitor(webWindow)
+        return webWindow.show_application(home)
+
+    @staticmethod
+    def launch_interface(homeDirectory: str, launcherPath: str):
+        """
+            method used by webWindowLauncher.py for show the graphic interface of a system to one visitor, until it leaves
+            (the launcher is executed as on the screen, with the same folder: the window is the same, and it is shown in the browser. See run of the GraphicApplication)
+
+                return:
+                    int (exit code of the program: APPLICATION_FAILURE_CODE if the launcher opened no window)
+        """
+        exitCode = APPLICATION_FAILURE_CODE
+        # before the code of the system: its print must not go to the server
+        inputFile, outputFile = WebWindow.take_program_files()
+        webWindow = WebWindow(readOnly=False)
+        webWindow.set_link(None, inputFile, outputFile)
+        GraphicApplication.visitorWindow = webWindow
+        # as python does when it starts a file
+        sys.argv = [launcherPath, homeDirectory]
+        sys.path.insert(0, os.path.dirname(launcherPath))
+
+        try:
+            runpy.run_path(launcherPath, run_name="__main__")
+        except SystemExit as request:
+            # a launcher ends with sys.exit
+            if webWindow.is_used() and request.code in (None, APPLICATION_SUCCESS_CODE):
+                exitCode = APPLICATION_SUCCESS_CODE
+        except Exception as error:
+            ApplicationTool.write_application_log(homeDirectory, f"the interface can not be shown in the browser: {error!r}", "ERROR")
+        finally:
+            GraphicApplication.visitorWindow = None
+
+        return exitCode
 
     @staticmethod
     def take_program_files():
@@ -266,6 +300,29 @@ class WebWindow(MainClass):
             success = True
 
         return success
+
+    def show_application(self, application):
+        """
+            method used for show an application to the visitor, until one of them leaves
+
+                return:
+                    int (exit code of the program)
+        """
+        self._application = application
+        ProcessTool.set_senna_program_name(application.applicationName)
+        # before the content of the window: the application can use it
+        self.receive_user()
+
+        return application.run_for_visitor(self)
+
+    def is_used(self):
+        """
+            method used for know if an application was shown to the visitor
+
+                return:
+                    bool
+        """
+        return self._application is not None
 
     def receive_user(self):
         """
@@ -360,8 +417,15 @@ class WebWindow(MainClass):
             success = self._window.set_visitor_size(message["width"], message["height"])
         elif kind == "touch":
             success = QtTool.give_touch(self._window.get_widget(), message["gesture"], message["point"])
+        elif kind == "wheel":
+            success = QtTool.give_wheel(self._window.get_widget(), message["movement"], message["point"])
+        elif kind == "arrow":
+            success = QtTool.give_arrow(self._window.get_widget(), message["arrow"])
+        elif kind == "return" and message["field"] < len(self._fields):
+            success = QtTool.press_return_in_field(self._fields[message["field"]])
         elif kind == "text" and message["field"] < len(self._fields):
             success = QtTool.write_text_field(self._fields[message["field"]], message["text"])
+            self._textRevision = message.get("revision", 0)
         elif kind == "hide":
             self._isHidden = True
             success = True
@@ -452,7 +516,14 @@ class WebWindow(MainClass):
         success = True
         widget = self._window.get_widget()
         self._fields = QtTool.get_text_fields(widget)
-        layout = self._window.get_visitor_layout() | {"fields": [QtTool.describe_text_field(widget, field) for field in self._fields], "keptAreas": QtTool.get_kept_areas(widget)}
+        layout = self._window.get_visitor_layout()
+
+        # a field scrolled out of the window would be above the other elements in the browser
+        if layout["isScrolled"] == False:
+            self._fields = [field for field in self._fields if QtTool.is_field_reachable(widget, field)]
+
+        # textRevision: last text received, the browser knows if the fields already contain what the visitor wrote
+        layout |= {"textRevision": self._textRevision, "fields": [QtTool.describe_text_field(widget, field) for field in self._fields], "keptAreas": QtTool.get_kept_areas(widget)}
 
         if layout != self._sentLayout:
             self._sentLayout = layout

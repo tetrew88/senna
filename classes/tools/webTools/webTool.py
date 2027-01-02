@@ -5,6 +5,7 @@ import ipaddress
 import json
 import logging
 import os
+import re
 import secrets
 import socket
 import struct
@@ -23,9 +24,11 @@ except ImportError:
     WEB_IS_INSTALLED = False
 
 """core imports"""
+from globalValues import ARROWS
 from globalValues import BYTES_ENCODING
 from globalValues import LAUNCHERS_FOLDER_NAME
 from globalValues import MAX_WEB_MESSAGE_SIZE
+from globalValues import MAX_WEB_REVISION
 from globalValues import MAX_WEB_WINDOW_MESSAGE_SIZE
 from globalValues import SENNA_PROCESS_MARK
 from globalValues import TOUCH_CANCEL
@@ -37,9 +40,11 @@ from globalValues import WEB_CERTIFICATE_MINIMUM_DURATION
 from globalValues import WEB_ENVIRONMENT_VARIABLE
 from globalValues import WEB_FILE_PERMISSIONS
 from globalValues import WEB_HOME_MARK
+from globalValues import WEB_INTERFACE_MARK
 from globalValues import WEB_LOCAL_ADDRESS
 from globalValues import WEB_MAXIMUM_HEIGHT
 from globalValues import WEB_MAXIMUM_PIXEL_RATIO
+from globalValues import WEB_MAXIMUM_WHEEL_MOVEMENT
 from globalValues import WEB_MAXIMUM_WIDTH
 from globalValues import WEB_MINIMUM_SIZE
 from globalValues import WEB_PASSWORD_BLOCK_SIZE
@@ -189,6 +194,7 @@ class WebTool(Tool):
 
                     message methods:
                         read_message: method used for read a message of a browser: a dict in json (return: dict ({} if the message is not conform))
+                        check_color_conformity: method used for check if a value is a color like #1b2a4d: nothing else can be written in the style of the page (return: bool)
                         read_number: method used for read a number given by a browser, always kept between two limits (return: float (minimum if the value is not a number))
                         read_visitor_size: method used for read the size of the screen of a visitor: a false value can not fill the memory of the computer (return: dict (width and height: int, pixelRatio: float))
                         read_window_message: method used for read a message that a browser sends to its window: only the awaited messages and values are kept (return: dict ({} if the message is not conform))
@@ -366,18 +372,22 @@ class WebTool(Tool):
         return command
 
     @staticmethod
-    def get_home_command(homeDirectory: str):
+    def get_home_command(homeDirectory: str, interfacePath: str = ""):
         """
             method used for get the command which shows the home page of senna to a visitor, in its own program
+            (interfacePath: file which opens the graphic interface of a system, its window takes the place of the home page of senna)
 
                 return:
-                    list of str ([] if the folder of the home page does not exist)
+                    list of str ([] if the folder of the home page or the launcher does not exist)
         """
         command = []
 
-        if FolderTool.folder_exists(homeDirectory):
+        if FolderTool.folder_exists(homeDirectory) and (interfacePath == "" or FileTool.file_exists(interfacePath)):
             launcherPath = str(Path(__file__).resolve().parents[3] / LAUNCHERS_FOLDER_NAME / WEB_WINDOW_LAUNCHER_FILE_NAME)
             command = [ProcessTool.get_python_path(), launcherPath, os.path.abspath(homeDirectory), WEB_HOME_MARK]
+
+            if interfacePath != "":
+                command[-1:] = [WEB_INTERFACE_MARK, os.path.abspath(interfacePath)]
 
         return command
 
@@ -557,6 +567,16 @@ class WebTool(Tool):
         return message
 
     @staticmethod
+    def check_color_conformity(color: str):
+        """
+            method used for check if a value is a color like #1b2a4d: nothing else can be written in the style of the page
+
+                return:
+                    bool
+        """
+        return WebTool.check_attribute_type_conformity(color, str) and re.fullmatch("#[0-9a-fA-F]{6}", color) is not None
+
+    @staticmethod
     def read_number(value, minimum, maximum):
         """
             method used for read a number given by a browser, always kept between two limits
@@ -594,7 +614,10 @@ class WebTool(Tool):
                 - seen: the browser showed a picture
                 - size: the size of the screen changed
                 - touch: a finger touches the window
+                - wheel: the mouse scrolls the window
                 - text: the user writes in a field
+                - arrow: the user presses an arrow of the keyboard, out of a field
+                - return: the user presses the key Enter in a field
                 - back: the user closes the application and comes back to the home page
 
                 return:
@@ -612,11 +635,26 @@ class WebTool(Tool):
 
             if message.get("gesture") in (TOUCH_PRESS, TOUCH_DRAG, TOUCH_RELEASE, TOUCH_CANCEL) and TouchTool.check_point_conformity(point):
                 result = {"kind": kind, "gesture": message["gesture"], "point": point}
+        elif kind == "wheel":
+            point = [message.get("x"), message.get("y")]
+            movement = WebTool.read_number(message.get("movement"), -WEB_MAXIMUM_WHEEL_MOVEMENT, WEB_MAXIMUM_WHEEL_MOVEMENT)
+
+            if TouchTool.check_point_conformity(point) and WebTool.check_attribute_type_conformity(message.get("movement"), (int, float)):
+                result = {"kind": kind, "movement": movement, "point": point}
+        elif kind == "arrow":
+            if message.get("arrow") in ARROWS:
+                result = {"kind": kind, "arrow": message["arrow"]}
+        elif kind == "return":
+            number = message.get("field")
+
+            if WebTool.check_attribute_type_conformity(number, int) and number >= 0:
+                result = {"kind": kind, "field": number}
         elif kind == "text":
             number, text = message.get("field"), message.get("text")
 
             if WebTool.check_attribute_type_conformity(number, int) and WebTool.check_attribute_type_conformity(text, str) and number >= 0:
-                result = {"kind": kind, "field": number, "text": text}
+                # revision: number of the text, given back to the browser with what the field then contains
+                result = {"kind": kind, "field": number, "text": text, "revision": round(WebTool.read_number(message.get("revision"), 0, MAX_WEB_REVISION))}
 
         return result
 

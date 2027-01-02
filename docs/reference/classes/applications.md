@@ -725,6 +725,31 @@ show the whole home page of senna to the visitors, in place of a list of applica
 
 Renvoie : bool (False if the class is locked or if the value is not a text)
 
+#### `set_home_launcher`
+
+```python
+set_home_launcher(launcherPath: str, isSpared: bool = True)
+```
+
+```text
+show the graphic interface of a system to the visitors, in place of the home page of senna
+(launcherPath: "" for the one of senna; isSpared: if the interface can not be opened, the one of senna takes its place, as on the screen)
+```
+
+Renvoie : bool (False if the class is locked or if the value is not a text)
+
+#### `set_colors_method`
+
+```python
+set_colors_method(colorsMethod)
+```
+
+```text
+give to the login the colors of the theme: the method gives a dict ({name of the color: color}), it is called each time the page is opened
+```
+
+Renvoie : bool (False if the class is locked or if the value is not a method)
+
 #### `start`
 
 ```python
@@ -859,6 +884,18 @@ method called before the opening of each link: it gives the page, or lets the pa
 
 Renvoie : Response of websockets (None: the link can be opened)
 
+#### `get_colors_style`
+
+```python
+get_colors_style()
+```
+
+```text
+write the colors of the theme in the page, only the real colors are kept
+```
+
+Renvoie : str ("" if there is no theme: the page keeps its own colors)
+
 #### `serve_visitor`
 
 ```python
@@ -918,6 +955,18 @@ wait the session or the password of a visitor
 ```
 
 Renvoie : bool (False if the visitor is refused: a message tells why)
+
+#### `has_no_account`
+
+```python
+has_no_account()
+```
+
+```text
+know if the first account must be created: only on the screen of the computer, never in a browser
+```
+
+Renvoie : bool
 
 #### `get_applications`
 
@@ -995,11 +1044,12 @@ Renvoie : None
 #### `start_window`
 
 ```python
-start_window(applicationDirectory: str, size: dict)
+start_window(applicationDirectory: str, size: dict, homeIsSpare: bool = False)
 ```
 
 ```text
 start the program which shows an application, or the home page (""), without screen
+(homeIsSpare: the interface of the system can not be opened, the home page of senna takes its place)
 ```
 
 Renvoie : subprocess.Popen (None if the program can not be started)
@@ -1075,6 +1125,18 @@ work of the thread which gives to the browser the pictures of a window, until on
 ```
 
 Renvoie : None
+
+#### `open_spare_window`
+
+```python
+open_spare_window(connection, program: Popen)
+```
+
+```text
+method used when the graphic interface of the system can not be opened: the home page of senna takes its place
+```
+
+Renvoie : bool (False if it is already the one of senna, if the system does not want it, or if it can not be started)
 
 #### `give_content`
 
@@ -1191,6 +1253,19 @@ method used by webWindowLauncher.py for show the home page of senna to one visit
 
 Renvoie : int (exit code of the program: APPLICATION\_SUCCESS\_CODE or APPLICATION\_FAILURE\_CODE)
 
+#### `launch_interface` *(statique)*
+
+```python
+launch_interface(homeDirectory: str, launcherPath: str)
+```
+
+```text
+method used by webWindowLauncher.py for show the graphic interface of a system to one visitor, until it leaves
+(the launcher is executed as on the screen, with the same folder: the window is the same, and it is shown in the browser. See run of the GraphicApplication)
+```
+
+Renvoie : int (exit code of the program: APPLICATION\_FAILURE\_CODE if the launcher opened no window)
+
 #### `take_program_files` *(statique)*
 
 ```python
@@ -1214,6 +1289,30 @@ choose the application shown, and the two files which speak to the server
 ```
 
 Renvoie : bool (False if the class is locked)
+
+#### `show_application`
+
+```python
+show_application(application)
+```
+
+```text
+show an application to the visitor, until one of them leaves
+```
+
+Renvoie : int (exit code of the program)
+
+#### `is_used`
+
+```python
+is_used()
+```
+
+```text
+know if an application was shown to the visitor
+```
+
+Renvoie : bool
 
 #### `receive_user`
 
@@ -2742,7 +2841,7 @@ get the path of the theme chosen by the user for all the applications
 
 Renvoie : str
 
-**Méthodes de ses mères réécrites par cette classe** : `prepare_start`, `start_widget`, `receive_widget_change`, `on_start`
+**Méthodes de ses mères réécrites par cette classe** : `prepare_start`, `start_widget`, `receive_widget_change`, `run`, `on_start`
 
 ## WebApplication
 
@@ -2787,6 +2886,44 @@ get the path of a folder of senna in the folder of the user
 ```
 
 Renvoie : str
+
+#### `launch_interface`
+
+```python
+launch_interface(webDirectory: str = '')
+```
+
+```text
+method used by webInterfaceLauncher.py for show the graphic interface in the browsers, until the request of the system
+(the parameters are written in the data folder by the WebInterface. Here the accounts are always needed: nobody would read a password in a terminal)
+```
+
+Renvoie : int (exit code of the program)
+
+#### `read_interface_choices`
+
+```python
+read_interface_choices()
+```
+
+```text
+read the parameters written by the WebInterface of the system: a wrong value is ignored
+```
+
+Renvoie : None
+
+#### `set_home_choices`
+
+```python
+set_home_choices(homeDirectory: str = '', launcherPath: str = '', isSpared: bool = True)
+```
+
+```text
+choose the graphic interface shown in the browsers: its folder, and the file which opens it ("": the ones of senna)
+(isSpared: if it can not be opened in a browser, the one of senna takes its place)
+```
+
+Renvoie : bool (False if the class is locked or if a value is not conform)
 
 #### `set_start_choices`
 
@@ -2873,6 +3010,18 @@ get the folder of the home page shown to the visitors, the same as on the screen
 ```
 
 Renvoie : str
+
+#### `get_page_colors`
+
+```python
+get_page_colors()
+```
+
+```text
+give to the login the colors of the theme of the user
+```
+
+Renvoie : dict ({name of the color: color})
 
 #### `find_applications`
 
@@ -2984,14 +3133,15 @@ Renvoie : list of str (\[\] if the application is not conform or not authorized)
 #### `get_home_command` *(statique)*
 
 ```python
-get_home_command(homeDirectory: str)
+get_home_command(homeDirectory: str, interfacePath: str = '')
 ```
 
 ```text
 get the command which shows the home page of senna to a visitor, in its own program
+(interfacePath: file which opens the graphic interface of a system, its window takes the place of the home page of senna)
 ```
 
-Renvoie : list of str (\[\] if the folder of the home page does not exist)
+Renvoie : list of str (\[\] if the folder of the home page or the launcher does not exist)
 
 #### `get_window_environment` *(statique)*
 
@@ -3126,7 +3276,10 @@ read a message that a browser sends to its window: only the awaited messages and
     - seen: the browser showed a picture
     - size: the size of the screen changed
     - touch: a finger touches the window
+    - wheel: the mouse scrolls the window
     - text: the user writes in a field
+    - arrow: the user presses an arrow of the keyboard, out of a field
+    - return: the user presses the key Enter in a field
     - back: the user closes the application and comes back to the home page
 ```
 

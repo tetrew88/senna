@@ -13,7 +13,7 @@ import traceback
 try:
     import PySide6
     from PySide6.QtCore import QBuffer, QByteArray, QEasingCurve, QEvent, QIODevice, QObject, QPoint, QPointF, QRectF, Qt, QThread, QTimer, QVariantAnimation, Signal
-    from PySide6.QtGui import QColor, QConicalGradient, QFont, QFontDatabase, QFontMetricsF, QImage, QInputDevice, QLinearGradient, QMouseEvent, QPainter, QPen, QPixmap, QPointingDevice, QPolygonF, QRadialGradient, QRegion
+    from PySide6.QtGui import QColor, QConicalGradient, QFont, QFontDatabase, QFontMetricsF, QImage, QInputDevice, QKeyEvent, QLinearGradient, QMouseEvent, QPainter, QPen, QPixmap, QPointingDevice, QPolygonF, QRadialGradient, QRegion
     from PySide6.QtWidgets import QApplication, QFileDialog, QFrame, QLineEdit, QScrollArea, QScroller, QScrollerProperties, QWidget
     QT_IS_INSTALLED = True
 except ImportError:
@@ -27,6 +27,11 @@ except ImportError:
     QT_SVG_IS_INSTALLED = False
 
 """core imports"""
+from globalValues import ARROW_DOWN
+from globalValues import ARROW_LEFT
+from globalValues import ARROW_RIGHT
+from globalValues import ARROW_UP
+from globalValues import ARROWS
 from globalValues import BYTES_ENCODING
 from globalValues import GRAPHIC_ALIGNMENTS
 from globalValues import GRAPHIC_BLUR_MAX_STRENGTH
@@ -314,6 +319,27 @@ if QT_IS_INSTALLED:
             return False
 
 
+    class QtArrowListener(QObject):
+        """
+            listener of the arrows of a real keyboard in a window, see QtTool.listen_arrows
+        """
+        def __init__(self, window: QWidget, arrowMethod):
+            QObject.__init__(self, window)
+            self.arrowMethod = arrowMethod
+            # Qt first gives a key to the window, then to the widget which has the focus
+            window.windowHandle().installEventFilter(self)
+
+        def eventFilter(self, widget, event):
+            if getattr(self, "arrowMethod", None) is not None and event.type() == QEvent.Type.KeyPress:
+                arrow = {Qt.Key.Key_Left: ARROW_LEFT, Qt.Key.Key_Right: ARROW_RIGHT, Qt.Key.Key_Up: ARROW_UP, Qt.Key.Key_Down: ARROW_DOWN}.get(event.key())
+
+                # in a field, the arrows move the place where the user writes
+                if arrow is not None and isinstance(QApplication.focusWidget(), QLineEdit) == False:
+                    QtTool.execute_method(self.arrowMethod, arrow)
+
+            # the event is not blocked
+            return False
+
     class QtDrawingListener(QObject):
         """
             listener of the drawings of a window without screen: it notes the places which changed, draw_window_changes draws them one time in its picture
@@ -519,6 +545,7 @@ class QtTool(Tool):
                         enable_widget: method used for allow or refuse to the user to use a widget (example: a text field) (return: bool)
                         place_widget: method used for place a widget in its parent, or a window on the screen (return: bool)
                         redraw_widget: method used for ask a new drawing of a widget, when a value changed: Qt calls the drawMethod a little later (return: bool)
+                        grab_widget: method used for get the picture of a widget, also in a window shown in a browser (return: QPixmap (None if the value is not a widget))
                         save_widget_picture: method used for save a picture of a widget in a file (.png, .jpg), its folder must exist (return: bool)
                         raise_widget: method used for put a widget above the other ones of its window (return: bool)
                         show_window_in_front: method used for show a window above those of the other programs, even if it is hidden or reduced in the bar of the system (return: bool)
@@ -539,6 +566,8 @@ class QtTool(Tool):
                         press_return_in_field: method used for do the same work as the key Enter in a field, see set_return_method (return: bool (False if the field is disabled or if the value is not a field))
                         listen_text_fields: method used for know where the user writes in the program, example: for show a keyboard on the screen (return: QtTextFieldListener (None if a value is not a method))
                         stop_listen_text_fields: method used for stop a listener created by listen_text_fields (return: bool)
+                        listen_arrows: method used for receive the arrows of a real keyboard pressed in a window, never the ones pressed in a text field (return: QtArrowListener (None if the value is not a method, or if the window was never shown))
+                        give_arrow: method used for give to a window an arrow pressed on another keyboard, example: the one of a browser (return: bool (False if a value is not conform))
                         show_field_above: method used for move the content of a window so that a field is above a height (example: the top of a keyboard drawn on the screen) (return: bool (False if a value is not conform, or if the field is not in the window))
                         is_text_field: method used for know if a value is a field created by create_text_field, still in the window (return: bool)
                         set_text_field_own_keys: method used for say that a field has its own keys next to it, example: a PIN pad: the keyboard of the screen does not come (return: bool)
@@ -568,8 +597,10 @@ class QtTool(Tool):
                         compress_picture: method used for transform a part of a picture in the format jpg (return: bytes (b"" if a value is not conform))
                         resize_widget: method used for change the size of a window (return: bool)
                         give_touch: method used for give to a window the touch of a finger which is on another screen (return: bool (False if a value is not conform))
+                        give_wheel: method used for give to a window the wheel of a mouse which is on another screen: what is under the mouse is scrolled (return: bool (False if a value is not conform, or if nothing can be scrolled there))
                         get_kept_areas: method used for get the places of a window which keep the finger, see keep_touch (return: list of [left, top, width, height])
                         get_text_fields: method used for get the fields of a window where the user can write (return: list of QLineEdit)
+                        is_field_reachable: method used for know if the user sees a field: it is not scrolled out of the window, and nothing is above it (return: bool)
                         describe_text_field: method used for get the place and the text of a field, a hidden text (example: a password) is never given (return: dict ({} if a value is not conform))
                         write_text_field: method used for write in a field like the user does: the changeMethod is called (return: bool)
 
@@ -1320,6 +1351,30 @@ class QtTool(Tool):
         return success
 
     @staticmethod
+    def grab_widget(widget):
+        """
+            method used for get the picture of a widget, also in a window shown in a browser: its listener lets Qt draw during this time, see listen_drawing
+
+                return:
+                    QPixmap (None if the value is not a widget)
+        """
+        picture = None
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(widget):
+            listeners = [listener for listener in widget.window().children() if isinstance(listener, QtDrawingListener)]
+
+            try:
+                for listener in listeners:
+                    listener.isDrawing = True
+
+                picture = widget.grab()
+            finally:
+                for listener in listeners:
+                    listener.isDrawing = False
+
+        return picture
+
+    @staticmethod
     def save_widget_picture(widget, filePath: str):
         """
             method used for save a picture of a widget in a file (.png, .jpg), its folder must exist
@@ -1330,7 +1385,7 @@ class QtTool(Tool):
         success = False
 
         if QtTool.is_window_thread() and QtTool.check_widget_conformity(widget) and QtTool.check_attribute_type_conformity(filePath, str):
-            success = widget.grab().save(filePath)
+            success = QtTool.grab_widget(widget).save(filePath)
 
         return success
 
@@ -1402,7 +1457,7 @@ class QtTool(Tool):
         data = b""
 
         if QtTool.is_window_thread() and QtTool.check_widget_conformity(window) and QtTool.check_size_conformity(width) and QtTool.check_size_conformity(height):
-            image = window.grab().toImage()
+            image = QtTool.grab_widget(window).toImage()
 
             if image.isNull() == False:
                 image.setDevicePixelRatio(1)
@@ -1442,7 +1497,7 @@ class QtTool(Tool):
         picture = None
 
         if QtTool.is_window_thread() and QtTool.check_widget_conformity(widget) and QtTool.check_attribute_type_conformity(strength, int) and 0 < strength <= GRAPHIC_BLUR_MAX_STRENGTH:
-            image = widget.grab().toImage()
+            image = QtTool.grab_widget(widget).toImage()
 
             if image.isNull() == False:
                 width, height = (image.width(), image.height())
@@ -1650,6 +1705,42 @@ class QtTool(Tool):
             listener.fieldMethod = None
             listener.keyMethod = None
             listener.deleteLater()
+            success = True
+
+        return success
+
+    @staticmethod
+    def listen_arrows(window, arrowMethod):
+        """
+            method used for receive the arrows of a real keyboard pressed in a window, never the ones pressed in a text field
+            (arrowMethod: receives ARROW_LEFT, ARROW_RIGHT, ARROW_UP or ARROW_DOWN)
+
+                return:
+                    QtArrowListener (None if the value is not a method, or if the window was never shown)
+        """
+        listener = None
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(window) and window.windowHandle() is not None and callable(arrowMethod):
+            listener = QtArrowListener(window, arrowMethod)
+
+        return listener
+
+    @staticmethod
+    def give_arrow(window, arrow: str):
+        """
+            method used for give to a window an arrow pressed on another keyboard, example: the one of a browser
+
+                return:
+                    bool (False if a value is not conform)
+        """
+        success = False
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(window) and window.windowHandle() is not None and arrow in ARROWS:
+            key = {ARROW_LEFT: Qt.Key.Key_Left, ARROW_RIGHT: Qt.Key.Key_Right, ARROW_UP: Qt.Key.Key_Up, ARROW_DOWN: Qt.Key.Key_Down}[arrow]
+
+            for eventType in (QEvent.Type.KeyPress, QEvent.Type.KeyRelease):
+                QApplication.sendEvent(window.windowHandle(), QKeyEvent(eventType, key, Qt.KeyboardModifier.NoModifier))
+
             success = True
 
         return success
@@ -2181,6 +2272,31 @@ class QtTool(Tool):
         return success
 
     @staticmethod
+    def give_wheel(window, movement, point: tuple):
+        """
+            method used for give to a window the wheel of a mouse which is on another screen: what is under the mouse is scrolled
+            (movement: in pixels, positive for go down; point: (x, y) of the mouse in the window)
+
+                return:
+                    bool (False if a value is not conform, or if nothing can be scrolled there)
+        """
+        success = False
+
+        if QtTool.is_window_thread() and QtTool.check_widget_conformity(window) and QtTool.check_number_conformity(movement) and TouchTool.check_point_conformity(point):
+            widget = window.childAt(round(point[0]), round(point[1]))
+
+            # the nearest scroll area under the mouse which has something to show
+            while widget is not None and success == False:
+                if isinstance(widget, QScrollArea) and widget.verticalScrollBar().maximum() > 0:
+                    QScroller.scroller(widget.viewport()).stop()
+                    widget.verticalScrollBar().setValue(widget.verticalScrollBar().value() + round(movement))
+                    success = True
+
+                widget = widget.parentWidget()
+
+        return success
+
+    @staticmethod
     def get_kept_areas(window):
         """
             method used for get the places of a window which keep the finger, see keep_touch: a browser must not scroll its page from them
@@ -2214,6 +2330,22 @@ class QtTool(Tool):
         return fields
 
     @staticmethod
+    def is_field_reachable(window, field):
+        """
+            method used for know if the user sees a field: it is not scrolled out of the window, and nothing is above it
+
+                return:
+                    bool
+        """
+        isReachable = False
+
+        if field in QtTool.get_text_fields(window):
+            widget = window.childAt(field.mapTo(window, field.rect().center()))
+            isReachable = widget is not None and (widget is field or field.isAncestorOf(widget))
+
+        return isReachable
+
+    @staticmethod
     def describe_text_field(window, field):
         """
             method used for get the place and the text of a field, a hidden text (example: a password) is never given
@@ -2229,6 +2361,7 @@ class QtTool(Tool):
             description = {
                 "area": [place.x(), place.y(), field.width(), field.height()],
                 "isHidden": isHidden,
+                "isEmpty": field.text() == "",
                 "text": "" if isHidden else field.text()
             }
 

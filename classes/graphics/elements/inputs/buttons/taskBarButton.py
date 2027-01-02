@@ -393,8 +393,8 @@ class TaskBarButton(IconButton):
         self.get_part("mark").update({"elementArea": markArea, "partRadius": markSize / 2, "elementIsVisible": self.buttonIsMain})
         self.get_part("running").update({"elementArea": lightArea, "elementIsVisible": self.buttonIsRunning})
 
-        # the badge becomes wider with a long number
-        badgeHeight = size * 0.38
+        # the badge becomes wider with a long number, and its text stays readable in a small button (example: the bar on a phone)
+        badgeHeight = min(max(size * 0.38, GraphicElement.scale(15)), height)
         badgeWidth = max(badgeHeight, badgeHeight * 0.45 * (len(self.buttonBadge) + 1))
         badgeArea = [min(left + size * 0.55, max(0, width - badgeWidth)), top, badgeWidth, badgeHeight]
         self.get_part("badge").update({"elementArea": badgeArea, "partRadius": badgeHeight / 2, "elementIsVisible": self.buttonBadge != ""})

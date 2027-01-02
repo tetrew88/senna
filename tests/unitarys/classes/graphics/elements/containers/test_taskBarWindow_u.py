@@ -85,9 +85,11 @@ class Test_taskBarWindow_u(CommonElementTests_u, unittest.TestCase):
         self.window.taskBarSide = "bottom"
         assert self.window.get_task_bar_side() == "bottom"
         self.open_window()
-        # the browser scrolls the page below the bar: it only knows a bar on the left
+        # a browser shows exactly the same window as the screen
         assert self.window.set_visitor_size(400, 700) == True
-        assert self.window.get_task_bar_side() == "left"
+        assert self.window.get_task_bar_side() == "bottom"
+        assert self.window.get_visitor_layout() == {"fixedWidth": 0, "page": "home", "isScrolled": False}
+        assert QtTool.get_widget_size(self.window.get_widget()) == (400, 700)
 
     def test_hidden_pages(self):
         self.open_window()

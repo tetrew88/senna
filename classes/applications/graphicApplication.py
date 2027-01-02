@@ -170,6 +170,7 @@ class GraphicApplication(Application):
                     receive_widget_change: method called when the user touches the widget on the home page: the main thread does the work, as for a touch on the window (return: None)
 
                 web methods:
+                    run: method used for execute the application until its end, in its own program, or in the browser of a visitor (return: int (exit code of the program))
                     run_for_visitor: method used by WebWindow for execute the application in a second program, for only one visitor: the window is shown in its browser (return: int (exit code of the program))
                     on_visitor_return: method called when a visitor comes back from an application opened over this one, in the same browser: only the home page uses it (return: None)
 
@@ -239,6 +240,9 @@ class GraphicApplication(Application):
 
     # False: the home page does not show the window of this application with the other opened ones
     windowIsShared = True
+
+    # link with the browser of the visitor who waits the next application of this program, see run (None: the window is shown on the screen)
+    visitorWindow = None
 
     # values which only exist in the current program, never saved
     _window = None
@@ -466,6 +470,25 @@ class GraphicApplication(Application):
         QtTool.call_in_window(element.receive_change, value)
 
     """web methods"""
+    def run(self):
+        """
+            method used for execute the application until its end, in its own program
+            (the launcher of an interface can be executed for a visitor, see launch_interface of the WebWindow: its window is then shown in the browser, the launcher has nothing to change)
+
+                return:
+                    int (exit code of the program)
+        """
+        webWindow = GraphicApplication.visitorWindow
+
+        if webWindow is None:
+            exitCode = Application.run(self)
+        else:
+            # only one application by visitor
+            GraphicApplication.visitorWindow = None
+            exitCode = webWindow.show_application(self)
+
+        return exitCode
+
     def run_for_visitor(self, webWindow):
         """
             method used by WebWindow for execute the application in a second program, for only one visitor: the window is shown in its browser

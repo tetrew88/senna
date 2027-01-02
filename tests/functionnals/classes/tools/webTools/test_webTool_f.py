@@ -37,4 +37,4 @@ class Test_webTool_f(CommonToolTests_f, unittest.TestCase):
     def test_scenario_visitor(self):
         texts = ['{"kind": "size", "width": 780, "height": 390, "pixelRatio": 2}', '{"kind": "touch", "gesture": "press", "x": 5, "y": 6}', '{"kind": "text", "field": 1, "text": "été"}']
         messages = [WebTool.read_window_message(WebTool.read_message(text)) for text in texts]
-        assert messages == [{"kind": "size", "width": 780, "height": 390, "pixelRatio": 2.0}, {"kind": "touch", "gesture": "press", "point": [5, 6]}, {"kind": "text", "field": 1, "text": "été"}]
+        assert messages == [{"kind": "size", "width": 780, "height": 390, "pixelRatio": 2.0}, {"kind": "touch", "gesture": "press", "point": [5, 6]}, {"kind": "text", "field": 1, "text": "été", "revision": 0}]

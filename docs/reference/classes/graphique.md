@@ -2180,6 +2180,18 @@ ask a new drawing of a widget, when a value changed: Qt calls the drawMethod a l
 
 Renvoie : bool
 
+#### `grab_widget` *(statique)*
+
+```python
+grab_widget(widget)
+```
+
+```text
+get the picture of a widget, also in a window shown in a browser: its listener lets Qt draw during this time, see listen_drawing
+```
+
+Renvoie : QPixmap (None if the value is not a widget)
+
 #### `save_widget_picture` *(statique)*
 
 ```python
@@ -2403,6 +2415,31 @@ stop a listener created by listen_text_fields
 ```
 
 Renvoie : bool
+
+#### `listen_arrows` *(statique)*
+
+```python
+listen_arrows(window, arrowMethod)
+```
+
+```text
+receive the arrows of a real keyboard pressed in a window, never the ones pressed in a text field
+(arrowMethod: receives ARROW_LEFT, ARROW_RIGHT, ARROW_UP or ARROW_DOWN)
+```
+
+Renvoie : QtArrowListener (None if the value is not a method, or if the window was never shown)
+
+#### `give_arrow` *(statique)*
+
+```python
+give_arrow(window, arrow: str)
+```
+
+```text
+give to a window an arrow pressed on another keyboard, example: the one of a browser
+```
+
+Renvoie : bool (False if a value is not conform)
 
 #### `show_field_above` *(statique)*
 
@@ -2715,6 +2752,19 @@ give to a window the touch of a finger which is on another screen
 
 Renvoie : bool (False if a value is not conform)
 
+#### `give_wheel` *(statique)*
+
+```python
+give_wheel(window, movement, point: tuple)
+```
+
+```text
+give to a window the wheel of a mouse which is on another screen: what is under the mouse is scrolled
+(movement: in pixels, positive for go down; point: (x, y) of the mouse in the window)
+```
+
+Renvoie : bool (False if a value is not conform, or if nothing can be scrolled there)
+
 #### `get_kept_areas` *(statique)*
 
 ```python
@@ -2738,6 +2788,18 @@ get the fields of a window where the user can write
 ```
 
 Renvoie : list of QLineEdit
+
+#### `is_field_reachable` *(statique)*
+
+```python
+is_field_reachable(window, field)
+```
+
+```text
+know if the user sees a field: it is not scrolled out of the window, and nothing is above it
+```
+
+Renvoie : bool
 
 #### `describe_text_field` *(statique)*
 
@@ -4237,7 +4299,7 @@ set_visitor_size(width, height)
 
 ```text
 show the window in the browser of a visitor (see WebWindow), instead of a screen
-(width, height: size of its screen; the window becomes as high as its content, and the browser scrolls it alone)
+(width, height: size of its screen; if isScrolledByBrowser is True, the window becomes as high as its content, and the browser scrolls it alone. Else it takes the size of the screen, and it scrolls itself)
 ```
 
 Renvoie : bool (False if a size is not conform)
@@ -4264,6 +4326,7 @@ get_visitor_layout()
 know what the browser of a visitor must do when it scrolls the window
     - fixedWidth: width of the part on the left which does not move (example: a bar)
     - page: name of the page shown, the browser goes back to the top when it changes
+    - isScrolled: allow to know if the browser scrolls the window, see isScrolledByBrowser
 ```
 
 Renvoie : dict
@@ -4386,6 +4449,31 @@ place_keyboard()
 
 ```text
 method used by on_resize for place the keyboard above all the elements, and move the content: the field is always visible
+```
+
+Renvoie : None
+
+#### `set_arrow_method`
+
+```python
+set_arrow_method(arrowMethod)
+```
+
+```text
+receive the arrows of the real keyboard: ARROW_LEFT, ARROW_RIGHT, ARROW_UP or ARROW_DOWN
+(not the ones pressed in a text field, nor under a cover: a locked window receives nothing)
+```
+
+Renvoie : bool (False if the class is locked or if the value is not a method, None for remove it)
+
+#### `receive_arrow`
+
+```python
+receive_arrow(arrow: str)
+```
+
+```text
+method called when an arrow of the keyboard is pressed
 ```
 
 Renvoie : None
@@ -8074,7 +8162,7 @@ window with several pages and a floating task bar, where the user adds its own s
         window.set_page_place("settings", "end")
         window.set_shortcuts([{"name": "music", "icon": GraphicElement.get_icon_path("music"), "color": "#ff6b81", "isRunning": False}], openShortcut)
 
-    the bar is on the left or at the bottom (always on the left in the browser of a visitor: the browser scrolls the page under it)
+    the bar is on the left or at the bottom, on the screen and in the browser of a visitor
 ```
 
 **Paramètres de création ajoutés par cette classe**
@@ -8098,7 +8186,7 @@ get_task_bar_side()
 ```
 
 ```text
-get the side where the bar really is: always on the left in the browser of a visitor
+get the side where the bar really is, a daughter can write it again
 ```
 
 Renvoie : str

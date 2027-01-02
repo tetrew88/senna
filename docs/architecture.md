@@ -105,6 +105,7 @@ senna/
 ├── pairingLauncher.py         ajoute un nouveau Raspberry Pi
 ├── graphicInterfaceLauncher.py ouvre l'accueil : applis, widgets, mods, réglages
 ├── webLauncher.py             montre l'accueil et les applis dans un navigateur
+├── webInterfaceLauncher.py    l'interface web d'un système, ouverte par WebInterface
 ├── launchers/                 programmes lancés par senna lui-même, jamais par toi
 │   ├── applicationLauncher.py exécute une application
 │   └── webWindowLauncher.py   la fenêtre d'un visiteur dans le navigateur
@@ -114,7 +115,7 @@ senna/
 │   ├── applications/          Application
 │   ├── buses/                 Bus, EventBus, NetworkEventBus, BusSubscriber, BusManager
 │   ├── events/                les events, et les erreurs dans events/errors/
-│   ├── interfaces/            Interface, et GraphicInterface avec ses outils dans graphicInterfaces/
+│   ├── interfaces/            Interface, GraphicInterface (graphicInterfaces/) et WebInterface (webInterfaces/)
 │   ├── measureHistories/      MeasureHistory, MeasureHistoryManager
 │   ├── messages/              Message
 │   ├── mods/                  Mod, ModManager

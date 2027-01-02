@@ -29,6 +29,10 @@ INTERFACE_STILL_RUNNING = "program still in progress"
 GRAPHIC_INTERFACE_NAME = "graphicInterface"
 GRAPHIC_INTERFACE_LAUNCHER_FILE_NAME = "graphicInterfaceLauncher.py"
 
+# web interface: its name, and the file which opens the server of senna
+WEB_INTERFACE_NAME = "webInterface"
+WEB_INTERFACE_LAUNCHER_FILE_NAME = "webInterfaceLauncher.py"
+
 # durations in seconds without touch before the lock of the session, proposed to the user (0: never), and the first one
 GRAPHIC_INTERFACE_LOCK_DELAYS = [0, 60, 300, 900, 1800]
 GRAPHIC_INTERFACE_LOCK_DELAY = 300

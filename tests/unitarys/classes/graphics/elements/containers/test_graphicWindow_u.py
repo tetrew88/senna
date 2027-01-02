@@ -41,9 +41,43 @@ class Test_graphicWindow_u(CommonElementTests_u, unittest.TestCase):
         assert self.instance.get_content_widget() is None
         assert self.instance.get_content_area(300, 200) == (margin, margin, 300 - 2 * margin, 200 - 2 * margin)
 
+    def test_window_exactly_as_a_screen(self):
+        self.instance.isScrolledByBrowser = False
+        self.instance.windowIsFullScreen = True
+        assert self.instance.set_visitor_size(300, 200) == True
+        assert self.instance.open() == True
+        assert self.instance.set_visitor_size(300, 200) == True
+
+        for number in range(12):
+            self.instance.add_element(GraphicElement.get_element_class("Button")(elementName=f"visitor{number}", inputText="a", elementRows=2, readOnly=False))
+
+        # the window keeps the size of the screen: it scrolls its content itself
+        assert QtTool.get_widget_size(self.instance.get_widget()) == (300, 200)
+        assert QtTool.get_widget_size(self.instance.get_content_widget())[1] > 400
+        assert self.instance.get_visitor_layout()["isScrolled"] == False
+        scrollBar = self.instance._scrollArea.verticalScrollBar()
+        assert QtTool.give_wheel(self.instance.get_widget(), 120, (150, 100)) == True
+        assert scrollBar.value() == 120
+
+    def test_arrows(self):
+        arrows = []
+        assert self.instance.set_arrow_method(arrows.append) == True
+        assert (self.instance.set_arrow_method(1), GraphicWindow().set_arrow_method(None)) == (False, False)
+        assert self.instance.open() == True
+        QtTool.give_arrow(self.instance.get_widget(), ARROW_LEFT)
+        assert arrows == [ARROW_LEFT]
+        # nothing under a cover, for example the locked screen
+        assert self.instance.show_cover(GraphicElement.get_element_class("Card")(elementName="cover", readOnly=False)) == True
+        QtTool.give_arrow(self.instance.get_widget(), ARROW_LEFT)
+        assert arrows == [ARROW_LEFT]
+        self.instance.hide_cover()
+        assert self.instance.set_arrow_method(None) == True
+        QtTool.give_arrow(self.instance.get_widget(), ARROW_LEFT)
+        assert arrows == [ARROW_LEFT]
+
     def test_visitor_size(self):
         assert self.instance.get_visible_height(200) == 200
-        assert self.instance.get_visitor_layout() == {"fixedWidth": 0, "page": ""}
+        assert self.instance.get_visitor_layout() == {"fixedWidth": 0, "page": "", "isScrolled": True}
         assert (self.instance.set_visitor_size(0, 100), self.instance.set_visitor_size(300, "1")) == (False, False)
         assert self.instance.set_visitor_size(300, 200) == True
         assert self.instance.get_visible_height(5000) == 200

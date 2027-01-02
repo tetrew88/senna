@@ -17,10 +17,12 @@ from globalValues import USER_RIGHT_USE_APPLICATIONS
 from globalValues import WEB_ACCOUNTS_IN_USE_MARK
 from globalValues import WEB_ACCOUNTS_MARK
 from globalValues import WEB_ANSWER_TIMEOUT
+from globalValues import WEB_COLORS_MARK
 from globalValues import WEB_FAILURES_PAUSE
 from globalValues import WEB_HOUSE_ADDRESS
 from globalValues import WEB_LOCAL_ADDRESS
 from globalValues import WEB_MAX_FAILURES
+from globalValues import WEB_PAGE_COLORS
 from globalValues import WEB_PAGE_FILE_NAME
 from globalValues import WEB_PICTURE_MARK
 from globalValues import WEB_PORT
@@ -36,6 +38,7 @@ from classes.tools.applicationTools.applicationTool import ApplicationTool
 from classes.tools.networkTools.networkTool import NetworkTool
 from classes.tools.webTools.webTool import WebTool
 from classes.users.userIdentifiers.userIdentifier import UserIdentifier
+from classes.users.userIdentifiers.userManager import UserManager
 
 """basic values"""
 BASIC_DESCRIPTION = "instance of web server"
@@ -156,6 +159,8 @@ class WebServer(MainClass):
                     set_user_identifier: method used for give an account to each visitor: the password of the house is not used anymore (return: bool (False if the class is locked or if the value is not conform))
                     set_applications_method: method used for choose the method which gives the applications proposed to the visitors: a list of folders (return: bool (False if the class is locked or if the value is not a method))
                     set_home_directory: method used for show the whole home page of senna to the visitors, in place of a list of applications (return: bool (False if the class is locked or if the value is not a text))
+                    set_home_launcher: method used for show the graphic interface of a system to the visitors, in place of the home page of senna (return: bool (False if the class is locked or if the value is not a text))
+                    set_colors_method: method used for give to the login the colors of the theme (return: bool (False if the class is locked or if the value is not a method))
 
                 server methods:
                     start: method used for start the server in the background (return: bool (False if the class is locked, if the server is already started, or if the computer refuses: port already used, websockets not installed...))
@@ -173,11 +178,13 @@ class WebServer(MainClass):
 
                 visitors methods:
                     answer_request: method called before the opening of each link: it gives the page, or lets the page open its link (return: Response of websockets (None: the link can be opened))
+                    get_colors_style: method used for write the colors of the theme in the page, only the real colors are kept (return: str ("" if there is no theme: the page keeps its own colors))
                     serve_visitor: work of the thread of a visitor: its password, the choice of an application, then its window (return: None)
                     show_home: method used for show the home page to a visitor, a guest too: the home page knows the rights of each one (return: None)
                     show_applications: method used for propose the applications to a visitor, then show the one that it chooses (return: None)
                     logout_visitor: method used for close the session of a visitor, its browser shows again the login (return: None)
                     identify_visitor: method used for wait the session or the password of a visitor (return: bool (False if the visitor is refused: a message tells why))
+                    has_no_account: method used for know if the first account must be created: only on the screen of the computer, never in a browser (return: bool)
                     get_applications: method used for get the applications proposed to the visitors: only the authorized ones (return: dict ({name of the folder: (name of the application, folder)}))
                     refuse: method used for tell to a visitor why it is refused (return: bool (False if the visitor left))
                     send_text: method used for send a message to the browser (return: bool (False if the visitor left))
@@ -193,6 +200,7 @@ class WebServer(MainClass):
                     is_window_allowed: method used for know if a visitor can keep its windows: everybody keeps the home page, not the applications (return: bool)
                     give_message: method used for give one message of the visitor to the visible window (return: bool (False if the first window is ended))
                     give_pictures: work of the thread which gives to the browser the pictures of the window, until one of them leaves (return: None)
+                    open_spare_window: method used when the graphic interface of the system can not be opened: the home page of senna takes its place (return: bool (False if it is already the one of senna, if the system does not want it, or if it can not be started))
                     give_content: method used for give a message of a window to the browser: the first byte tells what it is, see WEB_PICTURE_MARK, WEB_TEXT_MARK and WEB_REQUEST_MARK (return: bool (False if the visitor left))
                     answer_window: method used for do what the home page of a visitor asks: open an application in the same browser, or close the session (return: None)
                     open_application: method used for show an application over the home page of a visitor (return: bool (False if the application can not be started: the home page is told))
@@ -218,6 +226,11 @@ class WebServer(MainClass):
 
     # folder of the home page shown to each visitor ("": the visitor chooses an application in a list)
     _homeDirectory = ""
+
+    # file which opens the graphic interface of the system, in place of the home page of senna ("": the one of senna), and method which gives the colors of the login
+    _homeLauncherPath = ""
+    _homeIsSpared = True
+    _colorsMethod = None
 
     # object which checks the accounts (None: only one password for the house)
     _userIdentifier = None
@@ -410,6 +423,38 @@ class WebServer(MainClass):
 
         if self.readOnly == False and self.check_attribute_type_conformity(homeDirectory, str):
             self._homeDirectory = homeDirectory
+            success = True
+
+        return success
+
+    def set_home_launcher(self, launcherPath: str, isSpared: bool = True):
+        """
+            method used for show the graphic interface of a system to the visitors, in place of the home page of senna
+            (launcherPath: "" for the one of senna; isSpared: if the interface can not be opened, the one of senna takes its place, as on the screen)
+
+                return:
+                    bool (False if the class is locked or if the value is not a text)
+        """
+        success = False
+
+        if self.readOnly == False and self.check_attribute_type_conformity(launcherPath, str) and self.check_attribute_type_conformity(isSpared, bool):
+            self._homeLauncherPath = launcherPath
+            self._homeIsSpared = isSpared
+            success = True
+
+        return success
+
+    def set_colors_method(self, colorsMethod):
+        """
+            method used for give to the login the colors of the theme: the method gives a dict ({name of the color: color}), it is called each time the page is opened
+
+                return:
+                    bool (False if the class is locked or if the value is not a method)
+        """
+        success = False
+
+        if self.readOnly == False and callable(colorsMethod):
+            self._colorsMethod = colorsMethod
             success = True
 
         return success
@@ -628,7 +673,7 @@ class WebServer(MainClass):
             if self._userIdentifier is not None:
                 content = content.replace(WEB_ACCOUNTS_MARK, WEB_ACCOUNTS_IN_USE_MARK)
 
-            answer = WebTool.create_page_answer(content)
+            answer = WebTool.create_page_answer(content.replace(WEB_COLORS_MARK, self.get_colors_style().encode(BYTES_ENCODING)))
         elif path != "/link":
             answer = connection.respond(HTTPStatus.NOT_FOUND, "")
         # another web site, opened in the same browser, can not use the link
@@ -636,6 +681,24 @@ class WebServer(MainClass):
             answer = connection.respond(HTTPStatus.FORBIDDEN, "")
 
         return answer
+
+    def get_colors_style(self):
+        """
+            method used for write the colors of the theme in the page, only the real colors are kept
+
+                return:
+                    str ("" if there is no theme: the page keeps its own colors)
+        """
+        style = ""
+
+        if self._colorsMethod is not None:
+            colors = self._colorsMethod()
+            values = [f"--{name}:{colors[name]}" for name in WEB_PAGE_COLORS if WebTool.check_color_conformity(colors.get(name))]
+
+            if values != []:
+                style = f":root{{{';'.join(values)}}}"
+
+        return style
 
     def serve_visitor(self, connection):
         """
@@ -734,6 +797,8 @@ class WebServer(MainClass):
                 self.refuse(connection, "tooManyFailures", self.get_waiting_time(userName, address))
             elif self._userIdentifier is None:
                 self.refuse(connection, "badPassword")
+            elif self.has_no_account():
+                self.refuse(connection, "noAccount")
             elif self._userIdentifier.is_available():
                 self.refuse(connection, "badLogin")
             else:
@@ -743,6 +808,17 @@ class WebServer(MainClass):
             self._visitorsSessions[connection] = session
 
         return visitorIsKnown
+
+    def has_no_account(self):
+        """
+            method used for know if the first account must be created: only on the screen of the computer, never in a browser
+
+                return:
+                    bool
+        """
+        identifier = self._userIdentifier
+
+        return self.check_attribute_type_conformity(identifier, UserManager) and identifier.is_available() and identifier.has_users() == False
 
     def get_applications(self):
         """
@@ -837,7 +913,7 @@ class WebServer(MainClass):
                 else:
                     # program: first window; application: the one opened from the home page, over it (None: the home page is visible)
                     # lock: a picture is never sent during the change of the visible window
-                    self._windows[connection] = {"program": program, "application": None, "applicationName": "", "size": size, "lock": threading.RLock()}
+                    self._windows[connection] = {"program": program, "application": None, "applicationName": "", "spareIsUsed": False, "isClosed": False, "size": size, "lock": threading.RLock()}
 
                     try:
                         self.introduce_visitor(connection, program)
@@ -850,18 +926,20 @@ class WebServer(MainClass):
                         with window["lock"]:
                             application = window["application"]
                             window["application"] = None
+                            window["isClosed"] = True
 
                         if application is not None:
                             self.end_window(application)
 
-                        self.end_window(program)
+                        self.end_window(window["program"])
             finally:
                 with self._lock:
                     self._windowsCount -= 1
 
-    def start_window(self, applicationDirectory: str, size: dict):
+    def start_window(self, applicationDirectory: str, size: dict, homeIsSpare: bool = False):
         """
             method used for start the program which shows an application, or the home page (""), without screen
+            (homeIsSpare: the interface of the system can not be opened, the home page of senna takes its place)
 
                 return:
                     subprocess.Popen (None if the program can not be started)
@@ -869,7 +947,7 @@ class WebServer(MainClass):
         program = None
 
         if applicationDirectory == "":
-            command = WebTool.get_home_command(self._homeDirectory)
+            command = WebTool.get_home_command(self._homeDirectory, "" if homeIsSpare else self._homeLauncherPath)
         else:
             command = WebTool.get_window_command(applicationDirectory)
 
@@ -960,7 +1038,8 @@ class WebServer(MainClass):
             # if it is ended, give_pictures comes back to the home page
             self.send_to_window(application, message)
         else:
-            success = self.send_to_window(window["program"], message)
+            # the interface of a system which ends is replaced by the home page of senna, see open_spare_window: give_pictures closes the link if it can not
+            success = self.send_to_window(window["program"], message) or self._homeLauncherPath != ""
 
         return success
 
@@ -981,12 +1060,46 @@ class WebServer(MainClass):
 
         window = self._windows.get(connection)
 
-        if window is None or window["program"] is program:
+        if isFailed and window is not None and window["program"] is program and self.open_spare_window(connection, program):
+            # the home page of senna now speaks to the visitor
+            pass
+        elif window is None or window["program"] is program:
             # the application stopped by itself, or it has no window (if the visitor left, this message goes nowhere)
             self.refuse(connection, "windowFailed")
             connection.close()
         else:
             self.close_application(connection, program, isFailed)
+
+    def open_spare_window(self, connection, program: subprocess.Popen):
+        """
+            method used when the graphic interface of the system can not be opened: the home page of senna takes its place
+
+                return:
+                    bool (False if it is already the one of senna, if the system does not want it, or if it can not be started)
+        """
+        success = False
+        window = self._windows.get(connection)
+
+        if self._homeLauncherPath != "" and self._homeIsSpared and window["spareIsUsed"] == False:
+            window["spareIsUsed"] = True
+            spareProgram = self.start_window("", window["size"], homeIsSpare=True)
+
+            if spareProgram is not None:
+                with window["lock"]:
+                    # the visitor can leave during the start
+                    success = window["isClosed"] == False
+
+                    if success:
+                        window["program"] = spareProgram
+
+                if success:
+                    self.introduce_visitor(connection, spareProgram)
+                    threading.Thread(target=self.give_pictures, args=(spareProgram, connection), daemon=True).start()
+                    self.end_window(program)
+                else:
+                    self.end_window(spareProgram)
+
+        return success
 
     def give_content(self, program: subprocess.Popen, connection, content: bytes):
         """

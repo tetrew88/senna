@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`Interface`](#interface) · [`InterfacePages`](#interfacepages) · [`Shortcut`](#shortcut) · [`GraphicInterface`](#graphicinterface) · [`PersonPages`](#personpages) · [`ShortcutManager`](#shortcutmanager) · [`GraphicInterfaceApplication`](#graphicinterfaceapplication) · [`InterfaceMonitor`](#interfacemonitor)
+Classes de cette page : [`Interface`](#interface) · [`InterfacePages`](#interfacepages) · [`Shortcut`](#shortcut) · [`GraphicInterface`](#graphicinterface) · [`PersonPages`](#personpages) · [`ShortcutManager`](#shortcutmanager) · [`WebInterface`](#webinterface) · [`GraphicInterfaceApplication`](#graphicinterfaceapplication) · [`InterfaceMonitor`](#interfacemonitor)
 
 ## Interface
 
@@ -1168,6 +1168,106 @@ create an event about a shortcut and emit it: it is written in the log and given
 Renvoie : bool (False if on\_event failed)
 
 **Méthodes de ses mères réécrites par cette classe** : `get_event_classes`, `get_event_text`
+
+## WebInterface
+
+Fichier : [`classes/interfaces/webInterfaces/webInterface.py`](../../../classes/interfaces/webInterfaces/webInterface.py) · Hérite de : `Interface`
+
+```text
+web interface of a system: the graphic interface, shown in the browsers of the house:
+
+    example:
+        homeAutomationEngine.webInterface = WebInterface(interfaceSystemName="homeAutomationEngine", interfaceIsOpenToTheHouse=True, readOnly=False)
+        homeAutomationEngine.webInterface.set_graphic_interface(homeAutomationEngine.graphicInterface)
+        homeAutomationEngine.webInterface.enable()
+
+        print(homeAutomationEngine.webInterface.get_url())
+
+    - each visitor logs in with its account, and has its own window: see WebApplication, the class of the server
+    - what the browser shows is the window of the graphic interface itself: a change of its design is never written two times
+    - if the graphic interface of the system can not be opened in a browser, the one of senna takes its place, as on the screen
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `interfacePort: int = 8443`
+- `interfaceIsOpenToTheHouse: bool = False`
+- `interfaceGraphicDirectory: str = ''`
+- `interfaceGraphicLauncherPath: str = ''`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `interfacePort` | oui | port of the computer where the browsers enter (int) |
+| `interfaceIsOpenToTheHouse` | oui | allow to know who can enter: only the computer itself (False), or all the computers and phones of the house, with https (True) (bool) |
+| `interfaceGraphicDirectory` | oui | folder of the graphic interface shown in the browsers (empty: the one of senna), see set\_graphic\_interface (str) |
+| `interfaceGraphicLauncherPath` | oui | python file which opens the graphic interface shown in the browsers (empty: the one of senna), see set\_graphic\_interface (str) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_senna_launcher_path` *(statique)*
+
+```python
+get_senna_launcher_path()
+```
+
+```text
+get the file which opens the web interface of senna
+```
+
+Renvoie : str
+
+#### `set_graphic_interface`
+
+```python
+set_graphic_interface(graphicInterface: GraphicInterface)
+```
+
+```text
+show a graphic interface in the browsers: the same window, with the same folder. What changes in it also changes in the browsers
+(the graphic interface does not need to be enabled: a computer without screen can only have a web interface)
+```
+
+Renvoie : bool (False if the class is locked or if the value is not a GraphicInterface)
+
+#### `get_graphic_directory`
+
+```python
+get_graphic_directory()
+```
+
+```text
+get the folder of the graphic interface shown in the browsers
+```
+
+Renvoie : str
+
+#### `get_url`
+
+```python
+get_url()
+```
+
+```text
+get the address to write in a browser
+```
+
+Renvoie : str
+
+#### `get_server_choices`
+
+```python
+get_server_choices()
+```
+
+```text
+get the parameters given to the server
+```
+
+Renvoie : dict (names read by read\_interface\_choices of the WebApplication)
+
+**Méthodes de ses mères réécrites par cette classe** : `get_launcher_path`, `get_spare_command`, `get_basic_directory`, `prepare_directory`, `update`, `to_dict`, `from_dict`
 
 ## GraphicInterfaceApplication
 

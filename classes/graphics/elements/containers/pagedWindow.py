@@ -721,10 +721,10 @@ class PagedWindow(GraphicWindow):
         """
         fixedWidth = 0
 
-        if self.sideBarIsVisible:
+        if self.sideBarIsVisible and self.isScrolledByBrowser:
             fixedWidth = QtTool.get_widget_size(self._widget)[0] - QtTool.get_widget_size(self._scrollArea)[0]
 
-        return {"fixedWidth": fixedWidth, "page": self.get_visitor_page(self.windowPage)}
+        return {"fixedWidth": fixedWidth, "page": self.get_visitor_page(self.windowPage), "isScrolled": self.isScrolledByBrowser}
 
     """widget methods"""
     def create_widget(self, parentWidget=None):

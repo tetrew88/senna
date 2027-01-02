@@ -168,6 +168,8 @@ class GraphicWindow(GraphicContainer):
                     hide_keyboard: method used for remove the keyboard: the content takes back its place (return: bool (False if there is no keyboard))
                     get_keyboard: method used for get the keyboard shown at the bottom of the window (return: VirtualKeyboard (None if there is no keyboard))
                     place_keyboard: method used by on_resize for place the keyboard above all the elements, and move the content: the field is always visible (return: None)
+                    set_arrow_method: method used for receive the arrows of the real keyboard: ARROW_LEFT, ARROW_RIGHT, ARROW_UP or ARROW_DOWN (return: bool (False if the class is locked or if the value is not a method, None for remove it))
+                    receive_arrow: method called when an arrow of the keyboard is pressed (return: None)
 
                 parts methods:
                     create_parts: method used for create the background of the window (return: None)
@@ -207,6 +209,16 @@ class GraphicWindow(GraphicContainer):
 
     # height of the screen of a visitor, see set_visitor_size (0: the window is on a real screen), never saved
     _visibleHeight = 0
+
+    # in the browser of a visitor: the window becomes as high as its content and the browser scrolls it (True), or it stays exactly as on a screen (False)
+    isScrolledByBrowser = True
+
+    # the window is shown in a browser, see set_visitor_size, never saved
+    _isInBrowser = False
+
+    # method which receives the arrows of the keyboard, see set_arrow_method, never saved
+    _arrowMethod = None
+    _arrowListener = None
 
     # scroll area of Qt which contains the elements, never saved
     _scrollArea = None
@@ -411,7 +423,10 @@ class GraphicWindow(GraphicContainer):
         success = False
 
         if QtTool.create_application(self.windowTitle) and self.create_widget() is not None:
-            success = QtTool.show_widget(self._widget, self.windowIsFullScreen and self._visibleHeight == 0)
+            success = QtTool.show_widget(self._widget, self.windowIsFullScreen and self._isInBrowser == False)
+
+            if self._arrowListener is None:
+                self._arrowListener = QtTool.listen_arrows(self._widget, self.receive_arrow)
 
         return success
 
@@ -453,7 +468,7 @@ class GraphicWindow(GraphicContainer):
     def set_visitor_size(self, width, height):
         """
             method used for show the window in the browser of a visitor (see WebWindow), instead of a screen
-            (width, height: size of its screen; the window becomes as high as its content, and the browser scrolls it alone)
+            (width, height: size of its screen; if isScrolledByBrowser is True, the window becomes as high as its content, and the browser scrolls it alone. Else it takes the size of the screen, and it scrolls itself)
 
                 return:
                     bool (False if a size is not conform)
@@ -461,7 +476,10 @@ class GraphicWindow(GraphicContainer):
         success = False
 
         if QtTool.check_size_conformity(width) and QtTool.check_size_conformity(height):
-            self._visibleHeight = height
+            self._isInBrowser = True
+
+            if self.isScrolledByBrowser:
+                self._visibleHeight = height
 
             if self._widget is not None:
                 QtTool.resize_widget(self._widget, width, height)
@@ -491,11 +509,12 @@ class GraphicWindow(GraphicContainer):
             method used for know what the browser of a visitor must do when it scrolls the window
                 - fixedWidth: width of the part on the left which does not move (example: a bar)
                 - page: name of the page shown, the browser goes back to the top when it changes
+                - isScrolled: allow to know if the browser scrolls the window, see isScrolledByBrowser
 
                 return:
                     dict
         """
-        return {"fixedWidth": 0, "page": self.get_visitor_page("")}
+        return {"fixedWidth": 0, "page": self.get_visitor_page(""), "isScrolled": self.isScrolledByBrowser}
 
     def get_visitor_page(self, pageName: str):
         """
@@ -598,7 +617,7 @@ class GraphicWindow(GraphicContainer):
         """
         success = False
 
-        if isinstance(keyboard, GraphicElement.get_element_class("VirtualKeyboard")) and self._widget is not None and self._visibleHeight == 0:
+        if isinstance(keyboard, GraphicElement.get_element_class("VirtualKeyboard")) and self._widget is not None and self._isInBrowser == False:
             if QtTool.check_widget_conformity(field) and self._widget.isAncestorOf(field):
                 if self._keyboard is not keyboard:
                     self.hide_keyboard()
@@ -653,6 +672,32 @@ class GraphicWindow(GraphicContainer):
             self._keyboard.move_widget((0, height - keyboardHeight, width, keyboardHeight))
             QtTool.raise_widget(self._keyboard.get_widget())
             QtTool.show_field_above(self._widget, self._keyboard.get_field(), height - keyboardHeight, GraphicElement.scale(KEYBOARD_FIELD_MARGIN))
+
+    def set_arrow_method(self, arrowMethod):
+        """
+            method used for receive the arrows of the real keyboard: ARROW_LEFT, ARROW_RIGHT, ARROW_UP or ARROW_DOWN
+            (not the ones pressed in a text field, nor under a cover: a locked window receives nothing)
+
+                return:
+                    bool (False if the class is locked or if the value is not a method, None for remove it)
+        """
+        success = False
+
+        if self.readOnly == False and (arrowMethod is None or callable(arrowMethod)):
+            self._arrowMethod = arrowMethod
+            success = True
+
+        return success
+
+    def receive_arrow(self, arrow: str):
+        """
+            method called when an arrow of the keyboard is pressed
+
+                return:
+                    None
+        """
+        if self._cover is None:
+            QtTool.execute_method(self._arrowMethod, arrow)
 
     """parts methods"""
     def create_parts(self):
@@ -767,6 +812,8 @@ class GraphicWindow(GraphicContainer):
         self.hide_keyboard()
         success = GraphicContainer.remove_widget(self)
         self._scrollArea = None
+        # removed by Qt with the window
+        self._arrowListener = None
 
         return success
 

@@ -23,15 +23,19 @@ L'interface s'ouvre dans **son propre programme**. Si elle plante, le système c
 classDiagram
     MainClass <|-- Interface
     Interface <|-- GraphicInterface
+    Interface <|-- WebInterface
     Interface --> InterfaceMonitor : surveille son programme
     ProcessMonitor <|-- InterfaceMonitor
     GraphicInterface ..> GraphicInterfaceApplication : ouvre
+    WebInterface ..> WebApplication : ouvre
+    WebInterface ..> GraphicInterface : montre la même fenêtre
 ```
 
 | Classe | Rôle |
 | --- | --- |
 | `Interface` | la mère commune : ouvrir, fermer, surveiller, prévenir |
 | `GraphicInterface` | une fenêtre sur l'écran de la machine |
+| `WebInterface` | la même fenêtre, dans les navigateurs de la maison |
 | `GraphicInterfaceApplication` | le programme de la fenêtre de senna : ses pages, ses widgets, ses réglages |
 | `InterfaceMonitor` | utilisé par `Interface`, un système ne s'en sert pas directement |
 | `Shortcut`, `ShortcutManager` | les raccourcis que chaque utilisateur met dans sa barre |
@@ -49,7 +53,10 @@ classDiagram
 | `interfaceState` | son état maintenant, en lecture seule |
 | `interfaceIsFullScreen`, `interfaceBarSide`, `interfaceBarAlignment`, `interfaceLockDelay` | pour `GraphicInterface` : plein écran, côté de la barre (`left` ou `bottom`), place des icônes dans la barre (`start`, `center` ou `end`), secondes avant le verrouillage (0 : jamais) |
 
-Les trois derniers sont les **premiers choix** de la fenêtre. Ce que l'utilisateur change ensuite dans les réglages est gardé.
+| `interfacePort`, `interfaceIsOpenToTheHouse` | pour `WebInterface` : le port, et qui peut entrer (`False` : seulement cette machine, `True` : toute la maison, en HTTPS) |
+| `interfaceGraphicDirectory`, `interfaceGraphicLauncherPath` | pour `WebInterface` : l'interface graphique montrée, à remplir avec `set_graphic_interface` |
+
+Le côté de la barre, la place des icônes et le délai sont les **premiers choix** de la fenêtre. Ce que l'utilisateur change ensuite dans les réglages est gardé.
 
 ## Les méthodes
 
@@ -62,6 +69,26 @@ Les trois derniers sont les **premiers choix** de la fenêtre. Ce que l'utilisat
 | `is_enabled()`, `is_open()` | est-elle demandée ? est-elle ouverte maintenant ? |
 
 Si l'utilisateur a déjà ouvert l'interface à la main, `enable()` la retrouve : il n'y en a jamais deux. S'il la ferme lui-même, elle reste fermée jusqu'au prochain `enable()`.
+
+## Dans un navigateur
+
+`WebInterface` montre **exactement la même fenêtre** que `GraphicInterface`. Rien n'est écrit deux fois : si tu changes une page, un widget ou le thème de l'interface graphique, le navigateur change aussi.
+
+```python
+from classes.interfaces.webInterfaces.webInterface import WebInterface
+
+homeAutomationEngine.webInterface = WebInterface(interfaceSystemName="homeAutomationEngine", interfaceIsOpenToTheHouse=True, readOnly=False)
+homeAutomationEngine.webInterface.set_graphic_interface(homeAutomationEngine.graphicInterface)
+homeAutomationEngine.webInterface.enable()
+
+print(homeAutomationEngine.webInterface.get_url())
+```
+
+- L'interface graphique n'a pas besoin d'être ouverte : une machine sans écran peut n'avoir que l'interface web.
+- Chaque visiteur se connecte avec son [compte](utilisateurs.md) et a sa propre fenêtre. Le premier compte se crée sur l'écran de la machine, jamais dans un navigateur.
+- Ton fichier `interfaceLauncherPath` n'a rien à changer : il est lancé une fois par visiteur, et sa `GraphicApplication` s'ouvre dans le navigateur au lieu de l'écran.
+- Si ton fichier ne peut pas s'ouvrir, le visiteur voit l'interface de senna, comme sur l'écran.
+- Il faut `websockets`, voir [senna dans un navigateur](web.md).
 
 ## Le secours
 
@@ -144,4 +171,4 @@ class MyInterface(Interface):
 
 - L'interface de senna garde pour l'instant son ancien affichage : `interfaceBarSide`, `interfaceBarAlignment` et `interfaceLockDelay` n'ont d'effet que dans une fenêtre qui utilise `TaskBarWindow` et le verrouillage.
 - Une appli ouverte par-dessus l'interface est un autre programme : elle n'est pas floutée, et le temps passé dedans compte comme du temps sans toucher l'interface. Dans un navigateur, ce temps ne compte pas.
-- L'interface dans un navigateur n'a pas encore sa classe, voir [senna dans un navigateur](web.md).
+- Dans un navigateur : pas de son, un seul doigt à la fois, voir [les limites du web](web.md#limites).

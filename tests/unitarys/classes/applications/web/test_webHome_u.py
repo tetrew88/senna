@@ -15,6 +15,8 @@ class Test_webHome_u(WebTests, unittest.TestCase):
             test list:
                 set home directory
                 start window
+                set home launcher
+                open spare window
                 give message
                 give content
                 open and close application
@@ -30,7 +32,7 @@ class Test_webHome_u(WebTests, unittest.TestCase):
         self.link = mock.Mock()
         self.program = mock.Mock()
         self.server._visitorsSessions[self.link] = self.server.create_session()
-        self.window = {"program": self.program, "application": None, "applicationName": "", "size": SIZE, "lock": threading.RLock()}
+        self.window = {"program": self.program, "application": None, "applicationName": "", "spareIsUsed": False, "isClosed": False, "size": SIZE, "lock": threading.RLock()}
         self.server._windows[self.link] = self.window
 
     def read_messages(self, program):
@@ -66,6 +68,53 @@ class Test_webHome_u(WebTests, unittest.TestCase):
         assert popen.call_args.kwargs["env"]["QT_QPA_PLATFORM"] == "offscreen"
         self.server.set_home_directory(os.path.join(self.directory, "unknown"))
         assert self.server.start_window("", SIZE) is None
+
+    def test_set_home_launcher(self):
+        assert (self.server.set_home_launcher(5), self.server.set_home_launcher("", 1), WebServer().set_home_launcher("")) == (False, False, False)
+        launcherPath = self.write_launcher()
+
+        with mock.patch("subprocess.Popen") as popen:
+            assert self.server.start_window("", SIZE) is popen.return_value
+            assert popen.call_args.args[0][2:] == [self.homeDirectory, WEB_INTERFACE_MARK, launcherPath]
+            # the one of senna takes its place
+            assert self.server.start_window("", SIZE, homeIsSpare=True) is popen.return_value
+            assert popen.call_args.args[0][2:] == [self.homeDirectory, WEB_HOME_MARK]
+
+    def write_launcher(self, isSpared: bool = True):
+        """
+            method used for give to the server the interface of a system
+        """
+        launcherPath = os.path.join(self.directory, "launcher.py")
+        self.write_file(launcherPath, "")
+        assert self.server.set_home_launcher(launcherPath, isSpared) == True
+
+        return launcherPath
+
+    def test_open_spare_window(self):
+        # it is already the one of senna
+        assert self.server.open_spare_window(self.link, self.program) == False
+        self.write_launcher(isSpared=False)
+        assert self.server.open_spare_window(self.link, self.program) == False
+        self.write_launcher()
+        spare = mock.Mock()
+
+        with mock.patch.object(self.server, "start_window", return_value=spare) as start, mock.patch.object(self.server, "give_pictures"), mock.patch.object(self.server, "end_window") as end:
+            # the message of the visitor waits the spare interface
+            self.program.stdin.write.side_effect = OSError("ended")
+            assert self.server.give_message(self.link, {"kind": "seen"}) == True
+            assert self.server.open_spare_window(self.link, self.program) == True
+            assert (self.window["program"], start.call_args.kwargs) == (spare, {"homeIsSpare": True})
+            end.assert_called_once_with(self.program)
+            # only one time
+            assert self.server.open_spare_window(self.link, spare) == False
+
+            # the visitor leaves during the start
+            self.window |= {"spareIsUsed": False, "isClosed": True, "program": self.program}
+            assert self.server.open_spare_window(self.link, self.program) == False
+            assert end.call_args.args == (spare,)
+            start.return_value = None
+            self.window |= {"spareIsUsed": False, "isClosed": False}
+            assert self.server.open_spare_window(self.link, self.program) == False
 
     def test_give_message(self):
         assert self.server.give_message(self.link, {"kind": "seen"}) == True

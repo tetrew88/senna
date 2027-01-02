@@ -81,6 +81,10 @@ flowchart LR
 
 Les durées et les distances sont dans `globalValues/touchValues.py`. Pour faire défiler une liste au doigt, utilise `QtTool.enable_touch_scroll`. Un seul doigt est reconnu : le zoom à deux doigts n'existe pas encore.
 
+### Les flèches du clavier
+
+`window.set_arrow_method(ma_methode)` appelle ta méthode avec `"left"`, `"right"`, `"up"` ou `"down"` (les constantes `ARROW_LEFT`... de `globalValues`). Rien n'est envoyé pendant que l'utilisateur écrit dans un champ, ni quand l'écran est verrouillé. Dans un navigateur, c'est pareil.
+
 ## Deux règles importantes
 
 **1. Seul le programme principal touche aux fenêtres.** Un autre thread doit passer par `call_in_window` :

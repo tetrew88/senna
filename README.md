@@ -44,7 +44,7 @@ flowchart TB
 | Surveillance | être prévenu si un programme plante, si un disque est plein, si une machine ne répond plus | [Surveillance](docs/core/surveillance.md) |
 | Réseau | envoyer des messages et des events entre machines, trouver les machines toutes seules | [Réseau](docs/core/reseau.md) |
 | Bus | publier un event une fois, et prévenir toutes les classes abonnées, même sur un autre Raspberry Pi | [Les bus](docs/core/bus.md) |
-| Interfaces | donner une interface graphique à un système avec `enable()`, avec un secours si elle plante | [Les interfaces d'un système](docs/core/interfaces.md) |
+| Interfaces | donner une interface à un système avec `enable()`, sur son écran ou dans un navigateur, avec un secours si elle plante | [Les interfaces d'un système](docs/core/interfaces.md) |
 | Sécurité | clé secrète, chiffrement, fichiers chiffrés | [Sécurité](docs/core/securite.md) |
 | Nouvelle machine | relier un Raspberry Pi avec un code, sans copier la clé secrète | [Ajouter un Raspberry Pi](docs/guide/ajouter-un-raspberry.md) |
 | Comptes | se connecter, invités, habitants et administrateurs, les mêmes comptes sur toutes les machines | [Comptes des utilisateurs](docs/core/utilisateurs.md) |

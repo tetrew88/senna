@@ -21,7 +21,7 @@ class TaskBarWindow(PagedWindow):
                 window.set_page_place("settings", "end")
                 window.set_shortcuts([{"name": "music", "icon": GraphicElement.get_icon_path("music"), "color": "#ff6b81", "isRunning": False}], openShortcut)
 
-            the bar is on the left or at the bottom (always on the left in the browser of a visitor: the browser scrolls the page under it)
+            the bar is on the left or at the bottom, on the screen and in the browser of a visitor
 
             heritage:
                 MainClass
@@ -146,7 +146,7 @@ class TaskBarWindow(PagedWindow):
                     check_attributes_conformity: method used for check the conformity of all attributes of the class (return: bool)
 
                 task bar methods:
-                    get_task_bar_side: method used for get the side where the bar really is: always on the left in the browser of a visitor (return: str)
+                    get_task_bar_side: method used for get the side where the bar really is, a daughter can write it again (return: str)
                     set_task_bar_side: method used for move the bar to another side of the window (return: bool (False if the class is locked or if the side is unknown))
                     set_page_place: method used for choose where the button of a page is in the bar: "start", "middle" (after the shortcuts) or "end" (return: bool (False if the page or the place is unknown))
                     set_shortcuts: method used for show the shortcuts of the user in the bar, before or after the opening of the window (return: bool (False if a shortcut is not conform))
@@ -175,6 +175,9 @@ class TaskBarWindow(PagedWindow):
     # places of the pages in the bar, and shortcuts with the methods of the program, never saved
     _pagesPlaces = {}
     _shortcuts = ([], None, None, None)
+
+    # the bar can be at the bottom: the browser of a visitor shows this window exactly as a screen, and never scrolls it
+    isScrolledByBrowser = False
 
     def __init__(self, taskBarSide: str = "left", taskBarAlignment: str = "start", windowPages: list = None, windowPage: str = "", sideBarIsVisible: bool = True, windowTitle: str = "", windowWidth: int = GRAPHIC_WINDOW_WIDTH, windowHeight: int = GRAPHIC_WINDOW_HEIGHT, windowIsFullScreen: bool = False, containerColumns: int = 3, containerSpacing: int = 12, containerColumnWidth: int = GRAPHIC_COLUMN_WIDTH, containerRowHeight: int = GRAPHIC_ROW_HEIGHT, containerMaximumRowHeight: int = 0, elementName: str = "", elementArea: list = None, elementColumns: int = 1, elementRows: int = 1, elementIsVisible: bool = True, elementIsEnabled: bool = True, id: int = 0, readOnly: bool = True, classType: str = "TaskBarWindow", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "TaskBarWindow", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
@@ -307,17 +310,12 @@ class TaskBarWindow(PagedWindow):
     """task bar methods"""
     def get_task_bar_side(self):
         """
-            method used for get the side where the bar really is: always on the left in the browser of a visitor
+            method used for get the side where the bar really is, a daughter can write it again
 
                 return:
                     str
         """
-        side = self.taskBarSide
-
-        if self._visibleHeight > 0:
-            side = "left"
-
-        return side
+        return self.taskBarSide
 
     def set_task_bar_side(self, side: str):
         """

@@ -35,6 +35,8 @@ Le terminal affiche l'adresse à ouvrir.
 
 Avec `--house`, le navigateur affiche un avertissement la première fois. C'est normal : le certificat est créé par ta machine, aucune entreprise ne le garantit.
 
+Un système ouvre la même chose depuis son code, avec sa propre interface graphique : voir [`WebInterface`](interfaces.md#dans-un-navigateur).
+
 ## S'en servir
 
 1. Ouvre l'adresse, connecte-toi : l'accueil s'ouvre.
@@ -48,6 +50,7 @@ L'accueil est le même que sur l'écran, avec quelques différences :
 | Toucher une icône lance l'appli sur l'écran | elle s'ouvre dans ce navigateur, même si elle est déjà en cours sur l'écran |
 | Bouton « Lancer » d'une appli | « Ouvrir ici », ou « Lancer sur la machine » |
 | Ajouter une appli ou un mod | impossible : fais-le sur l'écran |
+| Flèches, molette, touche Entrée | pareil |
 | Plein écran, « Quitter l'accueil » | remplacés par « Se déconnecter » |
 
 Une appli sans fenêtre ne peut pas s'ouvrir dans le navigateur : l'accueil te propose de la lancer sur la machine.

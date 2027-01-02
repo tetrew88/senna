@@ -2,21 +2,28 @@
 <html lang="fr"><head><meta charset="utf-8"><title>senna</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-html,body{margin:0;background:#10141c;color:#e8edf5;font:16px system-ui,sans-serif;overscroll-behavior-y:none}
-#bar{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:12px;height:44px;padding:0 10px;background:#1a202c;box-sizing:border-box}
+:root{--background:#0b0c0f;--secondBackground:#14171c;--card:#24272e;--line:#343943;--text:#f3f5f7;--quietText:#a2a9b3;--accent:#ff8a3d;--accentText:#101215;--error:#ff7583}
+/*colors*/
+html,body{margin:0;min-height:100vh;background:linear-gradient(var(--background),var(--secondBackground)) fixed;color:var(--text);font:16px system-ui,sans-serif;overscroll-behavior-y:none}
+#bar{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:12px;height:44px;padding:0 10px;background:var(--card);box-sizing:border-box}
 #bar button{padding:7px 13px}#bar span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #screen{position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #picture{display:block}
 #fixed{position:fixed;left:0;top:0;touch-action:none}
 #screen input{position:absolute;box-sizing:border-box;border:0;padding:0;margin:0;background:transparent;color:transparent;caret-color:transparent;outline:0;font-size:16px;touch-action:pan-y}
 #screen input::selection{background:transparent}
-form,#choice{max-width:320px;margin:16vh auto 0;padding:24px;display:grid;gap:14px}
-form input,button{font:inherit;padding:13px 15px;border-radius:12px;border:1px solid #364054;background:#1a202c;color:inherit}
-button{cursor:pointer}form button{background:#3d7bfd;border-color:#3d7bfd;color:#fff}
-#message{min-height:1.4em;max-width:320px;margin:0 auto;padding:0 24px;color:#ff9d94}
+form,#choice{box-sizing:border-box;width:calc(100% - 32px);max-width:380px;margin:16vh auto 18px;padding:24px;display:grid;gap:14px}
+form{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:28px}
+form input,button{font:inherit;padding:13px 15px;border-radius:14px;border:1px solid var(--line);background:var(--secondBackground);color:inherit;min-width:0}
+form label{font-size:20px;font-weight:600}form input::placeholder{color:var(--quietText)}
+/* window shown exactly as on a screen: it scrolls itself, never the browser */
+body.exact{overflow:hidden;position:fixed;inset:0;background:var(--background)}
+.exact #screen,.exact #screen input{touch-action:none}
+button{cursor:pointer}form button{background:var(--accent);border-color:var(--accent);color:var(--accentText);font-weight:600}
+#message{min-height:1.4em;max-width:320px;margin:0 auto;padding:0 24px;color:var(--error);text-align:center}
 h1{font-size:20px;margin:0}[hidden]{display:none!important}
 </style></head><body>
-<form id="door" data-accounts="false"><label for="password">Mot de passe de senna</label><input id="userName" placeholder="Nom" aria-label="Nom" maxlength="32" autocomplete="username" autocapitalize="none" hidden><input id="password" type="password" autocomplete="current-password" autofocus><button>Entrer</button></form>
+<form id="door" data-accounts="false"><label for="password">Mot de passe de senna</label><input id="userName" placeholder="Nom" aria-label="Nom" maxlength="32" autocomplete="username" autocapitalize="none" hidden><input id="password" type="password" autocomplete="current-password"><button>Entrer</button></form>
 <div id="choice" hidden><h1>Mes applis</h1><div id="applications" style="display:grid;gap:12px"></div><button id="logout">Se déconnecter</button></div>
 <div id="bar" hidden><button id="home">‹ Accueil</button><span id="title"></span></div>
 <div id="screen" hidden><canvas id="picture"></canvas><canvas id="fixed"></canvas></div>
@@ -24,20 +31,24 @@ h1{font-size:20px;margin:0}[hidden]{display:none!important}
 <script>
 "use strict";
 /* page of the class WebServer: door (password), choice (applications, if the server has no home page), screen (window), bar (application opened from the home page)
-   the window is as high as its content: the browser scrolls it alone, without waiting for the computer of the house */
+   layout.isScrolled true: the window is as high as its content, the browser scrolls it alone, without waiting for the computer of the house
+   false: the window has the size of the screen and scrolls itself, everything looks exactly as on the screen (class "exact") */
 const get=id=>document.getElementById(id);
 const door=get("door"),choice=get("choice"),screenBox=get("screen"),canvas=get("picture"),fixed=get("fixed"),bar=get("bar"),message=get("message");
 const pen=canvas.getContext("2d"),fixedPen=fixed.getContext("2d"),ratio=Math.min(2,Math.max(1,devicePixelRatio));
 /* a phone refuses a canvas with too many points */
 const MAX_POINTS=16000000;
-let link=null,inputs=[],lastMove=null,isDown=false,drawing=Promise.resolve(),session="",layout={fixedWidth:0,page:"",fields:[],keptAreas:[]},scale=1,width=0,height=0,lastWidth=0,application="",isLeaving=false,homeScroll=0,tries=0;
+let link=null,inputs=[],lastMove=null,isDown=false,drawing=Promise.resolve(),session="",layout={fixedWidth:0,page:"",isScrolled:true,fields:[],keptAreas:[]},scale=1,width=0,height=0,lastWidth=0,application="",isLeaving=false,homeScroll=0,tries=0;
+/* number of the last text sent, each window counts its own ones (-1: a new window, its first layout gives the number) */
+let revision=-1;
 try{session=sessionStorage.getItem("senna")||""}catch(error){}
 const send=value=>{if(link&&link.readyState===1)link.send(JSON.stringify(value))};
 const barHeight=()=>bar.hidden?0:bar.offsetHeight;
 const sizes=()=>({width:document.documentElement.clientWidth,height:innerHeight-barHeight(),pixelRatio:ratio});
 const keepSession=value=>{session=value;try{value?sessionStorage.setItem("senna",value):sessionStorage.removeItem("senna")}catch(error){}};
-const clean=()=>{layout={fixedWidth:0,page:"",fields:[],keptAreas:[]};width=height=0;lastWidth=innerWidth;isDown=false;while(inputs.length)inputs.pop().remove()};
-const show=part=>{if(part!==screenBox)bar.hidden=true;for(const one of [door,choice,screenBox])one.hidden=one!==part;message.hidden=part===screenBox};
+const clean=()=>{revision=-1;layout={fixedWidth:0,page:"",isScrolled:true,fields:[],keptAreas:[]};width=height=0;lastWidth=innerWidth;isDown=false;while(inputs.length)inputs.pop().remove()};
+const isExact=()=>layout.isScrolled===false;
+const show=part=>{document.body.classList.toggle("exact",part===screenBox&&isExact());if(part!==screenBox)bar.hidden=true;for(const one of [door,choice,screenBox])one.hidden=one!==part;message.hidden=part===screenBox};
 
 function connect(identity){
   let refusal="";
@@ -66,11 +77,12 @@ function connect(identity){
     if(isLeaving||refusal&&wasOpen&&!wasHome&&session){isLeaving=false;connect({session})}
     /* the phone slept, or the network was cut: the page comes back alone */
     else if(!refusal&&session&&tries<5){tries++;message.textContent="Reconnexion…";for(const one of [door,choice,screenBox,bar])one.hidden=true;message.hidden=false;setTimeout(()=>{if(link===null)connect({session})},tries*1000)}
-    else show(door);
+    else{show(door);focusDoor()}
   });
 }
+const focusDoor=()=>get(door.dataset.accounts==="true"?"userName":"password").focus();
 /* with accounts, the page also asks the name */
-if(door.dataset.accounts==="true"){get("userName").hidden=false;get("userName").focus();get("password").placeholder="Mot de passe";door.firstChild.textContent="Connexion à senna"}
+if(door.dataset.accounts==="true"){get("userName").hidden=false;get("password").placeholder="Mot de passe";door.firstChild.textContent="Connexion à senna"}
 door.addEventListener("submit",event=>{event.preventDefault();message.textContent="";connect({userName:get("userName").value.trim(),password:get("password").value});get("password").value=""});
 get("logout").addEventListener("click",()=>{send({logout:true});keepSession("")});
 
@@ -140,19 +152,28 @@ function drawFixed(){
 }
 
 function place(newLayout){
-  if(newLayout.page!==layout.page)scrollTo(0,0);
-  layout=newLayout;drawFixed();
+  const isNewPage=newLayout.page!==layout.page;
+  if(isNewPage)scrollTo(0,0);
+  layout=newLayout;drawFixed();document.body.classList.toggle("exact",isExact()&&!screenBox.hidden);
   while(inputs.length>layout.fields.length)inputs.pop().remove();
-  layout.fields.forEach(({area:[x,y,fieldWidth,fieldHeight],text,isHidden},number)=>{
+  if(revision===-1)revision=layout.textRevision;
+  layout.fields.forEach(({area:[x,y,fieldWidth,fieldHeight],text,isHidden,isEmpty},number)=>{
     let input=inputs[number];
     if(!input){
       input=document.createElement("input");input.autocomplete="off";input.setAttribute("aria-label","Texte");
-      input.addEventListener("input",()=>send({kind:"text",field:number,text:input.value.slice(0,1000)}));
+      input.addEventListener("input",()=>send({kind:"text",field:number,text:input.value.slice(0,1000),revision:++revision}));
+      input.addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.isComposing){event.preventDefault();send({kind:"return",field:number})}});
       inputs.push(input);screenBox.append(input);
     }
     input.type=isHidden?"password":"text";
     Object.assign(input.style,{left:x+"px",top:y+"px",width:fieldWidth+"px",height:fieldHeight+"px"});
-    if(!isHidden&&document.activeElement!==input&&input.value!==text)input.value=text;
+    /* the window already received all what was written: the browser takes its texts, also if the window erased them (example: a line added to a list).
+       A hidden text is never given by the window, it only tells that it is empty */
+    if(isNewPage)input.value="";
+    if(layout.textRevision===revision){
+      if(!isHidden&&input.value!==text)input.value=text;
+      if(isHidden&&isEmpty)input.value="";
+    }
   });
 }
 
@@ -184,11 +205,27 @@ canvas.addEventListener("touchstart",event=>{
   if(event.touches.length===1&&layout.keptAreas.some(([left,top,areaWidth,areaHeight])=>x>=left&&x<left+areaWidth&&y>=top&&y<top+areaHeight))event.preventDefault();
 },{passive:false});
 screenBox.addEventListener("contextmenu",event=>event.preventDefault());
+/* the wheel of the mouse: one movement by picture */
+let wheel=null;
+screenBox.addEventListener("wheel",event=>{
+  if(!isExact()||event.ctrlKey)return;
+  event.preventDefault();
+  const size=event.deltaMode===1?40:event.deltaMode===2?innerHeight:1,box=canvas.getBoundingClientRect();
+  if(wheel===null)requestAnimationFrame(()=>{send({kind:"wheel",...wheel});wheel=null});
+  wheel={x:event.clientX-box.left,y:event.clientY-box.top,movement:(wheel?wheel.movement:0)+event.deltaY*size};
+},{passive:false});
+/* the arrows of the keyboard: in a field they move the place where the user writes */
+addEventListener("keydown",event=>{
+  const arrow={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"up",ArrowDown:"down"}[event.key];
+  if(!arrow||screenBox.hidden||event.ctrlKey||event.altKey||event.metaKey||document.activeElement&&document.activeElement.tagName==="INPUT")return;
+  if(isExact())event.preventDefault();
+  send({kind:"arrow",arrow});
+});
 /* the keyboard of a phone and its hidden address bar change the height only: the application does not move */
 addEventListener("resize",()=>{
   const isPhone=matchMedia("(pointer: coarse)").matches;
-  if(application!==""&&(innerWidth!==lastWidth||!isPhone)){lastWidth=innerWidth;send({kind:"size",...sizes()})}
+  if(application!==""&&(innerWidth!==lastWidth||!isPhone||isExact()&&!inputs.includes(document.activeElement))){lastWidth=innerWidth;send({kind:"size",...sizes()})}
   drawFixed();
 });
-if(session)connect({session});
+if(session)connect({session});else focusDoor();
 </script></body></html>

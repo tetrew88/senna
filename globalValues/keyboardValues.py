@@ -119,3 +119,10 @@ KEYBOARD_SHIFT_DOUBLE_TOUCH = 0.4
 
 # space in pixels kept between the field and the keyboard
 KEYBOARD_FIELD_MARGIN = 12
+
+# arrows of a real keyboard, given to the window: see set_arrow_method of the GraphicWindow
+ARROW_LEFT = "left"
+ARROW_RIGHT = "right"
+ARROW_UP = "up"
+ARROW_DOWN = "down"
+ARROWS = [ARROW_LEFT, ARROW_RIGHT, ARROW_UP, ARROW_DOWN]

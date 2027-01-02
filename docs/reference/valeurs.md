@@ -991,6 +991,10 @@ INTERFACE_STILL_RUNNING = "program still in progress"
 GRAPHIC_INTERFACE_NAME = "graphicInterface"
 GRAPHIC_INTERFACE_LAUNCHER_FILE_NAME = "graphicInterfaceLauncher.py"
 
+# web interface: its name, and the file which opens the server of senna
+WEB_INTERFACE_NAME = "webInterface"
+WEB_INTERFACE_LAUNCHER_FILE_NAME = "webInterfaceLauncher.py"
+
 # durations in seconds without touch before the lock of the session, proposed to the user (0: never), and the first one
 GRAPHIC_INTERFACE_LOCK_DELAYS = [0, 60, 300, 900, 1800]
 GRAPHIC_INTERFACE_LOCK_DELAY = 300
@@ -2307,6 +2311,13 @@ KEYBOARD_SHIFT_DOUBLE_TOUCH = 0.4
 
 # space in pixels kept between the field and the keyboard
 KEYBOARD_FIELD_MARGIN = 12
+
+# arrows of a real keyboard, given to the window: see set_arrow_method of the GraphicWindow
+ARROW_LEFT = "left"
+ARROW_RIGHT = "right"
+ARROW_UP = "up"
+ARROW_DOWN = "down"
+ARROWS = [ARROW_LEFT, ARROW_RIGHT, ARROW_UP, ARROW_DOWN]
 ```
 
 ## network values
@@ -2760,6 +2771,9 @@ WEB_WINDOW_LAUNCHER_FILE_NAME = "webWindowLauncher.py"
 # value given to webWindowLauncher.py in place of the checksum of an application: it shows the home page of senna
 WEB_HOME_MARK = "home"
 
+# value given in place of it: the file which opens the graphic interface of a system follows, its window is shown in the browser
+WEB_INTERFACE_MARK = "interface"
+
 # variables of the environment read by Qt, and variable which keeps their values for the programs started from a window of a visitor
 WEB_QT_VARIABLES = ["QT_QPA_PLATFORM", "QT_SCALE_FACTOR"]
 WEB_ENVIRONMENT_VARIABLE = "SENNA_WEB_ENVIRONMENT"
@@ -2808,6 +2822,9 @@ WEB_STOP_TIMEOUT = 10
 MAX_WEB_MESSAGE_SIZE = 10000
 MAX_WEB_WINDOW_MESSAGE_SIZE = 67108864
 
+# highest number of a text sent by a browser, see read_window_message of the WebTool
+MAX_WEB_REVISION = 1000000000
+
 # size of the windows: smallest and biggest, in pixels, and biggest precision of the screen
 WEB_MINIMUM_SIZE = 240
 WEB_MAXIMUM_WIDTH = 2560
@@ -2833,8 +2850,15 @@ WEB_REQUEST_MARK = b"R"
 WEB_ACCOUNTS_MARK = b'data-accounts="false"'
 WEB_ACCOUNTS_IN_USE_MARK = b'data-accounts="true"'
 
+# mark of the page replaced by the colors of the theme: the login looks like the interface opened after it
+WEB_COLORS_MARK = b"/*colors*/"
+WEB_PAGE_COLORS = ["background", "secondBackground", "card", "line", "text", "quietText", "accent", "accentText", "error"]
+
 # duration in seconds between two checks of the account of a visitor who uses a window
 WEB_SESSION_CHECK_INTERVAL = 5
+
+# longest movement of the wheel of a mouse in one message, in pixels
+WEB_MAXIMUM_WHEEL_MOVEMENT = 3000
 
 # messages shown in the browser
 WEB_TEXTS = {
@@ -2842,6 +2866,7 @@ WEB_TEXTS = {
     "badLogin": "Nom ou mot de passe incorrect.",
     "badPassword": "Mot de passe incorrect.",
     "loggedOut": "Tu es d\u00e9connect\u00e9.",
+    "noAccount": "Cr\u00e9e d'abord un compte sur l'\u00e9cran de la machine.",
     "notAllowed": "Un invit\u00e9 ne peut pas ouvrir les applis.",
     "sessionEnded": "Donne encore ton mot de passe.",
     "tooManyFailures": "Trop d'essais, attends {} s.",

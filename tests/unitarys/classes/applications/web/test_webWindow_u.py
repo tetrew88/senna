@@ -135,6 +135,57 @@ class Test_webWindow_u(WebTests, CommonClassTests_u, unittest.TestCase):
         assert QtTool.get_widget_size(window.get_widget())[0] == 500
         assert (self.instance.use_message({"kind": "seen"}), self.instance.use_message({"kind": "other"})) == (True, False)
 
+    def test_exact_window(self):
+        window = self.create_opened_window()
+        window.isScrolledByBrowser = False
+        received, arrows = [], []
+        window.set_arrow_method(arrows.append)
+        window.get_element("city").set_return_method(lambda element: received.append("return"))
+        self.instance.refresh()
+        assert self.instance.use_message({"kind": "text", "field": 0, "text": "Paris", "revision": 4}) == True
+        assert self.instance.use_message({"kind": "return", "field": 0}) == True
+        assert self.instance.use_message({"kind": "return", "field": 3}) == False
+        assert self.instance.use_message({"kind": "arrow", "arrow": "right"}) == True
+        assert (received, arrows) == (["return"], ["right"])
+        # all is visible: nothing is scrolled
+        assert self.instance.use_message({"kind": "wheel", "movement": 10, "point": [50, 50]}) in (True, False)
+        self.instance.refresh()
+        layout = self.read_output(self.output)[0][-1]
+        assert (layout["isScrolled"], layout["textRevision"], len(layout["fields"])) == (False, 4, 1)
+
+        # a field hidden by another element is not given to the browser
+        with mock.patch.object(QtTool, "is_field_reachable", return_value=False):
+            self.instance.send_layout()
+        assert self.read_output(self.output)[0][-1]["fields"] == []
+
+    def test_launch_interface(self):
+        application = self.create_web_application_folder()
+        launcher = os.path.join(self.directory, "launcher.py")
+        code = f"""
+import sys
+sys.path.insert(0, {os.getcwd()!r})
+from classes.tools.applicationTools.applicationTool import ApplicationTool
+from classes.applications.graphicApplication import GraphicApplication
+assert sys.argv[1:] == [{application.applicationDirectory!r}]
+if __name__ == "__main__":
+    applicationClass = ApplicationTool.load_application_class(sys.argv[1], GraphicApplication)
+    sys.exit(applicationClass.__init_from_directory__(sys.argv[1], readOnly=False).run())
+"""
+        argv, path = sys.argv.copy(), sys.path.copy()
+        self.addCleanup(lambda: (setattr(sys, "argv", argv), setattr(sys, "path", path)))
+
+        # the launcher opens its window as on the screen, then the visitor leaves
+        for text, exitCode in [(code, APPLICATION_SUCCESS_CODE), ("raise ValueError('bad')", APPLICATION_FAILURE_CODE), ("import sys; sys.exit(0)", APPLICATION_FAILURE_CODE)]:
+            self.write_file(launcher, text)
+            output = io.BytesIO()
+            with mock.patch.object(WebWindow, "take_program_files", return_value=(self.create_input(SIZE), output)):
+                assert WebWindow.launch_interface(application.applicationDirectory, launcher) == exitCode
+            assert GraphicApplication.visitorWindow is None
+
+        assert "can not be shown in the browser" in self.read_log(application)
+        # the running file is the one of the application of the screen
+        assert ApplicationTool.read_process_record(application.applicationDirectory, APPLICATION_RUNNING_FILE_NAME) == {}
+
     def test_server_ended(self):
         self.create_opened_window()
         self.application._stopRequest.clear()

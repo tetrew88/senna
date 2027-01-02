@@ -950,7 +950,7 @@ class Test_qtTool_u(GraphicTests, CommonClassTests_u, unittest.TestCase):
         QtTool.show_widget(window)
         self.addCleanup(QtTool.delete_widget, window)
         assert QtTool.get_text_fields(window) == [field, hiddenField]
-        assert QtTool.describe_text_field(window, field) == {"area": [10, 20, 100, 30], "isHidden": False, "text": "one"}
+        assert QtTool.describe_text_field(window, field) == {"area": [10, 20, 100, 30], "isHidden": False, "isEmpty": False, "text": "one"}
         assert QtTool.describe_text_field(window, hiddenField)["text"] == ""
         assert (QtTool.write_text_field(field, "one"), QtTool.write_text_field(field, "long text")) == (True, True)
         assert texts == ["long "]
@@ -958,6 +958,71 @@ class Test_qtTool_u(GraphicTests, CommonClassTests_u, unittest.TestCase):
         assert QtTool.write_text_field(field, "two") == False
         assert (QtTool.get_text_fields(window), QtTool.describe_text_field(window, field)) == ([hiddenField], {})
         assert (QtTool.write_text_field(None, "a"), QtTool.write_text_field(hiddenField, 1), QtTool.get_text_fields(None)) == (False, False, [])
+
+    def test_is_field_reachable(self):
+        window = QtTool.create_window("fields", 200, 150)
+        field = QtTool.create_text_field(window, "one")
+        QtTool.place_widget(field, (10, 20, 100, 30))
+        QtTool.show_widget(window)
+        self.addCleanup(QtTool.delete_widget, window)
+        assert QtTool.is_field_reachable(window, field) == True
+        # another element above it, then out of the window
+        cover = QtTool.create_widget(window)
+        QtTool.place_widget(cover, (0, 0, 200, 150))
+        QtTool.show_widget(cover)
+        assert QtTool.is_field_reachable(window, field) == False
+        QtTool.show_widget(cover) and cover.hide()
+        QtTool.place_widget(field, (10, -60, 100, 30))
+        assert QtTool.is_field_reachable(window, field) == QtTool.is_field_reachable(window, None) == QtTool.is_field_reachable(None, field) == False
+
+    def test_give_wheel(self):
+        window = QtTool.create_window("wheel", 200, 150)
+        area = QtTool.create_scroll_area(window)
+        QtTool.place_widget(area, (0, 0, 200, 150))
+        QtTool.show_widget(window)
+        self.addCleanup(QtTool.delete_widget, window)
+        # nothing to scroll
+        assert QtTool.give_wheel(window, 50, (10, 10)) == False
+        QtTool.set_scroll_height(area, 1000)
+        QtTool.refresh_application()
+        assert QtTool.give_wheel(window, 50, (10, 10)) == True
+        assert area.verticalScrollBar().value() == 50
+        QtTool.give_wheel(window, -500, (10, 10))
+        assert area.verticalScrollBar().value() == 0
+        for values in [(None, 1, (1, 1)), (window, "1", (1, 1)), (window, 1, "a"), (window, 1, (900, 900))]:
+            assert QtTool.give_wheel(*values) == False
+
+    def test_arrows(self):
+        window = QtTool.create_window("arrows", 200, 150)
+        arrows = []
+        # never shown: it receives no key
+        assert (QtTool.listen_arrows(window, arrows.append), QtTool.give_arrow(window, "left")) == (None, False)
+        field = QtTool.create_text_field(window, "one")
+        QtTool.show_widget(window)
+        self.addCleanup(QtTool.delete_widget, window)
+        assert QtTool.listen_arrows(window, None) is None
+        assert QtTool.listen_arrows(window, arrows.append) is not None
+
+        for arrow in ("left", "right", "up", "down"):
+            assert QtTool.give_arrow(window, arrow) == True
+
+        assert arrows == ["left", "right", "up", "down"]
+        assert (QtTool.give_arrow(window, "other"), QtTool.give_arrow(None, "left")) == (False, False)
+        # in a field, the arrows move the cursor
+        with mock.patch("classes.tools.qtTools.qtTool.QApplication.focusWidget", return_value=field):
+            QtTool.give_arrow(window, "left")
+        assert len(arrows) == 4
+
+    def test_grab_widget(self):
+        window = QtTool.create_window("grab", 200, 150, drawMethod=lambda painter, width, height: QtTool.draw_rectangle(painter, (0, 0, width, height), "#ff0000"))
+        QtTool.show_widget(window)
+        self.addCleanup(QtTool.delete_widget, window)
+        listener = QtTool.listen_drawing(window)
+        self.addCleanup(QtTool.stop_listen_drawing, listener)
+        # the listener stops the drawings of Qt: not the ones of a picture
+        picture = QtTool.grab_widget(window).toImage()
+        assert picture.pixelColor(picture.width() // 2, picture.height() // 2).name() == "#ff0000"
+        assert (listener.isDrawing, QtTool.grab_widget(None)) == (False, None)
 
     def test_focus_and_raise(self):
         window = QtTool.create_window("test", 200, 100)

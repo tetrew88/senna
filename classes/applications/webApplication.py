@@ -11,8 +11,10 @@ from globalValues import APPLICATION_SUCCESS_CODE
 from globalValues import BASIC_APPLICATION_START_FILE
 from globalValues import BASIC_APPLICATION_VERSION
 from globalValues import BYTES_ENCODING
+from globalValues import GRAPHIC_THEME_FILE_NAME
 from globalValues import HOME_APPLICATIONS_FOLDER_NAME
 from globalValues import HOME_FOLDER_NAME
+from globalValues import INTERFACE_CHOICES_FILE_NAME
 from globalValues import SENNA_USER_FOLDER_NAME
 from globalValues import USERS_FOLDER_NAME
 from globalValues import WEB_CERTIFICATE_FILE_NAME
@@ -21,6 +23,7 @@ from globalValues import WEB_PASSWORD_FILE_NAME
 from globalValues import WEB_PORT
 from classes.applications.application import *
 from classes.applications.web.webServer import WebServer
+from classes.graphics.graphicTheme import GraphicTheme
 from classes.tools.applicationTools.applicationTool import ApplicationTool
 from classes.tools.fileTools.fileTool import FileTool
 from classes.tools.fileTools.jsonFileTool import JsonFileTool
@@ -138,9 +141,12 @@ class WebApplication(Application):
                     __init_from_json__: method used for initialize the class from json value, written in MainClass (return: WebApplication)
                     __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: WebApplication)
                     launch_web: method used by webLauncher.py for show the applications in the browsers, until ctrl+c (return: int (exit code of the program))
+                    launch_interface: method used by webInterfaceLauncher.py for show the graphic interface in the browsers, until the request of the system (return: int (exit code of the program))
                     get_user_path: method used for get the path of a folder of senna in the folder of the user (return: str)
 
                 start methods:
+                    read_interface_choices: method used for read the parameters written by the WebInterface of the system: a wrong value is ignored (return: None)
+                    set_home_choices: method used for choose the graphic interface shown in the browsers: its folder, and the file which opens it (return: bool (False if the class is locked or if a value is not conform))
                     set_start_choices: method used for choose who can enter: only this computer, or all the computers and phones of the house (return: bool (False if the class is locked or if a value is not conform))
                     prepare_password: method used for create the password of the visitors, the first time or if the user asks a new one (return: str (new password, "" if the old one is kept or if the file can not be written))
                     prepare_certificate: method used for get the certificate of the https, created again if it ends soon or if the address of the computer changed (return: str (path of the file, "" if it can not be created))
@@ -148,6 +154,7 @@ class WebApplication(Application):
                     get_user_identifier: method used for get the object which checks the accounts, created the first time (return: UserIdentifier (None: no account exists, only one password for the house))
                     create_server: method used for create the server, a daughter can write it again (return: WebServer)
                     prepare_home: method used for get the folder of the home page shown to the visitors, the same as on the screen (return: str)
+                    get_page_colors: method used for give to the login the colors of the theme of the user (return: dict ({name of the color: color}))
                     find_applications: method used for find the applications of the user, the same as on the home page (return: list of str (folders))
 
                 application methods:
@@ -162,6 +169,10 @@ class WebApplication(Application):
     _userIdentifier = None
 
     # choices of the start, see launch_web
+    _accountsAreNeeded = False
+    _homeDirectory = ""
+    _homeLauncherPath = ""
+    _homeIsSpared = True
     _isOpenToTheHouse = False
     _port = WEB_PORT
 
@@ -250,8 +261,65 @@ class WebApplication(Application):
         """
         return os.path.join(os.path.expanduser("~"), SENNA_USER_FOLDER_NAME, name)
 
+    @classmethod
+    def launch_interface(cls, webDirectory: str = ""):
+        """
+            method used by webInterfaceLauncher.py for show the graphic interface in the browsers, until the request of the system
+            (the parameters are written in the data folder by the WebInterface. Here the accounts are always needed: nobody would read a password in a terminal)
+
+                return:
+                    int (exit code of the program)
+        """
+        exitCode = APPLICATION_REFUSED_CODE
+
+        if webDirectory == "":
+            webDirectory = cls.get_user_path(WEB_FOLDER_NAME)
+
+        record = ApplicationTool.read_process_record(webDirectory, APPLICATION_RUNNING_FILE_NAME)
+
+        # two servers would use the same port and the same files
+        if record == {} or ProcessTool.process_exists(record["pid"], record["identity"]) == False:
+            FolderTool.create_folder(ApplicationTool.join_path(webDirectory, APPLICATION_DATA_FOLDER_NAME), createParents=True)
+            application = cls(applicationDirectory=webDirectory, applicationName="senna web", readOnly=False)
+            application._accountsAreNeeded = True
+            application.read_interface_choices()
+            exitCode = application.run()
+
+        return exitCode
+
     ###methods###
     """start methods"""
+    def read_interface_choices(self):
+        """
+            method used for read the parameters written by the WebInterface of the system: a wrong value is ignored
+
+                return:
+                    None
+        """
+        choices = JsonFileTool.read_json_file(self.get_data_path(INTERFACE_CHOICES_FILE_NAME), defaultValue={})
+
+        if self.check_attribute_type_conformity(choices, dict):
+            self.set_start_choices(choices.get("isOpenToTheHouse", False), choices.get("port", WEB_PORT))
+            self.set_home_choices(choices.get("homeDirectory", ""), choices.get("launcherPath", ""), choices.get("isSpared", True))
+
+    def set_home_choices(self, homeDirectory: str = "", launcherPath: str = "", isSpared: bool = True):
+        """
+            method used for choose the graphic interface shown in the browsers: its folder, and the file which opens it ("": the ones of senna)
+            (isSpared: if it can not be opened in a browser, the one of senna takes its place)
+
+                return:
+                    bool (False if the class is locked or if a value is not conform)
+        """
+        success = False
+
+        if self.readOnly == False and self.check_attribute_type_conformity(homeDirectory, str) and self.check_attribute_type_conformity(launcherPath, str) and self.check_attribute_type_conformity(isSpared, bool):
+            self._homeDirectory = homeDirectory
+            self._homeLauncherPath = launcherPath
+            self._homeIsSpared = isSpared
+            success = True
+
+        return success
+
     def set_start_choices(self, isOpenToTheHouse: bool = False, port: int = WEB_PORT):
         """
             method used for choose who can enter: only this computer, or all the computers and phones of the house
@@ -322,7 +390,7 @@ class WebApplication(Application):
             identifier = self.create_user_identifier()
 
             # accounts which can not be read are never replaced by the password of the house, see has_users
-            if self.check_attribute_type_conformity(identifier, UserManager) == False or identifier.has_users():
+            if self._accountsAreNeeded or self.check_attribute_type_conformity(identifier, UserManager) == False or identifier.has_users():
                 self._userIdentifier = identifier
 
         return self._userIdentifier
@@ -344,10 +412,25 @@ class WebApplication(Application):
                 return:
                     str
         """
-        homeDirectory = self.get_user_path(HOME_FOLDER_NAME)
+        homeDirectory = self._homeDirectory or self.get_user_path(HOME_FOLDER_NAME)
         FolderTool.create_folder(ApplicationTool.join_path(homeDirectory, APPLICATION_DATA_FOLDER_NAME), createParents=True)
 
         return homeDirectory
+
+    def get_page_colors(self):
+        """
+            method used for give to the login the colors of the theme of the user
+
+                return:
+                    dict ({name of the color: color})
+        """
+        theme = GraphicTheme(readOnly=False)
+        path = self.get_user_path(GRAPHIC_THEME_FILE_NAME)
+
+        if FileTool.file_exists(path):
+            theme.load_theme(path)
+
+        return theme.themeColors
 
     def find_applications(self):
         """
@@ -373,6 +456,8 @@ class WebApplication(Application):
         self._webServer.set_password_record(JsonFileTool.read_json_file(self.get_data_path(WEB_PASSWORD_FILE_NAME), defaultValue={}))
         self._webServer.set_applications_method(self.find_applications)
         self._webServer.set_home_directory(self.prepare_home())
+        self._webServer.set_home_launcher(self._homeLauncherPath, self._homeIsSpared)
+        self._webServer.set_colors_method(self.get_page_colors)
 
         if self.get_user_identifier() is not None:
             self._webServer.set_user_identifier(self.get_user_identifier())

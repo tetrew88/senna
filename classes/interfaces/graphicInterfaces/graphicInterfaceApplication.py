@@ -464,10 +464,10 @@ class GraphicInterfaceApplication(GraphicApplication):
         if homeDirectory == "":
             homeDirectory = GraphicInterfaceApplication.get_user_path(HOME_FOLDER_NAME)
 
-        # a second home page would start the applications a second time
+        # a second home page would start the applications a second time (the one of a visitor never starts them, see create_monitor)
         record = ApplicationTool.read_process_record(homeDirectory, APPLICATION_RUNNING_FILE_NAME)
 
-        if record == {} or ProcessTool.process_exists(record["pid"], record["identity"]) == False:
+        if GraphicApplication.visitorWindow is not None or record == {} or ProcessTool.process_exists(record["pid"], record["identity"]) == False:
             exitCode = GraphicInterfaceApplication.create_home(homeDirectory).run()
 
         return exitCode

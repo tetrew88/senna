@@ -63,6 +63,67 @@ class Test_webAccounts_u(WebTests, unittest.TestCase):
         assert self.server.set_user_identifier(self.manager) == True
         assert WEB_ACCOUNTS_IN_USE_MARK in get_page()
 
+    def test_colors_of_the_page(self):
+        assert (self.server.set_colors_method(1), WebServer().set_colors_method(dict)) == (False, False)
+        assert self.server.get_colors_style() == ""
+        # only the real colors, and only the awaited names
+        assert self.server.set_colors_method(lambda: {"accent": "#112233", "text": "red;} body{", "other": "#112233"}) == True
+        assert self.server.get_colors_style() == ":root{--accent:#112233}"
+        assert self.server.start() == True
+        with urllib.request.urlopen(self.server.get_url()) as answer:
+            page = answer.read()
+        assert (b":root{--accent:#112233}" in page, WEB_COLORS_MARK in page) == (True, False)
+
+        # the theme of the screen
+        application = WebApplication(readOnly=False)
+        home = os.path.join(self.directory, "home")
+        os.makedirs(os.path.join(home, APPLICATION_DATA_FOLDER_NAME))
+        assert application.set_home_choices(home) == True
+        assert all(WebTool.check_color_conformity(color) for color in application.get_page_colors().values())
+        assert set(WEB_PAGE_COLORS) <= set(application.get_page_colors())
+
+    def test_has_no_account(self):
+        assert self.server.has_no_account() == False
+        self.server.set_user_identifier(self.manager)
+        assert self.server.has_no_account() == False
+        self.server.set_user_identifier(UserManager.create_computer_manager(os.path.join(self.directory, "empty")))
+        assert self.server.has_no_account() == True
+        self.server.set_user_identifier(UserClient(readOnly=False))
+        assert self.server.has_no_account() == False
+
+    def test_launch_interface(self):
+        directory = os.path.join(self.directory, "web")
+        home = os.path.join(self.directory, "home")
+        path = os.path.join(directory, APPLICATION_DATA_FOLDER_NAME, INTERFACE_CHOICES_FILE_NAME)
+        os.makedirs(os.path.dirname(path))
+        port = get_free_port()
+        assert JsonFileTool.write_json_file(path, {"port": port, "isOpenToTheHouse": False, "homeDirectory": home, "launcherPath": "mine.py", "isSpared": False}) == True
+        applications = []
+
+        def end(application, timeout=None):
+            applications.append(application)
+            application.ask_stop()
+
+        with mock.patch.object(WebApplication, "listen_system_requests"), mock.patch.object(WebApplication, "wait_stop", end), contextlib.redirect_stdout(io.StringIO()):
+            assert WebApplication.launch_interface(directory) == APPLICATION_SUCCESS_CODE
+            application = applications[0]
+            assert (application._port, application._homeDirectory, application._homeLauncherPath, application._homeIsSpared) == (port, home, "mine.py", False)
+            # the accounts are needed, never the password of the house
+            assert application.get_user_identifier() is not None
+            assert os.path.exists(os.path.join(directory, APPLICATION_DATA_FOLDER_NAME, WEB_PASSWORD_FILE_NAME)) == False
+
+            # a server is already opened
+            with mock.patch.object(ApplicationTool, "read_process_record", return_value={"pid": 1, "identity": "a"}), mock.patch("classes.applications.webApplication.ProcessTool.process_exists", return_value=True):
+                assert WebApplication.launch_interface(directory) == APPLICATION_REFUSED_CODE
+
+        # the wrong values are ignored
+        for values in ([], {"port": "bad"}, {"homeDirectory": 5}):
+            JsonFileTool.write_json_file(path, values)
+            other = WebApplication(applicationDirectory=directory, readOnly=False)
+            other.read_interface_choices()
+            assert (other._port, other._homeDirectory) == (WEB_PORT, "")
+        assert WebApplication().set_home_choices("a") == False
+
     def test_start_of_the_application(self):
         directory = os.path.join(self.directory, "web")
         os.makedirs(os.path.join(directory, APPLICATION_DATA_FOLDER_NAME))

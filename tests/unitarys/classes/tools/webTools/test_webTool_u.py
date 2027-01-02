@@ -94,6 +94,18 @@ class Test_webTool_u(ApplicationTests, CommonClassTests_u, unittest.TestCase):
         assert os.path.exists(command[1]) == True
         assert WebTool.get_window_command(self.directory) == []
 
+    def test_check_color_conformity(self):
+        assert WebTool.check_color_conformity("#1b2A4d") == True
+        for color in ("#1b2a4", "red", "#1b2a4d;}", None, 1, "#1b2a4d\n"):
+            assert WebTool.check_color_conformity(color) == False
+
+    def test_get_interface_command(self):
+        launcherPath = os.path.join(self.directory, "interface.py")
+        # the launcher does not exist
+        assert WebTool.get_home_command(self.directory, launcherPath) == []
+        open(launcherPath, "w").close()
+        assert WebTool.get_home_command(self.directory, launcherPath)[2:] == [self.directory, WEB_INTERFACE_MARK, launcherPath]
+
     def test_get_home_command(self):
         assert WebTool.get_home_command(self.directory)[2:] == [self.directory, WEB_HOME_MARK]
         assert WebTool.get_home_command(os.path.join(self.directory, "unknown")) == WebTool.get_home_command("") == []
@@ -176,13 +188,16 @@ class Test_webTool_u(ApplicationTests, CommonClassTests_u, unittest.TestCase):
         assert WebTool.read_visitor_size({"width": float("inf"), "height": float("nan"), "pixelRatio": True}) == {"width": 2560, "height": 240, "pixelRatio": 1.0}
 
     def test_read_window_message(self):
-        for message in ({"kind": "seen"}, {"kind": "size", "width": 400, "height": 500, "pixelRatio": 1.0}, {"kind": "text", "field": 0, "text": "a"}):
+        for message in ({"kind": "seen"}, {"kind": "size", "width": 400, "height": 500, "pixelRatio": 1.0}, {"kind": "text", "field": 0, "text": "a", "revision": 3}, {"kind": "return", "field": 2}, {"kind": "arrow", "arrow": "left"}):
             assert WebTool.read_window_message(message | {"other": 1}) == message
 
         for gesture in (TOUCH_PRESS, TOUCH_DRAG, TOUCH_RELEASE, TOUCH_CANCEL):
             assert WebTool.read_window_message({"kind": "touch", "gesture": gesture, "x": 1, "y": 2.5}) == {"kind": "touch", "gesture": gesture, "point": [1, 2.5]}
 
-        for message in ({}, {"kind": "other"}, {"kind": []}, {"kind": "touch", "gesture": "tap", "x": 1, "y": 1}, {"kind": "touch", "gesture": [], "x": 1, "y": 1}, {"kind": "touch", "gesture": TOUCH_PRESS, "x": 1},
+        assert WebTool.read_window_message({"kind": "wheel", "x": 1, "y": 2, "movement": -10 ** 9}) == {"kind": "wheel", "movement": -WEB_MAXIMUM_WHEEL_MOVEMENT, "point": [1, 2]}
+        assert WebTool.read_window_message({"kind": "text", "field": 0, "text": "a", "revision": "1"})["revision"] == 0
+
+        for message in ({"kind": "wheel", "x": 1, "y": 2}, {"kind": "wheel", "movement": 5}, {"kind": "return"}, {"kind": "return", "field": -1}, {"kind": "arrow", "arrow": "other"}, {"kind": "arrow", "arrow": []}, {}, {"kind": "other"}, {"kind": []}, {"kind": "touch", "gesture": "tap", "x": 1, "y": 1}, {"kind": "touch", "gesture": [], "x": 1, "y": 1}, {"kind": "touch", "gesture": TOUCH_PRESS, "x": 1},
                         {"kind": "text", "field": -1, "text": "a"}, {"kind": "text", "field": "0", "text": "a"}, {"kind": "text", "field": 0, "text": 1}):
             assert WebTool.read_window_message(message) == {}, message
 
