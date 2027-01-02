@@ -1021,6 +1021,22 @@ get the current timestamp: number of seconds since the 1970-01-01 in UTC
 
 Renvoie : float
 
+#### `get_age` *(statique)*
+
+```python
+get_age(birthDate: str, currentDate: str = '')
+```
+
+```text
+get the number of full years since a day, in the local time of the computer
+(somebody born a February 29 is one year older on March 1 if the year has no February 29)
+
+    example:
+        TimeTool.get_age("2019-03-08", "2027-01-02")     # 7
+```
+
+Renvoie : int (-1 if a day is not conform, or if the first one is after the other)
+
 #### `get_timezone` *(statique)*
 
 ```python

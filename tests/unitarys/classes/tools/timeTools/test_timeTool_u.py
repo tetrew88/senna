@@ -577,3 +577,12 @@ class Test_timeTool_u(CommonClassTests_u, unittest.TestCase):
         assert (secondLocal.hour, secondLocal.minute, secondLocal.fold) == (2, 30, 1)
         assert TimeTool.get_seconds_between(firstLocal, secondLocal) == 3600
         assert TimeTool.convert_to_utc(secondLocal) == secondMoment
+
+    def test_check_date_conformity_and_get_age(self):
+        for date, answer in [("2019-03-08", True), ("2020-02-29", True), ("2019-02-29", False), ("2019-3-8", False), ("20190308", False), ("", False), (None, False), ("2019-03-08\n", False)]:
+            assert TimeTool.check_date_conformity(date) == answer, date
+
+        for birthDate, currentDate, age in [("2019-03-08", "2027-03-07", 7), ("2019-03-08", "2027-03-08", 8), ("2004-02-29", "2027-02-28", 22), ("2004-02-29", "2027-03-01", 23), ("2030-01-01", "2027-01-01", -1), ("bad", "2027-01-01", -1), ("2019-03-08", "bad", -1)]:
+            assert TimeTool.get_age(birthDate, currentDate) == age, (birthDate, currentDate)
+
+        assert TimeTool.get_age("2000-01-01") >= 27

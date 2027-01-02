@@ -124,6 +124,7 @@ senna/
 │   ├── registries/            ClassRegistry
 │   ├── systems/               l'ordinateur et ses composants
 │   ├── tools/                 tous les outils
+│   ├── persons/               les personnes : informations, préférences, accès des programmes
 │   ├── users/                 les comptes, leur rangement (userStorages/) et la connexion (userIdentifiers/)
 │   └── utils/                 fichiers, dossiers, programmes, clé secrète
 ├── tests/                     trois fichiers de tests par classe

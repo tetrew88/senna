@@ -45,6 +45,7 @@ flowchart TB
 | Sécurité | clé secrète, chiffrement, fichiers chiffrés | [Sécurité](docs/core/securite.md) |
 | Nouvelle machine | relier un Raspberry Pi avec un code, sans copier la clé secrète | [Ajouter un Raspberry Pi](docs/guide/ajouter-un-raspberry.md) |
 | Comptes | se connecter, invités, habitants et administrateurs, les mêmes comptes sur toutes les machines | [Comptes des utilisateurs](docs/core/utilisateurs.md) |
+| Personnes | l'âge, la famille et les préférences de chacun, lus seulement par les programmes autorisés | [Personnes](docs/core/personnes.md) |
 | Autorisations | choisir ce que chaque personne peut faire, sur l'écran, dans le navigateur et par le réseau | [Autorisations](docs/core/autorisations.md) |
 | Domotique | domicile, pièces, lampes, relais, capteurs, télécommandes | [Modifier un appareil](docs/core/modifier-un-appareil.md), [Référence](docs/reference/classes/domotique.md) |
 | Historique des mesures | garder la température, l'humidité, la puissance... et les voir en courbes | [Historique des mesures](docs/core/historique.md) |

@@ -295,3 +295,16 @@ class Test_globalValues_u(unittest.TestCase):
         assert all(globalValues.USER_RIGHTS[name]["categories"] == [] for name in globalValues.USER_RIGHTS_FOR_ADMIN)
         assert set(globalValues.USER_RIGHTS_OF_CONTROL) | set(globalValues.HOME_AUTOMATION_ROLES_RIGHTS.values()) == set(globalValues.USER_RIGHTS_OF_CONTROL)
         assert set(globalValues.HOME_AUTOMATION_ROLES_RIGHTS) <= set(globalValues.HOME_AUTOMATION_ROLES)
+
+    def test_person_values(self):
+        for name, relation in globalValues.PERSON_RELATIONS.items():
+            # the inverse of the inverse is the relation itself
+            assert globalValues.PERSON_RELATIONS[relation["inverse"]]["inverse"] == name
+
+        for name, preference in globalValues.PERSON_PREFERENCES.items():
+            assert name not in globalValues.PERSON_INFORMATIONS
+            assert preference["group"] in globalValues.PERSON_PREFERENCE_GROUPS and preference["kind"] in globalValues.PERSON_PREFERENCE_KINDS, name
+            assert ("choices" in preference) == (preference["kind"] in ["choice", "choices"]), name
+
+        assert set(globalValues.PERSON_LOCAL_INFORMATIONS) <= set(globalValues.PERSON_INFORMATIONS)
+        assert globalValues.USER_RIGHTS_AGES == sorted(globalValues.USER_RIGHTS_AGES) and globalValues.USER_RIGHTS_AGES[0] == 0

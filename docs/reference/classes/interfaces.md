@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`Interface`](#interface) · [`Shortcut`](#shortcut) · [`GraphicInterface`](#graphicinterface) · [`ShortcutManager`](#shortcutmanager) · [`GraphicInterfaceApplication`](#graphicinterfaceapplication) · [`InterfaceMonitor`](#interfacemonitor)
+Classes de cette page : [`Interface`](#interface) · [`InterfacePages`](#interfacepages) · [`Shortcut`](#shortcut) · [`GraphicInterface`](#graphicinterface) · [`PersonPages`](#personpages) · [`ShortcutManager`](#shortcutmanager) · [`GraphicInterfaceApplication`](#graphicinterfaceapplication) · [`InterfaceMonitor`](#interfacemonitor)
 
 ## Interface
 
@@ -323,6 +323,157 @@ Renvoie : bool (False if on\_event failed)
 
 **Méthodes de ses mères réécrites par cette classe** : `disable`, `update`, `to_dict`, `from_dict`
 
+## InterfacePages
+
+Fichier : [`classes/interfaces/graphicInterfaces/interfacePages.py`](../../../classes/interfaces/graphicInterfaces/interfacePages.py) · Hérite de : `MainClass`
+
+```text
+mother of the groups of pages added to the graphic interface
+
+    a group of pages has its own file: the interface stays readable, and a system adds its pages without changing the ones of the core
+        1. write a daughter, with get_page_methods and get_page_state
+        2. write get_pages_groups again in the daughter of GraphicInterfaceApplication, and add it
+        3. add the names of the pages to its window (see create_window), and their rights to get_pages_rights
+
+    example: PersonPages
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `start`
+
+```python
+start(application)
+```
+
+```text
+choose the interface which shows the pages
+```
+
+Renvoie : bool (False if it is not an interface)
+
+#### `get_application`
+
+```python
+get_application()
+```
+
+```text
+method used by the daughters for use the interface: its window, its texts, its rights
+```
+
+Renvoie : GraphicInterfaceApplication (None before start)
+
+#### `get_page_methods`
+
+```python
+get_page_methods()
+```
+
+```text
+get the method which creates each page (the names of the pages are in HOME_PAGES)
+```
+
+Renvoie : dict ({name of the page: method})
+
+#### `get_page_state`
+
+```python
+get_page_state(page: str)
+```
+
+```text
+know if a page must be created again: all the values that it shows
+```
+
+Renvoie : list
+
+#### `get_replacement_page`
+
+```python
+get_replacement_page(page: str)
+```
+
+```text
+know which page must be shown in place of this one, if what it shows was removed
+```
+
+Renvoie : str ("" if the page can be shown)
+
+#### `create_form`
+
+```python
+create_form(name: str, title: str)
+```
+
+```text
+create a card with one field by line: its text on the left, its value on the right
+```
+
+Renvoie : ElementGrid
+
+#### `add_field`
+
+```python
+add_field(form, name: str, text: str, field)
+```
+
+```text
+add a field to a form, after its text
+```
+
+Renvoie : None
+
+#### `add_text_field`
+
+```python
+add_text_field(form, name: str, text: str, value: str, maximumLength: int = 200)
+```
+
+```text
+add a field where the user writes a text
+(a text refused just before comes back: the user corrects it, he does not write everything again)
+```
+
+Renvoie : None
+
+#### `add_choice_field`
+
+```python
+add_choice_field(form, name: str, text: str, value, choices: dict, method=None)
+```
+
+```text
+add a field where the user touches a choice
+(choices: {value: text shown}, method: called with the value, None if a button saves the form)
+```
+
+Renvoie : None
+
+#### `read_written_text`
+
+```python
+read_written_text(name: str)
+```
+
+```text
+read a field of the page shown, and keep its text if it is refused
+```
+
+Renvoie : str
+
+#### `forget_written_texts`
+
+```python
+forget_written_texts()
+```
+
+```text
+method used when the texts are accepted, or when another page is shown
+```
+
+Renvoie : None
+
 ## Shortcut
 
 Fichier : [`classes/interfaces/graphicInterfaces/shortcut.py`](../../../classes/interfaces/graphicInterfaces/shortcut.py) · Hérite de : `MainClass`
@@ -455,6 +606,400 @@ get the parameters given to the window
 Renvoie : dict (names of the choices of GraphicInterfaceApplication, see HOME\_CHOICES)
 
 **Méthodes de ses mères réécrites par cette classe** : `get_launcher_path`, `get_spare_command`, `get_basic_directory`, `prepare_directory`, `update`, `to_dict`, `from_dict`
+
+## PersonPages
+
+Fichier : [`classes/interfaces/graphicInterfaces/personPages.py`](../../../classes/interfaces/graphicInterfaces/personPages.py) · Hérite de : `InterfacePages`
+
+```text
+pages of the persons in the graphic interface
+
+    persons: list of the persons, and creation
+    person: identity, birth date, contacts, account
+    personRelations: family and friends
+    personPreferences: all the preferences, also the ones of the mods and of the programs. Each person can change its own ones
+    personAuthorizations: what each program can read
+    rightsAges: minimum age of each right
+
+    the other pages than personPreferences are only for an administrator, on the computer which keeps the accounts
+```
+
+**Méthodes ajoutées par cette classe**
+
+#### `get_user_manager`
+
+```python
+get_user_manager()
+```
+
+```text
+get the class which keeps the accounts and the persons
+```
+
+Renvoie : UserManager (None if the accounts are on another computer)
+
+#### `get_person_manager`
+
+```python
+get_person_manager()
+```
+
+```text
+get the class which keeps the persons, with the preferences added by the mods of the interface
+```
+
+Renvoie : PersonManager (None if the persons are on another computer)
+
+#### `get_own_person`
+
+```python
+get_own_person()
+```
+
+```text
+get the uuid of the person who uses the interface now
+```
+
+Renvoie : str ("" if its account is not linked to a person)
+
+#### `can_change_preferences`
+
+```python
+can_change_preferences()
+```
+
+```text
+know if the connected user can change the preferences of the person shown: its own ones, or all of them for an administrator
+```
+
+Renvoie : bool
+
+#### `show_page`
+
+```python
+show_page(page: str)
+```
+
+```text
+show a page of the persons, without the last message and the texts not saved
+```
+
+Renvoie : None
+
+#### `show_person`
+
+```python
+show_person(personUuid: str, page: str = 'person')
+```
+
+```text
+show a page of a person
+```
+
+Renvoie : None
+
+#### `add_actions`
+
+```python
+add_actions(page: str, title: str, backPage: str, saveMethod=None)
+```
+
+```text
+add the first card of a page: save and come back
+```
+
+Renvoie : ElementGrid (a page can add its own buttons)
+
+#### `execute_work`
+
+```python
+execute_work(rightIsChecked, method, *values)
+```
+
+```text
+change a person, an access or an age in a thread, then show the result
+(rightIsChecked: method which says if the connected user can do it, called again at the last moment)
+```
+
+Renvoie : None
+
+#### `do_work`
+
+```python
+do_work(rightIsChecked, method, *values)
+```
+
+```text
+method used by the thread of execute_work
+```
+
+Renvoie : None
+
+#### `refuse_text`
+
+```python
+refuse_text(text: str)
+```
+
+```text
+tell which field is not conform: nothing is saved, and the texts stay in the fields
+```
+
+Renvoie : None
+
+#### `get_person_line`
+
+```python
+get_person_line(person: Person)
+```
+
+```text
+get the text of a person in the list: its name, its age and its account
+```
+
+Renvoie : str
+
+#### `create_persons_page`
+
+```python
+create_persons_page()
+```
+
+```text
+create the page of all the persons, only for an administrator
+```
+
+Renvoie : None
+
+#### `ask_new_person`
+
+```python
+ask_new_person()
+```
+
+```text
+method used by the button which creates a person
+```
+
+Renvoie : None
+
+#### `create_new_person`
+
+```python
+create_new_person(personName: str)
+```
+
+```text
+create a person: its page allows to write its informations
+```
+
+Renvoie : bool
+
+#### `get_accounts_names`
+
+```python
+get_accounts_names()
+```
+
+```text
+get the accounts which can be linked to the person shown: its own one, and the ones without person
+```
+
+Renvoie : list(str)
+
+#### `get_contacts_texts`
+
+```python
+get_contacts_texts(person: Person)
+```
+
+```text
+get the contacts shown: the ones of the core, then the ones added by the programs
+```
+
+Renvoie : dict ({name: text})
+
+#### `create_person_page`
+
+```python
+create_person_page()
+```
+
+```text
+create the page of a person: its identity, its contacts, its account
+```
+
+Renvoie : None
+
+#### `save_person`
+
+```python
+save_person()
+```
+
+```text
+method used by the button which saves the informations of the person shown
+```
+
+Renvoie : None
+
+#### `link_account`
+
+```python
+link_account(personUuid: str, userName: str)
+```
+
+```text
+choose the account of a person, "" for none
+```
+
+Renvoie : bool
+
+#### `ask_person_removal`
+
+```python
+ask_person_removal()
+```
+
+```text
+method used by the button which removes a person: the first touch asks a confirmation
+```
+
+Renvoie : None
+
+#### `create_relations_page`
+
+```python
+create_relations_page()
+```
+
+```text
+create the page of the family and of the friends of a person: what each other person is for it
+```
+
+Renvoie : None
+
+#### `get_groups`
+
+```python
+get_groups()
+```
+
+```text
+get the preferences by group: the groups of the core first, then the ones of the programs
+```
+
+Renvoie : dict ({name of the group: list(PersonPreference)})
+
+#### `create_preferences_page`
+
+```python
+create_preferences_page()
+```
+
+```text
+create the page of the preferences of a person: one card for each group
+```
+
+Renvoie : None
+
+#### `add_preference_field`
+
+```python
+add_preference_field(form, preference: PersonPreference, value)
+```
+
+```text
+add the field of a preference, which depends on its kind
+```
+
+Renvoie : None
+
+#### `save_preferences`
+
+```python
+save_preferences()
+```
+
+```text
+method used by the button which saves the preferences: only the ones which changed are written
+```
+
+Renvoie : None
+
+#### `read_preference_field`
+
+```python
+read_preference_field(field, preference: PersonPreference)
+```
+
+```text
+read the value chosen by the user
+```
+
+Renvoie : tuple ((bool: False if the text is refused), value (None without preference))
+
+#### `get_access_title`
+
+```python
+get_access_title(access: PersonAuthorization)
+```
+
+```text
+get the text of a program
+```
+
+Renvoie : str
+
+#### `get_information_text`
+
+```python
+get_information_text(name: str)
+```
+
+```text
+get the text of an information or of a preference
+```
+
+Renvoie : str (the name if it is unknown)
+
+#### `create_accesses_page`
+
+```python
+create_accesses_page()
+```
+
+```text
+create the page where the administrator chooses what each program can read
+```
+
+Renvoie : None
+
+#### `get_rights_ages`
+
+```python
+get_rights_ages()
+```
+
+```text
+get the minimum age of each right which can have one
+```
+
+Renvoie : dict ({name of the right: int})
+
+#### `create_ages_page`
+
+```python
+create_ages_page()
+```
+
+```text
+create the page where the administrator chooses the minimum age of each right
+```
+
+Renvoie : None
+
+**Méthodes de ses mères réécrites par cette classe** : `get_page_methods`, `get_page_state`, `get_replacement_page`
 
 ## ShortcutManager
 
@@ -642,6 +1187,7 @@ home page of senna, like the one of a phone: applications, widgets, mods and set
         login: name and password, the other pages are hidden before it
         account: password and logout of the connected user
         users, user: management of the accounts, only for an administrator
+        persons, person, personRelations, personPreferences, personAuthorizations, rightsAges: see PersonPages
 
     rights (see UserRightManager): by default, everybody uses the widgets, a SuperUser starts the applications, an Admin adds and authorizes them
 
@@ -873,6 +1419,39 @@ method used by the buttons and by the threads for show the changes: a button is 
 
 Renvoie : None
 
+#### `get_pages_groups`
+
+```python
+get_pages_groups()
+```
+
+```text
+get the groups of pages written in their own file, a system adds its own ones
+
+    example:
+        def get_pages_groups(self):
+            if self._pagesGroups is None:
+                lightPages = LightPages(readOnly=False)
+                lightPages.start(self)
+                self._pagesGroups = [*GraphicInterfaceApplication.get_pages_groups(self), lightPages]
+
+            return self._pagesGroups
+```
+
+Renvoie : list(InterfacePages)
+
+#### `get_page_group`
+
+```python
+get_page_group(page: str)
+```
+
+```text
+get the group which contains a page
+```
+
+Renvoie : InterfacePages (None if it is a page of this class)
+
 #### `refresh_page`
 
 ```python
@@ -908,6 +1487,18 @@ know if a page must be created again: all the values that it shows
 ```
 
 Renvoie : list
+
+#### `get_person_pages`
+
+```python
+get_person_pages()
+```
+
+```text
+get the pages of the persons, opened by the buttons of the accounts
+```
+
+Renvoie : PersonPages
 
 #### `create`
 

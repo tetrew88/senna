@@ -30,6 +30,9 @@ class which describes the account of a user, without its password
 
     a mod can add its own category: a daughter of one of these classes, registered in the ClassRegistry
 
+    an account can be linked to a person with userPersonUuid: its age, its family and its preferences are there, see Person
+        userAge is calculated by UserManager with this person: it is never saved with the account
+
     an account with isActive False can not login
 ```
 
@@ -39,6 +42,7 @@ class which describes the account of a user, without its password
 - `userPasswordHash: str = ''`
 - `userAllowedRights: list = None`
 - `userRefusedRights: list = None`
+- `userPersonUuid: str = ''`
 
 **Attributs ajoutés par cette classe**
 
@@ -48,6 +52,8 @@ class which describes the account of a user, without its password
 | `userPasswordHash` | oui | fingerprint of the password, "" if it is not known by this instance (str) |
 | `userAllowedRights` | oui | names of the rights given to this person, which its category does not have (list(str)) |
 | `userRefusedRights` | oui | names of the rights taken from this person, which its category has (list(str)) |
+| `userPersonUuid` | oui | uuid of the person who uses this account, "" if it is not linked (str) |
+| `userAge` | non | age of this person, -1 if it is not known by this instance (int) |
 | `userCategory` | non | category of the user: name of its class (str) |
 | `userCategories` | non | category of the user, then its mothers: the user has the rights of all of them (list(str)) |
 | `userHasPassword` | non | allow to know if the fingerprint of the password is known by this instance (bool) |
@@ -89,10 +95,35 @@ change_category(userClass: type)
 ```
 
 ```text
-create the same account in another category: same name, same password, same rights changed for this person
+create the same account in another category: same name, same password, same person, same rights changed for this person
 ```
 
 Renvoie : instance of userClass (False if it is not a class of user)
+
+#### `set_user_age`
+
+```python
+set_user_age(age: int)
+```
+
+```text
+method used by UserManager for write the age of the person linked to the account
+(the age is not an information of the account: it is never saved, and the account does not change)
+```
+
+Renvoie : bool
+
+#### `is_old_enough`
+
+```python
+is_old_enough(minimumAge: int)
+```
+
+```text
+know if the user has at least an age (example: a film)
+```
+
+Renvoie : bool (False if its age is not known, or if the account is disabled)
 
 #### `set_password`
 
@@ -325,6 +356,18 @@ method used when the user of a session does something which needs a right: a ref
 
 Renvoie : bool
 
+#### `is_old_enough`
+
+```python
+is_old_enough(sessionToken: str, minimumAge: int)
+```
+
+```text
+know if the user of a session has at least an age (example: a film)
+```
+
+Renvoie : bool (False if its age is not known, or if the session is locked)
+
 #### `is_available`
 
 ```python
@@ -422,6 +465,62 @@ method used by a connected user for change its own password: its other sessions 
 
 Renvoie : bool (False if the current password is wrong or if the new one is not conform)
 
+#### `get_person_information`
+
+```python
+get_person_information(sessionToken: str, informationName: str, readerName: str, readerKind: str = 'application')
+```
+
+```text
+method used by a program for read an information or a preference of the connected person: the administrator chooses what each program can read
+(informationName: one of PERSON_INFORMATIONS or the name of a preference. readerName: name of the program)
+
+    example:
+        identifier.get_person_information(session.userSessionToken, "age", "films")
+```
+
+Renvoie : value (None if it is not known, if the access is refused, or if the session is locked)
+
+#### `set_person_preference`
+
+```python
+set_person_preference(sessionToken: str, preferenceName: str, value, readerName: str, readerKind: str = 'application')
+```
+
+```text
+method used by a program for write a preference of the connected person, only one that it added itself: see add_person_preference
+```
+
+Renvoie : bool
+
+#### `ask_person_access`
+
+```python
+ask_person_access(informationsNames: list, readerName: str, readerKind: str = 'application')
+```
+
+```text
+method used by a program for ask to read informations: the administrator chooses in the interface
+
+    example:
+        identifier.ask_person_access(["age", "filmStyles"], "films")
+```
+
+Renvoie : bool (True: the request is saved, not accepted)
+
+#### `add_person_preference`
+
+```python
+add_person_preference(preference: PersonPreference, readerName: str, readerKind: str = 'application')
+```
+
+```text
+method used by a program for add its own preference, shown to the users with the others
+(the program becomes its owner: it can always read it and write it. It can call this method at each start)
+```
+
+Renvoie : bool (False if it is not conform, or if its name is already used)
+
 ## UserRight
 
 Fichier : [`classes/users/userRight.py`](../../../classes/users/userRight.py) · Hérite de : `MainClass`
@@ -433,7 +532,10 @@ class which describes something that a user can be allowed to do: control the li
         1. an administrator has all the rights
         2. nobody else has a right reserved to the administrators (userRightIsForAdmin)
         3. the administrator can refuse or allow a right to one person: userRefusedRights and userAllowedRights of its account
-        4. else, the categories of userRightCategories have the right, with their daughters
+        4. else, the categories of userRightCategories have the right, with their daughters, if the person has the minimum age
+
+    userRightMinimumAge is checked by UserRightManager, which also knows the ages chosen by the administrator: see set_right_minimum_age
+        a person whose age is not known does not have a right with a minimum age, except if the administrator allows it to this person
 
     the rights of the core are in USER_RIGHTS of globalValues, UserRightManager knows them all and checks them
 
@@ -451,6 +553,7 @@ class which describes something that a user can be allowed to do: control the li
 - `userRightText: str = ''`
 - `userRightCategories: list = None`
 - `userRightIsForAdmin: bool = False`
+- `userRightMinimumAge: int = 0`
 
 **Attributs ajoutés par cette classe**
 
@@ -460,6 +563,7 @@ class which describes something that a user can be allowed to do: control the li
 | `userRightText` | oui | short text shown to the administrator, the name is shown if it is empty (str) |
 | `userRightCategories` | oui | categories of users which have the right by default, with their daughters (list(str)) |
 | `userRightIsForAdmin` | oui | allow to know if the right is reserved to the administrators: it can not be given to one person (bool) |
+| `userRightMinimumAge` | oui | age needed for have the right, 0 for everybody: an administrator can choose another one (int) |
 
 **Méthodes ajoutées par cette classe**
 
@@ -611,6 +715,32 @@ write a session in an answer, with its token
 
 Renvoie : dict (False without session)
 
+#### `get_person_answer`
+
+```python
+get_person_answer(clientName: str, action: str, values: dict)
+```
+
+```text
+method used by get_answer for execute a request about the persons
+(the program which asks is always seen as a system: it can not take the accesses of an application of this computer)
+(the birth date and the path of the picture never leave this computer, even if the administrator allowed them)
+```
+
+Renvoie : value of the information or bool (None if the request is not conform or refused)
+
+#### `get_reader_name`
+
+```python
+get_reader_name(clientName: str, readerName: str)
+```
+
+```text
+get the name of a program of another computer, which can not take the name of another one
+```
+
+Renvoie : str (name of the system, then name of its application)
+
 ## UserSession
 
 Fichier : [`classes/users/userSession.py`](../../../classes/users/userSession.py) · Hérite de : `MainClass`
@@ -624,6 +754,8 @@ class which describes the connection of a user to a program, from its login to i
 
     the end of the session is given by timeToLive (see isExpired)
     a locked session (userSessionIsLocked) stays open but gives no right: its user must write its password again, see lock_session of the UserManager
+
+    the other programs receive the age of the user in its session, never its birth date
 ```
 
 **Paramètres de création ajoutés par cette classe**
@@ -635,6 +767,7 @@ class which describes the connection of a user to a program, from its login to i
 - `userAllowedRights: list = None`
 - `userRefusedRights: list = None`
 - `userSessionIsLocked: bool = False`
+- `userAge: int = -1`
 
 **Attributs ajoutés par cette classe**
 
@@ -647,6 +780,7 @@ class which describes the connection of a user to a program, from its login to i
 | `userAllowedRights` | oui | names of the rights given to this person, which its category does not have, at the last check (list(str)) |
 | `userRefusedRights` | oui | names of the rights taken from this person, which its category has, at the last check (list(str)) |
 | `userSessionIsLocked` | oui | allow to know if the session waits the password of its user, it has no right before (bool) |
+| `userAge` | oui | age of the user at the last check, -1 if it is not known (int) |
 | `userSessionFingerprint` | non | fingerprint of the token, it allows to recognize the session without show the token (str) |
 | `userCategory` | non | category of the user, "" if it is not known (str) |
 
@@ -673,6 +807,18 @@ know if the connected user has the rights of a category
 ```
 
 Renvoie : bool (False if the session is expired or locked)
+
+#### `is_old_enough`
+
+```python
+is_old_enough(minimumAge: int)
+```
+
+```text
+know if the connected user has at least an age (example: a film)
+```
+
+Renvoie : bool (False if its age is not known, or if the session is expired or locked)
 
 **Méthodes de ses mères réécrites par cette classe** : `get_restored_attributes_names`, `restore_informations`, `clone`, `update`, `to_dict`, `from_dict`
 
@@ -1223,7 +1369,7 @@ create the session described by an answer
 
 Renvoie : UserSession (False if the answer does not contain a session)
 
-**Méthodes de ses mères réécrites par cette classe** : `is_available`, `login`, `check_session`, `logout`, `lock_session`, `unlock_session`, `get_waiting_time`, `change_password`
+**Méthodes de ses mères réécrites par cette classe** : `is_available`, `login`, `check_session`, `logout`, `lock_session`, `unlock_session`, `get_waiting_time`, `change_password`, `get_person_information`, `set_person_preference`, `ask_person_access`, `add_person_preference`
 
 ## UserManager
 
@@ -1240,6 +1386,8 @@ class which manages the accounts: creation, login, sessions, categories
         after too many wrong passwords, the next tries are refused during a pause, longer at each new error
         an unknown name and a wrong password give the same answer, after the same duration
         the last administrator can not be removed, disabled, or lose its category
+
+    an account can be linked to a person, see set_user_person: its age is given to the other programs with its session, never its birth date
 
     the methods of the accounts (create_user, set_user_category...) do not check who calls them: the interface must check it with check_right and USER_RIGHT_MANAGE_USERS
 
@@ -1550,6 +1698,132 @@ change the password of an account, then close its sessions
 
 Renvoie : bool
 
+#### `get_person_manager`
+
+```python
+get_person_manager()
+```
+
+```text
+get the class which keeps the persons
+(created at the first use, without storage: see create_computer_manager)
+```
+
+Renvoie : PersonManager
+
+#### `set_person_manager`
+
+```python
+set_person_manager(personManager: PersonManager)
+```
+
+```text
+choose the class which keeps the persons
+```
+
+Renvoie : bool
+
+#### `set_user_person`
+
+```python
+set_user_person(userName: str, personUuid: str)
+```
+
+```text
+link an account to a person, or remove this link with ""
+(a person only has one account)
+
+    example:
+        manager.set_user_person("lea", lea.uuid)
+```
+
+Renvoie : bool (False if the account or the person is unknown, or if the person already has another account)
+
+#### `remove_person`
+
+```python
+remove_person(personUuid: str)
+```
+
+```text
+remove a person, and its link with its account: the account stays
+```
+
+Renvoie : bool (False if the person is unknown or can not be removed)
+
+#### `save_user_person`
+
+```python
+save_user_person(user: User, personUuid: str, personName: str, state: str)
+```
+
+```text
+method used by set_user_person for save the link, with its event
+```
+
+Renvoie : bool
+
+#### `get_user_person`
+
+```python
+get_user_person(userName: str)
+```
+
+```text
+get the person linked to an account
+```
+
+Renvoie : Person (None without person)
+
+#### `get_person_user`
+
+```python
+get_person_user(personUuid: str)
+```
+
+```text
+get the account linked to a person, without the fingerprint of its password
+```
+
+Renvoie : User (None without account)
+
+#### `get_user_age`
+
+```python
+get_user_age(user: User)
+```
+
+```text
+get the age of the person linked to an account
+```
+
+Renvoie : int (-1 if it is not known)
+
+#### `set_own_preference`
+
+```python
+set_own_preference(sessionToken: str, preferenceName: str, value)
+```
+
+```text
+method used by the interface when a connected user changes one of its own preferences, None for erase it
+(only for the interface of the core: a program uses set_person_preference)
+```
+
+Renvoie : bool
+
+#### `get_session_person`
+
+```python
+get_session_person(sessionToken: str)
+```
+
+```text
+get the uuid of the person of a session
+```
+
+Renvoie : str ("" without person, or if the session is closed or locked)
+
 #### `check_user_password`
 
 ```python
@@ -1620,6 +1894,19 @@ method used by login for create and save a session
 ```
 
 Renvoie : UserSession (with its token, False if it can not be saved)
+
+#### `get_session_values`
+
+```python
+get_session_values(user: User)
+```
+
+```text
+get what a session receives from its account: category, rights, age
+(the minimum ages are only known on this computer: the session says to the other programs what the age of the user changes)
+```
+
+Renvoie : dict
 
 #### `read_sessions`
 
@@ -1695,7 +1982,7 @@ write a message in the log of the manager
 
 Renvoie : bool (False if the manager has no log, or if the log can not be written)
 
-**Méthodes de ses mères réécrites par cette classe** : `is_available`, `login`, `change_password`, `get_waiting_time`, `check_session`, `logout`, `lock_session`, `unlock_session`, `update`, `to_dict`, `from_dict`
+**Méthodes de ses mères réécrites par cette classe** : `is_available`, `get_person_information`, `set_person_preference`, `ask_person_access`, `add_person_preference`, `login`, `change_password`, `get_waiting_time`, `check_session`, `logout`, `lock_session`, `unlock_session`, `update`, `to_dict`, `from_dict`
 
 ## UserRightManager
 
@@ -1708,7 +1995,10 @@ class which knows all the rights, and says if a user has one of them
         is_allowed: for choose what is shown, without event
         check_right, check_rights and execute: when somebody does something, a refusal gives the event UserRightRefused and a line in the log
 
-    it keeps nothing on the disk: the rights changed for one person are in its account, see set_user_right of UserManager
+    a right can have a minimum age, chosen with set_right_minimum_age: it does not concern the administrators, or a person who received this right (see set_user_right)
+        a person whose age is not known does not have this right
+
+    only these ages are kept on the disk, if a storage was given to open: the rights changed for one person are in its account, see set_user_right of UserManager
     a right which is unknown is always refused
 
     only a person needs a right: a scenario launched by its trigger, a programmed task or a remote control has no connected user
@@ -1740,7 +2030,7 @@ create_computer_manager(usersDirectory: str)
 ```
 
 ```text
-method used by the class which manages the accounts of a folder: the refusals are written in a log of this folder
+method used by the class which manages the accounts of a folder: the refusals are written in a log of this folder, the minimum ages in an encrypted file
 ```
 
 Renvoie : UserRightManager
@@ -1832,6 +2122,73 @@ remove a right added by add_right
 ```
 
 Renvoie : bool (False if it is unknown or if it is a right of the core)
+
+#### `get_minimum_age`
+
+```python
+get_minimum_age(rightName: str)
+```
+
+```text
+get the age needed for have a right: the one chosen by the administrator, else the one of the right
+```
+
+Renvoie : int (0: everybody)
+
+#### `set_right_minimum_age`
+
+```python
+set_right_minimum_age(rightName: str, minimumAge: int)
+```
+
+```text
+choose the age needed for have a right
+(the interface must check before that the user can manage the accounts: USER_RIGHT_MANAGE_USERS)
+
+    example:
+        rights.set_right_minimum_age(USER_RIGHT_OPEN_DOORS, 12)
+```
+
+Renvoie : bool (False if the right is unknown, if it is reserved to the administrators, or if the age is not conform or can not be saved)
+
+#### `read_minimum_ages`
+
+```python
+read_minimum_ages()
+```
+
+```text
+read the ages chosen by the administrator, also the ones written by the other programs
+(the storage is only read again if it changed. If it can not be read, the last ages known stay used)
+```
+
+Renvoie : dict ({name of the right: int})
+
+#### `save_minimum_age`
+
+```python
+save_minimum_age(rightName: str, minimumAge: int)
+```
+
+```text
+method used by set_right_minimum_age for keep an age
+(without storage, it is only kept until the end of the program)
+```
+
+Renvoie : bool
+
+#### `is_old_enough`
+
+```python
+is_old_enough(user, right: UserRight)
+```
+
+```text
+know if a user has the minimum age of a right
+(an administrator, and a person who received this right, do not need it)
+```
+
+Renvoie : bool (False if its age is not known)
 
 #### `is_allowed`
 

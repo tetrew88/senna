@@ -3,6 +3,7 @@ import unittest
 from unittest import mock
 
 """core imports"""
+from classes.persons.personPreference import PersonPreference
 from classes.applications.graphicApplication import *
 from classes.users.userIdentifiers.userManager import UserManager
 from classes.users.userStorages.userStorage import UserStorage
@@ -205,3 +206,27 @@ class Test_graphicApplication_u(GraphicApplicationTests, CommonClassTests_u, uni
             assert application._userSessionToken != token
             application.forget_locked_user()
             assert application._userSessionToken == ""
+
+    def test_persons(self):
+        application = GraphicApplication(applicationName="films", readOnly=False)
+        # nobody has to login: everything is allowed, but there is no person
+        assert (application.is_old_enough(99), application.get_person_information("age")) == (True, None)
+        assert application.set_person_preference("a", 1) == application.ask_person_access(["age"]) == application.add_person_preference(PersonPreference()) == False
+
+        identifier = mock.Mock()
+        identifier.check_session.return_value = UserSession(userName="lea", userAge=7)
+        identifier.get_person_information.return_value = 7
+        application._userIdentifier = identifier
+        application._userSessionToken = "token"
+        assert (application.is_old_enough(7), application.is_old_enough(8), application.get_person_information("age")) == (True, False, 7)
+        identifier.get_person_information.assert_called_once_with("token", "age", "films")
+        application.set_person_preference("films.room", "Salon")
+        identifier.set_person_preference.assert_called_once_with("token", "films.room", "Salon", "films")
+        application.ask_person_access(["age"])
+        identifier.ask_person_access.assert_called_once_with(["age"], "films")
+        preference = PersonPreference()
+        application.add_person_preference(preference)
+        identifier.add_person_preference.assert_called_once_with(preference, "films")
+
+        identifier.check_session.return_value = False
+        assert application.is_old_enough(0) == False

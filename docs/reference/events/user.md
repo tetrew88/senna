@@ -88,6 +88,7 @@ Attributs ajoutés par `UserTimeToLiveUpdated` :
 | [`UserLoggedIn`](../../../classes/events/userEvents/userOperationEvents/userLoggedIn.py) | `UserOperationEvent` | user logged in |  | 0 |
 | [`UserLoggedOut`](../../../classes/events/userEvents/userOperationEvents/userLoggedOut.py) | `UserOperationEvent` | user logged out |  | 0 |
 | [`UserPasswordChanged`](../../../classes/events/userEvents/userOperationEvents/userPasswordChanged.py) | `UserOperationEvent` | user password changed |  | 0 |
+| [`UserPersonChanged`](../../../classes/events/userEvents/userOperationEvents/userPersonChanged.py) | `UserOperationEvent` | user person changed |  | 0 |
 | [`UserRightsChanged`](../../../classes/events/userEvents/userOperationEvents/userRightsChanged.py) | `UserOperationEvent` | user rights changed |  | 0 |
 | [`UserSessionExpired`](../../../classes/events/userEvents/userOperationEvents/userSessionExpired.py) | `UserOperationEvent` | user session expired |  | 0 |
 | [`UserSessionLocked`](../../../classes/events/userEvents/userOperationEvents/userSessionLocked.py) | `UserOperationEvent` | user session locked |  | 0 |
@@ -96,6 +97,11 @@ Attributs ajoutés par `UserTimeToLiveUpdated` :
 Attributs ajoutés par `UserOperationEvent` :
 
 - `userAction` : user operation performed (str: replace, compare)
+
+Attributs ajoutés par `UserPersonChanged` :
+
+- `changedUserPersonName` : name of the person linked to the account, or which was linked to it (str)
+- `changedUserPersonState` : what was done: linked, or unlinked (str)
 
 Attributs ajoutés par `UserRightsChanged` :
 
@@ -197,12 +203,18 @@ Attributs ajoutés par `InvalidUserChecksum` :
 | [`UserOperationError`](../../../classes/events/errors/userErrors/userOperationErrors/userOperationError.py) | `UserOperationEvent`, `UserError` | user operation error |  | 0 |
 | [`FailedChangeUserCategory`](../../../classes/events/errors/userErrors/userOperationErrors/failedChangeUserCategory.py) | `UserOperationError` | failed change user category | 500 | 2 |
 | [`FailedChangeUserPassword`](../../../classes/events/errors/userErrors/userOperationErrors/failedChangeUserPassword.py) | `UserOperationError` | failed change user password | 500 | 2 |
+| [`FailedChangeUserPerson`](../../../classes/events/errors/userErrors/userOperationErrors/failedChangeUserPerson.py) | `UserOperationError` | failed change user person | 500 | 2 |
 | [`FailedChangeUserRights`](../../../classes/events/errors/userErrors/userOperationErrors/failedChangeUserRights.py) | `UserOperationError` | failed change user rights | 500 | 2 |
 | [`FailedLoginUser`](../../../classes/events/errors/userErrors/userOperationErrors/failedLoginUser.py) | `UserOperationError` | failed login user | 403 | 2 |
 | [`FailedUnlockUserSession`](../../../classes/events/errors/userErrors/userOperationErrors/failedUnlockUserSession.py) | `UserOperationError` | failed unlock user session | 403 | 2 |
 | [`UserAlreadyExists`](../../../classes/events/errors/userErrors/userOperationErrors/userAlreadyExists.py) | `UserOperationError` | user already exists | 409 | 2 |
 | [`UserLoginPaused`](../../../classes/events/errors/userErrors/userOperationErrors/userLoginPaused.py) | `UserOperationError` | user login paused | 423 | 2 |
 | [`UserNotFound`](../../../classes/events/errors/userErrors/userOperationErrors/userNotFound.py) | `UserOperationError` | user not found | 404 | 2 |
+
+Attributs ajoutés par `FailedChangeUserPerson` :
+
+- `changedUserPersonName` : name of the right which could not be changed (str)
+- `changedUserPersonState` : state asked: allowed, refused, or default (the one of its category) (str)
 
 Attributs ajoutés par `FailedChangeUserRights` :
 
