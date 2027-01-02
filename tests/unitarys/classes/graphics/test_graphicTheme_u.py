@@ -21,6 +21,7 @@ class Test_graphicTheme_u(CommonClassTests_u, unittest.TestCase):
                 creation
                 bad creation
                 setters
+                themeAccent
                 check methods
                 get methods
                 save_theme and load_theme
@@ -34,6 +35,12 @@ class Test_graphicTheme_u(CommonClassTests_u, unittest.TestCase):
 
     def setUp(self):
         self.instance = GraphicTheme(themeName="sea", themeColors={"accent": "#2fd6f7"}, themeFonts={"title": ["Consolas"]}, themeSizes={"radius": 5}, themeOptions={"corners": True}, id=1, readOnly=False, tags=["testTag"])
+
+    def test_themeAccent(self):
+        assert self.instance.themeAccent == "#2fd6f7"
+
+        with self.assertRaises(PermissionError):
+            self.instance.themeAccent = "#000000"
 
     def test_class_conformity(self):
         assert isinstance(self.instance, MainClass)

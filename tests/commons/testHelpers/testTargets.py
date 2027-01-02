@@ -65,8 +65,8 @@ from classes.measureHistories.measureHistoryManager import MeasureHistoryManager
 from classes.interfaces.interface import Interface
 from classes.notifications.notification import Notification
 from classes.notifications.notificationManager import NotificationManager
-from classes.interfaces.graphicInterfaces.shortcut import Shortcut
-from classes.interfaces.graphicInterfaces.shortcutManager import ShortcutManager
+from classes.graphics.graphicTheme import GraphicTheme
+from classes.graphics.graphicThemeManager import GraphicThemeManager
 from classes.interfaces.graphicInterfaces.shortcut import Shortcut
 from classes.interfaces.graphicInterfaces.shortcutManager import ShortcutManager
 from classes.scenarios.scenario import Scenario
@@ -735,43 +735,39 @@ class ShortcutTarget(MainClassTarget):
         yield Shortcut(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, shortcutTarget="compte-secret")
 
 
-class ShortcutTarget(MainClassTarget):
+class GraphicThemeTarget(MainClassTarget):
     """
-        target: a shortcut of the task bar
+        target: a theme of the windows
     """
-    targetClass = Shortcut
-    setTargetMethods = ["set_target_from_instance", "set_target_from_shortcut"]
+    targetClass = GraphicTheme
+    setTargetMethods = ["set_target_from_instance", "set_target_from_graphicTheme"]
     targetAttributes = {
         **MainClassTarget.targetAttributes,
-        "targetShortcutTitle": "shortcutTitle",
-        "targetShortcutPosition": "shortcutPosition",
-        "targetShortcutKind": "shortcutKind",
-        "targetShortcutOwner": "shortcutOwner"
+        "targetGraphicThemeName": "themeName",
+        "targetGraphicThemeAccent": "themeAccent"
     }
     defaultValues = {
         **MainClassTarget.defaultValues,
-        "targetShortcutTitle": "",
-        "targetShortcutPosition": 0,
-        "targetShortcutKind": "",
-        "targetShortcutOwner": ""
+        "targetGraphicThemeName": "",
+        "targetGraphicThemeAccent": ""
     }
-    corruptedAttributes = ["_id", "_shortcutTitle", "_shortcutKind"]
+    corruptedAttributes = ["_id", "_themeName", "_themeSizes"]
 
     def build_source(self):
-        return Shortcut(**SOURCE_VALUES, shortcutTitle="music", shortcutKind="application", shortcutOwner="tetrew", shortcutPosition=3)
+        return GraphicTheme(**SOURCE_VALUES, themeName="sea", themeColors={"accent": "#2fd6f7"})
 
     def get_refused_sources(self):
-        return [MainClass(id=666), Scenario(id=666), Event(id=666), *MainClassTarget.get_refused_sources(self)]
+        return [MainClass(id=666), Shortcut(id=666), Tool(id=666), *MainClassTarget.get_refused_sources(self)]
 
     def get_real_sources(self, directory: str):
-        manager = ShortcutManager.create_computer_manager(directory)
+        manager = GraphicThemeManager.create_computer_manager(directory)
+        yield "theme of senna", manager.get_theme("contrast"), {"targetGraphicThemeName": "contrast", "targetGraphicThemeAccent": "#ffd500"}
 
-        for index, title in enumerate(["music", "film"]):
-            assert manager.add_shortcut(Shortcut(shortcutTitle=title, shortcutKind="application", shortcutTarget=title, shortcutOwner="tetrew", readOnly=False)) == True
-            yield f"shortcut {index}", manager.get_shortcuts("tetrew")[index], {"targetShortcutTitle": title, "targetShortcutPosition": index, "targetShortcutKind": "application", "targetShortcutOwner": "tetrew"}
+        assert manager.add_theme(GraphicTheme(themeName="sea", themeColors={"accent": "#2fd6f7"})) == True
+        yield "theme of the user", manager.get_theme("sea"), {"targetGraphicThemeName": "sea", "targetGraphicThemeAccent": "#2fd6f7"}
 
     def get_secret_sources(self, directory: str):
-        yield Shortcut(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"}, shortcutTarget="compte-secret")
+        yield GraphicTheme(**SOURCE_VALUES, description="valeur-secrete", extraData={"token": "jeton-secret"})
 
 
 class ScenarioTarget(MainClassTarget):
