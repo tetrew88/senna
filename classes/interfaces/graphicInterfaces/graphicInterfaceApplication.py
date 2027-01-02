@@ -2120,6 +2120,7 @@ class GraphicInterfaceApplication(GraphicApplication):
             card.add_element(self.create("PasswordInput", "loginPassword", inputText=self.get_text("password"), inputMaxLength=MAX_PASSWORD_LENGTH))
             card.add_element(self.create("SwitchButton", "loginStay", inputText=self.get_text("stayConnected"), switchIsOn=self._loginStay))
             card.add_element(self.create_button("loginButton", self.get_text("loginButton"), lambda value: self.ask_login(), buttonIsMain=True))
+            card.set_return_method(self.ask_login)
 
         self.get_window().add_page_element("login", card)
 
@@ -2141,12 +2142,14 @@ class GraphicInterfaceApplication(GraphicApplication):
             card.add_element(self.create("Label", "systemUser", displayText=self.get_text("systemUser", name)))
             card.add_element(self.create("PasswordInput", "systemPassword", inputText=self.get_text("systemPassword"), inputMaxLength=MAX_PASSWORD_LENGTH))
             card.add_element(self.create_button("createSystem", self.get_text("createUser"), lambda value: self.ask_system_user(), buttonIsMain=True))
+            card.set_return_method(self.ask_system_user)
             card.add_element(self.create_button("chooseFirst", self.get_text("chooseFirst"), lambda value: self.choose_first_user()))
         else:
             card.add_element(self.create("TextInput", "firstName", inputText=self.get_text("userName"), inputMaxLength=MAX_USER_NAME_LENGTH, inputValue=name))
             card.add_element(self.create("PasswordInput", "firstPassword", inputText=self.get_text("newPassword", MIN_PASSWORD_LENGTH), inputMaxLength=MAX_PASSWORD_LENGTH))
             card.add_element(self.create("PasswordInput", "firstPasswordAgain", inputText=self.get_text("passwordAgain"), inputMaxLength=MAX_PASSWORD_LENGTH))
             card.add_element(self.create_button("createFirst", self.get_text("createUser"), lambda value: self.ask_first_user(), buttonIsMain=True))
+            card.set_return_method(self.ask_first_user)
 
     def choose_first_user(self):
         """
@@ -2355,6 +2358,7 @@ class GraphicInterfaceApplication(GraphicApplication):
         card.add_element(self.create("PasswordInput", "newPassword", inputText=self.get_text("newPassword", MIN_PASSWORD_LENGTH), inputMaxLength=MAX_PASSWORD_LENGTH))
         card.add_element(self.create("PasswordInput", "newPasswordAgain", inputText=self.get_text("passwordAgain"), inputMaxLength=MAX_PASSWORD_LENGTH))
         card.add_element(self.create_button("changePassword", self.get_text("changePassword"), lambda value: self.ask_password_change()))
+        card.set_return_method(self.ask_password_change)
         self.get_window().add_page_element("account", card)
 
     def is_manager_shown(self):
@@ -2423,6 +2427,7 @@ class GraphicInterfaceApplication(GraphicApplication):
         card.add_element(self.create("PasswordInput", "newUserPassword", inputText=self.get_text("newPassword", MIN_PASSWORD_LENGTH), inputMaxLength=MAX_PASSWORD_LENGTH))
         card.add_element(self.create("PasswordInput", "newUserPasswordAgain", inputText=self.get_text("passwordAgain"), inputMaxLength=MAX_PASSWORD_LENGTH))
         card.add_element(self.create_button("createUser", self.get_text("createUser"), lambda value: self.ask_new_user(), buttonIsMain=True))
+        card.set_return_method(self.ask_new_user)
         self.get_window().add_page_element("users", card)
 
     def ask_new_user(self):
@@ -2493,6 +2498,7 @@ class GraphicInterfaceApplication(GraphicApplication):
         card.add_element(self.create("PasswordInput", "resetPassword", inputText=self.get_text("newPassword", MIN_PASSWORD_LENGTH), inputMaxLength=MAX_PASSWORD_LENGTH))
         card.add_element(self.create("PasswordInput", "resetPasswordAgain", inputText=self.get_text("passwordAgain"), inputMaxLength=MAX_PASSWORD_LENGTH))
         card.add_element(self.create_button("resetButton", self.get_text("resetPassword"), lambda value: self.ask_password_reset()))
+        card.set_return_method(self.ask_password_reset)
         self.get_window().add_page_element("user", card)
 
     def create_user_rights_page(self):

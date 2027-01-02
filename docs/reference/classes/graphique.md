@@ -817,6 +817,43 @@ change an attribute of an element only if it is different: a useless change woul
 
 Renvoie : bool (True if the element changed)
 
+#### `set_return_method`
+
+```python
+set_return_method(returnMethod)
+```
+
+```text
+choose the method called when the user presses the key Enter in a field of the container, it receives nothing
+(the fields are added before: it is often the method of the main button)
+```
+
+Renvoie : bool (False if the value is not a method)
+
+#### `get_text_inputs`
+
+```python
+get_text_inputs()
+```
+
+```text
+get the fields of the container where the user writes a text
+```
+
+Renvoie : list (of TextInput)
+
+#### `receive_return`
+
+```python
+receive_return(element: GraphicElement, returnMethod)
+```
+
+```text
+method called when the user presses the key Enter in a field: an other field still empty receives the keyboard, else the method is called
+```
+
+Renvoie : None
+
 #### `get_content_area`
 
 ```python
@@ -3766,7 +3803,7 @@ send_text()
 ```
 
 ```text
-method called by the button of a field: its text is sent
+method called by the button of a field, or by the key Enter: its text is sent
 (a refused text stays in the field: the user can correct it)
 ```
 

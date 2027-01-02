@@ -132,6 +132,9 @@ class GraphicContainer(GraphicElement):
                     remove_element: method used for remove an element from the container (return: bool (False if the class is locked or if the name is unknown))
                     replace_elements: method used for replace all the elements together: they are placed only one time (return: bool (False if the class is locked or if an element is not conform))
                     change_element: method used for change an attribute of an element only if it is different: a useless change would draw it again (return: bool (True if the element changed))
+                    set_return_method: method used for choose the method called when the user presses the key Enter in a field of the container, it receives nothing (return: bool (False if the value is not a method))
+                    get_text_inputs: method used for get the fields of the container where the user writes a text (return: list (of TextInput))
+                    receive_return: method called when the user presses the key Enter in a field: an other field still empty receives the keyboard, else the method is called (return: None)
 
                 place methods:
                     get_content_area: method used for get the area of the elements, written again by the daughters which have a title or a border (return: tuple)
@@ -534,6 +537,47 @@ class GraphicContainer(GraphicElement):
             isChanged = True
 
         return isChanged
+
+    def set_return_method(self, returnMethod):
+        """
+            method used for choose the method called when the user presses the key Enter in a field of the container, it receives nothing
+            (the fields are added before: it is often the method of the main button)
+
+                return:
+                    bool (False if the value is not a method)
+        """
+        success = False
+
+        if callable(returnMethod):
+            for field in self.get_text_inputs():
+                field.set_return_method(lambda element: self.receive_return(element, returnMethod))
+
+            success = True
+
+        return success
+
+    def get_text_inputs(self):
+        """
+            method used for get the fields of the container where the user writes a text
+
+                return:
+                    list (of TextInput)
+        """
+        return [element for element in self.get_elements().values() if isinstance(element, GraphicElement.get_element_class("TextInput"))]
+
+    def receive_return(self, element: GraphicElement, returnMethod):
+        """
+            method called when the user presses the key Enter in a field: an other field still empty receives the keyboard, else the method is called
+
+                return:
+                    None
+        """
+        emptyFields = [field for field in self.get_text_inputs() if field is not element and field.inputValue == ""]
+
+        if emptyFields != [] and element.inputValue != "":
+            emptyFields[0].give_focus()
+        else:
+            returnMethod()
 
     """place methods"""
     def get_content_area(self, width, height):

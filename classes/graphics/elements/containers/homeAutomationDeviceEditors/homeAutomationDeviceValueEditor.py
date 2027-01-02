@@ -188,7 +188,7 @@ class HomeAutomationDeviceValueEditor(GraphicContainer):
                     is_touched: method used for know if the finger is on the element (return: bool)
                     receive_content: method called by the element when the user changes it (return: None)
                     send_new_content: method used for send the last content chosen by the user, one time (return: bool (False if there is nothing to send or if the order is refused))
-                    send_text: method called by the button of a field: its text is sent (return: bool (False if the order is refused))
+                    send_text: method called by the button of a field, or by the key Enter: its text is sent (return: bool (False if the order is refused))
                     send_content: method used for give a content to the program, if the value accepts it (return: bool (False if the order is refused))
 
                 place methods:
@@ -617,6 +617,8 @@ class HomeAutomationDeviceValueEditor(GraphicContainer):
                     button.set_change_method(lambda buttonName, stepsCount=stepsCount: self.move_number(stepsCount))
                     elements.append(button)
             elif isinstance(control, TextInput):
+                # the key Enter sends the text too
+                control.set_return_method(lambda element: self.send_text())
                 button = buttonClass(elementName=self.get_own_name("send"), inputText=self.get_text("send"), readOnly=False)
                 button.set_change_method(lambda buttonName: self.send_text())
                 elements.append(button)
@@ -786,7 +788,7 @@ class HomeAutomationDeviceValueEditor(GraphicContainer):
 
     def send_text(self):
         """
-            method called by the button of a field: its text is sent
+            method called by the button of a field, or by the key Enter: its text is sent
             (a refused text stays in the field: the user can correct it)
 
                 return:

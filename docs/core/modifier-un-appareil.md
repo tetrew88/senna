@@ -115,4 +115,4 @@ class Aquarium(ControllableDevice):
 ## Limites
 
 - La carte ne parle jamais à l'appareil : c'est le rôle du manager et du protocole.
-- Un texte part avec le bouton « Changer », pas avec la touche Entrée.
+- Un texte part avec le bouton « Changer » ou la touche Entrée du clavier. Dans un navigateur, seulement avec le bouton.

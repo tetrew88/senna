@@ -234,6 +234,11 @@ class Test_homeAutomationDeviceValueEditor_u(CommonElementTests_u, unittest.Test
         assert self.requests == [("fade", 45)]
         assert control.inputValue == "200"
 
+        # the key Enter does the same thing
+        control.receive_text("50")
+        control.receive_return()
+        assert self.requests == [("fade", 45), ("fade", 50)]
+
         # refused: the user can correct the text
         for text in ["70000", "abc", ""]:
             control.receive_text(text)

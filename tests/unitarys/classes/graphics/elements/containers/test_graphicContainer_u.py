@@ -1,6 +1,7 @@
 """extra import"""
 import math
 import unittest
+from unittest import mock
 
 """core imports"""
 from classes.graphics.elements.containers.graphicContainer import *
@@ -214,3 +215,31 @@ class Test_graphicContainer_u(CommonElementTests_u, unittest.TestCase):
         assert self.instance.get_cells(2)["second"] == (1, 1, 1, 1)
         self.instance.keepsSections = True
         assert [self.instance.get_cells(2)[name][:2] for name in ["first", "secondTitle", "second", "third"]] == [(0, 1), (0, 2), (0, 3), (1, 3)]
+
+    def test_return_method(self):
+        received = []
+        fields = [GraphicElement.get_element_class(className)(elementName=name, readOnly=False) for name, className in [("name", "TextInput"), ("password", "PasswordInput")]]
+
+        for element in [*fields, GraphicElement(elementName="other", readOnly=False)]:
+            self.instance.add_element(element)
+
+        QtTool.show_widget(self.instance.create_widget())
+        assert (self.instance.get_text_inputs(), self.instance.set_return_method(None)) == (fields, False)
+        assert self.instance.set_return_method(lambda: received.append("called")) == True
+
+        # the other field is empty: it receives the keyboard
+        fields[0].receive_text("tetrew")
+
+        with mock.patch.object(fields[1], "give_focus") as giveFocus:
+            QTest.keyClick(fields[0]._field, Qt.Key.Key_Return)
+
+        assert (giveFocus.call_count, received) == (1, [])
+        fields[1].receive_text("secret")
+        QTest.keyClick(fields[1]._field, Qt.Key.Key_Enter)
+        assert received == ["called"]
+
+        # an empty field keeps the keyboard: the program says what is missing
+        fields[0].receive_text("")
+        fields[1].receive_text("")
+        QTest.keyClick(fields[0]._field, Qt.Key.Key_Return)
+        assert received == ["called", "called"]

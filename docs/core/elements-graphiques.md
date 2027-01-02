@@ -142,6 +142,18 @@ Dans une carte `ElementGrid`, il prend tout seul le nombre de lignes dont il a b
 
 Pour choisir **plusieurs** lignes, utilise `MultipleChoiceInput` : un second appui enlève la ligne du choix, et ta méthode reçoit la liste des valeurs choisies (`chosenValues`).
 
+## Valider avec la touche Entrée
+
+`set_return_method` relie la touche Entrée de tous les champs d'une carte à une seule méthode, souvent celle du bouton. Appelle-la quand les champs sont déjà dans la carte.
+
+```python
+card.add_element(TextInput(elementName="name", inputText="Nom", readOnly=False))
+card.add_element(PasswordInput(elementName="password", inputText="Mot de passe", readOnly=False))
+card.set_return_method(ask_login)
+```
+
+Si un autre champ de la carte est encore vide, Entrée y place d'abord le clavier. Pour un champ seul, `field.set_return_method` donne le champ à ta méthode.
+
 ## Placer les éléments
 
 Avec `containerColumns=3`, le conteneur se remplit de gauche à droite sur 3 colonnes, et s'adapte à la taille de la fenêtre. Un élément peut prendre plus de place avec `elementColumns` et `elementRows`.

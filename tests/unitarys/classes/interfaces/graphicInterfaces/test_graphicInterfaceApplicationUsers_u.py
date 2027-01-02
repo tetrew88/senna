@@ -20,6 +20,7 @@ class Test_graphicInterfaceApplicationUsers_u(HomeUsersTests, unittest.TestCase)
                 category text
                 messages of a refused login
                 password of the account page
+                key Enter
                 only one work at the same time
                 password reset
                 account removed by another program
@@ -77,6 +78,28 @@ class Test_graphicInterfaceApplicationUsers_u(HomeUsersTests, unittest.TestCase)
         self.write_in(oldPassword="motdepasse2", newPassword="motdepasse3", newPasswordAgain="other")
         self.touch("changePassword")
         self.wait_message("account", "passwordFailed")
+
+    def test_key_enter(self):
+        self.connect("Invited")
+        self.home.show_account_page("account")
+        self.write_in(oldPassword="motdepasse2", newPassword="motdepasse3")
+        # a field is still empty: nothing is asked
+        self.home.get_element("newPassword").receive_return()
+        assert self.home._accountMessage is None or self.home._accountMessage["bannerTitle"] != HOME_TEXTS["passwordFailed"]
+        self.write_in(newPasswordAgain="other")
+        QTest.keyClick(self.home.get_element("newPasswordAgain")._field, Qt.Key.Key_Return)
+        self.wait_message("account", "passwordFailed")
+
+        # login page
+        self.home.forget_session()
+        self.home.refresh()
+        self.wait_page("login")
+        self.write_in(loginName="lea", loginPassword="bad password")
+
+        with mock.patch.object(self.home, "execute_account_work") as execute:
+            QTest.keyClick(self.home.get_element("loginPassword")._field, Qt.Key.Key_Enter)
+
+        assert execute.call_args.args[:3] == (self.home.login_user, "lea", "bad password")
 
     def test_only_one_work(self):
         self.connect("Admin")
