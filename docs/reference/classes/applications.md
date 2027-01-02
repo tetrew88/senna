@@ -2391,6 +2391,43 @@ method called by the locked screen when the user has written its password: the c
 
 Renvoie : None
 
+#### `show_lock_pin`
+
+```python
+show_lock_pin(screen)
+```
+
+```text
+method executed by a thread after show_lock_screen: the digits of the PIN code take the place of the password if the user has one
+(an expired session always needs the password)
+```
+
+Renvoie : bool (False if the PIN code can not be used)
+
+#### `ask_pin_unlock`
+
+```python
+ask_pin_unlock(pin: str)
+```
+
+```text
+method called by the locked screen when the user has written its PIN code: the check is slow, a thread does it
+```
+
+Renvoie : None
+
+#### `unlock_screen_with_pin`
+
+```python
+unlock_screen_with_pin(pin: str)
+```
+
+```text
+method executed by the thread of ask_pin_unlock: the session is unlocked, a new one is never opened with a PIN code
+```
+
+Renvoie : bool (False if the PIN code is refused: the reason is shown)
+
 #### `unlock_screen`
 
 ```python

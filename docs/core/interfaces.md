@@ -47,7 +47,7 @@ classDiagram
 | `interfaceStartsWithSystem` | l'ouvrir avec le système, voir `start_with_system` |
 | `interfaceIsSpared` | ouvrir l'interface de secours après trop de plantages |
 | `interfaceState` | son état maintenant, en lecture seule |
-| `interfaceIsFullScreen`, `interfaceBarSide`, `interfaceLockDelay` | pour `GraphicInterface` : plein écran, côté de la barre (`left` ou `bottom`), secondes avant le verrouillage (0 : jamais) |
+| `interfaceIsFullScreen`, `interfaceBarSide`, `interfaceBarAlignment`, `interfaceLockDelay` | pour `GraphicInterface` : plein écran, côté de la barre (`left` ou `bottom`), place des icônes dans la barre (`start`, `center` ou `end`), secondes avant le verrouillage (0 : jamais) |
 
 Les trois derniers sont les **premiers choix** de la fenêtre. Ce que l'utilisateur change ensuite dans les réglages est gardé.
 
@@ -122,6 +122,8 @@ Quand la session est verrouillée ou terminée, la fenêtre devient floue et red
 - Dans une `GraphicApplication` : `self.set_lock_delay(300)` verrouille après 5 minutes sans toucher, `self.lock_screen()` verrouille tout de suite.
 - Dans une `GraphicInterfaceApplication` : réécris `is_lock_used` et renvoie `True`. Une session terminée montre alors l'écran flouté à la place de la page de connexion.
 
+Si l'utilisateur a un [code PIN](utilisateurs.md#le-code-pin), un pavé de chiffres (`PinPad`) prend la place du mot de passe. Un bouton permet de passer de l'un à l'autre, et après 5 erreurs seul le mot de passe reste. Dans une `GraphicInterfaceApplication`, le code se choisit dans la page du compte.
+
 Pendant ce temps, **rien n'est permis** : tous les droits sont refusés, et la session est aussi [verrouillée dans les comptes](utilisateurs.md#verrouiller-une-session).
 
 ## Créer une autre sorte d'interface
@@ -140,6 +142,6 @@ class MyInterface(Interface):
 
 ## Limites
 
-- L'interface de senna garde pour l'instant son ancien affichage : `interfaceBarSide` et `interfaceLockDelay` n'ont d'effet que dans une fenêtre qui utilise `TaskBarWindow` et le verrouillage.
+- L'interface de senna garde pour l'instant son ancien affichage : `interfaceBarSide`, `interfaceBarAlignment` et `interfaceLockDelay` n'ont d'effet que dans une fenêtre qui utilise `TaskBarWindow` et le verrouillage.
 - Une appli ouverte par-dessus l'interface est un autre programme : elle n'est pas floutée, et le temps passé dedans compte comme du temps sans toucher l'interface. Dans un navigateur, ce temps ne compte pas.
 - L'interface dans un navigateur n'a pas encore sa classe, voir [senna dans un navigateur](web.md).

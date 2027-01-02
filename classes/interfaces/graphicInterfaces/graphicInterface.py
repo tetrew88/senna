@@ -5,6 +5,7 @@ from pathlib import Path
 from globalValues import GRAPHIC_INTERFACE_LAUNCHER_FILE_NAME
 from globalValues import GRAPHIC_INTERFACE_LOCK_DELAY
 from globalValues import GRAPHIC_INTERFACE_NAME
+from globalValues import GRAPHIC_TASK_BAR_ALIGNMENTS
 from globalValues import GRAPHIC_TASK_BAR_SIDES
 from globalValues import HOME_FOLDER_NAME
 from globalValues import INTERFACE_CHOICES_FILE_NAME
@@ -56,6 +57,7 @@ class GraphicInterface(Interface):
                 interfaceIsSpared: bool
                 interfaceIsFullScreen: bool
                 interfaceBarSide: str
+                interfaceBarAlignment: str
                 interfaceLockDelay: int
 
             properties:
@@ -89,6 +91,7 @@ class GraphicInterface(Interface):
                 graphic interface informations:
                     interfaceIsFullScreen: allow to know if the window takes all the screen (bool)
                     interfaceBarSide: side of the window where the task bar is: left or bottom (str)
+                    interfaceBarAlignment: place of the pages and of the shortcuts in the bar: start (left, or top on the side of the window), center or end (str)
                     interfaceLockDelay: duration in seconds without touch before the lock of the session of the user (0: never) (int)
                     interfaceState: state of the interface now: closed, open, crashed or spared (the spare interface has taken its place) (str) (readonly)
                     interfaceName: name of the interface, example: graphicInterface (str)
@@ -124,6 +127,7 @@ class GraphicInterface(Interface):
                 check methods:
                     check_interfaceIsFullScreen_conformity: method used for check the interfaceIsFullScreen attribute conformity (return: bool)
                     check_interfaceBarSide_conformity: method used for check the interfaceBarSide attribute conformity (return: bool)
+                    check_interfaceBarAlignment_conformity: method used for check the interfaceBarAlignment attribute conformity (return: bool)
                     check_interfaceLockDelay_conformity: method used for check the interfaceLockDelay attribute conformity (return: bool)
                     check_attributes_conformity: method used for check the conformity of all attributes of the class (return: bool)
 
@@ -145,7 +149,7 @@ class GraphicInterface(Interface):
                     __str__: method used for get the text of the class (return: str (NOT_CONFORM_TEXT if the class is not conform))
     """
 
-    def __init__(self, interfaceIsFullScreen: bool = False, interfaceBarSide: str = "left", interfaceLockDelay: int = GRAPHIC_INTERFACE_LOCK_DELAY, interfaceName: str = GRAPHIC_INTERFACE_NAME, interfaceSystemName: str = "", interfaceDirectory: str = "", interfaceLauncherPath: str = "", interfaceStartsWithSystem: bool = True, interfaceIsSpared: bool = True, id: int = 0, readOnly: bool = True, classType: str = "GraphicInterface", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "GraphicInterface", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
+    def __init__(self, interfaceIsFullScreen: bool = False, interfaceBarSide: str = "left", interfaceBarAlignment: str = "start", interfaceLockDelay: int = GRAPHIC_INTERFACE_LOCK_DELAY, interfaceName: str = GRAPHIC_INTERFACE_NAME, interfaceSystemName: str = "", interfaceDirectory: str = "", interfaceLauncherPath: str = "", interfaceStartsWithSystem: bool = True, interfaceIsSpared: bool = True, id: int = 0, readOnly: bool = True, classType: str = "GraphicInterface", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "GraphicInterface", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             Interface.__init__(self,
                                interfaceName=interfaceName,
@@ -174,12 +178,16 @@ class GraphicInterface(Interface):
 
             if self.check_attribute_type_conformity(interfaceIsFullScreen, bool):
                 if interfaceBarSide in GRAPHIC_TASK_BAR_SIDES:
-                    if GraphicInterface.check_lock_delay_conformity(interfaceLockDelay):
-                        self._interfaceIsFullScreen = interfaceIsFullScreen
-                        self._interfaceBarSide = interfaceBarSide
-                        self._interfaceLockDelay = interfaceLockDelay
+                    if interfaceBarAlignment in GRAPHIC_TASK_BAR_ALIGNMENTS:
+                        if GraphicInterface.check_lock_delay_conformity(interfaceLockDelay):
+                            self._interfaceIsFullScreen = interfaceIsFullScreen
+                            self._interfaceBarSide = interfaceBarSide
+                            self._interfaceBarAlignment = interfaceBarAlignment
+                            self._interfaceLockDelay = interfaceLockDelay
+                        else:
+                            raise TypeError("interfaceLockDelay must be a positive int or 0")
                     else:
-                        raise TypeError("interfaceLockDelay must be a positive int or 0")
+                        raise TypeError("interfaceBarAlignment must be start, center or end")
                 else:
                     raise TypeError("interfaceBarSide must be left or bottom")
             else:
@@ -242,6 +250,21 @@ class GraphicInterface(Interface):
             raise PermissionError("readOnly class")
 
     @property
+    def interfaceBarAlignment(self):
+        return self._interfaceBarAlignment
+
+    @interfaceBarAlignment.setter
+    def interfaceBarAlignment(self, value):
+        if self.readOnly == False:
+            if value in GRAPHIC_TASK_BAR_ALIGNMENTS:
+                self._interfaceBarAlignment = value
+                self.update_update_informations()
+            else:
+                raise TypeError("interfaceBarAlignment must be start, center or end")
+        else:
+            raise PermissionError("readOnly class")
+
+    @property
     def interfaceLockDelay(self):
         return self._interfaceLockDelay
 
@@ -286,6 +309,20 @@ class GraphicInterface(Interface):
 
         return interfaceBarSideIsConform
 
+    def check_interfaceBarAlignment_conformity(self):
+        """
+            method used for check the interfaceBarAlignment attribute conformity
+
+                return:
+                    bool
+        """
+        interfaceBarAlignmentIsConform = False
+
+        if self.interfaceBarAlignment in GRAPHIC_TASK_BAR_ALIGNMENTS:
+            interfaceBarAlignmentIsConform = True
+
+        return interfaceBarAlignmentIsConform
+
     def check_interfaceLockDelay_conformity(self):
         """
             method used for check the interfaceLockDelay attribute conformity
@@ -312,6 +349,7 @@ class GraphicInterface(Interface):
         if Interface.check_attributes_conformity(self):
             if all([self.check_interfaceIsFullScreen_conformity(),
                     self.check_interfaceBarSide_conformity(),
+                    self.check_interfaceBarAlignment_conformity(),
                     self.check_interfaceLockDelay_conformity()]):
                 attributesAreConform = True
 
@@ -352,7 +390,7 @@ class GraphicInterface(Interface):
                 return:
                     dict (names of the choices of GraphicInterfaceApplication, see HOME_CHOICES)
         """
-        return {"windowIsFullScreen": self.interfaceIsFullScreen, "taskBarSide": self.interfaceBarSide, "lockDelay": self.interfaceLockDelay}
+        return {"windowIsFullScreen": self.interfaceIsFullScreen, "taskBarSide": self.interfaceBarSide, "taskBarAlignment": self.interfaceBarAlignment, "lockDelay": self.interfaceLockDelay}
 
     def prepare_directory(self):
         """
@@ -375,7 +413,7 @@ class GraphicInterface(Interface):
 
         if self.readOnly == False:
             if self.check_attribute_type_conformity(updateData, dict):
-                for key in ["interfaceIsFullScreen", "interfaceBarSide", "interfaceLockDelay"]:
+                for key in ["interfaceIsFullScreen", "interfaceBarSide", "interfaceBarAlignment", "interfaceLockDelay"]:
                     if key in updateData.keys():
                         setattr(self, key, updateData[key])
                         success = True
@@ -404,6 +442,7 @@ class GraphicInterface(Interface):
                 data = {
                     'interfaceIsFullScreen': self.interfaceIsFullScreen,
                     'interfaceBarSide': self.interfaceBarSide,
+                    'interfaceBarAlignment': self.interfaceBarAlignment,
                     'interfaceLockDelay': self.interfaceLockDelay
                 }
 
@@ -429,6 +468,7 @@ class GraphicInterface(Interface):
                 try:
                     self.interfaceIsFullScreen = data['interfaceIsFullScreen']
                     self.interfaceBarSide = data['interfaceBarSide']
+                    self.interfaceBarAlignment = data['interfaceBarAlignment']
                     self.interfaceLockDelay = data['interfaceLockDelay']
 
                     if Interface.from_dict(self, data):
@@ -454,6 +494,7 @@ class GraphicInterface(Interface):
             return (f"{Interface.__str__(self)}\
                 interfaceIsFullScreen: {self.interfaceIsFullScreen}\n\
                 interfaceBarSide: {self.interfaceBarSide}\n\
+                interfaceBarAlignment: {self.interfaceBarAlignment}\n\
                 interfaceLockDelay: {self.interfaceLockDelay}\n")
         else:
             return NOT_CONFORM_TEXT

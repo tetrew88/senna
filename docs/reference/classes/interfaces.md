@@ -418,6 +418,7 @@ graphic interface of a system: a window on the screen of the computer:
 
 - `interfaceIsFullScreen: bool = False`
 - `interfaceBarSide: str = 'left'`
+- `interfaceBarAlignment: str = 'start'`
 - `interfaceLockDelay: int = 300`
 
 **Attributs ajoutés par cette classe**
@@ -426,6 +427,7 @@ graphic interface of a system: a window on the screen of the computer:
 | --- | --- | --- |
 | `interfaceIsFullScreen` | oui | allow to know if the window takes all the screen (bool) |
 | `interfaceBarSide` | oui | side of the window where the task bar is: left or bottom (str) |
+| `interfaceBarAlignment` | oui | place of the pages and of the shortcuts in the bar: start (left, or top on the side of the window), center or end (str) |
 | `interfaceLockDelay` | oui | duration in seconds without touch before the lock of the session of the user (0: never) (int) |
 
 **Méthodes ajoutées par cette classe**
@@ -1947,6 +1949,54 @@ change_user_password(oldPassword: str, newPassword: str)
 
 ```text
 change the password of the connected user
+```
+
+Renvoie : None
+
+#### `create_pin_card`
+
+```python
+create_pin_card()
+```
+
+```text
+add to the page of the connected user the choice of its PIN code
+```
+
+Renvoie : None
+
+#### `ask_pin_change`
+
+```python
+ask_pin_change()
+```
+
+```text
+method called by the button which gives a PIN code to the connected user
+```
+
+Renvoie : None
+
+#### `change_user_pin`
+
+```python
+change_user_pin(password: str, newPin: str)
+```
+
+```text
+give a PIN code to the connected user
+```
+
+Renvoie : None
+
+#### `remove_user_pin`
+
+```python
+remove_user_pin()
+```
+
+```text
+remove the PIN code of the connected user
 ```
 
 Renvoie : None

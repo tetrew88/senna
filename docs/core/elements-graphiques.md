@@ -21,7 +21,7 @@ flowchart TD
     inputs --> inputs2["IconButton, SwitchButton, KeyboardKey<br/>PasswordInput, NumberInput<br/>ColorPicker, ChoiceInput, Curve"]
     display --> displays["Label, StatusLight<br/>Banner, Gauge"]
     displays --> displays2["AlertBanner<br/>RoundGauge, BarGauge"]
-    container --> containers["Card, GraphicWindow, SideBar, LockScreen, VirtualKeyboard"]
+    container --> containers["Card, GraphicWindow, SideBar, LockScreen, VirtualKeyboard, PinPad"]
     containers --> containers2["ElementGrid, ApplicationWidget<br/>PagedWindow, TaskBarWindow, TaskBar"]
     containers2 --> containers3["HomeAutomationDeviceEditor"]
 ```
@@ -49,6 +49,7 @@ flowchart TD
 | `TaskBarWindow` | une `PagedWindow` avec une barre des tâches (`TaskBar`), à gauche ou en bas, où l'utilisateur met et déplace ses raccourcis | |
 | `LockScreen` | l'écran flouté qui demande le mot de passe, montré avec `window.show_cover(écran)` | |
 | `VirtualKeyboard` | le [clavier à l'écran](#le-clavier-à-lécran) d'une machine sans vrai clavier | |
+| `PinPad` | dix chiffres pour écrire un code PIN au doigt | |
 
 ## Les icônes
 

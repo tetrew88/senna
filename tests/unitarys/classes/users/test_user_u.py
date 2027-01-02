@@ -33,6 +33,8 @@ class Test_user_u(UsersTests, CommonClassTests_u, unittest.TestCase):
                 mod keeps its own class
                 changed rights
                 account saved before the rights
+                pin
+                account saved before the PIN codes
     """
 
     coreClass = User
@@ -46,12 +48,12 @@ class Test_user_u(UsersTests, CommonClassTests_u, unittest.TestCase):
         assert (self.instance.userName, self.instance.userCategory, self.instance.userCategories, self.instance.userHasPassword, self.instance.isConform) == ("tetrew", "User", ["User"], True, True)
         assert (User().userName, User().userHasPassword, User().readOnly) == ("", False, True)
 
-        for values in [{"userName": 1}, {"userName": "a" * 33}, {"userName": " a"}, {"userName": "a\n"}, {"userPasswordHash": "motdepasse"}, {"userPasswordHash": None}]:
+        for values in [{"userName": 1}, {"userName": "a" * 33}, {"userName": " a"}, {"userName": "a\n"}, {"userPasswordHash": "motdepasse"}, {"userPasswordHash": None}, {"userPinHash": "1234"}]:
             with self.assertRaises(TypeError):
                 User(**values)
 
     def test_properties(self):
-        for name, value, badValue in [("userName", "lea", "a\n"), ("userPasswordHash", "", "bad")]:
+        for name, value, badValue in [("userName", "lea", "a\n"), ("userPasswordHash", "", "bad"), ("userPinHash", "", "bad")]:
             version = self.instance.instanceVersion
             setattr(self.instance, name, value)
             assert (getattr(self.instance, name), self.instance.instanceVersion) == (value, version + 1)
@@ -61,12 +63,12 @@ class Test_user_u(UsersTests, CommonClassTests_u, unittest.TestCase):
             with self.assertRaises(PermissionError):
                 setattr(User(), name, value)
 
-        for name in ["userCategory", "userCategories", "userHasPassword"]:
+        for name in ["userCategory", "userCategories", "userHasPassword", "userHasPin"]:
             with self.assertRaises(PermissionError):
                 setattr(self.instance, name, getattr(self.instance, name))
 
     def test_check_methods(self):
-        for name in ["userName", "userPasswordHash"]:
+        for name in ["userName", "userPasswordHash", "userPinHash"]:
             value = getattr(self.instance, name)
             setattr(self.instance, f"_{name}", 1)
             assert getattr(self.instance, f"check_{name}_conformity")() == False
@@ -75,7 +77,7 @@ class Test_user_u(UsersTests, CommonClassTests_u, unittest.TestCase):
             assert self.instance.check_attributes_conformity() == True
 
         # values given by the class: a class which gives a bad one is not conform
-        for name in ["userCategory", "userCategories", "userHasPassword"]:
+        for name in ["userCategory", "userCategories", "userHasPassword", "userHasPin"]:
             with mock.patch.object(User, name, new_callable=mock.PropertyMock, return_value=1):
                 assert getattr(self.instance, f"check_{name}_conformity")() == False
 
@@ -193,3 +195,23 @@ class Test_user_u(UsersTests, CommonClassTests_u, unittest.TestCase):
 
         with self.assertRaises(TypeError):
             self.coreClass.__init_from_dict__({**data, "userAllowedRights": "openDoors"})
+
+    def test_pin(self):
+        assert (self.instance.userHasPin, self.instance.check_pin("1234"), self.instance.remove_pin()) == (False, False, False)
+        assert (self.instance.set_pin("12"), self.instance.set_pin("1234"), self.instance.userHasPin) == (False, True, True)
+        assert (self.instance.check_pin("1234"), self.instance.check_pin("4321"), self.instance.check_password("1234")) == (True, False, False)
+
+        for copy in [self.instance.clone(), self.instance.change_category(Admin)]:
+            assert copy.check_pin("1234") == True
+
+        assert self.instance.update({"userPinHash": ""}) == True
+        assert self.instance.set_pin("1234") == self.instance.remove_pin() == True
+        assert self.instance.userHasPin == False
+        assert User().set_pin("1234") == False
+
+    def test_account_saved_before_the_pins(self):
+        data = self.instance.get_saved_data()
+        del data["userPinHash"]
+        user = User.__init_from_dict__(data)
+        assert (user.set_saved_data(data), user.userHasPin, user.check_password(PASSWORD)) == (True, False, True)
+        assert user.set_saved_data({**data, "userPinHash": "bad"}) == False

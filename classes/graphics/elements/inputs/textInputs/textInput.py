@@ -156,6 +156,9 @@ class TextInput(GraphicInput):
     # True for a daughter which only receives a number: the keyboard of a touch screen then shows the digits
     isNumber = False
 
+    # True: the element which contains the field shows its own keys, example: PinPad
+    hasOwnKeys = False
+
     # field of Qt, never saved
     _field = None
     _returnMethod = None
@@ -319,6 +322,7 @@ class TextInput(GraphicInput):
             self._field = QtTool.create_text_field(widget, self.inputValue, self.inputText, self.isHidden, self.inputMaxLength, self.receive_text)
             QtTool.set_return_method(self._field, self.receive_return)
             QtTool.set_text_field_number(self._field, self.isNumber)
+            QtTool.set_text_field_own_keys(self._field, self.hasOwnKeys)
             # Qt does not show alone a field added in an element already visible (example: a window already open)
             QtTool.show_widget(self._field)
             self.on_resize(*QtTool.get_widget_size(widget))

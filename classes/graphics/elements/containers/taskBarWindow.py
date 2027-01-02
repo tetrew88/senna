@@ -1,5 +1,6 @@
 """core imports"""
 from globalValues import GRAPHIC_TASK_BAR_PLACES
+from globalValues import GRAPHIC_TASK_BAR_ALIGNMENTS
 from globalValues import GRAPHIC_TASK_BAR_SIDES
 from globalValues import GRAPHIC_TASK_BAR_WIDTH
 from classes.graphics.elements.containers.pagedWindow import *
@@ -66,6 +67,7 @@ class TaskBarWindow(PagedWindow):
                 windowPage: str
                 sideBarIsVisible: bool
                 taskBarSide: str
+                taskBarAlignment: str
 
             properties:
                 readOnly: allow to know if the class is locked, a locked class can not be modified (bool)
@@ -97,6 +99,7 @@ class TaskBarWindow(PagedWindow):
 
                 task bar window informations:
                     taskBarSide: side of the window where the task bar is: left or bottom (str)
+                    taskBarAlignment: place of the pages and of the shortcuts in the bar: start (left, or top on the side of the window), center or end (str)
                     windowPages: pages of the window: name, icon, and names of the elements (list of dict) (list)
                     windowPage: name of the page shown (str)
                     sideBarIsVisible: allow to know if the side bar is shown (bool)
@@ -139,6 +142,7 @@ class TaskBarWindow(PagedWindow):
 
                 check methods:
                     check_taskBarSide_conformity: method used for check the taskBarSide attribute conformity (return: bool)
+                    check_taskBarAlignment_conformity: method used for check the taskBarAlignment attribute conformity (return: bool)
                     check_attributes_conformity: method used for check the conformity of all attributes of the class (return: bool)
 
                 task bar methods:
@@ -148,6 +152,7 @@ class TaskBarWindow(PagedWindow):
                     set_shortcuts: method used for show the shortcuts of the user in the bar, before or after the opening of the window (return: bool (False if a shortcut is not conform))
                     give_shortcuts: method used for give the last shortcuts to the bar (return: bool (False if a shortcut is not conform))
                     get_task_bar: method used for get the bar, for change one of its buttons (return: TaskBar (None if the window is not created))
+                    set_task_bar_alignment: method used for move the pages and the shortcuts in the bar: "start", "center" or "end" (return: bool (False if the class is locked or if the alignment is unknown))
 
                 place methods:
                     place_side_bar: method used by on_resize for place the bar, or its handle if it is hidden (return: tuple (width taken on the left, height taken at the bottom))
@@ -171,7 +176,7 @@ class TaskBarWindow(PagedWindow):
     _pagesPlaces = {}
     _shortcuts = ([], None, None, None)
 
-    def __init__(self, taskBarSide: str = "left", windowPages: list = None, windowPage: str = "", sideBarIsVisible: bool = True, windowTitle: str = "", windowWidth: int = GRAPHIC_WINDOW_WIDTH, windowHeight: int = GRAPHIC_WINDOW_HEIGHT, windowIsFullScreen: bool = False, containerColumns: int = 3, containerSpacing: int = 12, containerColumnWidth: int = GRAPHIC_COLUMN_WIDTH, containerRowHeight: int = GRAPHIC_ROW_HEIGHT, containerMaximumRowHeight: int = 0, elementName: str = "", elementArea: list = None, elementColumns: int = 1, elementRows: int = 1, elementIsVisible: bool = True, elementIsEnabled: bool = True, id: int = 0, readOnly: bool = True, classType: str = "TaskBarWindow", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "TaskBarWindow", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
+    def __init__(self, taskBarSide: str = "left", taskBarAlignment: str = "start", windowPages: list = None, windowPage: str = "", sideBarIsVisible: bool = True, windowTitle: str = "", windowWidth: int = GRAPHIC_WINDOW_WIDTH, windowHeight: int = GRAPHIC_WINDOW_HEIGHT, windowIsFullScreen: bool = False, containerColumns: int = 3, containerSpacing: int = 12, containerColumnWidth: int = GRAPHIC_COLUMN_WIDTH, containerRowHeight: int = GRAPHIC_ROW_HEIGHT, containerMaximumRowHeight: int = 0, elementName: str = "", elementArea: list = None, elementColumns: int = 1, elementRows: int = 1, elementIsVisible: bool = True, elementIsEnabled: bool = True, id: int = 0, readOnly: bool = True, classType: str = "TaskBarWindow", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "TaskBarWindow", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             PagedWindow.__init__(self,
                                  windowPages=windowPages,
@@ -211,7 +216,11 @@ class TaskBarWindow(PagedWindow):
                                  )
 
             if taskBarSide in GRAPHIC_TASK_BAR_SIDES:
-                self._taskBarSide = taskBarSide
+                if taskBarAlignment in GRAPHIC_TASK_BAR_ALIGNMENTS:
+                    self._taskBarSide = taskBarSide
+                    self._taskBarAlignment = taskBarAlignment
+                else:
+                    raise TypeError("taskBarAlignment must be start, center or end")
             else:
                 raise TypeError("taskBarSide must be left or bottom")
 
@@ -234,6 +243,21 @@ class TaskBarWindow(PagedWindow):
         else:
             raise PermissionError("readOnly class")
 
+    @property
+    def taskBarAlignment(self):
+        return self._taskBarAlignment
+
+    @taskBarAlignment.setter
+    def taskBarAlignment(self, value):
+        if self.readOnly == False:
+            if value in GRAPHIC_TASK_BAR_ALIGNMENTS:
+                self._taskBarAlignment = value
+                self.update_update_informations()
+            else:
+                raise TypeError("taskBarAlignment must be start, center or end")
+        else:
+            raise PermissionError("readOnly class")
+
     ###methods###
     """check methods"""
     def check_taskBarSide_conformity(self):
@@ -250,6 +274,20 @@ class TaskBarWindow(PagedWindow):
 
         return taskBarSideIsConform
 
+    def check_taskBarAlignment_conformity(self):
+        """
+            method used for check the taskBarAlignment attribute conformity
+
+                return:
+                    bool
+        """
+        taskBarAlignmentIsConform = False
+
+        if self.taskBarAlignment in GRAPHIC_TASK_BAR_ALIGNMENTS:
+            taskBarAlignmentIsConform = True
+
+        return taskBarAlignmentIsConform
+
     def check_attributes_conformity(self):
         """
             method used for check the conformity of all attributes of the class
@@ -260,7 +298,8 @@ class TaskBarWindow(PagedWindow):
         attributesAreConform = False
 
         if PagedWindow.check_attributes_conformity(self):
-            if all([self.check_taskBarSide_conformity()]):
+            if all([self.check_taskBarSide_conformity(),
+                    self.check_taskBarAlignment_conformity()]):
                 attributesAreConform = True
 
         return attributesAreConform
@@ -291,6 +330,22 @@ class TaskBarWindow(PagedWindow):
 
         if self.readOnly == False and side in GRAPHIC_TASK_BAR_SIDES:
             self.taskBarSide = side
+            self.on_resize(*QtTool.get_widget_size(self.get_widget()))
+            success = True
+
+        return success
+
+    def set_task_bar_alignment(self, alignment: str):
+        """
+            method used for move the pages and the shortcuts in the bar: "start", "center" or "end"
+
+                return:
+                    bool (False if the class is locked or if the alignment is unknown)
+        """
+        success = False
+
+        if self.readOnly == False and alignment in GRAPHIC_TASK_BAR_ALIGNMENTS:
+            self.taskBarAlignment = alignment
             self.on_resize(*QtTool.get_widget_size(self.get_widget()))
             success = True
 
@@ -381,6 +436,7 @@ class TaskBarWindow(PagedWindow):
 
         if self.sideBarIsVisible:
             self.change_element(self._sideBar, "barSide", side)
+            self.change_element(self._sideBar, "barAlignment", self.taskBarAlignment)
             self._sideBar.move_widget(barArea)
             self._sideBar.place_elements()
         else:
@@ -396,7 +452,7 @@ class TaskBarWindow(PagedWindow):
                 return:
                     TaskBar
         """
-        taskBar = GraphicElement.get_element_class("TaskBar")(elementName="taskBar", barSide=self.get_task_bar_side(), readOnly=False)
+        taskBar = GraphicElement.get_element_class("TaskBar")(elementName="taskBar", barSide=self.get_task_bar_side(), barAlignment=self.taskBarAlignment, readOnly=False)
 
         for name, place in self._pagesPlaces.items():
             taskBar.set_page_place(name, place)
@@ -429,7 +485,7 @@ class TaskBarWindow(PagedWindow):
 
         if self.readOnly == False:
             if self.check_attribute_type_conformity(updateData, dict):
-                for key in ["taskBarSide"]:
+                for key in ["taskBarSide", "taskBarAlignment"]:
                     if key in updateData.keys():
                         setattr(self, key, updateData[key])
                         success = True
@@ -456,7 +512,8 @@ class TaskBarWindow(PagedWindow):
 
             if self.check_attribute_type_conformity(superData, dict):
                 data = {
-                    'taskBarSide': self.taskBarSide
+                    'taskBarSide': self.taskBarSide,
+                    'taskBarAlignment': self.taskBarAlignment
                 }
 
                 # add the attributes of the mother
@@ -480,6 +537,7 @@ class TaskBarWindow(PagedWindow):
 
                 try:
                     self.taskBarSide = data['taskBarSide']
+                    self.taskBarAlignment = data['taskBarAlignment']
 
                     if PagedWindow.from_dict(self, data):
                         success = True
@@ -502,6 +560,7 @@ class TaskBarWindow(PagedWindow):
         """
         if self.check_conformity():
             return (f"{PagedWindow.__str__(self)}\
-                taskBarSide: {self.taskBarSide}\n")
+                taskBarSide: {self.taskBarSide}\n\
+                taskBarAlignment: {self.taskBarAlignment}\n")
         else:
             return NOT_CONFORM_TEXT

@@ -37,6 +37,7 @@ class which describes the account of a user, without its password
 
 - `userName: str = ''`
 - `userPasswordHash: str = ''`
+- `userPinHash: str = ''`
 - `userAllowedRights: list = None`
 - `userRefusedRights: list = None`
 
@@ -46,11 +47,13 @@ class which describes the account of a user, without its password
 | --- | --- | --- |
 | `userName` | oui | name of the account, "" if it is not chosen (str) |
 | `userPasswordHash` | oui | fingerprint of the password, "" if it is not known by this instance (str) |
+| `userPinHash` | oui | fingerprint of the PIN code, "" if it is not known by this instance (str) |
 | `userAllowedRights` | oui | names of the rights given to this person, which its category does not have (list(str)) |
 | `userRefusedRights` | oui | names of the rights taken from this person, which its category has (list(str)) |
 | `userCategory` | non | category of the user: name of its class (str) |
 | `userCategories` | non | category of the user, then its mothers: the user has the rights of all of them (list(str)) |
 | `userHasPassword` | non | allow to know if the fingerprint of the password is known by this instance (bool) |
+| `userHasPin` | non | allow to know if the fingerprint of the PIN code is known by this instance (bool) |
 
 **Méthodes ajoutées par cette classe**
 
@@ -89,7 +92,7 @@ change_category(userClass: type)
 ```
 
 ```text
-create the same account in another category: same name, same password, same rights changed for this person
+create the same account in another category: same name, same password, same PIN code, same rights changed for this person
 ```
 
 Renvoie : instance of userClass (False if it is not a class of user)
@@ -118,6 +121,42 @@ check the password of the user
 
 Renvoie : bool
 
+#### `set_pin`
+
+```python
+set_pin(pin: str)
+```
+
+```text
+choose the PIN code of the user, which gives back a locked session: only its fingerprint is kept
+```
+
+Renvoie : bool (False if the class is locked or if the PIN code is not conform)
+
+#### `check_pin`
+
+```python
+check_pin(pin: str)
+```
+
+```text
+check the PIN code of the user
+```
+
+Renvoie : bool
+
+#### `remove_pin`
+
+```python
+remove_pin()
+```
+
+```text
+remove the PIN code of the user: only its password gives back a locked session
+```
+
+Renvoie : bool (False if the class is locked or if the user has no PIN code)
+
 #### `get_saved_data`
 
 ```python
@@ -125,7 +164,7 @@ get_saved_data()
 ```
 
 ```text
-method used by the class which saves the accounts: the data of to_dict, with the fingerprint of the password
+method used by the class which saves the accounts: the data of to_dict, with the fingerprints of the password and of the PIN code
 ```
 
 Renvoie : dict ({} if the class is not conform)
@@ -137,7 +176,7 @@ set_saved_data(data: dict)
 ```
 
 ```text
-method used by the class which saves the accounts: take back the fingerprint of the password, after __init_from_dict__
+method used by the class which saves the accounts: take back the fingerprints of the password and of the PIN code, after __init_from_dict__
 ```
 
 Renvoie : bool (False if the data is not conform)
@@ -421,6 +460,54 @@ method used by a connected user for change its own password: its other sessions 
 ```
 
 Renvoie : bool (False if the current password is wrong or if the new one is not conform)
+
+#### `unlock_session_with_pin`
+
+```python
+unlock_session_with_pin(sessionToken: str, pin: str)
+```
+
+```text
+give back its rights to a locked session, with the PIN code of its user: after too many wrong codes, only the password is accepted
+```
+
+Renvoie : UserSession (False if the PIN code is refused, or if the session does not exist anymore: the password is then needed)
+
+#### `can_use_pin`
+
+```python
+can_use_pin(sessionToken: str)
+```
+
+```text
+know if the user of a session can give its PIN code
+```
+
+Renvoie : bool (False without PIN code, after too many wrong codes, or if the session does not exist anymore)
+
+#### `change_pin`
+
+```python
+change_pin(sessionToken: str, password: str, newPin: str)
+```
+
+```text
+method used by a connected user for choose its PIN code, with its password
+```
+
+Renvoie : bool (False if the password is wrong or if the PIN code is not conform)
+
+#### `remove_pin`
+
+```python
+remove_pin(sessionToken: str)
+```
+
+```text
+method used by a connected user for remove its PIN code
+```
+
+Renvoie : bool (False if the session does not exist or is locked, or if there is no PIN code)
 
 ## UserRight
 
@@ -1105,6 +1192,30 @@ check if a password is the one of a fingerprint
 
 Renvoie : bool
 
+#### `create_text_hash` *(statique)*
+
+```python
+create_text_hash(text: str)
+```
+
+```text
+create the fingerprint of a secret text already checked: a password or a PIN code
+```
+
+Renvoie : str ("" if it fails)
+
+#### `check_text_hash` *(statique)*
+
+```python
+check_text_hash(text: str, textHash: str)
+```
+
+```text
+check if a secret text already checked is the one of a fingerprint
+```
+
+Renvoie : bool
+
 #### `is_password_hash_old` *(statique)*
 
 ```python
@@ -1140,6 +1251,30 @@ compute the fingerprint of a password (slow on purpose)
 ```
 
 Renvoie : bytes (b"" if it fails: not enough memory...)
+
+#### `create_pin_hash` *(statique)*
+
+```python
+create_pin_hash(pin: str)
+```
+
+```text
+create the fingerprint of a PIN code: the only value to save
+```
+
+Renvoie : str ("" if the PIN code is not conform)
+
+#### `check_pin` *(statique)*
+
+```python
+check_pin(pin: str, pinHash: str)
+```
+
+```text
+check if a PIN code is the one of a fingerprint
+```
+
+Renvoie : bool
 
 ## SuperUser
 
@@ -1223,7 +1358,7 @@ create the session described by an answer
 
 Renvoie : UserSession (False if the answer does not contain a session)
 
-**Méthodes de ses mères réécrites par cette classe** : `is_available`, `login`, `check_session`, `logout`, `lock_session`, `unlock_session`, `get_waiting_time`, `change_password`
+**Méthodes de ses mères réécrites par cette classe** : `is_available`, `login`, `check_session`, `logout`, `lock_session`, `unlock_session`, `get_waiting_time`, `change_password`, `unlock_session_with_pin`, `can_use_pin`, `change_pin`, `remove_pin`
 
 ## UserManager
 
@@ -1460,7 +1595,7 @@ reset_password(userName: str, newPassword: str)
 ```
 
 ```text
-method used by an administrator when a user has lost its password: all the sessions of this user are closed
+method used by an administrator when a user has lost its password: all the sessions of this user are closed, and its PIN code is removed
 ```
 
 Renvoie : bool
@@ -1644,6 +1779,19 @@ close the sessions of an account
 (keptFingerprint: session which stays open)
 ```
 
+#### `add_pin_error`
+
+```python
+add_pin_error(user: User, userName: str)
+```
+
+```text
+count a wrong PIN code: after too many ones, only the password is accepted
+(the right password or the right PIN code put the count back to 0)
+```
+
+Renvoie : None
+
 #### `on_event`
 
 ```python
@@ -1695,7 +1843,7 @@ write a message in the log of the manager
 
 Renvoie : bool (False if the manager has no log, or if the log can not be written)
 
-**Méthodes de ses mères réécrites par cette classe** : `is_available`, `login`, `change_password`, `get_waiting_time`, `check_session`, `logout`, `lock_session`, `unlock_session`, `update`, `to_dict`, `from_dict`
+**Méthodes de ses mères réécrites par cette classe** : `is_available`, `login`, `change_password`, `get_waiting_time`, `check_session`, `logout`, `lock_session`, `unlock_session`, `unlock_session_with_pin`, `can_use_pin`, `change_pin`, `remove_pin`, `update`, `to_dict`, `from_dict`
 
 ## UserRightManager
 

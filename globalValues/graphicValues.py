@@ -59,6 +59,9 @@ GRAPHIC_TASK_BAR_SPACE = 10
 GRAPHIC_TASK_BAR_SIDES = ["left", "bottom"]
 GRAPHIC_TASK_BAR_PLACES = ["start", "middle", "end"]
 
+# places of the group of the pages and of the shortcuts in the bar: left, center or right (top, center or bottom if the bar is on the side)
+GRAPHIC_TASK_BAR_ALIGNMENTS = ["start", "center", "end"]
+
 # beginning of the name of the buttons of the shortcuts in the task bar: a page can have the same name as a shortcut
 GRAPHIC_SHORTCUT_PREFIX = "shortcut:"
 
@@ -72,6 +75,10 @@ GRAPHIC_LOCK_CARD_WIDTH = 380
 GRAPHIC_LOCK_CARD_HEIGHT = 330
 GRAPHIC_LOCK_ICON_SIZE = 72
 
+# size in pixels of the same card with the digits of the PIN code
+GRAPHIC_LOCK_PIN_CARD_WIDTH = 420
+GRAPHIC_LOCK_PIN_CARD_HEIGHT = 560
+
 # duration in seconds between two checks of the activity of the user, for the applications which lock themselves
 GRAPHIC_LOCK_CHECK_INTERVAL = 1
 
@@ -82,10 +89,16 @@ GRAPHIC_LOCK_TEXTS = {
     "leave": "Changer d'utilisateur",
     "locked": "Session verrouill\u00e9e",
     "password": "Mot de passe",
+    "pin": "Code PIN",
+    "pinBlocked": "Trop d'erreurs : \u00e9cris ton mot de passe",
+    "pinRefused": "Code PIN refus\u00e9",
+    "pinUnavailable": "\u00c9cris ton mot de passe",
     "paused": "Trop d'erreurs : attends {} secondes",
     "refused": "Mot de passe refus\u00e9",
     "unavailable": "Les comptes ne r\u00e9pondent pas, r\u00e9essaie",
-    "unlock": "D\u00e9verrouiller"
+    "unlock": "D\u00e9verrouiller",
+    "usePassword": "Mot de passe",
+    "usePin": "Code PIN"
 }
 
 # limits of the scale of the elements: the size of the window compared to GRAPHIC_WINDOW_WIDTH and GRAPHIC_WINDOW_HEIGHT

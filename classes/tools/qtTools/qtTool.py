@@ -533,6 +533,8 @@ class QtTool(Tool):
                         stop_listen_text_fields: method used for stop a listener created by listen_text_fields (return: bool)
                         show_field_above: method used for move the content of a window so that a field is above a height (example: the top of a keyboard drawn on the screen) (return: bool (False if a value is not conform, or if the field is not in the window))
                         is_text_field: method used for know if a value is a field created by create_text_field, still in the window (return: bool)
+                        set_text_field_own_keys: method used for say that a field has its own keys next to it, example: a PIN pad: the keyboard of the screen does not come (return: bool)
+                        has_text_field_own_keys: method used for know if a field has its own keys next to it (return: bool)
 
                     touch methods:
                         listen_touch: method used for receive the gestures of the finger, or of the mouse, on a widget (see the touch values of globalValues) (return: bool)
@@ -1402,6 +1404,32 @@ class QtTool(Tool):
             isNumber = bool(field.inputMethodHints() & Qt.InputMethodHint.ImhFormattedNumbersOnly)
 
         return isNumber
+
+    @staticmethod
+    def set_text_field_own_keys(field, hasOwnKeys: bool = True):
+        """
+            method used for say that a field has its own keys next to it, example: a PIN pad: the keyboard of the screen does not come
+
+                return:
+                    bool
+        """
+        success = False
+
+        if QtTool.is_window_thread() and QtTool.is_text_field(field) and QtTool.check_attribute_type_conformity(hasOwnKeys, bool):
+            field.setProperty("hasOwnKeys", hasOwnKeys)
+            success = True
+
+        return success
+
+    @staticmethod
+    def has_text_field_own_keys(field):
+        """
+            method used for know if a field has its own keys next to it
+
+                return:
+                    bool
+        """
+        return QtTool.is_window_thread() and QtTool.is_text_field(field) and field.property("hasOwnKeys") is True
 
     @staticmethod
     def add_text_in_field(field, text: str):

@@ -104,6 +104,9 @@ MAX_KEYBOARD_KEYS = 20
 MAX_KEYBOARD_KEY_LENGTH = 20
 MAX_KEYBOARD_NAME_LENGTH = 50
 
+# rows of a PIN pad
+PIN_PAD_ROWS = [["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"], [KEYBOARD_KEY_ERASE, "0", KEYBOARD_KEY_RETURN]]
+
 # sizes in pixels: height of a row, space between two keys, biggest width of the keys; and biggest part of the height of the window (0 to 1)
 KEYBOARD_ROW_HEIGHT = 54
 KEYBOARD_KEY_SPACE_SIZE = 6

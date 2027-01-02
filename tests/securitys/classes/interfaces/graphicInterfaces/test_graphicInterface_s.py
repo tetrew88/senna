@@ -23,4 +23,4 @@ class Test_graphicInterface_s(InterfacesTests, unittest.TestCase):
         interface.prepare_directory()
         choices = JsonFileTool.read_json_file(interface.get_data_path(INTERFACE_CHOICES_FILE_NAME))
         # only the choices of the window: never a page, a user or a token
-        assert set(choices) == {"windowIsFullScreen", "taskBarSide", "lockDelay"}
+        assert set(choices) == {"windowIsFullScreen", "taskBarSide", "taskBarAlignment", "lockDelay"}

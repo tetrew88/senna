@@ -16,6 +16,7 @@ class Test_user_s(UsersTests, unittest.TestCase):
                 password never exported
                 received data
                 locked
+                pin never exported
     """
 
     def setUp(self):
@@ -50,3 +51,8 @@ class Test_user_s(UsersTests, unittest.TestCase):
                 setattr(locked, name, "")
         assert locked.set_password(OTHER_PASSWORD) == locked.update({"userPasswordHash": ""}) == False
         assert locked.check_password(PASSWORD) == True
+
+    def test_security_pin_never_exported(self):
+        assert self.user.set_pin("1234") == True
+        exported = str(self.user) + self.user.to_json()
+        assert self.user.userPinHash not in exported and "userPinHash" not in exported

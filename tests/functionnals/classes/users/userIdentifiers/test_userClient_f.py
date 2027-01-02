@@ -17,6 +17,7 @@ class Test_userClient_f(UsersTests, unittest.TestCase):
                 server stopped
                 rights by the network
                 lock by the network
+                pin by the network
     """
 
     def test_scenario_login_by_the_network(self):
@@ -56,3 +57,13 @@ class Test_userClient_f(UsersTests, unittest.TestCase):
         assert userClient.unlock_session(token, "wrong password") == False
         session = userClient.unlock_session(token, OTHER_PASSWORD)
         assert (session.userSessionToken, session.userSessionIsLocked) == (token, False)
+
+    def test_scenario_pin_by_the_network(self):
+        manager = self.create_manager()
+        userServer, userClient = self.start_network(manager)
+        token = userClient.login("lea", OTHER_PASSWORD, "phone").userSessionToken
+        assert userClient.can_use_pin(token) == userClient.change_pin(token, "wrong password", "1234") == False
+        assert userClient.change_pin(token, OTHER_PASSWORD, "1234") == userClient.can_use_pin(token) == userClient.lock_session(token) == True
+        assert userClient.unlock_session_with_pin(token, "4321") == False
+        assert userClient.unlock_session_with_pin(token, "1234").userSessionIsLocked == False
+        assert (userClient.remove_pin(token), userClient.remove_pin(token)) == (True, False)

@@ -255,6 +255,14 @@ class UserServer(MainClass):
                 result = self._userIdentifier.get_waiting_time(values.get("userName"), f"{clientName}:{values.get('userAddress')}")
             elif action == "changePassword":
                 result = self._userIdentifier.change_password(values.get("sessionToken"), values.get("password"), values.get("newPassword"))
+            elif action == "unlockSessionWithPin":
+                result = self.get_session_answer(self._userIdentifier.unlock_session_with_pin(values.get("sessionToken"), values.get("pin")))
+            elif action == "canUsePin":
+                result = self._userIdentifier.can_use_pin(values.get("sessionToken"))
+            elif action == "changePin":
+                result = self._userIdentifier.change_pin(values.get("sessionToken"), values.get("password"), values.get("newPin"))
+            elif action == "removePin":
+                result = self._userIdentifier.remove_pin(values.get("sessionToken"))
 
         return result
 

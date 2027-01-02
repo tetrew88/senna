@@ -17,7 +17,7 @@ class Test_lockScreen_f(CommonElementTests_f, unittest.TestCase):
     """
 
     coreClass = LockScreen
-    values = {"lockUserName": "tetrew", "lockMessage": "locked", "lockTexts": {"password": "Password", "unlock": "Unlock", "leave": "Leave"}}
+    values = {"lockUserName": "tetrew", "lockMessage": "locked", "lockTexts": {"password": "Password", "pin": "Pin", "unlock": "Unlock", "leave": "Leave", "usePassword": "Use password", "usePin": "Use pin"}, "lockHasPin": False}
 
     def test_functional_covered_window(self):
         window = GraphicElement.get_element_class("PagedWindow")(elementName="window", readOnly=False)

@@ -18,7 +18,7 @@ class Test_lockScreen_s(CommonElementTests_s, unittest.TestCase):
     """
 
     coreClass = LockScreen
-    values = {"lockUserName": "tetrew", "lockMessage": "locked", "lockTexts": {"password": "Password", "unlock": "Unlock", "leave": "Leave"}}
+    values = {"lockUserName": "tetrew", "lockMessage": "locked", "lockTexts": {"password": "Password", "pin": "Pin", "unlock": "Unlock", "leave": "Leave", "usePassword": "Use password", "usePin": "Use pin"}, "lockHasPin": False}
 
     def test_security_password(self):
         screen = self.coreClass(elementName="screen", readOnly=False, **self.values)

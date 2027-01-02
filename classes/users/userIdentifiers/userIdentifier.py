@@ -113,6 +113,12 @@ class UserIdentifier(MainClass):
                     unlock_session: method used for give back its rights to a locked session, with the password of its user (return: UserSession (False if the password is refused, or if the session does not exist anymore))
                     get_waiting_time: method used for know how long a user must wait before a new try, after too many wrong passwords (return: int (in seconds, 0: no wait))
                     change_password: method used by a connected user for change its own password: its other sessions are closed (return: bool (False if the current password is wrong or if the new one is not conform))
+
+                pin methods:
+                    unlock_session_with_pin: method used for give back its rights to a locked session, with the PIN code of its user: after too many wrong codes, only the password is accepted (return: UserSession (False if the PIN code is refused, or if the session does not exist anymore: the password is then needed))
+                    can_use_pin: method used for know if the user of a session can give its PIN code (return: bool (False without PIN code, after too many wrong codes, or if the session does not exist anymore))
+                    change_pin: method used by a connected user for choose its PIN code, with its password (return: bool (False if the password is wrong or if the PIN code is not conform))
+                    remove_pin: method used by a connected user for remove its PIN code (return: bool (False if the session does not exist or is locked, or if there is no PIN code))
     """
 
     def __init__(self, id: int = 0, readOnly: bool = True, classType: str = "UserIdentifier", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "UserIdentifier", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
@@ -263,5 +269,42 @@ class UserIdentifier(MainClass):
 
                 return:
                     bool (False if the current password is wrong or if the new one is not conform)
+        """
+        return False
+
+    """pin methods"""
+    def unlock_session_with_pin(self, sessionToken: str, pin: str):
+        """
+            method used for give back its rights to a locked session, with the PIN code of its user: after too many wrong codes, only the password is accepted
+
+                return:
+                    UserSession (False if the PIN code is refused, or if the session does not exist anymore: the password is then needed)
+        """
+        return False
+
+    def can_use_pin(self, sessionToken: str):
+        """
+            method used for know if the user of a session can give its PIN code
+
+                return:
+                    bool (False without PIN code, after too many wrong codes, or if the session does not exist anymore)
+        """
+        return False
+
+    def change_pin(self, sessionToken: str, password: str, newPin: str):
+        """
+            method used by a connected user for choose its PIN code, with its password
+
+                return:
+                    bool (False if the password is wrong or if the PIN code is not conform)
+        """
+        return False
+
+    def remove_pin(self, sessionToken: str):
+        """
+            method used by a connected user for remove its PIN code
+
+                return:
+                    bool (False if the session does not exist or is locked, or if there is no PIN code)
         """
         return False

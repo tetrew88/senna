@@ -88,6 +88,9 @@ Attributs ajoutés par `UserTimeToLiveUpdated` :
 | [`UserLoggedIn`](../../../classes/events/userEvents/userOperationEvents/userLoggedIn.py) | `UserOperationEvent` | user logged in |  | 0 |
 | [`UserLoggedOut`](../../../classes/events/userEvents/userOperationEvents/userLoggedOut.py) | `UserOperationEvent` | user logged out |  | 0 |
 | [`UserPasswordChanged`](../../../classes/events/userEvents/userOperationEvents/userPasswordChanged.py) | `UserOperationEvent` | user password changed |  | 0 |
+| [`UserPinBlocked`](../../../classes/events/userEvents/userOperationEvents/userPinBlocked.py) | `UserOperationEvent` | user pin blocked |  | 0 |
+| [`UserPinChanged`](../../../classes/events/userEvents/userOperationEvents/userPinChanged.py) | `UserOperationEvent` | user pin changed |  | 0 |
+| [`UserPinRemoved`](../../../classes/events/userEvents/userOperationEvents/userPinRemoved.py) | `UserOperationEvent` | user pin removed |  | 0 |
 | [`UserRightsChanged`](../../../classes/events/userEvents/userOperationEvents/userRightsChanged.py) | `UserOperationEvent` | user rights changed |  | 0 |
 | [`UserSessionExpired`](../../../classes/events/userEvents/userOperationEvents/userSessionExpired.py) | `UserOperationEvent` | user session expired |  | 0 |
 | [`UserSessionLocked`](../../../classes/events/userEvents/userOperationEvents/userSessionLocked.py) | `UserOperationEvent` | user session locked |  | 0 |
@@ -197,6 +200,7 @@ Attributs ajoutés par `InvalidUserChecksum` :
 | [`UserOperationError`](../../../classes/events/errors/userErrors/userOperationErrors/userOperationError.py) | `UserOperationEvent`, `UserError` | user operation error |  | 0 |
 | [`FailedChangeUserCategory`](../../../classes/events/errors/userErrors/userOperationErrors/failedChangeUserCategory.py) | `UserOperationError` | failed change user category | 500 | 2 |
 | [`FailedChangeUserPassword`](../../../classes/events/errors/userErrors/userOperationErrors/failedChangeUserPassword.py) | `UserOperationError` | failed change user password | 500 | 2 |
+| [`FailedChangeUserPin`](../../../classes/events/errors/userErrors/userOperationErrors/failedChangeUserPin.py) | `UserOperationError` | failed change user pin | 500 | 2 |
 | [`FailedChangeUserRights`](../../../classes/events/errors/userErrors/userOperationErrors/failedChangeUserRights.py) | `UserOperationError` | failed change user rights | 500 | 2 |
 | [`FailedLoginUser`](../../../classes/events/errors/userErrors/userOperationErrors/failedLoginUser.py) | `UserOperationError` | failed login user | 403 | 2 |
 | [`FailedUnlockUserSession`](../../../classes/events/errors/userErrors/userOperationErrors/failedUnlockUserSession.py) | `UserOperationError` | failed unlock user session | 403 | 2 |

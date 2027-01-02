@@ -11,7 +11,9 @@ from globalValues import MAX_PASSWORD_HASH_COST
 from globalValues import MAX_PASSWORD_HASH_MEMORY
 from globalValues import MAX_PASSWORD_HASH_PASSES
 from globalValues import MAX_PASSWORD_LENGTH
+from globalValues import MAX_PIN_LENGTH
 from globalValues import MIN_PASSWORD_LENGTH
+from globalValues import MIN_PIN_LENGTH
 from globalValues import PASSWORD_HASH_BLOCKS
 from globalValues import PASSWORD_HASH_COST
 from globalValues import PASSWORD_HASH_LENGTH
@@ -123,10 +125,15 @@ class PasswordTool(Tool):
                     check_password: method used for check if a password is the one of a fingerprint (return: bool)
                     is_password_hash_old: method used for know if a fingerprint was created with other values than the current ones: it must be created again at the next login (return: bool (False if the text is not a fingerprint))
                     read_password_hash: method used for read the values of a fingerprint (return: dict ({"cost": int, "blocks": int, "passes": int, "salt": bytes, "result": bytes}, {} if the text is not a fingerprint))
+                    create_pin_hash: method used for create the fingerprint of a PIN code: the only value to save (return: str ("" if the PIN code is not conform))
+                    check_pin: method used for check if a PIN code is the one of a fingerprint (return: bool)
                     compute_password_hash: method used for compute the fingerprint of a password (slow on purpose) (return: bytes (b"" if it fails: not enough memory...))
                     __init_from_dict__: method used for initialize the class from a dict, written in MainClass (return: PasswordTool)
                     __init_from_json__: method used for initialize the class from json value, written in MainClass (return: PasswordTool)
                     __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: PasswordTool)
+                    create_text_hash: method used for create the fingerprint of a secret text already checked: a password or a PIN code (return: str ("" if it fails))
+                    check_text_hash: method used for check if a secret text already checked is the one of a fingerprint (return: bool)
+                    check_pin_conformity: method used for check if a text can be a PIN code: from 4 to 8 digits (return: bool)
     """
 
     def __init__(self, toolId: int = 1, toolType: str = "passwordTool", toolName: str = "PasswordTool", toolVersion: str = "1.0.0", toolConfig: dict = None, id: int = 0, readOnly: bool = True, classType: str = "PasswordTool", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "PasswordTool", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
@@ -185,6 +192,16 @@ class PasswordTool(Tool):
         """
         return PasswordTool.read_password_hash(passwordHash) != {}
 
+    @staticmethod
+    def check_pin_conformity(pin: str):
+        """
+            method used for check if a text can be a PIN code: from 4 to 8 digits
+
+                return:
+                    bool
+        """
+        return PasswordTool.check_attribute_type_conformity(pin, str) and MIN_PIN_LENGTH <= len(pin) <= MAX_PIN_LENGTH and pin.isascii() and pin.isdigit()
+
     """password methods"""
     @staticmethod
     def get_password_bytes(password: str):
@@ -215,12 +232,7 @@ class PasswordTool(Tool):
         passwordHash = ""
 
         if PasswordTool.check_password_conformity(password):
-            # different for each password: two users with the same password do not have the same fingerprint
-            salt = secrets.token_bytes(PASSWORD_SALT_LENGTH)
-            result = PasswordTool.compute_password_hash(password, salt, PASSWORD_HASH_COST, PASSWORD_HASH_BLOCKS, PASSWORD_HASH_PASSES)
-
-            if result != b"":
-                passwordHash = f"{PASSWORD_HASH_NAME}${PASSWORD_HASH_COST}${PASSWORD_HASH_BLOCKS}${PASSWORD_HASH_PASSES}${salt.hex()}${result.hex()}"
+            passwordHash = PasswordTool.create_text_hash(password)
 
         return passwordHash
 
@@ -232,16 +244,44 @@ class PasswordTool(Tool):
                 return:
                     bool
         """
-        passwordIsGood = False
-        values = PasswordTool.read_password_hash(passwordHash)
+        return PasswordTool.check_password_conformity(password) and PasswordTool.check_text_hash(password, passwordHash)
 
-        if values != {} and PasswordTool.check_password_conformity(password):
-            result = PasswordTool.compute_password_hash(password, values["salt"], values["cost"], values["blocks"], values["passes"])
+    @staticmethod
+    def create_text_hash(text: str):
+        """
+            method used for create the fingerprint of a secret text already checked: a password or a PIN code
+
+                return:
+                    str ("" if it fails)
+        """
+        textHash = ""
+        # different for each text: two users with the same password do not have the same fingerprint
+        salt = secrets.token_bytes(PASSWORD_SALT_LENGTH)
+        result = PasswordTool.compute_password_hash(text, salt, PASSWORD_HASH_COST, PASSWORD_HASH_BLOCKS, PASSWORD_HASH_PASSES)
+
+        if result != b"":
+            textHash = f"{PASSWORD_HASH_NAME}${PASSWORD_HASH_COST}${PASSWORD_HASH_BLOCKS}${PASSWORD_HASH_PASSES}${salt.hex()}${result.hex()}"
+
+        return textHash
+
+    @staticmethod
+    def check_text_hash(text: str, textHash: str):
+        """
+            method used for check if a secret text already checked is the one of a fingerprint
+
+                return:
+                    bool
+        """
+        textIsGood = False
+        values = PasswordTool.read_password_hash(textHash)
+
+        if values != {}:
+            result = PasswordTool.compute_password_hash(text, values["salt"], values["cost"], values["blocks"], values["passes"])
 
             # compare_digest: always the same duration, the first different character can not be guessed
-            passwordIsGood = result != b"" and hmac.compare_digest(result, values["result"])
+            textIsGood = result != b"" and hmac.compare_digest(result, values["result"])
 
-        return passwordIsGood
+        return textIsGood
 
     @staticmethod
     def is_password_hash_old(passwordHash: str):
@@ -291,3 +331,29 @@ class PasswordTool(Tool):
             result = b""
 
         return result
+
+    """pin methods"""
+    @staticmethod
+    def create_pin_hash(pin: str):
+        """
+            method used for create the fingerprint of a PIN code: the only value to save
+
+                return:
+                    str ("" if the PIN code is not conform)
+        """
+        pinHash = ""
+
+        if PasswordTool.check_pin_conformity(pin):
+            pinHash = PasswordTool.create_text_hash(pin)
+
+        return pinHash
+
+    @staticmethod
+    def check_pin(pin: str, pinHash: str):
+        """
+            method used for check if a PIN code is the one of a fingerprint
+
+                return:
+                    bool
+        """
+        return PasswordTool.check_pin_conformity(pin) and PasswordTool.check_text_hash(pin, pinHash)

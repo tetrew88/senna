@@ -21,6 +21,7 @@ class Test_passwordTool_u(CommonClassTests_u, unittest.TestCase):
                 known result
                 accents
                 is password hash old
+                pin
     """
 
     coreClass = PasswordTool
@@ -70,3 +71,12 @@ class Test_passwordTool_u(CommonClassTests_u, unittest.TestCase):
         assert PasswordTool.is_password_hash_old(old) == True
         assert PasswordTool.is_password_hash_old(old.replace("$14$8$1$", "$15$8$3$")) == False
         assert PasswordTool.is_password_hash_old("bad") == False
+
+    def test_pin(self):
+        for pin, isConform in [("1234", True), ("12345678", True), ("123", False), ("123456789", False), ("12a4", False), ("١٢٣٤", False), (1234, False), (None, False)]:
+            assert PasswordTool.check_pin_conformity(pin) == isConform, pin
+
+        pinHash = PasswordTool.create_pin_hash("1234")
+        assert PasswordTool.check_password_hash_conformity(pinHash) == True
+        assert (PasswordTool.check_pin("1234", pinHash), PasswordTool.check_pin("4321", pinHash), PasswordTool.check_pin("1234", "bad"), PasswordTool.check_pin(None, pinHash)) == (True, False, False, False)
+        assert PasswordTool.create_pin_hash("12") == PasswordTool.create_pin_hash(None) == ""

@@ -547,6 +547,9 @@ GRAPHIC_TASK_BAR_SPACE = 10
 GRAPHIC_TASK_BAR_SIDES = ["left", "bottom"]
 GRAPHIC_TASK_BAR_PLACES = ["start", "middle", "end"]
 
+# places of the group of the pages and of the shortcuts in the bar: left, center or right (top, center or bottom if the bar is on the side)
+GRAPHIC_TASK_BAR_ALIGNMENTS = ["start", "center", "end"]
+
 # beginning of the name of the buttons of the shortcuts in the task bar: a page can have the same name as a shortcut
 GRAPHIC_SHORTCUT_PREFIX = "shortcut:"
 
@@ -560,6 +563,10 @@ GRAPHIC_LOCK_CARD_WIDTH = 380
 GRAPHIC_LOCK_CARD_HEIGHT = 330
 GRAPHIC_LOCK_ICON_SIZE = 72
 
+# size in pixels of the same card with the digits of the PIN code
+GRAPHIC_LOCK_PIN_CARD_WIDTH = 420
+GRAPHIC_LOCK_PIN_CARD_HEIGHT = 560
+
 # duration in seconds between two checks of the activity of the user, for the applications which lock themselves
 GRAPHIC_LOCK_CHECK_INTERVAL = 1
 
@@ -570,10 +577,16 @@ GRAPHIC_LOCK_TEXTS = {
     "leave": "Changer d'utilisateur",
     "locked": "Session verrouill\u00e9e",
     "password": "Mot de passe",
+    "pin": "Code PIN",
+    "pinBlocked": "Trop d'erreurs : \u00e9cris ton mot de passe",
+    "pinRefused": "Code PIN refus\u00e9",
+    "pinUnavailable": "\u00c9cris ton mot de passe",
     "paused": "Trop d'erreurs : attends {} secondes",
     "refused": "Mot de passe refus\u00e9",
     "unavailable": "Les comptes ne r\u00e9pondent pas, r\u00e9essaie",
-    "unlock": "D\u00e9verrouiller"
+    "unlock": "D\u00e9verrouiller",
+    "usePassword": "Mot de passe",
+    "usePin": "Code PIN"
 }
 
 # limits of the scale of the elements: the size of the window compared to GRAPHIC_WINDOW_WIDTH and GRAPHIC_WINDOW_HEIGHT
@@ -649,6 +662,7 @@ HOME_CHOICES = {
     "sideBarIsVisible": True,
     "windowIsFullScreen": False,
     "taskBarSide": "left",
+    "taskBarAlignment": "start",
     "lockDelay": 300,
     "widgets": []
 }
@@ -790,6 +804,19 @@ HOME_TEXTS = {
     "passwordFailed": "Mot de passe refus\u00e9",
     "passwordRefused": "V\u00e9rifie le mot de passe actuel",
     "passwordTooShort": "{} caract\u00e8res ou plus",
+    "pin": "Code PIN",
+    "pinAgain": "Encore une fois",
+    "pinButton": "Choisir ce code",
+    "pinChanged": "Code PIN enregistr\u00e9",
+    "pinChangedText": "Il rouvre l'\u00e9cran verrouill\u00e9",
+    "pinDifferent": "Les deux codes sont diff\u00e9rents",
+    "pinFailed": "Code PIN refus\u00e9",
+    "pinMissing": "Tu n'as pas de code PIN",
+    "pinNew": "Nouveau code, {} \u00e0 {} chiffres",
+    "pinRemove": "Enlever mon code",
+    "pinRemoved": "Code PIN enlev\u00e9",
+    "pinRemovedText": "Ton mot de passe rouvre l'\u00e9cran",
+    "pinWrong": "{} \u00e0 {} chiffres, rien d'autre",
     "openApplication": "Ouvrir ici",
     "openFailed": "Impossible de l'ouvrir ici",
     "openFailedText": "Sans fen\u00eatre, ou plant\u00e9e",
@@ -1864,6 +1891,9 @@ MAX_KEYBOARD_KEYS = 20
 MAX_KEYBOARD_KEY_LENGTH = 20
 MAX_KEYBOARD_NAME_LENGTH = 50
 
+# rows of a PIN pad
+PIN_PAD_ROWS = [["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"], [KEYBOARD_KEY_ERASE, "0", KEYBOARD_KEY_RETURN]]
+
 # sizes in pixels: height of a row, space between two keys, biggest width of the keys; and biggest part of the height of the window (0 to 1)
 KEYBOARD_ROW_HEIGHT = 54
 KEYBOARD_KEY_SPACE_SIZE = 6
@@ -2562,6 +2592,13 @@ MAX_USER_NAME_LENGTH = 32
 # number of characters of a password: a longer text is refused before any work
 MIN_PASSWORD_LENGTH = 8
 MAX_PASSWORD_LENGTH = 128
+
+# number of digits of a PIN code: it only gives back a locked session, never a new one
+MIN_PIN_LENGTH = 4
+MAX_PIN_LENGTH = 8
+
+# number of wrong PIN codes accepted one after the other: the password is then needed
+MAX_PIN_ERRORS = 5
 
 # fingerprint of a password (scrypt): slow on purpose, somebody who steals the accounts can only try few passwords by second
 # cost 2 ** 15, 8 blocks: 32 MB of memory, 3 passes. A new account uses these values, the old ones keep their own until the next login

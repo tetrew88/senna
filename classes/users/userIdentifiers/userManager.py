@@ -14,6 +14,7 @@ from globalValues import MAX_LOGIN_ERRORS_RECORDS
 from globalValues import MAX_LOGIN_PAUSE_DURATION
 from globalValues import MAX_LOG_SIZE
 from globalValues import MAX_NAME_LOGIN_ERRORS
+from globalValues import MAX_PIN_ERRORS
 from globalValues import USERS_FILE_NAME
 from globalValues import USERS_LOG_FILE_NAME
 from globalValues import USER_CATEGORIES
@@ -191,6 +192,13 @@ class UserManager(UserIdentifier):
                     unlock_session: method used for give back its rights to a locked session, with the password of its user (return: UserSession (False if the password is refused, or if the session does not exist anymore))
                     close_sessions: method used for close the sessions of an account (return: None)
 
+                pin methods:
+                    unlock_session_with_pin: method used for give back its rights to a locked session, with the PIN code of its user: after too many wrong codes, only the password is accepted (return: UserSession (False if the PIN code is refused, or if the session does not exist anymore: the password is then needed))
+                    can_use_pin: method used for know if the user of a session can give its PIN code (return: bool (False without PIN code, after too many wrong codes, or if the session does not exist anymore))
+                    change_pin: method used by a connected user for choose its PIN code, with its password (return: bool (False if the password is wrong or if the PIN code is not conform))
+                    remove_pin: method used by a connected user for remove its PIN code (return: bool (False if the session does not exist or is locked, or if there is no PIN code))
+                    add_pin_error: method used for count a wrong PIN code: after too many ones, only the password is accepted (return: None)
+
                 event methods:
                     on_event: method called for each event and each error, a daughter writes it again for react (alert, send to the other programs...) (return: None)
                     get_event_classes: method used for get the classes of the events and of the errors created by the manager (return: dict ({operation: class}))
@@ -237,6 +245,8 @@ class UserManager(UserIdentifier):
                 self._userStorage = None
                 self._falseHash = ""
                 self._loginErrors = {}
+                # number of wrong PIN codes by user, since the last right one
+                self._pinErrors = {}
                 self._loginLock = threading.RLock()
                 self._changeLock = threading.RLock()
                 self._errorsLock = threading.RLock()
@@ -621,7 +631,7 @@ class UserManager(UserIdentifier):
 
     def reset_password(self, userName: str, newPassword: str):
         """
-            method used by an administrator when a user has lost its password: all the sessions of this user are closed
+            method used by an administrator when a user has lost its password: all the sessions of this user are closed, and its PIN code is removed
 
                 return:
                     bool
@@ -631,6 +641,10 @@ class UserManager(UserIdentifier):
 
             if user is None:
                 self.emit_user_event("notFound")
+
+            if user is not None:
+                # somebody else can know the old one
+                user.remove_pin()
 
             return user is not None and self.save_password(user, newPassword)
 
@@ -777,6 +791,7 @@ class UserManager(UserIdentifier):
                     if PasswordTool.check_password(password, passwordHash) and passwordHash != self.get_false_hash():
                         acceptedUser = user
                         self._loginErrors.pop(("both", UserTool.get_user_name_key(userName), userAddress), None)
+                        self._pinErrors.pop(UserTool.get_user_name_key(userName), None)
 
                         # the fingerprints become stronger with the versions of senna
                         if PasswordTool.is_password_hash_old(passwordHash) and user.set_password(password):
@@ -1034,6 +1049,114 @@ class UserManager(UserIdentifier):
             if UserTool.get_user_name_key(session.userName) == UserTool.get_user_name_key(user.userName) and session.userSessionFingerprint != keptFingerprint:
                 self._userStorage.remove_session(session.userSessionFingerprint)
 
+    """pin methods"""
+    def unlock_session_with_pin(self, sessionToken: str, pin: str):
+        """
+            method used for give back its rights to a locked session, with the PIN code of its user: after too many wrong codes, only the password is accepted
+
+                return:
+                    UserSession (False if the PIN code is refused, or if the session does not exist anymore: the password is then needed)
+        """
+        unlockedSession = False
+
+        # only one check at the same time: several tries sent together can not avoid the limit
+        with self._loginLock:
+            session = self.check_session(sessionToken)
+
+            if session is not False and PasswordTool.check_pin_conformity(pin) and self.can_use_pin(sessionToken):
+                user = self.find_user(session.userName)
+
+                if user is not None and user.check_pin(pin):
+                    self._pinErrors.pop(UserTool.get_user_name_key(session.userName), None)
+
+                    if self._userStorage.change_session_lock(session.userSessionFingerprint, False):
+                        unlockedSession = self.check_session(sessionToken)
+
+                    if unlockedSession is not False:
+                        self.emit_user_event("sessionUnlocked", user, "pin")
+                else:
+                    self.add_pin_error(user, session.userName)
+
+        return unlockedSession
+
+    def can_use_pin(self, sessionToken: str):
+        """
+            method used for know if the user of a session can give its PIN code
+
+                return:
+                    bool (False without PIN code, after too many wrong codes, or if the session does not exist anymore)
+        """
+        canUsePin = False
+        session = self.check_session(sessionToken)
+
+        if session is not False:
+            user = self.find_user(session.userName)
+            canUsePin = user is not None and user.userHasPin and self._pinErrors.get(UserTool.get_user_name_key(session.userName), 0) < MAX_PIN_ERRORS
+
+        return canUsePin
+
+    def change_pin(self, sessionToken: str, password: str, newPin: str):
+        """
+            method used by a connected user for choose its PIN code, with its password
+
+                return:
+                    bool (False if the password is wrong or if the PIN code is not conform)
+        """
+        success = False
+        session = self.check_session(sessionToken)
+
+        # a locked session only accepts to be unlocked or closed
+        if session is not False and session.userSessionIsLocked == False and PasswordTool.check_pin_conformity(newPin):
+            user = self.check_user_password(session.userName, password, session.userAddress)
+
+            if user is not None:
+                with self._changeLock:
+                    # read again: an administrator could have changed it during the check
+                    user = self.find_user(session.userName)
+                    success = user is not None and user.set_pin(newPin) and self._userStorage.save_user(user)
+
+                if success:
+                    self.emit_user_event("pinChanged", user)
+                else:
+                    self.emit_user_event("failedChangePin", user, "account not saved")
+
+        return success
+
+    def remove_pin(self, sessionToken: str):
+        """
+            method used by a connected user for remove its PIN code
+
+                return:
+                    bool (False if the session does not exist or is locked, or if there is no PIN code)
+        """
+        success = False
+        session = self.check_session(sessionToken)
+
+        if session is not False and session.userSessionIsLocked == False:
+            with self._changeLock:
+                user = self.find_user(session.userName)
+                success = user is not None and user.remove_pin() and self._userStorage.save_user(user)
+
+            if success:
+                self.emit_user_event("pinRemoved", user)
+
+        return success
+
+    def add_pin_error(self, user: User, userName: str):
+        """
+            method used for count a wrong PIN code: after too many ones, only the password is accepted
+            (the right password or the right PIN code put the count back to 0)
+
+                return:
+                    None
+        """
+        key = UserTool.get_user_name_key(userName)
+        self._pinErrors[key] = self._pinErrors.get(key, 0) + 1
+        self.emit_user_event("failedUnlockSession", user, "wrong pin")
+
+        if self._pinErrors[key] >= MAX_PIN_ERRORS:
+            self.emit_user_event("pinBlocked", user)
+
     """event methods"""
     def on_event(self, event: Event):
         """
@@ -1055,6 +1178,9 @@ class UserManager(UserIdentifier):
         from classes.events.userEvents.userOperationEvents.userSessionLocked import UserSessionLocked
         from classes.events.userEvents.userOperationEvents.userSessionUnlocked import UserSessionUnlocked
         from classes.events.userEvents.userOperationEvents.userPasswordChanged import UserPasswordChanged
+        from classes.events.userEvents.userOperationEvents.userPinChanged import UserPinChanged
+        from classes.events.userEvents.userOperationEvents.userPinRemoved import UserPinRemoved
+        from classes.events.userEvents.userOperationEvents.userPinBlocked import UserPinBlocked
         from classes.events.userEvents.userOperationEvents.userCategoryChanged import UserCategoryChanged
         from classes.events.userEvents.userOperationEvents.userRightsChanged import UserRightsChanged
         from classes.events.userEvents.userStateEvents.userActivated import UserActivated
@@ -1062,6 +1188,7 @@ class UserManager(UserIdentifier):
         from classes.events.userEvents.userStorageEvents.userRegistered import UserRegistered
         from classes.events.userEvents.userStorageEvents.userUnregistered import UserUnregistered
         from classes.events.errors.userErrors.userOperationErrors.failedChangeUserPassword import FailedChangeUserPassword
+        from classes.events.errors.userErrors.userOperationErrors.failedChangeUserPin import FailedChangeUserPin
         from classes.events.errors.userErrors.userOperationErrors.failedChangeUserCategory import FailedChangeUserCategory
         from classes.events.errors.userErrors.userOperationErrors.failedChangeUserRights import FailedChangeUserRights
         from classes.events.errors.userErrors.userOperationErrors.failedLoginUser import FailedLoginUser
@@ -1079,6 +1206,9 @@ class UserManager(UserIdentifier):
             "sessionLocked": UserSessionLocked,
             "sessionUnlocked": UserSessionUnlocked,
             "passwordChanged": UserPasswordChanged,
+            "pinChanged": UserPinChanged,
+            "pinRemoved": UserPinRemoved,
+            "pinBlocked": UserPinBlocked,
             "categoryChanged": UserCategoryChanged,
             "rightsChanged": UserRightsChanged,
             "activated": UserActivated,
@@ -1086,6 +1216,7 @@ class UserManager(UserIdentifier):
             "registered": UserRegistered,
             "unregistered": UserUnregistered,
             "failedChangePassword": FailedChangeUserPassword,
+            "failedChangePin": FailedChangeUserPin,
             "failedChangeCategory": FailedChangeUserCategory,
             "failedChangeRights": FailedChangeUserRights,
             "failedLogin": FailedLoginUser,

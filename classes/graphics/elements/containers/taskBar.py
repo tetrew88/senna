@@ -5,6 +5,7 @@ import os
 from globalValues import GRAPHIC_SHORTCUT_PREFIX
 from globalValues import GRAPHIC_TASK_BAR_BUTTON_SIZE
 from globalValues import GRAPHIC_TASK_BAR_PLACES
+from globalValues import GRAPHIC_TASK_BAR_ALIGNMENTS
 from globalValues import GRAPHIC_TASK_BAR_SIDES
 from globalValues import GRAPHIC_TASK_BAR_SPACE
 from globalValues import GRAPHIC_VECTOR_EXTENSION
@@ -61,6 +62,7 @@ class TaskBar(SideBar):
                 containerRowHeight: int
                 containerMaximumRowHeight: int
                 barSide: str
+                barAlignment: str
 
             properties:
                 readOnly: allow to know if the class is locked, a locked class can not be modified (bool)
@@ -92,6 +94,7 @@ class TaskBar(SideBar):
 
                 task bar informations:
                     barSide: side of the window where the bar is: left or bottom (str)
+                    barAlignment: place of the pages and of the shortcuts in the bar: start (left, or top on the side of the window), center or end (str)
                     elementName: name of the element, unique in its container (str)
                     elementArea: place of the element in its container, in pixels: [left, top, width, height] (list)
                     elementColumns: number of columns taken by the element in a container with columns (int)
@@ -129,6 +132,7 @@ class TaskBar(SideBar):
 
                 check methods:
                     check_barSide_conformity: method used for check the barSide attribute conformity (return: bool)
+                    check_barAlignment_conformity: method used for check the barAlignment attribute conformity (return: bool)
                     check_attributes_conformity: method used for check the conformity of all attributes of the class (return: bool)
 
                 parts methods:
@@ -153,6 +157,7 @@ class TaskBar(SideBar):
                 place methods:
                     get_places: method used for know where each button goes (return: dict ({place: list of names}, the places are "start", "shortcuts", "middle" and "end"))
                     place_elements: method used for place the buttons along the bar: they are square, and smaller if the bar is too short (return: None)
+                    get_first_position: method used by place_elements for know where the group of the pages and of the shortcuts begins, see barAlignment (return: float (in pixels))
 
                 update methods:
                     update: method used for update the class from a dict: the keys are the names of the attributes, the unknown keys are ignored (return: bool)
@@ -173,7 +178,7 @@ class TaskBar(SideBar):
     _lineArea = (0, 0, 0, 0)
     _movedName = ""
 
-    def __init__(self, barSide: str = "left", containerColumns: int = 0, containerSpacing: int = GRAPHIC_TASK_BAR_SPACE, containerColumnWidth: int = 0, containerRowHeight: int = 0, containerMaximumRowHeight: int = 0, elementName: str = "", elementArea: list = None, elementColumns: int = 1, elementRows: int = 1, elementIsVisible: bool = True, elementIsEnabled: bool = True, id: int = 0, readOnly: bool = True, classType: str = "TaskBar", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "TaskBar", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
+    def __init__(self, barSide: str = "left", barAlignment: str = "start", containerColumns: int = 0, containerSpacing: int = GRAPHIC_TASK_BAR_SPACE, containerColumnWidth: int = 0, containerRowHeight: int = 0, containerMaximumRowHeight: int = 0, elementName: str = "", elementArea: list = None, elementColumns: int = 1, elementRows: int = 1, elementIsVisible: bool = True, elementIsEnabled: bool = True, id: int = 0, readOnly: bool = True, classType: str = "TaskBar", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "TaskBar", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             SideBar.__init__(self,
                              containerColumns=containerColumns,
@@ -206,7 +211,11 @@ class TaskBar(SideBar):
                              )
 
             if barSide in GRAPHIC_TASK_BAR_SIDES:
-                self._barSide = barSide
+                if barAlignment in GRAPHIC_TASK_BAR_ALIGNMENTS:
+                    self._barSide = barSide
+                    self._barAlignment = barAlignment
+                else:
+                    raise TypeError("barAlignment must be start, center or end")
             else:
                 raise TypeError("barSide must be left or bottom")
 
@@ -262,6 +271,21 @@ class TaskBar(SideBar):
         else:
             raise PermissionError("readOnly class")
 
+    @property
+    def barAlignment(self):
+        return self._barAlignment
+
+    @barAlignment.setter
+    def barAlignment(self, value):
+        if self.readOnly == False:
+            if value in GRAPHIC_TASK_BAR_ALIGNMENTS:
+                self._barAlignment = value
+                self.update_update_informations()
+            else:
+                raise TypeError("barAlignment must be start, center or end")
+        else:
+            raise PermissionError("readOnly class")
+
     ###methods###
     """check methods"""
     def check_barSide_conformity(self):
@@ -278,6 +302,20 @@ class TaskBar(SideBar):
 
         return barSideIsConform
 
+    def check_barAlignment_conformity(self):
+        """
+            method used for check the barAlignment attribute conformity
+
+                return:
+                    bool
+        """
+        barAlignmentIsConform = False
+
+        if self.barAlignment in GRAPHIC_TASK_BAR_ALIGNMENTS:
+            barAlignmentIsConform = True
+
+        return barAlignmentIsConform
+
     def check_attributes_conformity(self):
         """
             method used for check the conformity of all attributes of the class
@@ -288,7 +326,8 @@ class TaskBar(SideBar):
         attributesAreConform = False
 
         if SideBar.check_attributes_conformity(self):
-            if all([self.check_barSide_conformity()]):
+            if all([self.check_barSide_conformity(),
+                    self.check_barAlignment_conformity()]):
                 attributesAreConform = True
 
         return attributesAreConform
@@ -531,6 +570,28 @@ class TaskBar(SideBar):
 
         return places
 
+    def get_first_position(self, length, margin, step, endCount: int, lineSpace):
+        """
+            method used by place_elements for know where the group of the pages and of the shortcuts begins, see barAlignment
+                - length: of the bar
+                - step: size of a button with the space after it
+                - endCount: number of pages placed at the end of the bar, the group stays before them
+
+                return:
+                    float (in pixels)
+        """
+        groupLength = (len(self.get_elements()) - endCount) * step + lineSpace
+        lastPosition = length - margin - endCount * step - groupLength
+        position = margin
+
+        if self.barAlignment == "center":
+            # in the center of the bar, or as near as possible if the pages of the end need the place
+            position = min((length - groupLength + GraphicElement.scale(self.containerSpacing)) / 2, lastPosition)
+        elif self.barAlignment == "end":
+            position = lastPosition
+
+        return max(margin, position)
+
     def place_elements(self):
         """
             method used for place the buttons along the bar: they are square, and smaller if the bar is too short
@@ -556,11 +617,12 @@ class TaskBar(SideBar):
             if places["shortcuts"] + places["middle"] != [] and places["start"] != []:
                 lineSpace = 2 * spacing
 
+            # the line is centered with the buttons, the pages of the end never move
             margin = thickness * 0.14
             size = (length - 2 * margin - lineSpace + spacing) / len(elements) - spacing
             size = max(0, min(size, GraphicElement.scale(GRAPHIC_TASK_BAR_BUTTON_SIZE), thickness - 4))
             positions = {}
-            position = margin
+            position = self.get_first_position(length, margin, size + spacing, len(places["end"]), lineSpace)
             self._lineArea = (0, 0, 0, 0)
 
             for index, name in enumerate(places["start"] + places["shortcuts"] + places["middle"]):
@@ -606,7 +668,7 @@ class TaskBar(SideBar):
 
         if self.readOnly == False:
             if self.check_attribute_type_conformity(updateData, dict):
-                for key in ["barSide"]:
+                for key in ["barSide", "barAlignment"]:
                     if key in updateData.keys():
                         setattr(self, key, updateData[key])
                         success = True
@@ -633,7 +695,8 @@ class TaskBar(SideBar):
 
             if self.check_attribute_type_conformity(superData, dict):
                 data = {
-                    'barSide': self.barSide
+                    'barSide': self.barSide,
+                    'barAlignment': self.barAlignment
                 }
 
                 # add the attributes of the mother
@@ -657,6 +720,7 @@ class TaskBar(SideBar):
 
                 try:
                     self.barSide = data['barSide']
+                    self.barAlignment = data['barAlignment']
 
                     if SideBar.from_dict(self, data):
                         success = True
@@ -679,6 +743,7 @@ class TaskBar(SideBar):
         """
         if self.check_conformity():
             return (f"{SideBar.__str__(self)}\
-                barSide: {self.barSide}\n")
+                barSide: {self.barSide}\n\
+                barAlignment: {self.barAlignment}\n")
         else:
             return NOT_CONFORM_TEXT

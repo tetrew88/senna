@@ -18,10 +18,11 @@ class Test_lockScreen_u(CommonElementTests_u, unittest.TestCase):
                 message
                 password
                 blurred picture
+                pin
     """
 
     coreClass = LockScreen
-    values = {"lockUserName": "tetrew", "lockMessage": "locked", "lockTexts": {"password": "Password", "unlock": "Unlock", "leave": "Leave"}}
+    values = {"lockUserName": "tetrew", "lockMessage": "locked", "lockTexts": {"password": "Password", "pin": "Pin", "unlock": "Unlock", "leave": "Leave", "usePassword": "Use password", "usePin": "Use pin"}, "lockHasPin": False}
 
     def setUp(self):
         CommonElementTests_u.setUp(self)
@@ -74,3 +75,27 @@ class Test_lockScreen_u(CommonElementTests_u, unittest.TestCase):
 
     # the card has its own place, in the center
     test_maximum_row_height = None
+
+    def test_pin(self):
+        with self.assertRaises(TypeError):
+            LockScreen(lockHasPin=1)
+        with self.assertRaises(TypeError):
+            self.screen.lockHasPin = 1
+
+        self.screen.set_lock_methods(None, None, self.received.append)
+        assert (self.screen.show_pin(1), self.screen.get_element("lockPin"), self.screen.show_pin(), self.screen.lockHasPin) == (False, None, True, True)
+        assert self.screen.get_element("lockPassword") is None
+
+        for key in ["1", "2", "3", "4", "return"]:
+            self.screen.get_element("lockPin").press_key(key)
+
+        assert self.received == ["1234"]
+        # the two fields replace each other
+        for name, field in [("lockUsePassword", "lockPassword"), ("lockUsePin", "lockPin")]:
+            self.screen.get_element(name).receive_gesture(TOUCH_TAP, (1, 1))
+            assert self.wait_for(lambda: self.screen.get_element(field) is not None) == True
+
+        assert self.screen.remove_pin() == True
+        assert (self.screen.lockHasPin, self.screen.get_element("lockUsePin"), self.screen.get_element("lockPin")) == (False, None, None)
+        self.screen.lock()
+        assert self.screen.show_pin() == self.screen.remove_pin() == False

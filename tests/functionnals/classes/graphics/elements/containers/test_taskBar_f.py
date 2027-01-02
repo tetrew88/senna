@@ -14,4 +14,4 @@ class Test_taskBar_f(CommonElementTests_f, unittest.TestCase):
     """
 
     coreClass = TaskBar
-    values = {"barSide": "bottom"}
+    values = {"barSide": "bottom", "barAlignment": "center"}

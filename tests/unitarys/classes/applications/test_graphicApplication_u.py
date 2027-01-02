@@ -31,6 +31,7 @@ class Test_graphicApplication_u(GraphicApplicationTests, CommonClassTests_u, uni
                 user session
                 run_for_visitor
                 rights of the user
+                pin of the locked screen
     """
 
     coreClass = GraphicApplication
@@ -248,3 +249,45 @@ class Test_graphicApplication_u(GraphicApplicationTests, CommonClassTests_u, uni
             assert application._userSessionToken != token
             application.forget_locked_user()
             assert application._userSessionToken == ""
+
+    def test_lock_pin(self):
+        application = self.instance
+        manager = UserManager(readOnly=False)
+        assert manager.open(UserStorage()) == True
+        assert manager.create_first_administrator("tetrew", "motdepasse") == True
+        token = manager.login("tetrew", "motdepasse").userSessionToken
+        assert application.set_user_session_token(token) == True
+        window = application.create_window()
+        application._window = window
+        assert window.open() == True
+        self.addCleanup(window.remove_widget)
+
+        with mock.patch.object(application, "create_user_identifier", return_value=manager):
+            assert manager.change_pin(token, "motdepasse", "1234") == True
+            assert application.lock_screen() == True
+            assert self.wait_for(lambda: application._lockScreen.get_element("lockPin") is not None) == True
+            application.ask_pin_unlock("4321")
+            assert self.wait_for(lambda: application._unlockInProgress == False) == True
+            assert application._lockScreen.lockMessage == application.get_lock_text("pinRefused")
+            application.ask_pin_unlock("1234")
+            assert self.wait_for(lambda: application.is_screen_locked() == False) == True
+
+            # too many errors, then a closed session: only the password stays
+            for reason in ["pinBlocked", "pinUnavailable"]:
+                assert application.lock_screen() == True
+                assert self.wait_for(lambda: application._lockScreen.lockHasPin) == True
+
+                if reason == "pinUnavailable":
+                    manager.logout(application._userSessionToken)
+                else:
+                    manager._pinErrors["tetrew"] = MAX_PIN_ERRORS - 1
+
+                assert application.unlock_screen_with_pin("4321") == False
+                assert application._lockScreen.lockMessage == application.get_lock_text(reason)
+                assert self.wait_for(lambda: application._lockScreen.lockHasPin == False) == True
+                assert application.unlock_screen("motdepasse") == (reason == "pinBlocked")
+                self.wait_for(lambda: application.is_screen_locked() == False, 1) if reason == "pinBlocked" else None
+
+            with mock.patch.object(manager, "is_available", return_value=False):
+                assert application.unlock_screen_with_pin("4321") == False
+                assert application._lockScreen.lockMessage == application.get_lock_text("unavailable")

@@ -57,6 +57,7 @@ class User(MainClass):
 
                 userName: str
                 userPasswordHash: str
+                userPinHash: str
                 userAllowedRights: list
                 userRefusedRights: list
 
@@ -93,9 +94,11 @@ class User(MainClass):
                     userCategory: category of the user: name of its class (str) (readonly)
                     userCategories: category of the user, then its mothers: the user has the rights of all of them (list(str)) (readonly)
                     userPasswordHash: fingerprint of the password, "" if it is not known by this instance (str)
+                    userPinHash: fingerprint of the PIN code, "" if it is not known by this instance (str)
                     userAllowedRights: names of the rights given to this person, which its category does not have (list(str))
                     userRefusedRights: names of the rights taken from this person, which its category has (list(str))
                     userHasPassword: allow to know if the fingerprint of the password is known by this instance (bool) (readonly)
+                    userHasPin: allow to know if the fingerprint of the PIN code is known by this instance (bool) (readonly)
 
                 extra:
                     description: description of the element (str)
@@ -124,9 +127,11 @@ class User(MainClass):
                     check_userCategory_conformity: method used for check the conformity of the userCategory attribute (return: bool)
                     check_userCategories_conformity: method used for check the conformity of the userCategories attribute (return: bool)
                     check_userPasswordHash_conformity: method used for check the conformity of the userPasswordHash attribute (return: bool)
+                    check_userPinHash_conformity: method used for check the conformity of the userPinHash attribute (return: bool)
                     check_userAllowedRights_conformity: method used for check the conformity of the userAllowedRights attribute (return: bool)
                     check_userRefusedRights_conformity: method used for check the conformity of the userRefusedRights attribute (return: bool)
                     check_userHasPassword_conformity: method used for check the conformity of the userHasPassword attribute (return: bool)
+                    check_userHasPin_conformity: method used for check the conformity of the userHasPin attribute (return: bool)
                     check_attributes_conformity: method used for check the conformity of all attributes of the class (return: bool)
 
                 rights methods:
@@ -138,15 +143,20 @@ class User(MainClass):
                     set_password: method used for choose the password of the user: only its fingerprint is kept (return: bool (False if the class is locked or if the password is not conform))
                     check_password: method used for check the password of the user (return: bool)
 
+                pin methods:
+                    set_pin: method used for choose the PIN code of the user, which gives back a locked session: only its fingerprint is kept (return: bool (False if the class is locked or if the PIN code is not conform))
+                    check_pin: method used for check the PIN code of the user (return: bool)
+                    remove_pin: method used for remove the PIN code of the user: only its password gives back a locked session (return: bool (False if the class is locked or if the user has no PIN code))
+
                 save methods:
-                    get_saved_data: method used by the class which saves the accounts: the data of to_dict, with the fingerprint of the password (return: dict ({} if the class is not conform))
-                    set_saved_data: method used by the class which saves the accounts: take back the fingerprint of the password, after __init_from_dict__ (return: bool (False if the data is not conform))
+                    get_saved_data: method used by the class which saves the accounts: the data of to_dict, with the fingerprints of the password and of the PIN code (return: dict ({} if the class is not conform))
+                    set_saved_data: method used by the class which saves the accounts: take back the fingerprints of the password and of the PIN code, after __init_from_dict__ (return: bool (False if the data is not conform))
 
                 restore methods:
                     restore_informations: method used for restore the rights changed for this person, called by __init_from_dict__ (return: bool)
 
                 clone methods:
-                    clone: method used for clone the class, with the fingerprint of the password (return: class instance (False if the class is not conform))
+                    clone: method used for clone the class, with the fingerprints of the password and of the PIN code (return: class instance (False if the class is not conform))
 
                 update methods:
                     update: method used for update the class from a dict: the keys are the names of the attributes, the unknown keys are ignored (return: bool)
@@ -159,7 +169,7 @@ class User(MainClass):
                     __str__: method used for get the text of the class (return: str (NOT_CONFORM_TEXT if the class is not conform))
     """
 
-    def __init__(self, userName: str = "", userPasswordHash: str = "", userAllowedRights: list = None, userRefusedRights: list = None, id: int = 0, readOnly: bool = True, classType: str = "User", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "User", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
+    def __init__(self, userName: str = "", userPasswordHash: str = "", userPinHash: str = "", userAllowedRights: list = None, userRefusedRights: list = None, id: int = 0, readOnly: bool = True, classType: str = "User", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "User", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             MainClass.__init__(self,
                                id=id,
@@ -181,11 +191,12 @@ class User(MainClass):
                                )
 
             if UserTool.check_user_name_conformity(userName):
-                if User.check_hash_conformity(userPasswordHash):
+                if User.check_hash_conformity(userPasswordHash) and User.check_hash_conformity(userPinHash):
                     if userAllowedRights is None or UserRight.check_names_conformity(userAllowedRights):
                         if userRefusedRights is None or UserRight.check_names_conformity(userRefusedRights):
                             self._userName = userName
                             self._userPasswordHash = userPasswordHash
+                            self._userPinHash = userPinHash
                             self._userAllowedRights = list(userAllowedRights or [])
                             self._userRefusedRights = list(userRefusedRights or [])
                         else:
@@ -193,7 +204,7 @@ class User(MainClass):
                     else:
                         raise TypeError("userAllowedRights must be a list of different names of rights")
                 else:
-                    raise TypeError("userPasswordHash must be a fingerprint of PasswordTool, or empty")
+                    raise TypeError("userPasswordHash and userPinHash must be fingerprints of PasswordTool, or empty")
             else:
                 raise TypeError("userName must be a printable str of 1 to MAX_USER_NAME_LENGTH characters, or empty")
 
@@ -222,7 +233,7 @@ class User(MainClass):
                 return:
                     list(str)
         """
-        return ["userPasswordHash", "userAllowedRights", "userRefusedRights"]
+        return ["userPasswordHash", "userPinHash", "userAllowedRights", "userRefusedRights"]
 
     ###Properties###
     @property
@@ -252,6 +263,21 @@ class User(MainClass):
                 self.update_update_informations()
             else:
                 raise TypeError("userPasswordHash must be a fingerprint of PasswordTool, or empty")
+        else:
+            raise PermissionError("readOnly class")
+
+    @property
+    def userPinHash(self):
+        return self._userPinHash
+
+    @userPinHash.setter
+    def userPinHash(self, value):
+        if self.readOnly == False:
+            if User.check_hash_conformity(value):
+                self._userPinHash = value
+                self.update_update_informations()
+            else:
+                raise TypeError("userPinHash must be a fingerprint of PasswordTool, or empty")
         else:
             raise PermissionError("readOnly class")
 
@@ -311,6 +337,14 @@ class User(MainClass):
     def userHasPassword(self, value):
         raise PermissionError("readOnly attribute")
 
+    @property
+    def userHasPin(self):
+        return self.userPinHash != ""
+
+    @userHasPin.setter
+    def userHasPin(self, value):
+        raise PermissionError("readOnly attribute")
+
     ###methods###
     """check methods"""
     def check_userName_conformity(self):
@@ -340,6 +374,20 @@ class User(MainClass):
             userPasswordHashIsConform = True
 
         return userPasswordHashIsConform
+
+    def check_userPinHash_conformity(self):
+        """
+            method used for check the userPinHash attribute conformity
+
+                return:
+                    bool
+        """
+        userPinHashIsConform = False
+
+        if User.check_hash_conformity(self.userPinHash):
+            userPinHashIsConform = True
+
+        return userPinHashIsConform
 
     def check_userAllowedRights_conformity(self):
         """
@@ -411,17 +459,33 @@ class User(MainClass):
 
         return userHasPasswordIsConform
 
+    def check_userHasPin_conformity(self):
+        """
+            method used for check the userHasPin attribute conformity
+
+                return:
+                    bool
+        """
+        userHasPinIsConform = False
+
+        if self.check_attribute_type_conformity(self.userHasPin, bool):
+            userHasPinIsConform = True
+
+        return userHasPinIsConform
+
     def check_attributes_conformity(self):
         attributesAreConform = False
 
         if MainClass.check_attributes_conformity(self):
             if (self.check_userName_conformity()
                     and self.check_userPasswordHash_conformity()
+                    and self.check_userPinHash_conformity()
                     and self.check_userAllowedRights_conformity()
                     and self.check_userRefusedRights_conformity()
                     and self.check_userCategory_conformity()
                     and self.check_userCategories_conformity()
-                    and self.check_userHasPassword_conformity()):
+                    and self.check_userHasPassword_conformity()
+                    and self.check_userHasPin_conformity()):
                 attributesAreConform = True
 
         return attributesAreConform
@@ -468,7 +532,7 @@ class User(MainClass):
 
     def change_category(self, userClass: type):
         """
-            method used for create the same account in another category: same name, same password, same rights changed for this person
+            method used for create the same account in another category: same name, same password, same PIN code, same rights changed for this person
 
                 return:
                     instance of userClass (False if it is not a class of user)
@@ -477,7 +541,7 @@ class User(MainClass):
 
         try:
             if issubclass(userClass, User):
-                newUser = userClass(userName=self.userName, userPasswordHash=self.userPasswordHash, userAllowedRights=self.userAllowedRights, userRefusedRights=self.userRefusedRights, id=self.id, readOnly=self.readOnly, extraData=self.extraData, isActive=self.isActive, tags=self.tags, sourceName=self.sourceName, priority=self.priority)
+                newUser = userClass(userName=self.userName, userPasswordHash=self.userPasswordHash, userPinHash=self.userPinHash, userAllowedRights=self.userAllowedRights, userRefusedRights=self.userRefusedRights, id=self.id, readOnly=self.readOnly, extraData=self.extraData, isActive=self.isActive, tags=self.tags, sourceName=self.sourceName, priority=self.priority)
         except Exception as error:
             newUser = False
 
@@ -511,10 +575,53 @@ class User(MainClass):
         """
         return PasswordTool.check_password(password, self.userPasswordHash)
 
+    """pin methods"""
+    def set_pin(self, pin: str):
+        """
+            method used for choose the PIN code of the user, which gives back a locked session: only its fingerprint is kept
+
+                return:
+                    bool (False if the class is locked or if the PIN code is not conform)
+        """
+        success = False
+
+        if self.readOnly == False:
+            pinHash = PasswordTool.create_pin_hash(pin)
+
+            if pinHash != "":
+                self.userPinHash = pinHash
+                success = True
+
+        return success
+
+    def check_pin(self, pin: str):
+        """
+            method used for check the PIN code of the user
+
+                return:
+                    bool
+        """
+        return PasswordTool.check_pin(pin, self.userPinHash)
+
+    def remove_pin(self):
+        """
+            method used for remove the PIN code of the user: only its password gives back a locked session
+
+                return:
+                    bool (False if the class is locked or if the user has no PIN code)
+        """
+        success = False
+
+        if self.readOnly == False and self.userHasPin:
+            self.userPinHash = ""
+            success = True
+
+        return success
+
     """save methods"""
     def get_saved_data(self):
         """
-            method used by the class which saves the accounts: the data of to_dict, with the fingerprint of the password
+            method used by the class which saves the accounts: the data of to_dict, with the fingerprints of the password and of the PIN code
 
                 return:
                     dict ({} if the class is not conform)
@@ -523,20 +630,23 @@ class User(MainClass):
 
         if data != {}:
             data["userPasswordHash"] = self.userPasswordHash
+            data["userPinHash"] = self.userPinHash
 
         return data
 
     def set_saved_data(self, data: dict):
         """
-            method used by the class which saves the accounts: take back the fingerprint of the password, after __init_from_dict__
+            method used by the class which saves the accounts: take back the fingerprints of the password and of the PIN code, after __init_from_dict__
 
                 return:
                     bool (False if the data is not conform)
         """
         success = False
 
-        if self.check_attribute_type_conformity(data, dict) and self.userName != "" and User.check_hash_conformity(data.get("userPasswordHash")):
+        # saved before the PIN codes: the person has none
+        if self.check_attribute_type_conformity(data, dict) and self.userName != "" and User.check_hash_conformity(data.get("userPasswordHash")) and User.check_hash_conformity(data.get("userPinHash", "")):
             self._userPasswordHash = data["userPasswordHash"]
+            self._userPinHash = data.get("userPinHash", "")
             success = True
 
         return success
@@ -564,7 +674,7 @@ class User(MainClass):
     """clone methods"""
     def clone(self, readOnly: bool = None):
         """
-            method used for clone the class, with the fingerprint of the password
+            method used for clone the class, with the fingerprints of the password and of the PIN code
 
                 return:
                     class instance (False if the class is not conform)
@@ -573,6 +683,7 @@ class User(MainClass):
 
         if self.check_attribute_type_conformity(clone, User):
             clone._userPasswordHash = self.userPasswordHash
+            clone._userPinHash = self.userPinHash
 
         return clone
 
@@ -588,6 +699,10 @@ class User(MainClass):
 
                 if "userPasswordHash" in updateData.keys():
                     self.userPasswordHash = updateData["userPasswordHash"]
+                    success = True
+
+                if "userPinHash" in updateData.keys():
+                    self.userPinHash = updateData["userPinHash"]
                     success = True
 
                 if "userAllowedRights" in updateData.keys():

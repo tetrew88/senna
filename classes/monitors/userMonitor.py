@@ -12,6 +12,8 @@ from classes.events.userEvents.userOperationEvents.userCategoryChanged import Us
 from classes.events.userEvents.userOperationEvents.userLoggedIn import UserLoggedIn
 from classes.events.userEvents.userOperationEvents.userLoggedOut import UserLoggedOut
 from classes.events.userEvents.userOperationEvents.userPasswordChanged import UserPasswordChanged
+from classes.events.userEvents.userOperationEvents.userPinChanged import UserPinChanged
+from classes.events.userEvents.userOperationEvents.userPinRemoved import UserPinRemoved
 from classes.events.userEvents.userOperationEvents.userRightsChanged import UserRightsChanged
 from classes.events.userEvents.userOperationEvents.userSessionExpired import UserSessionExpired
 from classes.events.userEvents.userOperationEvents.userSessionLocked import UserSessionLocked
@@ -129,7 +131,7 @@ class UserMonitor(Monitor):
                 UserSessionLocked, UserSessionUnlocked: a session waits the password of its user, or received it
                 UserLoginPaused: too many wrong passwords, a pause starts (without name if the name is not the one of an account)
                 UserRegistered, UserUnregistered: new account, removed account
-                UserCategoryChanged, UserRightsChanged, UserPasswordChanged, UserActivated, UserDisabled: changed account
+                UserCategoryChanged, UserRightsChanged, UserPasswordChanged, UserPinChanged, UserPinRemoved, UserActivated, UserDisabled: changed account
 
             limits:
                 - the first check only learns the accounts and the sessions: what existed before is not signaled
@@ -393,6 +395,9 @@ class UserMonitor(Monitor):
         # an old fingerprint is replaced by a stronger one at the login: the password is the same
         if newUser.userPasswordHash != oldUser.userPasswordHash and PasswordTool.is_password_hash_old(oldUser.userPasswordHash) == False:
             self.emit_user_event(UserPasswordChanged, newUser)
+
+        if newUser.userPinHash != oldUser.userPinHash:
+            self.emit_user_event(UserPinChanged if newUser.userHasPin else UserPinRemoved, newUser)
 
         if newUser.isActive and oldUser.isActive == False:
             self.emit_user_event(UserActivated, newUser)

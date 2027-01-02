@@ -61,7 +61,7 @@ class Test_graphicInterface_u(InterfacesTests, CommonClassTests_u, unittest.Test
 
     def test_first_choices(self):
         assert self.instance.prepare_directory() == True
-        assert JsonFileTool.read_json_file(self.instance.get_data_path(INTERFACE_CHOICES_FILE_NAME)) == {"windowIsFullScreen": True, "taskBarSide": "bottom", "lockDelay": 60}
+        assert JsonFileTool.read_json_file(self.instance.get_data_path(INTERFACE_CHOICES_FILE_NAME)) == {"windowIsFullScreen": True, "taskBarSide": "bottom", "taskBarAlignment": "start", "lockDelay": 60}
 
     def test_update(self):
         other = GraphicInterface(readOnly=False)

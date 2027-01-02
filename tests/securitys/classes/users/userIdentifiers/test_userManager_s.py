@@ -30,6 +30,11 @@ class Test_userManager_s(UsersTests, unittest.TestCase):
                 locked session has no right
                 unlock counts the wrong passwords
                 lock never extends a session
+                pin is blocked after too many errors
+                pins sent together
+                pin never opens a session
+                pin never in events and logs
+                lost password removes the pin
     """
 
     def setUp(self):
@@ -182,3 +187,66 @@ class Test_userManager_s(UsersTests, unittest.TestCase):
         session = self.manager.login("lea", OTHER_PASSWORD)
         self.manager.lock_session(session.userSessionToken)
         assert self.manager.check_session(session.userSessionToken).lastModificationDatetime == session.lastModificationDatetime
+
+    def open_pin_session(self):
+        """
+            method used for open the session of lea, who has a PIN code, then lock it
+
+                return:
+                    str (token)
+        """
+        token = self.manager.login("lea", OTHER_PASSWORD).userSessionToken
+        assert self.manager.change_pin(token, OTHER_PASSWORD, "739164") == self.manager.lock_session(token) == True
+
+        return token
+
+    def test_security_pin_is_blocked_after_too_many_errors(self):
+        token = self.open_pin_session()
+
+        for index in range(MAX_PIN_ERRORS):
+            assert self.manager.can_use_pin(token) == True
+            assert self.manager.unlock_session_with_pin(token, "0000") == False
+
+        # even the right code is refused now, in all the sessions, and the password is still accepted immediately
+        assert self.manager.can_use_pin(token) == self.manager.unlock_session_with_pin(token, "739164") == False
+        assert type(self.receivedEvents[-1]).__name__ == "UserPinBlocked"
+        assert self.manager.unlock_session(token, OTHER_PASSWORD) is not False
+        assert self.manager.can_use_pin(token) == True
+
+    def test_security_pins_sent_together(self):
+        token = self.open_pin_session()
+        threads = [threading.Thread(target=self.manager.unlock_session_with_pin, args=(token, "0000")) for index in range(3 * MAX_PIN_ERRORS)]
+
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+
+        assert self.manager._pinErrors == {"lea": MAX_PIN_ERRORS}
+
+    def test_security_pin_never_opens_a_session(self):
+        token = self.open_pin_session()
+        assert self.manager.login("lea", "739164") == self.manager.unlock_session(token, "739164") == False
+        assert self.manager.logout(token) == True
+        assert self.manager.unlock_session_with_pin(token, "739164") == self.manager.can_use_pin(token) == False
+
+    def test_security_pin_never_in_events_and_logs(self):
+        token = self.open_pin_session()
+        self.manager.unlock_session_with_pin(token, "518273")
+        self.manager.unlock_session_with_pin(token, "739164")
+        pinHash = self.manager.find_user("lea").userPinHash
+        assert (pinHash != "", self.manager.get_user("lea").userPinHash) == (True, "")
+
+        with open(self.manager.logFilePath, encoding="utf-8") as openedFile:
+            content = openedFile.read()
+        for event in self.receivedEvents:
+            content += str(event) + event.to_json() + str(event.__dict__)
+
+        for secret in ["739164", "518273", pinHash]:
+            assert secret not in content + str(self.manager) + self.manager.to_json(), secret
+
+    def test_security_lost_password_removes_the_pin(self):
+        self.open_pin_session()
+        assert self.manager.reset_password("lea", "last password") == True
+        token = self.manager.login("lea", "last password").userSessionToken
+        assert self.manager.can_use_pin(token) == False

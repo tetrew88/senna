@@ -38,6 +38,7 @@ class Admin(SuperUser):
 
                 userName: str
                 userPasswordHash: str
+                userPinHash: str
                 userAllowedRights: list
                 userRefusedRights: list
 
@@ -72,11 +73,13 @@ class Admin(SuperUser):
                 user informations:
                     userName: name of the account, "" if it is not chosen (str)
                     userPasswordHash: fingerprint of the password, "" if it is not known by this instance (str)
+                    userPinHash: fingerprint of the PIN code, "" if it is not known by this instance (str)
                     userCategory: category of the user: name of its class (str) (readonly)
                     userCategories: category of the user, then its mothers: the user has the rights of all of them (list(str)) (readonly)
                     userAllowedRights: names of the rights given to this person, which its category does not have (list(str))
                     userRefusedRights: names of the rights taken from this person, which its category has (list(str))
                     userHasPassword: allow to know if the fingerprint of the password is known by this instance (bool) (readonly)
+                    userHasPin: allow to know if the fingerprint of the PIN code is known by this instance (bool) (readonly)
 
                 extra:
                     description: description of the element (str)
@@ -99,11 +102,12 @@ class Admin(SuperUser):
                     __init_from_bytes__: method used for initialize the class from bytes value, written in MainClass (return: Admin)
     """
 
-    def __init__(self, userName: str = "", userPasswordHash: str = "", userAllowedRights: list = None, userRefusedRights: list = None, id: int = 0, readOnly: bool = True, classType: str = "Admin", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "Admin", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
+    def __init__(self, userName: str = "", userPasswordHash: str = "", userPinHash: str = "", userAllowedRights: list = None, userRefusedRights: list = None, id: int = 0, readOnly: bool = True, classType: str = "Admin", description: str = BASIC_DESCRIPTION, extraData: dict = None, classId: int = 0, classLevel: int = 0, classCode: int = 0, className: str = "Admin", isActive: bool = True, instanceVersion: int = 1, classDescription: str = BASIC_CLASS_DESCRIPTION, tags: list = None, sourceName: str = BASIC_SOURCE_NAME, timeToLive: int = 0, priority: int = 0):
         try:
             SuperUser.__init__(self,
                                userName=userName,
                                userPasswordHash=userPasswordHash,
+                               userPinHash=userPinHash,
                                userAllowedRights=userAllowedRights,
                                userRefusedRights=userRefusedRights,
                                id=id,

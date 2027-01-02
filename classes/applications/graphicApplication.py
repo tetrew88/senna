@@ -210,6 +210,9 @@ class GraphicApplication(Application):
                     forget_locked_user: method called when the user leaves the locked screen: nobody is connected anymore (return: None)
                     get_lock_text: method used for get a text of the locked screen, written again for another language (see GRAPHIC_LOCK_TEXTS) (return: str)
                     start_lock_thread: method used for execute a work on the session without blocking the window (return: None)
+                    show_lock_pin: method executed by a thread after show_lock_screen: the digits of the PIN code take the place of the password if the user has one (return: bool (False if the PIN code can not be used))
+                    ask_pin_unlock: method called by the locked screen when the user has written its PIN code: the check is slow, a thread does it (return: None)
+                    unlock_screen_with_pin: method executed by the thread of ask_pin_unlock: the session is unlocked, a new one is never opened with a PIN code (return: bool (False if the PIN code is refused: the reason is shown))
 
                 tools methods:
                     get_user_theme_path: method used for get the path of the theme chosen by the user for all the applications (return: str)
@@ -731,7 +734,7 @@ class GraphicApplication(Application):
                 return:
                     None
         """
-        if field is None:
+        if field is None or QtTool.has_text_field_own_keys(field):
             self.hide_keyboard()
         elif KeyboardTool.is_keyboard_needed(self._keyboardMode, isFinger) and (self._realKeyboardIsUsed == False or isFinger or self._keyboardMode != KEYBOARD_MODE_AUTO):
             self._realKeyboardIsUsed = False
@@ -897,14 +900,16 @@ class GraphicApplication(Application):
             success = True
 
             if self._lockScreen is None:
-                texts = {name: self.get_lock_text(name) for name in ["password", "unlock", "leave"]}
+                texts = {name: self.get_lock_text(name) for name in self.get_element_class("LockScreen").get_texts_names()}
                 screen = self.get_element_class("LockScreen")(elementName="lockScreen", lockUserName=self._lockUserName, lockMessage=self.get_lock_text(self._lockReason), lockTexts=texts, readOnly=False)
-                screen.set_lock_methods(self.ask_unlock, self.leave_lock_screen)
+                screen.set_lock_methods(self.ask_unlock, self.leave_lock_screen, self.ask_pin_unlock)
                 screen.set_blurred_widget(self._window.get_widget())
                 success = self._window.show_cover(screen)
 
                 if success:
                     self._lockScreen = screen
+                    # the accounts can be on another computer: the password is shown before the answer
+                    self.start_lock_thread(self.show_lock_pin, screen)
 
         return success
 
@@ -946,6 +951,63 @@ class GraphicApplication(Application):
             self._unlockInProgress = True
             self._lockScreen.show_message(self.get_lock_text("checking"))
             self.start_lock_thread(self.unlock_screen, password)
+
+    def show_lock_pin(self, screen):
+        """
+            method executed by a thread after show_lock_screen: the digits of the PIN code take the place of the password if the user has one
+            (an expired session always needs the password)
+
+                return:
+                    bool (False if the PIN code can not be used)
+        """
+        canUsePin = self.get_user_identifier().can_use_pin(self._userSessionToken)
+
+        if canUsePin:
+            QtTool.call_in_window(screen.show_pin)
+
+        return canUsePin
+
+    def ask_pin_unlock(self, pin: str):
+        """
+            method called by the locked screen when the user has written its PIN code: the check is slow, a thread does it
+
+                return:
+                    None
+        """
+        if self._unlockInProgress == False:
+            self._unlockInProgress = True
+            self._lockScreen.show_message(self.get_lock_text("checking"))
+            self.start_lock_thread(self.unlock_screen_with_pin, pin)
+
+    def unlock_screen_with_pin(self, pin: str):
+        """
+            method executed by the thread of ask_pin_unlock: the session is unlocked, a new one is never opened with a PIN code
+
+                return:
+                    bool (False if the PIN code is refused: the reason is shown)
+        """
+        identifier = self.get_user_identifier()
+        session = False
+
+        try:
+            session = identifier.unlock_session_with_pin(self._userSessionToken, pin)
+
+            if session is not False:
+                self.receive_unlocked_session(session)
+                QtTool.call_in_window(self.hide_lock_screen)
+            elif identifier.is_available() == False:
+                self.show_lock_message("unavailable")
+            elif identifier.can_use_pin(self._userSessionToken):
+                self.show_lock_message("pinRefused")
+            else:
+                # too many errors, or a session closed during this time: only the password stays
+                reason = "pinUnavailable" if identifier.check_session(self._userSessionToken) is False else "pinBlocked"
+                self.show_lock_message(reason)
+                QtTool.call_in_window(self._lockScreen.remove_pin)
+        finally:
+            self._unlockInProgress = False
+
+        return session is not False
 
     def unlock_screen(self, password: str):
         """

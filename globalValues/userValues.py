@@ -16,6 +16,13 @@ MAX_USER_NAME_LENGTH = 32
 MIN_PASSWORD_LENGTH = 8
 MAX_PASSWORD_LENGTH = 128
 
+# number of digits of a PIN code: it only gives back a locked session, never a new one
+MIN_PIN_LENGTH = 4
+MAX_PIN_LENGTH = 8
+
+# number of wrong PIN codes accepted one after the other: the password is then needed
+MAX_PIN_ERRORS = 5
+
 # fingerprint of a password (scrypt): slow on purpose, somebody who steals the accounts can only try few passwords by second
 # cost 2 ** 15, 8 blocks: 32 MB of memory, 3 passes. A new account uses these values, the old ones keep their own until the next login
 PASSWORD_HASH_NAME = "scrypt"

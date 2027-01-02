@@ -23,10 +23,11 @@ class Test_taskBar_u(CommonElementTests_u, unittest.TestCase):
                 bar too short
                 hidden bar
                 moved shortcut
+                alignment
     """
 
     coreClass = TaskBar
-    values = {"barSide": "bottom"}
+    values = {"barSide": "bottom", "barAlignment": "center"}
 
     def setUp(self):
         CommonElementTests_u.setUp(self)
@@ -169,3 +170,36 @@ class Test_taskBar_u(CommonElementTests_u, unittest.TestCase):
     # the bar has its own places: one square button after the other
     test_maximum_row_height = None
     test_locked_element_is_placed = None
+
+    def test_alignment(self):
+        with self.assertRaises(TypeError):
+            TaskBar(barAlignment="left")
+        with self.assertRaises(TypeError):
+            self.instance.barAlignment = 1
+
+        for side, size in [("left", (70, 900)), ("bottom", (900, 70))]:
+            bar = self.create_bar(barSide=side)
+            bar.set_page_place("settings", "end")
+            bar.create_widget()
+            bar.move_widget((0, 0, *size))
+            direction = 1 if side == "left" else 0
+            places = {}
+
+            for alignment in GRAPHIC_TASK_BAR_ALIGNMENTS:
+                bar.barAlignment = alignment
+                bar.place_elements()
+                places[alignment] = {name: area[direction] for name, area in bar._buttonsAreas.items()}
+
+            first, last = ("home", GRAPHIC_SHORTCUT_PREFIX + "c")
+            buttonSize = bar._buttonsAreas["home"][direction + 2]
+            assert places["start"]["home"] < places["center"]["home"] < places["end"]["home"]
+            # as much place before the group as after it, and the pages of the end never move
+            assert abs(places["center"][first] - (900 - places["center"][last] - buttonSize)) < 1
+            assert len({areas["settings"] for areas in places.values()}) == 1
+            assert places["end"][last] + buttonSize < places["end"]["settings"]
+
+            # a full bar: the three places are the same
+            bar.move_widget((0, 0, *[min(length, 200) for length in size]))
+            bar.place_elements()
+            assert bar._buttonsAreas["home"][direction] < 20
+            bar.remove_widget()

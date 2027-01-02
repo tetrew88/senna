@@ -17,6 +17,7 @@ class Test_userIdentifier_u(CommonClassTests_u, unittest.TestCase):
                 bad creation
                 rights
                 lock
+                pin
     """
 
     coreClass = UserIdentifier
@@ -42,3 +43,6 @@ class Test_userIdentifier_u(CommonClassTests_u, unittest.TestCase):
 
     def test_lock(self):
         assert self.instance.lock_session("a") == self.instance.unlock_session("a", "b") == False
+
+    def test_pin(self):
+        assert self.instance.unlock_session_with_pin("a", "1234") == self.instance.can_use_pin("a") == self.instance.change_pin("a", "b", "1234") == self.instance.remove_pin("a") == False

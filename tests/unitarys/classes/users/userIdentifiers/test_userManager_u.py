@@ -42,6 +42,7 @@ class Test_userManager_u(UsersTests, CommonClassTests_u, unittest.TestCase):
                 rights shown to the administrator
                 lock and unlock
                 failed unlock
+                pin
     """
 
     coreClass = UserManager
@@ -332,3 +333,27 @@ class Test_userManager_u(UsersTests, CommonClassTests_u, unittest.TestCase):
         other = self.instance.login("lea", OTHER_PASSWORD).userSessionToken
         with mock.patch.object(self.instance._userStorage, "change_session_lock", return_value=False):
             assert self.instance.lock_session(other) == False
+
+    def test_pin(self):
+        token = self.instance.login("lea", OTHER_PASSWORD).userSessionToken
+        assert self.instance.can_use_pin(token) == self.instance.can_use_pin("bad") == self.instance.remove_pin(token) == self.instance.unlock_session_with_pin(token, "1234") == False
+        assert self.instance.change_pin(token, OTHER_PASSWORD, "12") == self.instance.change_pin(token, "wrong password", "1234") == self.instance.change_pin("bad", OTHER_PASSWORD, "1234") == False
+        assert self.instance.change_pin(token, OTHER_PASSWORD, "1234") == self.instance.can_use_pin(token) == True
+
+        assert self.instance.lock_session(token) == True
+        # a locked session can not change its own code
+        assert self.instance.change_pin(token, OTHER_PASSWORD, "4321") == self.instance.remove_pin(token) == False
+        assert self.instance.unlock_session_with_pin(token, "4321") == self.instance.unlock_session_with_pin(token, None) == False
+        session = self.instance.unlock_session_with_pin(token, "1234")
+        assert (session.userSessionToken, session.userSessionIsLocked, self.instance._pinErrors) == (token, False, {})
+        assert self.instance.remove_pin(token) == True
+        assert self.instance.can_use_pin(token) == False
+        assert [type(event).__name__ for event in self.receivedEvents if "Pin" in type(event).__name__] == ["UserPinChanged", "UserPinRemoved"]
+
+    def test_pin_not_saved(self):
+        token = self.instance.login("lea", OTHER_PASSWORD).userSessionToken
+
+        with mock.patch.object(self.instance._userStorage, "save_user", return_value=False):
+            assert self.instance.change_pin(token, OTHER_PASSWORD, "1234") == False
+
+        assert type(self.receivedEvents[-1]).__name__ == "FailedChangeUserPin"

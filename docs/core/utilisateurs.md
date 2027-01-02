@@ -107,12 +107,32 @@ Une session verrouillée n'a plus aucun droit et ne peut pas changer le mot de p
 
 Les events sont `UserSessionLocked`, `UserSessionUnlocked` et `FailedUnlockUserSession`. Pour flouter la fenêtre en même temps, voir [Verrouiller l'écran](interfaces.md#verrouiller-lécran).
 
+## Le code PIN
+
+Un code PIN de 4 à 8 chiffres rouvre vite une session verrouillée. Il n'ouvre **jamais** une nouvelle session : la première connexion, et le retour après une session terminée, demandent toujours le mot de passe.
+
+```python
+token = session.userSessionToken
+manager.change_pin(token, "un long mot de passe", "2580")   # True : le mot de passe est demandé pour choisir un code
+manager.lock_session(token)
+manager.can_use_pin(token)                                  # True
+manager.unlock_session_with_pin(token, "2580")              # la session, ou False
+manager.remove_pin(token)                                   # True
+```
+
+- Après 5 codes faux, le code est bloqué jusqu'au prochain bon mot de passe (`MAX_PIN_ERRORS`). Ce nombre est gardé en mémoire : il repart de zéro si le programme redémarre.
+- Seule l'empreinte du code est gardée, comme pour le mot de passe. Le code n'apparaît jamais dans les events ni dans le log.
+- Un administrateur qui donne un nouveau mot de passe à une personne enlève aussi son code.
+- `UserClient` a les mêmes méthodes, par le réseau.
+
+Les events sont `UserPinChanged`, `UserPinRemoved`, `UserPinBlocked` et `FailedChangeUserPin`.
+
 ## Les deux outils
 
 | Outil | Travail |
 | --- | --- |
 | `UserTool` | trouver l'utilisateur de la machine et vérifier son mot de passe, vérifier un nom, créer le jeton d'une session et son empreinte |
-| `PasswordTool` | créer l'empreinte lente d'un mot de passe, et vérifier un mot de passe |
+| `PasswordTool` | créer l'empreinte lente d'un mot de passe ou d'un code PIN, et les vérifier |
 
 Ils ne gardent rien et ne connaissent pas les comptes. Se connecter, se déconnecter et gérer les comptes restent le travail du `UserManager`.
 

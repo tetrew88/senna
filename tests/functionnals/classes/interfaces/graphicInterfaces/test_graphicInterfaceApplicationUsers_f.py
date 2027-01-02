@@ -19,6 +19,7 @@ class Test_graphicInterfaceApplicationUsers_f(HomeUsersTests, unittest.TestCase)
                 5. First account with the user of the computer
                 6. Password that the computer can not check
                 rights of a person
+                pin
     """
 
     def test_scenario_first_start(self):
@@ -157,6 +158,8 @@ class Test_graphicInterfaceApplicationUsers_f(HomeUsersTests, unittest.TestCase)
         home = self.open_home()
         self.create_admin()
         home.show_account_page("account")
+        # the lock is not used: a PIN code would be useless
+        assert home.get_element("pinCard") is None
 
         for old, title in [("motdepasse9", "passwordFailed"), ("motdepasse1", "passwordChanged")]:
             self.write_in(oldPassword=old, newPassword="motdepasse2", newPasswordAgain="motdepasse2")
@@ -199,3 +202,21 @@ class Test_graphicInterfaceApplicationUsers_f(HomeUsersTests, unittest.TestCase)
         assert self.wait_for(lambda: home._accountWorkInProgress == False) == True
         self.touch("rightsBack")
         assert home.get_window().windowPage == "user"
+
+    def test_scenario_pin(self):
+        home = self.open_home()
+        self.create_admin()
+        with mock.patch.object(type(home), "is_lock_used", return_value=True):
+            home.show_account_page("account")
+
+            for password, pin, pinAgain, title in [("motdepasse1", "1234", "4321", "pinFailed"), ("motdepasse1", "12", "12", "pinFailed"), ("motdepasse9", "1234", "1234", "pinFailed"), ("motdepasse1", "1234", "1234", "pinChanged")]:
+                home._accountMessage = None
+                self.write_in(pinPassword=password, newPin=pin, newPinAgain=pinAgain)
+                self.touch("changePin")
+                self.wait_message("account", title)
+
+            assert home.get_user_identifier().can_use_pin(home._userSessionToken) == True
+
+            for title in ["pinRemoved", "pinFailed"]:
+                self.touch("removePin")
+                self.wait_message("account", title)

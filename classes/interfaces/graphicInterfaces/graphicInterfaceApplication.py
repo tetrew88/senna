@@ -47,8 +47,10 @@ from globalValues import HOME_VISITOR_NAME
 from globalValues import HOME_WIDGETS_INTERVAL
 from globalValues import INTERFACE_CHOICES_FILE_NAME
 from globalValues import MAX_PASSWORD_LENGTH
+from globalValues import MAX_PIN_LENGTH
 from globalValues import MAX_USER_NAME_LENGTH
 from globalValues import MIN_PASSWORD_LENGTH
+from globalValues import MIN_PIN_LENGTH
 from globalValues import NOTIFICATION_LEVEL_INFORMATION
 from globalValues import NOTIFICATIONS_FOLDER_NAME
 from globalValues import PROCESS_ABANDONED
@@ -373,6 +375,10 @@ class GraphicInterfaceApplication(GraphicApplication):
                     ask_password_reset: method called by the button which gives a new password to an account (return: None)
                     manage_user: method used for change the account shown (return: None)
                     change_user: method executed by the thread of manage_user (return: None)
+                    create_pin_card: method used for add to the page of the connected user the choice of its PIN code (return: None)
+                    ask_pin_change: method called by the button which gives a PIN code to the connected user (return: None)
+                    change_user_pin: method used for give a PIN code to the connected user (return: None)
+                    remove_user_pin: method used for remove the PIN code of the connected user (return: None)
 
                 thread methods:
                     execute_in_thread: method used for a work which can be long (start, stop, copy): the window continues, and shows the result at the end (return: None)
@@ -2361,6 +2367,10 @@ class GraphicInterfaceApplication(GraphicApplication):
         card.set_return_method(self.ask_password_change)
         self.get_window().add_page_element("account", card)
 
+        # a PIN code only gives back a locked screen
+        if self.is_lock_used():
+            self.create_pin_card()
+
     def is_manager_shown(self):
         """
             method used for know if the accounts can be managed here: by an administrator, on the computer which keeps them
@@ -2405,6 +2415,69 @@ class GraphicInterfaceApplication(GraphicApplication):
             self.show_account_message("passwordChanged", "passwordChangedText", "good")
         else:
             self.show_account_message("passwordFailed", "passwordRefused", "error")
+
+    def create_pin_card(self):
+        """
+            method used for add to the page of the connected user the choice of its PIN code
+
+                return:
+                    None
+        """
+        card = self.create_list("pinCard", cardTitle=self.get_text("pin"), elementColumns=2)
+        card.add_element(self.create("PasswordInput", "pinPassword", inputText=self.get_text("oldPassword"), inputMaxLength=MAX_PASSWORD_LENGTH))
+
+        for name, text in [("newPin", self.get_text("pinNew", MIN_PIN_LENGTH, MAX_PIN_LENGTH)), ("newPinAgain", self.get_text("pinAgain"))]:
+            field = self.create("PasswordInput", name, inputText=text, inputMaxLength=MAX_PIN_LENGTH)
+            # a keyboard drawn on the screen shows the digits
+            field.isNumber = True
+            card.add_element(field)
+
+        card.add_element(self.create_button("changePin", self.get_text("pinButton"), lambda value: self.ask_pin_change()))
+        card.add_element(self.create_button("removePin", self.get_text("pinRemove"), lambda value: self.execute_account_work(self.remove_user_pin)))
+        card.set_return_method(self.ask_pin_change)
+        self.get_window().add_page_element("account", card)
+
+    def ask_pin_change(self):
+        """
+            method called by the button which gives a PIN code to the connected user
+
+                return:
+                    None
+        """
+        if self._accountWorkInProgress == False:
+            password = self.get_field_text("pinPassword", True)
+            newPin = self.get_field_text("newPin", True)
+
+            if newPin != self.get_field_text("newPinAgain", True):
+                self.show_account_message("pinFailed", "pinDifferent", "error")
+            elif PasswordTool.check_pin_conformity(newPin) == False:
+                self.show_account_message("pinFailed", "pinWrong", "error", MIN_PIN_LENGTH, MAX_PIN_LENGTH)
+            else:
+                self.execute_account_work(self.change_user_pin, password, newPin)
+
+    def change_user_pin(self, password: str, newPin: str):
+        """
+            method used for give a PIN code to the connected user
+
+                return:
+                    None
+        """
+        if self.get_user_identifier().change_pin(self._userSessionToken, password, newPin):
+            self.show_account_message("pinChanged", "pinChangedText", "good")
+        else:
+            self.show_account_message("pinFailed", "passwordRefused", "error")
+
+    def remove_user_pin(self):
+        """
+            method used for remove the PIN code of the connected user
+
+                return:
+                    None
+        """
+        if self.get_user_identifier().remove_pin(self._userSessionToken):
+            self.show_account_message("pinRemoved", "pinRemovedText", "good")
+        else:
+            self.show_account_message("pinFailed", "pinMissing", "error")
 
     def create_users_page(self):
         """

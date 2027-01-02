@@ -4,7 +4,7 @@
 
 [Sommaire de la référence](../README.md)
 
-Classes de cette page : [`GraphicElement`](#graphicelement) · [`GraphicTheme`](#graphictheme) · [`GraphicContainer`](#graphiccontainer) · [`GraphicDisplay`](#graphicdisplay) · [`GraphicInput`](#graphicinput) · [`GraphicPart`](#graphicpart) · [`GraphicThemeManager`](#graphicthememanager) · [`GraphicThemeTool`](#graphicthemetool) · [`KeyboardTool`](#keyboardtool) · [`PictureTool`](#picturetool) · [`QtTool`](#qttool) · [`TouchTool`](#touchtool) · [`ArcPart`](#arcpart) · [`BackgroundPart`](#backgroundpart) · [`Banner`](#banner) · [`Button`](#button) · [`Card`](#card) · [`ChoiceInput`](#choiceinput) · [`CirclePart`](#circlepart) · [`ColorPicker`](#colorpicker) · [`ColorWheelPart`](#colorwheelpart) · [`Curve`](#curve) · [`CurvePart`](#curvepart) · [`Gauge`](#gauge) · [`GraphicWindow`](#graphicwindow) · [`HomeAutomationDeviceValueEditor`](#homeautomationdevicevalueeditor) · [`Label`](#label) · [`LockScreen`](#lockscreen) · [`SideBar`](#sidebar) · [`SideBarHandle`](#sidebarhandle) · [`Slider`](#slider) · [`StatusLight`](#statuslight) · [`TextInput`](#textinput) · [`TextPart`](#textpart) · [`VirtualKeyboard`](#virtualkeyboard) · [`AlertBanner`](#alertbanner) · [`ApplicationWidget`](#applicationwidget) · [`BarGauge`](#bargauge) · [`BorderPart`](#borderpart) · [`ColorLinePart`](#colorlinepart) · [`ElementGrid`](#elementgrid) · [`IconButton`](#iconbutton) · [`IconPart`](#iconpart) · [`LightPart`](#lightpart) · [`MultipleChoiceInput`](#multiplechoiceinput) · [`NumberInput`](#numberinput) · [`PagedWindow`](#pagedwindow) · [`PasswordInput`](#passwordinput) · [`RoundGauge`](#roundgauge) · [`ShadowPart`](#shadowpart) · [`SwitchButton`](#switchbutton) · [`TaskBar`](#taskbar) · [`HomeAutomationDeviceEditor`](#homeautomationdeviceeditor) · [`KeyboardKey`](#keyboardkey) · [`MeasureHistoryCard`](#measurehistorycard) · [`ScenarioActionsEditor`](#scenarioactionseditor) · [`TaskBarButton`](#taskbarbutton) · [`TaskBarWindow`](#taskbarwindow)
+Classes de cette page : [`GraphicElement`](#graphicelement) · [`GraphicTheme`](#graphictheme) · [`GraphicContainer`](#graphiccontainer) · [`GraphicDisplay`](#graphicdisplay) · [`GraphicInput`](#graphicinput) · [`GraphicPart`](#graphicpart) · [`GraphicThemeManager`](#graphicthememanager) · [`GraphicThemeTool`](#graphicthemetool) · [`KeyboardTool`](#keyboardtool) · [`PictureTool`](#picturetool) · [`QtTool`](#qttool) · [`TouchTool`](#touchtool) · [`ArcPart`](#arcpart) · [`BackgroundPart`](#backgroundpart) · [`Banner`](#banner) · [`Button`](#button) · [`Card`](#card) · [`ChoiceInput`](#choiceinput) · [`CirclePart`](#circlepart) · [`ColorPicker`](#colorpicker) · [`ColorWheelPart`](#colorwheelpart) · [`Curve`](#curve) · [`CurvePart`](#curvepart) · [`Gauge`](#gauge) · [`GraphicWindow`](#graphicwindow) · [`HomeAutomationDeviceValueEditor`](#homeautomationdevicevalueeditor) · [`Label`](#label) · [`LockScreen`](#lockscreen) · [`PinPad`](#pinpad) · [`SideBar`](#sidebar) · [`SideBarHandle`](#sidebarhandle) · [`Slider`](#slider) · [`StatusLight`](#statuslight) · [`TextInput`](#textinput) · [`TextPart`](#textpart) · [`VirtualKeyboard`](#virtualkeyboard) · [`AlertBanner`](#alertbanner) · [`ApplicationWidget`](#applicationwidget) · [`BarGauge`](#bargauge) · [`BorderPart`](#borderpart) · [`ColorLinePart`](#colorlinepart) · [`ElementGrid`](#elementgrid) · [`IconButton`](#iconbutton) · [`IconPart`](#iconpart) · [`LightPart`](#lightpart) · [`MultipleChoiceInput`](#multiplechoiceinput) · [`NumberInput`](#numberinput) · [`PagedWindow`](#pagedwindow) · [`PasswordInput`](#passwordinput) · [`RoundGauge`](#roundgauge) · [`ShadowPart`](#shadowpart) · [`SwitchButton`](#switchbutton) · [`TaskBar`](#taskbar) · [`HomeAutomationDeviceEditor`](#homeautomationdeviceeditor) · [`KeyboardKey`](#keyboardkey) · [`MeasureHistoryCard`](#measurehistorycard) · [`ScenarioActionsEditor`](#scenarioactionseditor) · [`TaskBarButton`](#taskbarbutton) · [`TaskBarWindow`](#taskbarwindow)
 
 ## GraphicElement
 
@@ -2239,6 +2239,30 @@ is_text_field_number(field)
 
 ```text
 know if a field only receives a number
+```
+
+Renvoie : bool
+
+#### `set_text_field_own_keys` *(statique)*
+
+```python
+set_text_field_own_keys(field, hasOwnKeys: bool = True)
+```
+
+```text
+say that a field has its own keys next to it, example: a PIN pad: the keyboard of the screen does not come
+```
+
+Renvoie : bool
+
+#### `has_text_field_own_keys` *(statique)*
+
+```python
+has_text_field_own_keys(field)
+```
+
+```text
+know if a field has its own keys next to it
 ```
 
 Renvoie : bool
@@ -4621,7 +4645,7 @@ text on one line:
 Fichier : [`classes/graphics/elements/containers/lockScreen.py`](../../../classes/graphics/elements/containers/lockScreen.py) · Hérite de : `GraphicContainer`
 
 ```text
-screen above a window when the session of its user is locked: the window is blurred, and the password is asked:
+screen above a window when the session of its user is locked: the window is blurred, and the password or the PIN code is asked:
 
     example:
         lockScreen = LockScreen(elementName="lockScreen", lockUserName="tetrew", readOnly=False)
@@ -4637,6 +4661,7 @@ screen above a window when the session of its user is locked: the window is blur
 - `lockUserName: str = ''`
 - `lockMessage: str = ''`
 - `lockTexts: dict = None`
+- `lockHasPin: bool = False`
 
 **Attributs ajoutés par cette classe**
 
@@ -4644,19 +4669,33 @@ screen above a window when the session of its user is locked: the window is blur
 | --- | --- | --- |
 | `lockUserName` | oui | name of the user whose session is locked (str) |
 | `lockMessage` | oui | short text under the name, for example the reason of the lock or a refused password (str) |
-| `lockTexts` | oui | texts of the field and of the buttons: {"password", "unlock", "leave"} (dict) |
+| `lockTexts` | oui | texts of the fields and of the buttons: {"password", "pin", "unlock", "leave", "usePassword", "usePin"} (dict) |
+| `lockHasPin` | oui | allow to know if the user can give its PIN code in place of its password (bool) |
 
 **Méthodes ajoutées par cette classe**
+
+#### `get_texts_names` *(statique)*
+
+```python
+get_texts_names()
+```
+
+```text
+get the names of the texts of the screen
+```
+
+Renvoie : list(str)
 
 #### `set_lock_methods`
 
 ```python
-set_lock_methods(unlockMethod, leaveMethod=None)
+set_lock_methods(unlockMethod, leaveMethod=None, pinMethod=None)
 ```
 
 ```text
 choose the methods called by the buttons
     - unlockMethod: receives the password written by the user
+    - pinMethod: receives the PIN code written by the user
     - leaveMethod: receives nothing, for connect another user
 ```
 
@@ -4710,6 +4749,67 @@ method called by the button which connects another user
 
 Renvoie : None
 
+#### `ask_pin_unlock`
+
+```python
+ask_pin_unlock(pin: str)
+```
+
+```text
+method called by the PIN pad: the code is given to the program
+```
+
+Renvoie : None
+
+#### `show_pin`
+
+```python
+show_pin(pinIsShown: bool = True)
+```
+
+```text
+show the digits of the PIN code, or the password again
+(the program only calls it if the user has a PIN code: the card then has a button for change)
+```
+
+Renvoie : bool (False if the class is locked or if the value is not conform)
+
+#### `remove_pin`
+
+```python
+remove_pin()
+```
+
+```text
+method used when the PIN code is not accepted anymore: only the password stays
+```
+
+Renvoie : bool (False if the class is locked)
+
+#### `show_card`
+
+```python
+show_card()
+```
+
+```text
+create the card again: what was written is forgotten
+```
+
+Renvoie : None
+
+#### `give_focus`
+
+```python
+give_focus()
+```
+
+```text
+give the keyboard to the password or to the PIN code: the user writes without touching it
+```
+
+Renvoie : bool (False if the element is not shown)
+
 #### `create_card`
 
 ```python
@@ -4717,7 +4817,7 @@ create_card()
 ```
 
 ```text
-create the card: the name, the message, the field and the buttons
+create the card: the name, the message, the password or the PIN code, and the buttons
 ```
 
 Renvoie : Card
@@ -4736,6 +4836,156 @@ get the place of the card: in the center, smaller if the screen is too small
 Renvoie : tuple
 
 **Méthodes de ses mères réécrites par cette classe** : `create_parts`, `draw_parts`, `place_parts`, `place_elements`, `create_widget`, `update`, `to_dict`, `from_dict`
+
+## PinPad
+
+Fichier : [`classes/graphics/elements/containers/pinPad.py`](../../../classes/graphics/elements/containers/pinPad.py) · Hérite de : `GraphicContainer`
+
+```text
+ten digits for write a PIN code with the finger:
+
+    example:
+        pinPad = PinPad(elementName="pin", pinText="Code PIN", readOnly=False)
+        pinPad.set_pin_method(checkPin)
+        card.add_element(pinPad)
+
+    the digits are hidden and never saved, a real keyboard can write them too (the key Enter gives the code)
+    only the program checks the code: this class gives what the user writes
+```
+
+**Paramètres de création ajoutés par cette classe**
+
+- `pinText: str = ''`
+
+**Attributs ajoutés par cette classe**
+
+| Attribut | Modifiable | Description |
+| --- | --- | --- |
+| `pinText` | oui | pale text shown while the code is empty (str) |
+
+**Méthodes ajoutées par cette classe**
+
+#### `set_pin_method`
+
+```python
+set_pin_method(pinMethod)
+```
+
+```text
+choose the method called by the key OK or by the key Enter, it receives the code
+```
+
+Renvoie : bool (False if the value is not a method)
+
+#### `get_pin`
+
+```python
+get_pin()
+```
+
+```text
+get the code written now
+```
+
+Renvoie : str
+
+#### `clear_pin`
+
+```python
+clear_pin()
+```
+
+```text
+erase the code from the screen
+```
+
+Renvoie : None
+
+#### `give_pin`
+
+```python
+give_pin()
+```
+
+```text
+method called by the key OK, or by the key Enter: the code is erased from the screen and given to the program
+```
+
+Renvoie : None
+
+#### `press_key`
+
+```python
+press_key(key: str)
+```
+
+```text
+method called when the user touches a key
+```
+
+Renvoie : None
+
+#### `receive_text`
+
+```python
+receive_text(text: str)
+```
+
+```text
+method called when a real keyboard writes in the field: only the digits are kept
+```
+
+Renvoie : None
+
+#### `give_focus`
+
+```python
+give_focus()
+```
+
+```text
+give the real keyboard to the code: the user writes without touching it
+```
+
+Renvoie : bool (False if the element is not shown)
+
+#### `get_field`
+
+```python
+get_field()
+```
+
+```text
+get the field which hides the code, it is created with the keys the first time
+```
+
+Renvoie : PasswordInput
+
+#### `create_keys`
+
+```python
+create_keys()
+```
+
+```text
+create the field above, then the keys
+```
+
+Renvoie : None
+
+#### `create_key`
+
+```python
+create_key(key: str)
+```
+
+```text
+method used by create_keys for create a digit, or a key with its icon or its text
+```
+
+Renvoie : KeyboardKey
+
+**Méthodes de ses mères réécrites par cette classe** : `create_widget`, `update`, `to_dict`, `from_dict`
 
 ## SideBar
 
@@ -5980,12 +6230,14 @@ floating bar with the pages of a window and the shortcuts chosen by the user:
 **Paramètres de création ajoutés par cette classe**
 
 - `barSide: str = 'left'`
+- `barAlignment: str = 'start'`
 
 **Attributs ajoutés par cette classe**
 
 | Attribut | Modifiable | Description |
 | --- | --- | --- |
 | `barSide` | oui | side of the window where the bar is: left or bottom (str) |
+| `barAlignment` | oui | place of the pages and of the shortcuts in the bar: start (left, or top on the side of the window), center or end (str) |
 
 **Méthodes ajoutées par cette classe**
 
@@ -6124,6 +6376,21 @@ know where each button goes
 ```
 
 Renvoie : dict ({place: list of names}, the places are "start", "shortcuts", "middle" and "end")
+
+#### `get_first_position`
+
+```python
+get_first_position(length, margin, step, endCount: int, lineSpace)
+```
+
+```text
+method used by place_elements for know where the group of the pages and of the shortcuts begins, see barAlignment
+    - length: of the bar
+    - step: size of a button with the space after it
+    - endCount: number of pages placed at the end of the bar, the group stays before them
+```
+
+Renvoie : float (in pixels)
 
 **Méthodes de ses mères réécrites par cette classe** : `create_parts`, `place_parts`, `set_pages`, `set_page_text`, `place_elements`, `update`, `to_dict`, `from_dict`
 
@@ -7304,12 +7571,14 @@ window with several pages and a floating task bar, where the user adds its own s
 **Paramètres de création ajoutés par cette classe**
 
 - `taskBarSide: str = 'left'`
+- `taskBarAlignment: str = 'start'`
 
 **Attributs ajoutés par cette classe**
 
 | Attribut | Modifiable | Description |
 | --- | --- | --- |
 | `taskBarSide` | oui | side of the window where the task bar is: left or bottom (str) |
+| `taskBarAlignment` | oui | place of the pages and of the shortcuts in the bar: start (left, or top on the side of the window), center or end (str) |
 
 **Méthodes ajoutées par cette classe**
 
@@ -7336,6 +7605,18 @@ move the bar to another side of the window
 ```
 
 Renvoie : bool (False if the class is locked or if the side is unknown)
+
+#### `set_task_bar_alignment`
+
+```python
+set_task_bar_alignment(alignment: str)
+```
+
+```text
+move the pages and the shortcuts in the bar: "start", "center" or "end"
+```
+
+Renvoie : bool (False if the class is locked or if the alignment is unknown)
 
 #### `set_page_place`
 
